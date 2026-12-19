@@ -2,17 +2,17 @@
 // in the hint line. [what it does, keys]
 export const CONTROLS = [
   ["Move", "Arrow keys"],
-  ["Tankard Smack (melee)", "Q"],
-  ["Beer Spill (ranged, unlimited)", "W"],
-  ["Foam Splash (area, spends 2 drink)", "E"],
-  ["Dodge (dash, brief invulnerability)", "Shift"],
-  ["Block (hold; absorbs hits from the front until the guard breaks)", "R"],
-  ["Talk / inspect / continue", "Space or Enter"],
-  ["Pick a dialogue choice", "Up / Down, then Space; or 1-4"],
-  ["Brew a top-up (1 hops + 1 water)", "B"],
-  ["Switch drink (once unlocked)", "1 - 4"],
+  ["Tankard Smack (melee)", "Z"],
+  ["Beer Spill (ranged, unlimited)", "X"],
+  ["Foam Splash (area, spends 2 drink)", "C"],
+  ["Dodge (dash, brief invulnerability)", "Space"],
+  ["Block (hold; absorbs hits from the front until the guard breaks)", "Shift"],
+  ["Talk / inspect / continue", "E or Enter (Space also continues)"],
+  ["Pick a dialogue choice", "Up / Down, then E or Enter; or 1-4"],
+  ["Brew a top-up (1 hops + 1 water)", "R"],
+  ["Switch drink (once unlocked)", "Q for next, or 1 - 4"],
   ["Journal", "Tab"],
-  ["Tankard check", "C"],
+  ["Tankard check", "T"],
   ["Menu (pause, save, exit)", "M (Esc also backs out of menus)"],
   ["Quick save", "F9"],
   ["Music on / off", "O"],
@@ -50,7 +50,7 @@ export const PAD_CONTROLS = [
 let mode = "keys";
 export const setControlsMode = (m) => { mode = m === "pad" ? "pad" : "keys"; };
 export const controlsMode = () => mode;
-// The key to name in prompts: "Space" with a keyboard, "A" with a pad.
-export const talkKey = () => (mode === "pad" ? "A" : "Space");
+// The key to name in prompts: "E" with a keyboard, "A" with a pad.
+export const talkKey = () => (mode === "pad" ? "A" : "E");
 
 export const controlsLines = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS).map(([what, keys]) => `${what}: ${keys}`);

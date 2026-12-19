@@ -1,16 +1,17 @@
 // Keyboard -> intent. Knows nothing about the simulation or the renderer.
 // Intent: { moveX: -1|0|1, moveY: -1|0|1, attack, ranged, splash, dodge, block: boolean }  (up/north is moveY = -1)
-// Arrow keys move; Q = tankard smack (melee), W = beer spill (ranged), E = foam splash (area), Shift = dodge, R (hold) = block.
+// Arrow keys move (right hand); the left hand has the actions: Z = tankard smack (melee), X = beer spill (ranged),
+// C = foam splash (area), Space = dodge, Shift (hold) = block.
 
 const LEFT = ["ArrowLeft"];
 const RIGHT = ["ArrowRight"];
 const UP = ["ArrowUp"];
 const DOWN = ["ArrowDown"];
-const ATTACK = ["KeyQ"];  // tankard smack (Space / Enter are for talking)
-const RANGED = ["KeyW"];  // beer spill
-const SPLASH = ["KeyE"];  // foam splash (area attack, costs drink)
-const DODGE = ["ShiftLeft", "ShiftRight"]; // dash with i-frames
-const BLOCK = ["KeyR"];   // guard: held
+const ATTACK = ["KeyZ"];  // tankard smack (E / Enter are for talking)
+const RANGED = ["KeyX"];  // beer spill
+const SPLASH = ["KeyC"];  // foam splash (area attack, costs drink)
+const DODGE = ["Space"];  // dash with i-frames (Space also advances a conversation that is already open)
+const BLOCK = ["ShiftLeft", "ShiftRight"]; // guard: held
 const GAME_KEYS = new Set([...BLOCK, ...LEFT, ...RIGHT, ...UP, ...DOWN, ...ATTACK, ...RANGED, ...SPLASH, ...DODGE]);
 
 const anyDown = (down, codes) => codes.some((c) => down.has(c));

@@ -311,7 +311,7 @@ export function createRenderer(canvas, room, opts = {}) {
           m.mesh.visible = m.loaded;
         }
         m.shadow.visible = !dead;
-        const showBar = !dead && e.hp < e.maxHp; // a health bar once an enemy has been hurt
+        const showBar = !dead; // every living enemy carries a health bar
         m.bar.group.visible = showBar;
         if (showBar) {
           m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH)) + 0.15, ey);

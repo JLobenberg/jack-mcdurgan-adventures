@@ -190,9 +190,9 @@ test("the snapshot shows the projectile, and the attack kind for the renderer", 
 });
 
 test("keyboard + pad intents both reach the sim", () => {
-  assert.equal(intentFromKeys(new Set(["KeyW"])).ranged, true);
+  assert.equal(intentFromKeys(new Set(["KeyX"])).ranged, true);
   const s = createState(arena(), {}); face(s, DIRS.east);
-  step(s, intentFromKeys(new Set(["KeyW"])), 1 / 60);
+  step(s, intentFromKeys(new Set(["KeyX"])), 1 / 60);
   assert.equal(s.player.attack.kind, "spill");
 });
 

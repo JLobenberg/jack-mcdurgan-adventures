@@ -71,7 +71,7 @@ export default {
 
   // On-screen text when Jack first steps into a zone (once per visit). `keys` / `pad` follow the active device.
   cues: [
-    { id: "vestibule", x: 20, y: 27, w: 40, h: 8, keys: "The cellar door is ajar. Something sloshes inside.  Q smack \u00b7 W spill \u00b7 E foam splash \u00b7 Shift dodge \u00b7 R (hold) block", pad: "The cellar door is ajar. Something sloshes inside.  X smack \u00b7 RB spill \u00b7 RT foam splash \u00b7 B dodge \u00b7 LB (hold) block" },
+    { id: "vestibule", x: 20, y: 27, w: 40, h: 8, keys: "The cellar door is ajar. Something sloshes inside.  Z smack \u00b7 X spill \u00b7 C foam splash \u00b7 Space dodge \u00b7 Shift (hold) block", pad: "The cellar door is ajar. Something sloshes inside.  X smack \u00b7 RB spill \u00b7 RT foam splash \u00b7 B dodge \u00b7 LB (hold) block" },
     { id: "doorway", x: 20, y: 22.5, w: 6, h: 2, keys: "They have noticed you.", pad: "They have noticed you." }
   ],
 

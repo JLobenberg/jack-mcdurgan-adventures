@@ -103,16 +103,17 @@ test("snapshot exposes phase, progress and a hitbox only while active", () => {
   assert.equal(snapshot(createState(mkRoom())).player.attack, null);
 });
 
-test("keyboard: Q is the tankard smack, W the beer spill; the arrow keys are movement only", () => {
-  assert.equal(intentFromKeys(new Set(["KeyQ"])).attack, true);
-  assert.equal(intentFromKeys(new Set(["KeyQ"])).ranged, false);
-  assert.equal(intentFromKeys(new Set(["KeyW"])).ranged, true);
-  assert.equal(intentFromKeys(new Set(["KeyW"])).attack, false);
-  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowUp"])), { moveX: -1, moveY: -1, attack: false, ranged: false, splash: false, dodge: false, block: false });
-  for (const old of ["KeyJ", "KeyX", "KeyA", "KeyS", "KeyD"]) assert.deepEqual(intentFromKeys(new Set([old])), { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, old + " does nothing in play");
-  assert.equal(intentFromKeys(new Set(["KeyE"])).splash, true, "E is the foam splash");
-  assert.equal(intentFromKeys(new Set(["ShiftLeft"])).dodge, true, "Shift dodges");
-  assert.equal(intentFromKeys(new Set(["KeyR"])).block, true, "R blocks (held)");
+test("keyboard: Z is the tankard smack, X the beer spill, C the foam splash, Space dodges, Shift blocks; the arrow keys are movement only", () => {
+  const none = { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false };
+  assert.deepEqual(intentFromKeys(new Set(["KeyZ"])), { ...none, attack: true });
+  assert.deepEqual(intentFromKeys(new Set(["KeyX"])), { ...none, ranged: true });
+  assert.deepEqual(intentFromKeys(new Set(["KeyC"])), { ...none, splash: true });
+  assert.deepEqual(intentFromKeys(new Set(["Space"])), { ...none, dodge: true });
+  assert.deepEqual(intentFromKeys(new Set(["ShiftLeft"])), { ...none, block: true });
+  assert.deepEqual(intentFromKeys(new Set(["ShiftRight"])), { ...none, block: true });
+  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowUp"])), { ...none, moveX: -1, moveY: -1 });
+  // WASD and the old action keys do nothing in play (E, R, Q and 1-4 are handled by main.js: talk, brew, next drink, pick drink)
+  for (const old of ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "KeyR", "KeyJ"]) assert.deepEqual(intentFromKeys(new Set([old])), none, old + " does nothing in play");
 });
 
 test("the starter room has a training dummy that blocks movement and can be defeated", () => {
