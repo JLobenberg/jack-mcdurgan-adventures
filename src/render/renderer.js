@@ -7,11 +7,10 @@
 import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight } from "./camera.js";
 import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
-import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay } from "./meshes.js";
+import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
 import { LAYER, sortOrder } from "./layers.js";
-import { MUGS } from "../data/items.js";
 
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
@@ -107,26 +106,22 @@ export function createRenderer(canvas, room, opts = {}) {
   // white staggered, grey flat when defeated.
   const enemyMeshes = new Map();
   const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
-  // Tankard swing placeholder: a gold mug that follows the sim's attack phase (art replaces it).
-  // The Brewmaster's Bonker, placeholder: an oversized wooden tankard with two iron bands, and a brass
-  // bell. A group so it can swing through an arc; `tankard.liquid` takes the drink colour. The sprite replaces it.
+  // The battle tankard (assets/sprites/combat/beer-tankard.png, the canonical weapon art, here as ONE small derivative made by
+  // tools/make-tankard-derivative.py): the same texture, the same scale, in every state. Only its position, rotation and
+  // facing change. It hangs from Jack's hand and pivots on the handle grip (0.82, 0.48 of the picture).
+  const TANKARD_PX = 22; // shown height in art pixels: about two thirds of Jack's height
+  const TANKARD_ASPECT = 50 / 48;
   const tankard = new THREE.Group();
+  const tankStrip = createEffectStrip("./assets/sprites/combat/beer-tankard-game.png", 1, (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, spriteWorldHeight(TANKARD_PX), { key: false, smooth: true });
   {
-    const mat = (color) => new THREE.MeshBasicMaterial({ color, depthTest: false });
-    const part = (geo, color, y) => { const m = new THREE.Mesh(geo, mat(color)); m.position.y = y; tankard.add(m); return m; };
-    part(new THREE.CylinderGeometry(0.2, 0.17, 0.46, 12), 0x8a5a2b, 0);                 // wooden body
-    part(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 12), 0x4a4d55, -0.14);          // iron bands
-    part(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), 0x4a4d55, 0.12);
-    tankard.liquid = part(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 12), 0xe8b630, 0.235); // the beer
-    part(new THREE.SphereGeometry(0.05, 6, 5), 0xd9a520, -0.3);                         // little brass bell
-    const handle = part(new THREE.BoxGeometry(0.16, 0.05, 0.05), 0x4a4d55, 0); handle.position.set(0.28, 0, 0);
+    const q = tankStrip.make(), w = (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, h = spriteWorldHeight(TANKARD_PX);
+    q.geometry.translate(-0.32 * w, -0.02 * h, 0); // the grip sits at the group's origin, so rotating swings the mug about the hand
+    q.mesh.visible = true;
+    tankard.add(q.mesh);
   }
   tankard.visible = false;
-  tankard.traverse((o) => { if (o.isMesh) o.material.depthTest = false; });
   scene.add(tankard);
   const setGroupOrder = (g, n) => g.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
-  // Drink colours for the swing (placeholders): lager gold, stout dark, IPA orange, shandy pale, dry grey.
-  const DRINK_COLOR = { lager: 0xe8b630, stout: 0x4a2c18, ipa: 0xf08a24, shandy: 0xf0e070, none: 0xb8b8b8 };
   // Stout puddles (placeholder): flat dark discs, a small pool of them.
   const puddleMeshes = Array.from({ length: 8 }, () => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2e1a0c, transparent: true, opacity: 0.65, depthTest: false }));
@@ -145,8 +140,11 @@ export function createRenderer(canvas, room, opts = {}) {
   const pool = (n, make) => Array.from({ length: n }, () => { const m = make(); m.visible = false; scene.add(m); return m; });
   const foamBits = pool(60, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
   const dropBits = pool(40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xe8b630, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
-  const splashDiscs = pool(8, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2b830, transparent: true, depthTest: false })); m.renderOrder = 100002; return m; });
-  const shots = pool(6, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2b830, depthTest: false })); m.renderOrder = 100004; return m; });
+  // Beer spill effect sprites (assets/sprites/combat): the flying glob (4 frames, looped) and the splash where it ends (5 frames, once).
+  const shotStrip = createEffectStrip("./assets/sprites/combat/beer-spill-projectile-1x.png", 4, 1, spriteWorldHeight(16));
+  const shots = pool(6, () => { const q = shotStrip.make(); q.mesh.userData.q = q; q.mesh.renderOrder = 100004; return q.mesh; });
+  const splashStrip = createEffectStrip("./assets/sprites/combat/beer-spill-impact-1x.png", 5, 2, spriteWorldHeight(32));
+  const splashDiscs = pool(8, () => { const q = splashStrip.make(); q.mesh.userData.q = q; q.mesh.renderOrder = 100002; return q.mesh; });
   const tintColor = new THREE.Color();
   // Enemy health bar (placeholder): a dark backing and a red fill, floating over the enemy.
   const buildHpBar = () => {
@@ -161,11 +159,9 @@ export function createRenderer(canvas, room, opts = {}) {
   // grey and refilling while the guard is broken (the cooldown).
   const guardBar = buildHpBar();
   guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
-  // Foam Splash ring (placeholder): a white ring that grows to the attack's radius while the sim says it is active.
-  const splashRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false }));
-  splashRing.visible = false; splashRing.renderOrder = 100001; scene.add(splashRing);
-  const splashFill = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6e7b0, transparent: true, opacity: 0.3, depthTest: false }));
-  splashFill.visible = false; splashFill.renderOrder = 100000; scene.add(splashFill);
+  // Foam Splash ring: 6 frames of a flat ring, 64 px = 4 units across (the splash's reach is a radius of 2 units).
+  const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, 4, 4, { flat: true });
+  const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = 100001; scene.add(ringQuad.mesh);
   // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
   const hazardMeshes = pool(8, () => {
     const g = new THREE.Group();
@@ -359,8 +355,12 @@ export function createRenderer(canvas, room, opts = {}) {
         const place = (list, items, fn) => list.forEach((m, i) => { const f = items[i]; m.visible = !!f; if (f) fn(m, f); });
         place(foamBits, of("foam"), (m, f) => { m.position.set(f.x, 0.35 + 0.5 * f.t, f.y); m.scale.setScalar(1 - 0.5 * f.t); m.material.opacity = 1 - f.t; });
         place(dropBits, of("droplet"), (m, f) => { m.position.set(f.x, 0.3 + 0.6 * Math.sin(Math.PI * f.t), f.y); m.material.opacity = 1 - 0.6 * f.t; });
-        place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.06, f.y); m.scale.setScalar(0.5 + 1.3 * f.t); m.material.opacity = 0.7 * (1 - f.t); });
-        place(shots, snap.projectiles, (m, q) => { m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3; });
+        place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.5, f.y); m.userData.q.setFrame(f.t * 5); });
+        place(shots, snap.projectiles, (m, q) => {
+          m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3;
+          m.userData.q.setFrame(Math.floor(q.t * 8) % 4); // about 12 frames a second over its flight
+          m.rotation.z = Math.atan2(-q.dy * 0.71, q.dx); // art faces right; turn it to the way it flies (screen space)
+        });
       }
       const atk = p.attack;
       const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
@@ -384,20 +384,16 @@ export function createRenderer(canvas, room, opts = {}) {
         guardArc.material.color.setRGB(0.6 + 0.4 * low, 0.82 - 0.5 * low, 1 - 0.7 * low);
         guardArc.material.opacity = gd.up ? 0.3 : 0.12;
         tankard.position.set(x + p.facing.x * 0.45, gd.up ? 0.95 : 0.7, y + p.facing.y * 0.45);
-        tankard.quaternion.identity();
+        tankard.rotation.z = 0; tankard.scale.x = p.facing.x >= 0 ? -1 : 1; // body toward the front, handle at the hand
         setGroupOrder(tankard, sortOrder(y + p.facing.y * 0.45, true) + 2);
       }
-      const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
-      tankard.scale.setScalar(1.35 + 0.12 * (tier - 1)); // oversized, and better mugs look bigger
-      if (atk) tankard.liquid.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
-      { // Foam Splash: a ring that braces in during the windup, bursts to full radius while active, then fades
+      { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
         const sp = atk && atk.kind === "splash" ? atk : null;
-        splashRing.visible = splashFill.visible = !!sp;
+        ringQuad.mesh.visible = !!sp && ringStrip.loaded;
         if (sp) {
-          const R = 2.0, k = sp.phase === "windup" ? 0.25 + 0.2 * sp.progress : sp.phase === "active" ? 0.45 + 0.55 * sp.progress : 1;
-          const fade = sp.phase === "recovery" ? 1 - sp.progress : 1;
-          for (const m of [splashRing, splashFill]) { m.position.set(x, 0.07, y); m.scale.setScalar(R * k); }
-          splashRing.material.opacity = 0.85 * fade; splashFill.material.opacity = (sp.phase === "windup" ? 0.1 : 0.32) * fade;
+          const half = Math.min(1, Math.floor(sp.progress * 2));
+          ringQuad.setFrame(sp.phase === "windup" ? half : sp.phase === "active" ? 2 + half : 4 + half);
+          ringQuad.mesh.position.set(x, 0.07, y);
         }
       }
       hazardMeshes.forEach((g, i) => {
@@ -423,7 +419,8 @@ export function createRenderer(canvas, room, opts = {}) {
         // Swing arc: tipped back over the shoulder in the windup, whipped forward and down through the active
         // phase (the smack), then eased back. The tilt axis is horizontal and perpendicular to the facing.
         const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
-        tankard.quaternion.setFromAxisAngle(new THREE.Vector3(-f.y, 0, f.x), tilt);
+        tankard.scale.x = f.x >= 0 ? -1 : 1;
+        tankard.rotation.z = -tilt * (f.x >= 0 ? 1 : -1); // screen-space roll: back over the shoulder, then whipped forward and down
         setGroupOrder(tankard, sortOrder(y + f.y * ahead, true) + 2);
         if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }

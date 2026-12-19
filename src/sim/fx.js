@@ -2,7 +2,7 @@
 // draws what the snapshot says; nothing here affects gameplay).
 //   impact: a brief burst where a hit lands      decal: a beer puddle that stays a moment, then fades
 //   foam: a bubble of foam (swing, projectile trail)   droplet: a flying drop of beer   splash: a beer splash burst
-export const FX = { impact: { life: 12 }, decal: { life: 180 }, foam: { life: 22 }, droplet: { life: 14 }, splash: { life: 16 } };
+export const FX = { impact: { life: 12 }, decal: { life: 180 }, foam: { life: 22 }, droplet: { life: 14 }, splash: { life: 20 } };
 const MAX_FX = 120;
 
 export function addFx(state, type, x, y, vx = 0, vy = 0) {

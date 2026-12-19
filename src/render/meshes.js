@@ -71,6 +71,50 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
   return api;
 }
 
+// Effect strips (assets/sprites/combat): one row of equal frames on a flat magenta (#FF00FF) key. The magenta is made
+// transparent once, in a canvas, and every quad made from the strip shares that one texture. `make()` returns
+// { mesh, setFrame(i) }; each quad has its own geometry so it can pick its own frame by moving its UVs.
+// `flat: true` lays the quad on the ground (rings, puddles); otherwise it stands upright like a character.
+export function createEffectStrip(url, frames, worldW, worldH, { flat = false, key = true, smooth = false } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = smooth ? THREE.LinearFilter : THREE.NearestFilter; // `smooth`: art drawn bigger than it is shown (the tankard)
+  texture.minFilter = smooth ? THREE.LinearMipmapLinearFilter : THREE.NearestFilter;
+  texture.generateMipmaps = smooth;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const strip = { loaded: false };
+  const img = new Image();
+  img.onload = () => {
+    canvas.width = img.width; canvas.height = img.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    if (key) {
+      const d = ctx.getImageData(0, 0, img.width, img.height), a = d.data;
+      for (let i = 0; i < a.length; i += 4) if (a[i] > 240 && a[i + 1] < 16 && a[i + 2] > 240) a[i + 3] = 0;
+      ctx.putImageData(d, 0, 0);
+    }
+    texture.needsUpdate = true; strip.loaded = true;
+  };
+  img.src = url;
+  strip.make = () => {
+    const geo = new THREE.PlaneGeometry(worldW, worldH);
+    if (flat) geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5, depthTest: false, side: THREE.DoubleSide }));
+    mesh.visible = false;
+    const uv = geo.attributes.uv;
+    const setFrame = (i) => {
+      const f = Math.max(0, Math.min(frames - 1, Math.floor(i)));
+      const u0 = f / frames, u1 = (f + 1) / frames;
+      uv.setXY(0, u0, 1); uv.setXY(1, u1, 1); uv.setXY(2, u0, 0); uv.setXY(3, u1, 0);
+      uv.needsUpdate = true;
+    };
+    setFrame(0);
+    return { mesh, setFrame, geometry: geo };
+  };
+  return strip;
+}
+
 // Contact shadow: a separate decal under an entity (never baked into sprites).
 // Hard-alpha checkerboard dither, so it stays pixel-art and renders in the opaque
 // pass (a translucent shadow would be drawn after, and over, every sprite).
