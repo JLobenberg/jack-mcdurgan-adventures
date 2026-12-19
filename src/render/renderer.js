@@ -364,8 +364,8 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       const atk = p.attack;
       const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
-      const carried = !p.defeated && !p.dodge && !atk && !guarding; // resting: the same tankard hangs at his side
-      tankard.visible = (!!atk && atk.kind !== "splash") || guarding || carried; // the foam splash is a ring, not a swing
+      const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
+      tankard.visible = carried;
       guardArc.visible = guarding;
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
@@ -384,9 +384,6 @@ export function createRenderer(canvas, room, opts = {}) {
         const low = 1 - gd.value / gd.max;
         guardArc.material.color.setRGB(0.6 + 0.4 * low, 0.82 - 0.5 * low, 1 - 0.7 * low);
         guardArc.material.opacity = gd.up ? 0.3 : 0.12;
-        tankard.position.set(x + p.facing.x * 0.45, gd.up ? 0.95 : 0.7, y + p.facing.y * 0.45);
-        tankard.rotation.z = 0; tankard.scale.x = p.facing.x >= 0 ? -1 : 1; // body toward the front, handle at the hand
-        setGroupOrder(tankard, sortOrder(y + p.facing.y * 0.45, true) + 2);
       }
       if (carried) { // held low at his hand (screen-right when he faces down/right), the grip pivot on the hand
         const side = p.facing.x < -0.5 ? -1 : 1;
@@ -418,17 +415,7 @@ export function createRenderer(canvas, room, opts = {}) {
       });
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
-        // Windup: raised behind Jack. Active: swept through the hitbox. Recovery: lowered back.
-        const f = atk.facing, u = atk.progress;
-        const ahead = atk.phase === "windup" ? -0.35 * u : atk.phase === "active" ? -0.35 + 1.25 * u : 0.9 - 0.6 * u;
-        const height = atk.phase === "windup" ? 0.7 + 0.5 * u : atk.phase === "active" ? 1.2 - 0.5 * u : 0.7 - 0.2 * u;
-        tankard.position.set(x + f.x * ahead, height, y + f.y * ahead);
-        // Swing arc: tipped back over the shoulder in the windup, whipped forward and down through the active
-        // phase (the smack), then eased back. The tilt axis is horizontal and perpendicular to the facing.
-        const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
-        tankard.scale.x = f.x >= 0 ? -1 : 1;
-        tankard.rotation.z = -tilt * (f.x >= 0 ? 1 : -1); // screen-space roll: back over the shoulder, then whipped forward and down
-        setGroupOrder(tankard, sortOrder(y + f.y * ahead, true) + 2);
+        // The mug stays exactly as it is at rest (same pose, no arc, no flip): the swing is told by the hit shape and, later, Jack's own frames.
         if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }
 
