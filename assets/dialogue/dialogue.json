@@ -245,7 +245,7 @@
               "Do spend the coupon wisely. Or don't. It has no known expiry, only a history."
             ],
             [
-              "The cottage is under renovation, you understand. Interiors are coming. Eventually. Like most things in Fallvalley."
+              "The cottage is under renovation, you understand. Interiors are coming. Eventually. Like most things in Schnitzelfritz Valley."
             ]
           ]
         },
@@ -695,7 +695,7 @@
     },
     "wake-up": {
       "lines": [
-        "Fallvalley. Morning. The air smells of grass and mild regret.",
+        "Schnitzelfritz Valley. Morning. The air smells of grass and mild regret.",
         {
           "speaker": "Jack",
           "text": "Where's my barstool? I was definitely on a barstool."

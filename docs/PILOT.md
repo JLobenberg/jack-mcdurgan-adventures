@@ -1,6 +1,6 @@
 # Pilot campaign (Areas 1-2)
 
-Title screen -> **Test Campaign** -> `clearing_01` (Schnitzlefritz Fallvalley) -> north road -> `rotten_woods_01` (The Rotten Woods) -> the Brewery of Doom gate -> **Pilot Complete** summary. All wording and art are placeholder; the story side rewrites the words, the art side replaces the art. Nothing in this pilot needs new sprites.
+Title screen -> **Test Campaign** -> `clearing_01` (Schnitzelfritz Valley) -> north road -> `rotten_woods_01` (The Rotten Woods) -> the Brewery of Doom gate -> **Pilot Complete** summary. All wording and art are placeholder; the story side rewrites the words, the art side replaces the art. Nothing in this pilot needs new sprites.
 
 ## Controls (also in-game: title "Controls", pause menu "Controls")
 | Action | Keys |
