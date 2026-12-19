@@ -8,11 +8,12 @@ import { createMusic } from "./audio/music.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createDialogueView } from "./ui/dialogueView.js";
+import { skinVars, isSkinned } from "./ui/skin.js";
 import { findInteractable } from "./sim/index.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations } = await loadAssetDefs();
+const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest } = await loadAssetDefs();
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -42,7 +43,12 @@ window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 // Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
 const dialogue = createDialogue({ conversations });
-const dialogueView = createDialogueView(document.getElementById("stage"));
+const stageEl = document.getElementById("stage");
+// Optional UI skin (assets/ui/manifest.json): 9-slice frames and icons drawn by the art side.
+const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
+for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
+if (isSkinned(skin)) stageEl.classList.add("skinned");
+const dialogueView = createDialogueView(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
 function interact() {
   if (dialogue.isOpen) {

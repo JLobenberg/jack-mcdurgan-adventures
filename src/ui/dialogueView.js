@@ -5,7 +5,7 @@
 export function createDialogueView(stage) {
   const box = document.createElement("div");
   box.id = "dialogue";
-  box.innerHTML = '<div class="name"></div><div class="text"></div><div class="more">\u25bc</div>';
+  box.innerHTML = '<div class="name"></div><div class="text"></div><div class="more"></div>';
   const prompt = document.createElement("div");
   prompt.id = "prompt";
   stage.append(box, prompt);
@@ -27,7 +27,8 @@ export function createDialogueView(stage) {
         nameEl.style.display = view.speaker ? "block" : "none";
         textEl.textContent = view.text;
         moreEl.style.visibility = view.complete ? "visible" : "hidden";
-        moreEl.textContent = view.hasMore ? "\u25bc" : "\u25a0"; // arrow = more, square = end
+        moreEl.className = "more " + (view.hasMore ? "arrow" : "end");
+        moreEl.textContent = view.hasMore ? "\u25bc" : "\u25a0"; // glyph fallback; a skin hides it and draws the icon
       }
       prompt.style.display = !view.open && promptText ? "block" : "none";
       prompt.textContent = promptText || "";

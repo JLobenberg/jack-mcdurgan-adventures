@@ -117,6 +117,24 @@ export function checkDialogue(d) {
   return errors;
 }
 
+// A 9-slice frame: size > 2 * slice on both axes (so there is a stretchable centre),
+// integer slice/padding, a valid text colour, hard alpha, and the file matches its manifest size.
+export function checkUiFrame(png, def, label) {
+  const errors = [];
+  const [w, h] = def.size || [];
+  if (png.width !== w || png.height !== h) errors.push(`${label}: image is ${png.width}x${png.height} but manifest size is ${w}x${h}`);
+  if (!Number.isInteger(def.slice) || def.slice < 1) errors.push(`${label}: slice must be a whole number of pixels, 1 or more`);
+  else if (png.width <= 2 * def.slice || png.height <= 2 * def.slice) errors.push(`${label}: ${png.width}x${png.height} is too small for slice ${def.slice} (needs a stretchable middle: more than ${2 * def.slice} px each way)`);
+  const pad = def.padding || {};
+  for (const side of ["top", "right", "bottom", "left"]) {
+    if (!Number.isInteger(pad[side]) || pad[side] < 0) errors.push(`${label}: padding.${side} must be a whole number of pixels, 0 or more`);
+  }
+  if (!/^#[0-9a-fA-F]{6}$/.test(def.textColor || "")) errors.push(`${label}: textColor must be like "#f2f7f2"`);
+  const partial = countPartialAlpha(png);
+  if (partial) errors.push(`${label}: ${partial} partially transparent pixels`);
+  return errors;
+}
+
 // ---- whole-repo check -------------------------------------------------------
 
 function loadJson(path, errors, label) {
@@ -223,6 +241,34 @@ export function checkAssets(root = ".") {
       errors.push(...checkDialogue(d));
       checked.push("dialogue/dialogue.json");
       if (d.placeholder) warnings.push('dialogue/dialogue.json: placeholder dialogue (replace the words, keep the ids, then remove "placeholder": true)');
+    }
+  }
+
+  // 3d. UI skin: 9-slice frames and icons
+  const um = join(assets, "ui", "manifest.json");
+  if (existsSync(um)) {
+    const m = loadJson(um, errors, "ui/manifest.json");
+    if (m) {
+      for (const [name, def] of Object.entries(m.frames || {})) {
+        const label = `ui/${def.file || name}`;
+        const p = join(assets, "ui", def.file || "");
+        if (!def.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
+        const png = loadPng(p, errors, label);
+        if (png) { errors.push(...checkUiFrame(png, def, label)); checked.push(label); }
+      }
+      for (const [name, def] of Object.entries(m.icons || {})) {
+        const label = `ui/${def.file || name}`;
+        const p = join(assets, "ui", def.file || "");
+        if (!def.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
+        const png = loadPng(p, errors, label);
+        if (png) {
+          if (png.width !== def.size?.[0] || png.height !== def.size?.[1]) errors.push(`${label}: image is ${png.width}x${png.height} but manifest size is ${def.size}`);
+          const partial = countPartialAlpha(png);
+          if (partial) errors.push(`${label}: ${partial} partially transparent pixels`);
+          checked.push(label);
+        }
+      }
+      if (m.placeholder) warnings.push('ui/manifest.json: placeholder UI art (replace the PNGs, keep names and sizes valid, then remove "placeholder": true)');
     }
   }
 

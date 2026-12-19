@@ -31,6 +31,26 @@
               padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
               border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
               pointer-events: none; }
+    /* Skinned look (assets/ui/manifest.json): 9-slice frames from art. Class added by main.js. */
+    #stage.skinned #dialogue { background: none; border: 0; box-shadow: none; color: var(--dlg-color);
+      border-style: solid; border-width: calc(var(--s) * var(--dlg-slice) * 1px);
+      border-image: var(--dlg-img) var(--dlg-slice) fill / calc(var(--s) * var(--dlg-slice) * 1px) stretch;
+      padding: calc(var(--s) * 1px * var(--dlg-pad-t)) calc(var(--s) * 1px * var(--dlg-pad-r))
+               calc(var(--s) * 1px * var(--dlg-pad-b)) calc(var(--s) * 1px * var(--dlg-pad-l)); image-rendering: pixelated; }
+    #stage.skinned #dialogue .name { background: none; color: var(--tab-color);
+      border-style: solid; border-width: calc(var(--s) * var(--tab-slice) * 1px);
+      border-image: var(--tab-img) var(--tab-slice) fill / calc(var(--s) * var(--tab-slice) * 1px) stretch;
+      padding: calc(var(--s) * 1px * var(--tab-pad-t)) calc(var(--s) * 1px * var(--tab-pad-r))
+               calc(var(--s) * 1px * var(--tab-pad-b)) calc(var(--s) * 1px * var(--tab-pad-l)); top: auto; bottom: calc(100% + var(--s) * var(--tab-lift) * 1px); image-rendering: pixelated; }
+    #stage.skinned #prompt { background: none; color: var(--prm-color);
+      border-style: solid; border-width: calc(var(--s) * var(--prm-slice) * 1px);
+      border-image: var(--prm-img) var(--prm-slice) fill / calc(var(--s) * var(--prm-slice) * 1px) stretch;
+      padding: calc(var(--s) * 1px * var(--prm-pad-t)) calc(var(--s) * 1px * var(--prm-pad-r))
+               calc(var(--s) * 1px * var(--prm-pad-b)) calc(var(--s) * 1px * var(--prm-pad-l)); image-rendering: pixelated; }
+    #stage.skinned #dialogue .more { font-size: 0; background: center / contain no-repeat; image-rendering: pixelated;
+      width: calc(var(--s) * var(--icon-more-w, 8) * 1px); height: calc(var(--s) * var(--icon-more-h, 8) * 1px); }
+    #stage.skinned #dialogue .more.arrow { background-image: var(--icon-more); }
+    #stage.skinned #dialogue .more.end { background-image: var(--icon-end); }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
   <script type="importmap">
