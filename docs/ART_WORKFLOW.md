@@ -5,8 +5,9 @@ before they reach the live site.
 
 ## 1. One asset type per chat
 Start a fresh ChatGPT chat per asset type (characters, terrain, props, UI) and paste in the matching spec first:
-`docs/SPRITE_SPEC.md`, `docs/ENVIRONMENT_SPEC.md`, `docs/UI_SPEC.md`. Add the style notes (GBA-era pixel look,
-palette, the Jack reference image) so every chat starts from the same brief.
+`docs/SPRITE_SPEC.md`, `docs/ENVIRONMENT_SPEC.md`, `docs/UI_SPEC.md`. Include the director-approved
+Irish and Celtic visual brief in `docs/ART_DIRECTION.md` with every future asset request, along with the
+GBA-era pixel look, palette and the Jack reference image so every chat starts from the same brief.
 
 ## 2. Generate big, then shrink
 Image generators do not produce true pixel art at 16 px. Ask for the art large (about 4-8x the target size) on a flat

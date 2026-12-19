@@ -13,6 +13,9 @@ real-time combat later. GBA-era pixel look first, optional cartoony 3D upgrade l
 - Three.js is vendored in `vendor/` (r187, MIT). Do not switch to a CDN without asking.
 - Don't add combat, enemies, dialogue, inventory or quests until asked. Current scope is the pilot plus the Brewery cellar combat test (`docs/COMBAT_TEST.md`).
 
+## Art direction (director-approved)
+All future visual assets and environments should reflect an Irish/Ireland-inspired and Celtic pub-fantasy aesthetic, while retaining the established GBA-era pixel art. Read `docs/ART_DIRECTION.md` before planning environments, requesting art, or integrating new assets. This is creative direction, not a change to technical specs or gameplay; preserve approved art and use the existing art/engine ownership rules.
+
 ## Roles and ownership
 The user is the **game director** and has final approval over everything. Three kinds of contributor work in this repo:
 
