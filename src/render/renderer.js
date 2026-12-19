@@ -165,9 +165,12 @@ export function createRenderer(canvas, room, opts = {}) {
   // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
   const hazardMeshes = pool(8, () => {
     const g = new THREE.Group();
-    g.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, depthTest: false }));
-    g.disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.35, depthTest: false }));
-    g.add(g.disc, g.ring); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
+    // dark outline (reads on any floor), a thick coloured ring, a filling disc, and a thin ring that closes in to show the landing time
+    g.edge = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0505, transparent: true, opacity: 0.85, depthTest: false }));
+    g.ring = new THREE.Mesh(new THREE.RingGeometry(0.76, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, depthTest: false }));
+    g.disc = new THREE.Mesh(new THREE.CircleGeometry(0.76, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.35, depthTest: false }));
+    g.close = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }));
+    g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
   // Camera shake (set from main.js on big moments): decays on its own.
@@ -355,10 +358,14 @@ export function createRenderer(canvas, room, opts = {}) {
         const h = snap.hazards[i]; g.visible = !!h;
         if (!h) return;
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
-        g.ring.material.color.setHex(h.active ? 0xff8a1e : 0xff3030);
-        g.disc.material.color.setHex(h.active ? 0xff8a1e : 0xff3030);
-        g.disc.material.opacity = h.active ? 0.55 : 0.1 + 0.25 * h.t;   // fills in as it nears landing
-        g.ring.material.opacity = h.active ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin(h.t * 14));
+        g.ring.material.color.setHex(h.active ? 0xff8a1e : 0xff2a2a);
+        g.disc.material.color.setHex(h.active ? 0xff8a1e : 0xff2a2a);
+        g.disc.material.opacity = h.active ? 0.7 : 0.25 + 0.3 * h.t;    // fills in as it nears landing
+        g.ring.material.opacity = h.active ? 1 : 0.75 + 0.25 * Math.abs(Math.sin(h.t * 16)); // pulses while telegraphing
+        g.edge.material.opacity = 0.85;
+        g.close.visible = !h.active;                                    // a white ring shrinks onto the edge as the keg lands
+        g.close.scale.setScalar(2.2 - 1.2 * h.t);
+        g.close.material.opacity = 0.35 + 0.6 * h.t;
       });
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
