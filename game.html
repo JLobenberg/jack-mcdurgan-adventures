@@ -28,9 +28,8 @@
     #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -8px);
                       padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
                       font-weight: bold; }
-    #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px);
-                      animation: blink 0.8s steps(2, start) infinite; }
-    @keyframes blink { to { visibility: hidden; } }
+    /* Keep the dialogue advance marker steady; a blinking marker was distracting. */
+    #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px); }
     /* Choice menu: hangs above the right end of the text box. */
     #dialogue .choices { display: none; position: absolute; right: 0; bottom: calc(100% + var(--s) * 2px); box-sizing: border-box;
       padding: calc(var(--s) * 3px) calc(var(--s) * 4px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; white-space: nowrap; }
@@ -111,13 +110,9 @@
     #stage.skinned #dialogue .more { position: absolute; left: calc(var(--u) * var(--ind-x)); top: calc(var(--u) * var(--ind-y)); right: auto; bottom: auto;
       width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); font-size: 0; image-rendering: pixelated;
       background: var(--icons-img) 0 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; animation: none; }
-    #stage.skinned #dialogue .more.arrow { animation: cont calc(var(--cont-ms) * 2ms) steps(1, end) infinite; }
+    /* Use the first continue-indicator atlas frame as a steady icon; no flashing animation. */
+    #stage.skinned #dialogue .more.arrow { background-position: calc(var(--u) * var(--icon-w) * var(--cont-a) * -1) 0; }
     #stage.skinned #dialogue .more.end { background-position: calc(var(--u) * var(--icon-w) * var(--end-cell) * -1) 0; }
-    @keyframes cont {
-      0%   { background-position: calc(var(--u) * var(--icon-w) * var(--cont-a) * -1) 0; }
-      50%  { background-position: calc(var(--u) * var(--icon-w) * var(--cont-b) * -1) 0; }
-    }
-    @media (prefers-reduced-motion: reduce) { #stage.skinned #dialogue .more.arrow { animation: none; } }
     #stage.skinned #dialogue .choices { background: none; border-style: solid; box-sizing: border-box; padding: 0; image-rendering: pixelated;
       border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
       border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
