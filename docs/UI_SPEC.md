@@ -30,3 +30,7 @@ plain built-in box.
 ## Checker (`npm run check-assets`)
 Every PNG exists and matches its `size`; hard alpha; `textRect`s sit inside their images; `nineSlice` whole numbers with a stretchable middle;
 icon cells inside the atlas (the atlas must include every cell named, including `choice`, so the engine can size it); colours are `#rrggbb`.
+
+## Choice menu
+
+`choiceFrame` (9-slice, border from `nineSlice`) and the `icons.choice` cell are now used. The panel hangs above the right end of the dialogue frame, 10 px per row plus the 7 px borders (height = 14 + 10 x options), sized to the longest option (min 64 px). The cursor is drawn before the selected row, which uses the speaker colour. Without the art, a plain box with a `▶` cursor is used.

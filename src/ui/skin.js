@@ -26,6 +26,12 @@ export function skinVars(ui, resolveUrl) {
     const [t, r, b, l] = nine(p.nineSlice);
     set("pf-t", t); set("pf-r", r); set("pf-b", b); set("pf-l", l);
   }
+  const c = ui.choiceFrame;
+  if (c) {
+    img("cf-img", c.file);
+    const [t, r, b, l] = nine(c.nineSlice);
+    set("cf-t", t); set("cf-r", r); set("cf-b", b); set("cf-l", l);
+  }
   const ic = ui.icons;
   if (ic) {
     img("icons-img", ic.file);
@@ -36,6 +42,7 @@ export function skinVars(ui, resolveUrl) {
     set("cont-a", cont[0][0]); set("cont-b", (cont[1] || cont[0])[0]);
     set("cont-ms", ic.continueFrameMs || 350);
     set("end-cell", ic.end ? ic.end[0] : 0);
+    set("choice-cell", ic.choice ? ic.choice[0] : 3);
   }
   v["--text-color"] = ui.colors?.text || "#fff1c7";
   v["--speaker-color"] = ui.colors?.speaker || "#f1d38a";

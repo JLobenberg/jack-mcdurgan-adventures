@@ -51,3 +51,21 @@ A conversation can react to what the player has done. Instead of `lines`, give `
 - `cycle`: a list of line groups; each visit plays the next group and wraps around.
 - Flag names are lowercase letters, digits and underscores. `npm run check-assets` fails on a flag that is read but never set anywhere (almost always a typo), and on a last variant that still has a `when`.
 - Which flags exist and what they do: `docs/STORY_POC.md`.
+
+## Choices (player menus)
+
+A line can carry a menu. The menu appears once the line has typed out; the player picks with
+Up/Down (or W/S) and E / Space / Enter, or presses 1-4.
+
+```json
+{ "text": "Will you help?", "choices": [
+    { "text": "Sure.",         "set": { "agreed": true } },
+    { "text": "Why me?",       "lines": ["Nobody else has a tankard."], "again": true },
+    { "text": "Not a chance.", "lines": ["Pity."], "end": true, "when": { "agreed": false } } ] }
+```
+
+- `{ "choices": [...] }` without `text` hangs the menu on the line before it.
+- Each option: `text` (max 40 characters), optional `when` (hidden unless it holds, read when the menu appears), `set` (applied **immediately**, unlike a conversation's `set`, which waits for the end), `lines` (the reply, same format as `lines`, speaker defaults to the NPC; write Jack lines as `{ "speaker": "Jack", "text": ... }`).
+- After the reply: `again: true` shows the same menu again (a hub; needs `lines`); `end: true` closes the conversation (its `set` still applies); neither continues with the lines after the menu. `again` + `end` is an error.
+- 2-4 options; at least one must have no `when`. Options are not echoed as Jack's speech; start the reply with a Jack line if you want that.
+- Make the first option the one that moves on, not the looping one.

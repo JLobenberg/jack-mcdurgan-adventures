@@ -59,7 +59,28 @@
               "text": "Morning. Do you remember the floor disappearing? Last I checked I was on a barstool."
             },
             "The ground here has opinions about weight. Mind it. The trail north leads toward bigger trouble, though I forget whether my grave is ahead or behind.",
-            "While you wander: would you find the mason's ledger? Try the unfinished wall, and anything rocky or leafy. I'd go myself, but I keep drifting off in other tenses."
+            "While you wander: would you find the mason's ledger? Try the unfinished wall, and anything rocky or leafy. I'd go myself, but I keep drifting off in other tenses.",
+            {
+              "choices": [
+                {
+                  "text": "Sure, I'll look around."
+                },
+                {
+                  "text": "Why a ledger?",
+                  "lines": [
+                    "It says who built the wall and who paid for it. Also, possibly, birds."
+                  ],
+                  "again": true
+                },
+                {
+                  "text": "Who are you, exactly?",
+                  "lines": [
+                    "Melvin. Formerly alive-adjacent. Currently a consultant."
+                  ],
+                  "again": true
+                }
+              ]
+            }
           ],
           "set": {
             "met_melvin": true,
@@ -135,6 +156,26 @@
             },
             "A stone? Nonsense. That is aesthetic tension. ...Still, one must reward diligence. Take this coupon, redeemable at a tavern that burned down in the eleventh century.",
             {
+              "choices": [
+                {
+                  "text": "Accept the coupon gracefully.",
+                  "set": {
+                    "farty_coupon_kept": true
+                  }
+                },
+                {
+                  "text": "Demand real payment.",
+                  "set": {
+                    "farty_haggled": true
+                  },
+                  "lines": [
+                    "Real payment? How crass. The coupon is real paper, and real paper is all the reality I can afford."
+                  ],
+                  "end": true
+                }
+              ]
+            },
+            {
               "speaker": "Jack",
               "text": "I'll treasure it. Somewhere. Far away."
             }
@@ -178,6 +219,17 @@
           "set": {
             "two_spot_said": true
           }
+        },
+        {
+          "when": {
+            "q_farty_paid": true,
+            "farty_haggled": true
+          },
+          "cycle": [
+            [
+              "Still sore about the coupon, I see. Gracious losers are the only kind who get invited back."
+            ]
+          ]
         },
         {
           "when": {

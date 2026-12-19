@@ -12,6 +12,15 @@
 //   { "variants": [ { "when": { "met_melvin": false }, "lines": [...], "set": { "met_melvin": true } },
 //                   { "cycle": [ ["first visit line"], ["second visit line"] ] } ] }
 // The last variant should have no `when`, so something always plays.
+//
+// Choices: a line can be a menu the player picks from once the text has typed out:
+//   { "text": "Want the job?", "choices": [
+//       { "text": "Sure.",  "set": { "took_job": true } },                  // continues below
+//       { "text": "Why?",   "lines": ["Because."], "again": true },         // answers, asks again
+//       { "text": "No.",    "lines": ["Fine."], "end": true, "when": {...} } // answers, ends talk
+//   ] }
+// Without its own `text` a `choices` node hangs the menu on the line before it. An option's
+// `set` applies at once; `when` hides an option; `again` and `end` can't be combined.
 
 export function normalizeLines(conversation, defaultSpeaker = "") {
   if (!conversation || !Array.isArray(conversation.lines) || conversation.lines.length === 0) {
@@ -41,15 +50,70 @@ export function resolveConversation(conv, story, visitCount = 0) {
   return { lines, set: v.set || null };
 }
 
+// Raw lines -> nodes { speaker, text, options? }. A `choices` entry with its own text is a
+// line carrying a menu; one without text hangs the menu on the previous node.
+export function normalizeNodes(rawLines, defaultSpeaker = "") {
+  if (!Array.isArray(rawLines) || rawLines.length === 0) throw new Error("conversation needs a non-empty lines[] array");
+  const out = [];
+  rawLines.forEach((l, i) => {
+    if (typeof l === "string") out.push({ speaker: defaultSpeaker, text: l });
+    else if (l && Array.isArray(l.choices)) {
+      if (typeof l.text === "string") out.push({ speaker: l.speaker || defaultSpeaker, text: l.text, options: l.choices });
+      else if (out.length && !out[out.length - 1].options) out[out.length - 1].options = l.choices;
+      else throw new Error(`line ${i}: a choices node needs text or a line before it`);
+    } else if (l && typeof l.text === "string") out.push({ speaker: l.speaker || defaultSpeaker, text: l.text });
+    else throw new Error(`line ${i} must be a string or { text, speaker? }`);
+  });
+  return out;
+}
+
+// Like expandPages, for nodes: only the last page of a paged prompt carries the menu.
+export function expandNodes(nodes, paginate) {
+  if (!paginate) return nodes;
+  return nodes.flatMap((n) => {
+    const pages = paginate(n.text).map((text) => ({ speaker: n.speaker, text }));
+    if (n.options) pages[pages.length - 1].options = n.options;
+    return pages;
+  });
+}
+
 export function createDialogue({ conversations = {}, charsPerSecond = 45, paginate = null, story = null } = {}) {
   let onFinish = null;  // story effects to apply when this conversation is completed
-  let lines = null;     // normalised lines of the open conversation
+  let lines = null;     // nodes of the open conversation
   let index = 0;
   let elapsed = 0;      // seconds since the current line started
+  let menu = null;      // { options: [raw option...], selected } for the current node, or null
+  let speakerName = "";
 
   const chars = () => [...lines[index].text]; // spread: counts characters, not UTF-16 units
   const revealed = () => (lines ? Math.min(chars().length, Math.floor(elapsed * charsPerSecond)) : 0);
   const complete = () => lines !== null && revealed() >= chars().length;
+
+  // Entering a node: work out which options are visible right now (their `when` is read here).
+  const enter = (i, instant = false) => {
+    index = i;
+    elapsed = instant ? lines[i].text.length / charsPerSecond + 1 : 0;
+    const opts = (lines[i].options || []).filter((o) => !o.when || (story && story.matches(o.when)));
+    menu = opts.length ? { options: opts, selected: 0 } : null;
+  };
+  const finish = () => {
+    const effects = onFinish;
+    api.close();
+    if (effects && story) story.apply(effects); // only a conversation heard to the end counts
+    return "closed";
+  };
+  const choose = (i) => {
+    const opt = menu.options[i];
+    const node = lines[index];
+    if (opt.set && story) story.apply(opt.set);
+    let inserted = opt.lines ? expandNodes(normalizeNodes(opt.lines, speakerName), paginate) : [];
+    if (opt.again) inserted = [...inserted, { ...node, instant: true }];
+    const rest = opt.end ? [] : lines.slice(index + 1);
+    lines = [...lines.slice(0, index + 1), ...inserted, ...rest];
+    if (index + 1 >= lines.length) return finish();
+    enter(index + 1, !!lines[index + 1].instant);
+    return "chose";
+  };
 
   const api = {
     // Start a conversation by id. `speaker` names plain-string lines (the NPC's name).
@@ -60,23 +124,33 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
       const visits = story ? story.visit(id) : 0;
       const picked = resolveConversation(conv, story, visits);
       if (!picked) return false;
-      lines = expandPages(normalizeLines({ lines: picked.lines }, speaker), paginate);
+      speakerName = speaker;
+      lines = expandNodes(normalizeNodes(picked.lines, speaker), paginate);
       onFinish = picked.set;
-      index = 0;
-      elapsed = 0;
+      enter(0);
       return true;
     },
-    close() { lines = null; onFinish = null; index = 0; elapsed = 0; },
-    // The interact key. Returns what happened: "idle" | "typed" | "next" | "closed".
+    close() { lines = null; onFinish = null; index = 0; elapsed = 0; menu = null; },
+    // The interact key. Returns what happened: "idle" | "typed" | "next" | "chose" | "closed".
     advance() {
       if (!lines) return "idle";
       if (!complete()) { elapsed = chars().length / charsPerSecond + 1; return "typed"; } // show the whole line
-      if (index + 1 < lines.length) { index += 1; elapsed = 0; return "next"; }
-      const effects = onFinish;
-      api.close();
-      if (effects && story) story.apply(effects); // only a conversation heard to the end counts
-      return "closed";
+      if (menu) return choose(menu.selected);
+      if (index + 1 < lines.length) { enter(index + 1, !!lines[index + 1].instant); return "next"; }
+      return finish();
     },
+    // Menu controls (no effect unless a menu is showing).
+    moveChoice(delta) {
+      if (!api.choosing) return;
+      const n = menu.options.length;
+      menu.selected = (menu.selected + delta + n) % n;
+    },
+    chooseIndex(i) {
+      if (!api.choosing || !Number.isInteger(i) || i < 0 || i >= menu.options.length) return "idle";
+      menu.selected = i;
+      return choose(i);
+    },
+    get choosing() { return lines !== null && menu !== null && complete(); },
     update(dt) { if (lines) elapsed += dt; },
     get isOpen() { return lines !== null; },
     // Everything the text box needs to draw, as plain data.
@@ -89,7 +163,8 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
         speaker: line.speaker,
         text: chars().slice(0, revealed()).join(""),
         complete: done,
-        hasMore: index + 1 < lines.length, // show a "more" arrow when true and complete
+        hasMore: !menu && index + 1 < lines.length, // show a "more" arrow when true and complete
+        choices: done && menu ? { options: menu.options.map((o) => o.text), selected: menu.selected } : null,
         index, total: lines.length
       };
     }

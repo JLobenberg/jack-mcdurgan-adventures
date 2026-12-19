@@ -31,6 +31,14 @@
     #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px);
                       animation: blink 0.8s steps(2, start) infinite; }
     @keyframes blink { to { visibility: hidden; } }
+    /* Choice menu: hangs above the right end of the text box. */
+    #dialogue .choices { display: none; position: absolute; right: 0; bottom: calc(100% + var(--s) * 2px); box-sizing: border-box;
+      padding: calc(var(--s) * 3px) calc(var(--s) * 4px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; white-space: nowrap; }
+    #dialogue .choices.show { display: block; }
+    #dialogue .choices .opt { display: flex; align-items: center; height: calc(var(--s) * 10px); }
+    #dialogue .choices .opt i { flex: none; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); margin-right: calc(var(--s) * 2px); }
+    #dialogue .choices .opt.sel { color: #f1d38a; }
+    #dialogue .choices .opt.sel i::before { content: "\25b6"; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
     #prompt { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--s) * 10px);
               padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
               border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
@@ -81,6 +89,15 @@
       50%  { background-position: calc(var(--u) * var(--icon-w) * var(--cont-b) * -1) 0; }
     }
     @media (prefers-reduced-motion: reduce) { #stage.skinned #dialogue .more.arrow { animation: none; } }
+    #stage.skinned #dialogue .choices { background: none; border-style: solid; box-sizing: border-box; padding: 0; image-rendering: pixelated;
+      border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
+      border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
+      bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace;
+      -webkit-font-smoothing: none; font-synthesis: none; color: var(--text-color); }
+    #stage.skinned #dialogue .choices .opt { height: calc(var(--u) * 10); }
+    #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
+    #stage.skinned #dialogue .choices .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
+    #stage.skinned #dialogue .choices .opt.sel i::before { content: none; }
     #stage.skinned #prompt { background: none; color: var(--text-color); box-sizing: border-box; padding: 0; min-width: calc(var(--u) * var(--pf-w));
       height: calc(var(--u) * var(--pf-h)); bottom: calc(var(--u) * var(--frame-bottom)); border-style: solid; image-rendering: pixelated;
       border-width: calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l));

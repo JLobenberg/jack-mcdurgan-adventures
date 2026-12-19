@@ -5,10 +5,10 @@
 // options.measure(string) -> width in picture px (only when the art skin is on). It lets long
 // speaker names shrink to fit the nameplate instead of being clipped. options.nameWidth is
 // the room inside the nameplate in picture px.
-export function createDialogueView(stage, { measure = null, nameWidth = 0 } = {}) {
+export function createDialogueView(stage, { measure = null, nameWidth = 0, optionPad = 0 } = {}) {
   const box = document.createElement("div");
   box.id = "dialogue";
-  box.innerHTML = '<div class="name"><span></span></div><div class="text"></div><div class="more"></div>';
+  box.innerHTML = '<div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
   const prompt = document.createElement("div");
   prompt.id = "prompt";
   stage.append(box, prompt);
@@ -17,6 +17,7 @@ export function createDialogueView(stage, { measure = null, nameWidth = 0 } = {}
   const nameText = nameEl.querySelector("span");
   const textEl = box.querySelector(".text");
   const moreEl = box.querySelector(".more");
+  const choicesEl = box.querySelector(".choices");
   let last = "";
 
   return {
@@ -32,9 +33,29 @@ export function createDialogueView(stage, { measure = null, nameWidth = 0 } = {}
         nameText.style.transform = w > nameWidth && nameWidth > 0 ? `scale(${(nameWidth / w).toFixed(3)})` : "";
         nameEl.style.display = view.speaker ? "block" : "none";
         textEl.textContent = view.text;
-        moreEl.style.visibility = view.complete ? "visible" : "hidden";
+        moreEl.style.visibility = view.complete && !view.choices ? "visible" : "hidden";
         moreEl.className = "more " + (view.hasMore ? "arrow" : "end");
         moreEl.textContent = view.hasMore ? "\u25bc" : "\u25a0"; // glyph fallback; a skin hides it and draws the icon
+        const ch = view.choices;
+        choicesEl.classList.toggle("show", !!ch);
+        choicesEl.replaceChildren();
+        if (ch) {
+          ch.options.forEach((text, i) => {
+            const row = document.createElement("div");
+            row.className = "opt" + (i === ch.selected ? " sel" : "");
+            const icon = document.createElement("i");
+            const label = document.createElement("span");
+            label.textContent = text;
+            row.append(icon, label);
+            choicesEl.append(row);
+          });
+          // Skinned: size the panel to the longest option (picture px; 0 = let CSS size it).
+          if (measure) {
+            const w = Math.max(...ch.options.map((t) => measure(t))) + optionPad;
+            choicesEl.style.width = `calc(var(--u) * ${Math.ceil(Math.max(64, w))})`;
+            choicesEl.style.height = `calc(var(--u) * ${14 + 10 * ch.options.length})`;
+          }
+        }
       }
       prompt.classList.toggle("show", !view.open && !!promptText);
       prompt.textContent = promptText || "";

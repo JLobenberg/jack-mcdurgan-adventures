@@ -56,3 +56,6 @@ The v0.2 doc frames **Mr. Farty Pants** as a banished courtier / boss at Castle 
 - It lives in one browser on one device: clearing site data, a private window, or another browser starts fresh. Saves are not synced between devices.
 - New game: open the journal (`Q`) and press `N` twice, or open the page with `?newgame=1`.
 - If you change flag names or room layout, old saves still load (unknown flags just sit unused); bump `SAVE_VERSION` if the shape changes.
+
+## Dialogue choices (added)
+Branching now exists in the dialogue system (`docs/DIALOGUE_SPEC.md`, "Choices"). Two placeholder uses: Melvin's first meeting ends in a hub (ask why / who, then "Sure, I'll look around" starts the ledger quest), and Mr. Farty Pants' payment lets Jack accept the coupon or demand real payment (`farty_haggled`, which changes his later line). Choices don't change quest outcomes yet.

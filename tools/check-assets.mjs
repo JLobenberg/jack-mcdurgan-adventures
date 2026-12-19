@@ -101,14 +101,33 @@ export function checkTerrainDef(tj, png) {
 // dialogue.json: { conversations: { id: { lines: [ "text" | { text, speaker? } ] } } }
 const FLAG_RE = /^[a-z][a-z0-9_]*$/;
 const OPERATORS = [">=", ">", "<=", "<", "!="];
-const checkLines = (label, lines, errors) => {
+const checkLines = (label, lines, errors, flags = null) => {
   if (!Array.isArray(lines) || lines.length === 0) { errors.push(`${label}: needs a non-empty lines[] array`); return; }
   lines.forEach((l, i) => {
+    const where = `${label} line ${i + 1}`;
+    if (l && typeof l === "object" && Array.isArray(l.choices)) { checkChoices(where, l, i > 0, errors, flags); return; }
     const text = typeof l === "string" ? l : l && typeof l.text === "string" ? l.text : null;
-    if (text === null) errors.push(`${label} line ${i + 1}: must be a string or { text, speaker? }`);
-    else if (!text.trim()) errors.push(`${label} line ${i + 1}: is empty`);
-    else if ([...text].length > 220) errors.push(`${label} line ${i + 1}: ${[...text].length} characters is too long for the text box (max 220); split it into two lines`);
+    if (text === null) errors.push(`${where}: must be a string or { text, speaker? }`);
+    else if (!text.trim()) errors.push(`${where}: is empty`);
+    else if ([...text].length > 220) errors.push(`${where}: ${[...text].length} characters is too long for the text box (max 220); split it into two lines`);
   });
+};
+// A choices node: { text?, choices: [ { text, when?, set?, lines?, again?, end? } ] } (see src/dialogue/dialogue.js)
+const checkChoices = (where, node, hasPrevious, errors, flags) => {
+  const opts = node.choices;
+  if (node.text === undefined && !hasPrevious) errors.push(`${where}: a choices node with no text needs a line before it`);
+  else if (node.text !== undefined && (typeof node.text !== "string" || !node.text.trim() || [...node.text].length > 220)) errors.push(`${where}: choices prompt text must be 1-220 characters`);
+  if (opts.length < 2 || opts.length > 4) errors.push(`${where}: a menu needs 2-4 options (has ${opts.length})`);
+  opts.forEach((o, k) => {
+    const ol = `${where} option ${k + 1}`;
+    if (!o || typeof o.text !== "string" || !o.text.trim()) { errors.push(`${ol}: needs text`); return; }
+    if ([...o.text].length > 40) errors.push(`${ol}: "${o.text}" is ${[...o.text].length} characters; keep options to 40 so the menu stays narrow`);
+    if (o.again && o.end) errors.push(`${ol}: "again" and "end" can't be combined`);
+    if (o.again && !o.lines) errors.push(`${ol}: "again" without lines would just re-show the menu; add an answer in lines`);
+    if (flags) { checkWhen(ol, o.when, errors, flags.reads); checkSet(ol, o.set, errors, flags.writes); }
+    if (o.lines !== undefined) checkLines(`${ol}`, o.lines, errors, flags);
+  });
+  if (opts.length && !opts.some((o) => o && !o.when)) errors.push(`${where}: at least one option needs no "when", so the menu is never empty`);
 };
 // `when` / `set` shapes (see src/story/story.js). Reports flag names into `reads` / `writes`.
 const checkWhen = (label, when, errors, reads) => {
@@ -149,14 +168,14 @@ export function checkDialogue(d, flags = { reads: new Set(), writes: new Set() }
         checkSet(vl, v.set, errors, flags.writes);
         if (v.cycle !== undefined) {
           if (!Array.isArray(v.cycle) || v.cycle.length === 0) errors.push(`${vl}: cycle must be a non-empty list of line groups`);
-          else v.cycle.forEach((g, k) => checkLines(`${vl} cycle ${k + 1}`, g, errors));
-        } else checkLines(vl, v.lines, errors);
+          else v.cycle.forEach((g, k) => checkLines(`${vl} cycle ${k + 1}`, g, errors, flags));
+        } else checkLines(vl, v.lines, errors, flags);
       });
       if (c.variants.length && c.variants.at(-1).when !== undefined) errors.push(`${label}: the last variant must have no "when", so something always plays`);
       continue;
     }
     if (!c || !Array.isArray(c.lines) || c.lines.length === 0) { errors.push(`${label}: needs a non-empty lines[] array`); continue; }
-    checkLines(label, c.lines, errors);
+    checkLines(label, c.lines, errors, flags);
     checkSet(label, c.set, errors, flags.writes);
   }
   return errors;
@@ -222,7 +241,7 @@ export function checkDialogueUi(ui, load) {
       need(l.png.height === ch && l.png.width % cw === 0, `${l.label}: atlas must be ${ch} px tall and a whole number of ${cw} px cells wide`);
       need(countPartialAlpha(l.png) === 0, `${l.label}: partially transparent pixels (hard alpha only)`);
       const cols = Math.floor(l.png.width / cw);
-      const cells = [...(ui.icons.continue || []), ui.icons.end].filter(Boolean);
+      const cells = [...(ui.icons.continue || []), ui.icons.end, ui.icons.choice].filter(Boolean);
       need(cells.every(([cx, cy]) => cy === 0 && cx >= 0 && cx < cols), "dialogue-ui.json: icon cells must point inside the atlas");
     }
   }
