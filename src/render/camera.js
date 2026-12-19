@@ -29,16 +29,24 @@ export function createFollowCamera(view = "tilted") {
   if (tilted) camera.up.set(0, 1, 0);
   else camera.up.set(0, 0, -1);
 
+  let viewW = VIEW_W, viewH = VIEW_H; // world units visible; the renderer widens them a little to fill 1440p / 720p windows (see viewport.js computeView)
   let cx = 0;
   let cz = 0;
   let initialised = false;
 
   return {
     camera,
+    // Change the visible area (world units). Called by the renderer when the window changes.
+    setView(w, h) {
+      viewW = w; viewH = h;
+      camera.left = -w / 2; camera.right = w / 2;
+      camera.top = (h / 2) * Math.sin(pitch); camera.bottom = -camera.top;
+      camera.updateProjectionMatrix();
+    },
     // Sim (x, y) maps to three (x, 0, z=y). `frameDt` is REAL elapsed seconds.
     update(targetX, targetY, bounds, frameDt) {
       // Keep the view inside the room so the void never shows.
-      const { x: tx, y: tz } = clampCameraTarget(targetX, targetY, bounds);
+      const { x: tx, y: tz } = clampCameraTarget(targetX, targetY, bounds, viewW, viewH);
 
       if (!initialised) {
         cx = tx; cz = tz; initialised = true;

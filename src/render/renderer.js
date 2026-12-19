@@ -6,7 +6,7 @@
 // its feet. The depth buffer is not used, so "walking behind" a tree is just draw order.
 import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight } from "./camera.js";
-import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeScale } from "./viewport.js";
+import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay } from "./meshes.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
@@ -204,11 +204,17 @@ export function createRenderer(canvas, room, opts = {}) {
 
   const follow = createFollowCamera(view);
 
-  // Scale the 384 x 216 picture up by a whole number (letterboxed, always 16:9). The
-  // #stage wrapper is sized to match, so UI placed inside it follows the picture.
+  // Scale the picture up by a whole number and size it to FILL the window (384 x 216 at 1080p / 4K, a little more
+  // world at 1440p / 720p; see computeView). The #stage wrapper is sized to match, so UI placed inside it follows the picture.
   const stage = canvas.parentElement;
+  let shownW = 0, shownH = 0;
   function fit() {
-    const { scale, width, height } = computeScale(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    const { scale, width, height, internalW, internalH } = computeView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    if (internalW !== shownW || internalH !== shownH) {
+      shownW = internalW; shownH = internalH;
+      renderer.setSize(internalW, internalH, false); // the drawing surface follows the picture size
+      follow.setView(internalW / PIXELS_PER_UNIT, internalH / PIXELS_PER_UNIT);
+    }
     stage.style.width = width + "px";
     stage.style.height = height + "px";
     stage.style.setProperty("--s", String(scale)); // UI sizes itself in multiples of this

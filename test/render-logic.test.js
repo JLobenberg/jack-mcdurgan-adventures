@@ -127,3 +127,37 @@ test("a room smaller than the view is centred rather than shifted", () => {
   const small = { minX: 0, minY: 0, maxX: 12, maxY: 8 };
   assert.deepEqual(clampCameraTarget(3, 3, small), { x: 6, y: 4 });
 });
+
+// ---- filling the window (1080p / 1440p / 4K) ---------------------------------------------------
+import { computeView, MAX_EXTRA } from "../src/render/viewport.js";
+
+test("1080p and 4K keep the exact 384 x 216 picture; 1440p and 720p are filled with a little more world", () => {
+  let v = computeView(1920, 1080); assert.deepEqual([v.scale, v.internalW, v.internalH, v.width, v.height], [5, 384, 216, 1920, 1080]);
+  v = computeView(3840, 2160); assert.deepEqual([v.scale, v.internalW, v.internalH, v.width, v.height], [10, 384, 216, 3840, 2160]);
+  v = computeView(2560, 1440); assert.deepEqual([v.scale, v.internalW, v.internalH], [6, 428, 240]);
+  assert.ok(v.width >= 2560 && v.width - 2560 < 2 * v.scale && v.height === 1440, "covers the whole screen (clipped by under two picture pixels)");
+  v = computeView(1280, 720); assert.deepEqual([v.scale, v.internalW, v.internalH], [3, 428, 240]);
+});
+
+test("the picture is always whole pixels, even-sized, within the limit, and never smaller than the design view", () => {
+  for (const [w, h, d] of [[1920, 1080, 1], [2560, 1440, 1], [3840, 2160, 1], [1366, 768, 1], [1920, 1000, 1], [1440, 900, 1], [3440, 1440, 1], [1280, 800, 2], [2560, 1440, 1.5], [800, 1000, 1]]) {
+    const v = computeView(w, h, d);
+    assert.equal(v.internalW % 2, 0, `${w}x${h}`); assert.equal(v.internalH % 2, 0);
+    assert.ok(v.internalW >= 384 && v.internalH >= 216);
+    assert.ok(v.internalW <= 384 * MAX_EXTRA && v.internalH <= 216 * MAX_EXTRA, `${w}x${h}: ${v.internalW}x${v.internalH}`);
+    assert.equal(Number.isInteger(v.deviceScale), true, "whole-number pixels");
+    assert.ok(v.width / d <= w + 2 * v.scale && v.height / d <= h + 2 * v.scale, "never much bigger than the window");
+  }
+});
+
+test("a window below 1x still uses the old fractional fit", () => {
+  const v = computeView(300, 150);
+  assert.equal(v.integer, false); assert.deepEqual([v.internalW, v.internalH], [384, 216]);
+});
+
+test("the camera clamp accepts a wider view, and still centres a room smaller than it", () => {
+  const b = { minX: 0, minY: 0, maxX: 40, maxY: 30 };
+  assert.deepEqual(clampCameraTarget(0, 0, b), { x: 12, y: 6.75 });
+  assert.deepEqual(clampCameraTarget(0, 0, b, 26.75, 15), { x: 13.375, y: 7.5 });
+  assert.equal(clampCameraTarget(5, 5, { minX: 0, minY: 0, maxX: 20, maxY: 10 }, 26.75, 15).x, 10);
+});
