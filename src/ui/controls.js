@@ -1,0 +1,16 @@
+// The control scheme, in one place: shown on the title screen, in the pause menu and (shortened)
+// in the hint line. [what it does, keys]
+export const CONTROLS = [
+  ["Move", "WASD or arrow keys"],
+  ["Attack (swing the tankard)", "J or X"],
+  ["Talk / inspect / continue", "E, Space or Enter"],
+  ["Pick a dialogue choice", "Up / Down (or W / S), then E; or 1-4"],
+  ["Journal", "Q"],
+  ["Tankard check", "C"],
+  ["Menu (pause, save, exit)", "Esc or P"],
+  ["Quick save", "F9"],
+  ["Music on / off", "M"],
+  ["Fullscreen", "F"]
+];
+
+export const controlsLines = () => CONTROLS.map(([what, keys]) => `${what}: ${keys}`);

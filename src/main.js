@@ -1,5 +1,7 @@
 // Wires input -> sim -> render. The only file that imports all three layers.
-import room from "./data/room01.js";
+import { ROOMS, START_ROOM } from "./data/rooms.js";
+import { evaluateTriggers } from "./story/triggers.js";
+import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
@@ -15,7 +17,7 @@ import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
-import { createSaveStore, makeSave, sanitizeSave } from "./save/save.js";
+import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave } from "./save/save.js";
 import { restoreState } from "./sim/index.js";
 import { PLAYER_MAX_HP } from "./sim/index.js";
 import { createJournal } from "./ui/journal.js";
@@ -23,6 +25,16 @@ import { createJournal } from "./ui/journal.js";
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
 const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
+// Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
+const params = new URLSearchParams(location.search);
+const newGame = params.get("newgame") === "1";
+const saves = createSaveStore();
+if (newGame) saves.clear();
+const rawSave = newGame ? null : saves.read();
+const debugRoom = ROOMS[params.get("room")];
+const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
+const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
+const room = loaded || debugRoom ? candidate : ROOMS[START_ROOM];
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -49,7 +61,7 @@ const fsButton = document.getElementById("fs");
 if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
 fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
 document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
-const hintText = () => `WASD / arrows: move \u00b7 E: talk/inspect \u00b7 J: swing \u00b7 C: tankard \u00b7 Q: journal \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 Esc: menu \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -78,10 +90,6 @@ if (isSkinned(skin)) {
 // Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
 const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
-const saves = createSaveStore();
-const newGame = new URLSearchParams(location.search).get("newgame") === "1";
-if (newGame) saves.clear();
-const loaded = newGame ? null : sanitizeSave(saves.read(), room, PLAYER_MAX_HP);
 if (loaded) { story.load(loaded.story); restoreState(state, loaded); }
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const journal = createJournal(stageEl, quests, story);
@@ -105,37 +113,127 @@ function interact() {
 }
 // "E: ..." label for whatever is in reach.
 const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `E: talk to ${hit.target.name}` : `E: ${hit.target.prompt || "inspect"}`) : null);
-// Walk-in zones (the road north) start a conversation once per visit.
+// ---- Leaving: fade to black, then reload (a room is built once per page load) -----------------------------
+// Both room changes and "exit to main menu" go through here. While `leaving` nothing is saved by the
+// page-hide hooks, so "exit without saving" really discards.
+let leaving = false;
+const fadeEl = document.createElement("div");
+fadeEl.id = "fade";
+stageEl.append(fadeEl);
+if (sessionStorage.getItem("jack-fade")) { // we arrived through a fade-out: fade back in
+  sessionStorage.removeItem("jack-fade");
+  fadeEl.className = "on instant";
+  requestAnimationFrame(() => requestAnimationFrame(() => { fadeEl.className = ""; }));
+}
+function leave(url, stayFaded) {
+  if (leaving) return;
+  leaving = true;
+  if (stayFaded) sessionStorage.setItem("jack-fade", "1");
+  fadeEl.classList.add("on");
+  setTimeout(() => location.replace(url), 320);
+}
+function goToRoom(to) {
+  if (leaving) return;
+  saves.write(makeTransitionSave(state, story, to));
+  leave(location.pathname + "?skiptitle=1", true);
+}
+
+// Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
+// only works while that story condition holds. Each zone fires once per visit to it.
 const inside = new Set();
+let pendingExit = null; // a zone whose dialogue is playing; its `to` / `summary` happens when it ends
+function finishExit(z) {
+  if (z.to) goToRoom(z.to);
+  else if (z.summary) openSummary();
+}
 function checkZones() {
+  if (pendingExit && !dialogue.isOpen) { const z = pendingExit; pendingExit = null; finishExit(z); }
   for (const z of room.exits || []) {
-    const now = inZone(state.player, z);
-    if (now && !inside.has(z.id) && !dialogue.isOpen && !state.player.defeated) { if (dialogue.open(z.dialogue)) inside.add(z.id); }
-    else if (!now) inside.delete(z.id);
+    if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
+    if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
+    if (z.when && !story.matches(z.when)) continue;
+    if (z.dialogue) {
+      if (!dialogue.open(z.dialogue)) continue;
+      inside.add(z.id);
+      if (z.to || z.summary) pendingExit = z;
+    } else { inside.add(z.id); finishExit(z); }
   }
 }
-// Title screen: shown on every visit except a forced new game (?newgame=1) or ?skiptitle=1.
-// Until something is chosen the world is paused and nothing is saved (a stray close must not wipe a save).
-let started = newGame || new URLSearchParams(location.search).get("skiptitle") === "1";
+
+// ---- Menus: the title screen (before play) and the in-game menu (Esc / P) ---------------------
+// Until something is chosen on the title the world is paused and nothing is saved (a stray close
+// must not wipe a save). Both menus share one view style and one key handler.
+let started = newGame || params.get("skiptitle") === "1";
+let pauseOpen = false;
+const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
+
 const titleMenu = createTitleMenu({ hasSave: !!loaded });
+const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => titleAction(titleMenu.pick(i)) });
 function titleAction(action) {
-  if (action === "erase") { saves.clear(); window.removeEventListener("pagehide", saveNow); location.href = location.pathname + "?newgame=1"; }
+  if (action === "erase") { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; }
   else if (action === "continue" || action === "new") { started = true; titleView.hide(); }
 }
-const titleView = createTitleView(stageEl, { onPick: (i) => titleAction(titleMenu.pick(i)) });
+
+const pauseMenu = createPauseMenu();
+const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => pauseAction(pauseMenu.pick(i, { dirty: isDirty() })) });
+const isDirty = () => !saves.isCurrent(makeSave(state, story));
+function manualSave() {
+  const save = makeSave(state, story);
+  if (!save) return "Can't save while defeated";
+  saves.write(save);
+  lastStoryVersion = story.version; sinceSave = 0;
+  return "Game saved";
+}
+function exitToTitle() { leave(location.pathname, false); }
+function openPause() {
+  if (!started || pauseOpen || leaving || dialogue.isOpen) return;
+  if (journal.open) journal.toggle();
+  pauseMenu.open(); pauseOpen = true;
+}
+function closePause() { pauseOpen = false; pauseView.hide(); }
+function pauseAction(action) {
+  if (action === "resume") closePause();
+  else if (action === "save") pauseMenu.setNotice(manualSave());
+  else if (action === "save-exit") { manualSave(); exitToTitle(); }
+  else if (action === "exit") exitToTitle();
+}
+function openSummary() {
+  manualSave(); // autosave is paused while a menu is up; finishing the pilot must not be lost
+  const done = quests.filter((q) => story.matches(q.done)).length;
+  pauseMenu.openSummary([
+    `Quests completed: ${done} of ${quests.length}`,
+    `Discoveries: ${Number(story.get("discoveries")) || 0} of 3`,
+    `Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`,
+    "The Brewery of Doom awaits... next update."
+  ]);
+  pauseOpen = true;
+}
+// One handler for whichever menu is showing. Returns true if the key was a menu key.
+function menuKey(e, menu, act, escape) {
+  if (e.code === "ArrowUp" || e.code === "KeyW") menu.move(-1);
+  else if (e.code === "ArrowDown" || e.code === "KeyS") menu.move(1);
+  else if (e.code === "Escape" || e.code === "Backspace") escape();
+  else if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") act();
+  else return false;
+  return true;
+}
 window.addEventListener("keydown", (e) => {
-  if (started || e.repeat) return;
-  if (e.code === "ArrowUp" || e.code === "KeyW") titleMenu.move(-1);
-  else if (e.code === "ArrowDown" || e.code === "KeyS") titleMenu.move(1);
-  else if (e.code === "Escape" || e.code === "Backspace") titleMenu.back();
-  else if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") titleAction(titleMenu.pick());
-  else return;
-  e.titleHandled = true; // the game keys below must not also act on this press
-  e.preventDefault();
-});
-window.addEventListener("keydown", (e) => {
-  if (!started || e.titleHandled) return;
   if (e.repeat) return;
+  let handled = false;
+  if (!started) handled = menuKey(e, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
+  else if (pauseOpen) {
+    const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";
+    handled = menuKey(e, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (screenIsMain ? closePause() : pauseMenu.back()))
+      || ((e.code === "KeyP") && (closePause(), true));
+  }
+  if (handled) { e.titleHandled = true; e.preventDefault(); }
+});
+
+window.addEventListener("keydown", (e) => {
+  if (!started || pauseOpen || e.titleHandled) return;
+  if (e.repeat) return;
+  if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); if (journal.open) journal.toggle(); else openPause(); return; }
+  if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
   if (dialogue.choosing) { // a choice menu is showing: arrows / W S move, 1-4 pick, E / Space / Enter confirm
     if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); dialogue.moveChoice(-1); return; }
     if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); dialogue.moveChoice(1); return; }
@@ -153,23 +251,24 @@ hint.textContent = hintText();
 
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health; also when the tab is hidden or closed. Writes only if something changed.
+// It pauses with the game menu, so "unsaved changes" there means something.
 let lastStoryVersion = story.version, sinceSave = 0;
-function saveNow() { if (started) saves.write(makeSave(state, story)); }
+function saveNow() { if (started && !leaving) saves.write(makeSave(state, story)); }
 function autosave(dt) {
   sinceSave += dt;
   if (story.version !== lastStoryVersion || sinceSave >= 5) { lastStoryVersion = story.version; sinceSave = 0; saveNow(); }
 }
 window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
-// New game: N twice (within 3 s) while the journal is open.
+// New game from the journal: N twice (within 3 s) while the journal is open.
 let newGameArmed = 0;
 window.addEventListener("keydown", (e) => {
   if (e.code !== "KeyN" || e.repeat || !journal.open) return;
   const now = performance.now();
-  if (now - newGameArmed < 3000) { saves.clear(); window.removeEventListener("pagehide", saveNow); location.href = location.pathname + "?newgame=1"; return; }
+  if (now - newGameArmed < 3000) { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; return; }
   newGameArmed = now; journal.note("Press N again to erase progress and start over");
 });
-if (loaded && started) { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
+if (loaded && started && params.get("skiptitle") !== "1") { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
 
 let last = performance.now();
 function frame(now) {
@@ -177,20 +276,23 @@ function frame(now) {
   last = now;
 
   // Sample input once per frame; the same intent feeds every tick this frame.
-  // While a conversation is open Jack stands still (the sim just receives "no movement").
-  const held = keyboard.getIntent(); // always sampled, so taps made on the title screen don't linger
-  const paused = dialogue.isOpen || !started;
+  // While a conversation or a menu is open Jack stands still (the sim just receives "no movement").
+  const held = keyboard.getIntent(); // always sampled, so taps made on a menu don't linger
+  const paused = dialogue.isOpen || !started || pauseOpen || leaving;
   const intent = paused ? { moveX: 0, moveY: 0, attack: false } : held;
   const alpha = clock.advance(paused ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
-  // Story effects drive the world: gates open when their flag is set.
+  // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
+  if (started) evaluateTriggers(room.triggers, state.enemies, story);
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (started) checkZones();
+  if (started && !pauseOpen) checkZones();
   journal.update();
-  if (started) autosave(frameSeconds); else titleView.show(titleMenu.view());
-  const near = dialogue.isOpen ? null : findInteractable(state);
+  if (started && !pauseOpen) autosave(frameSeconds);
+  if (!started) titleView.show(titleMenu.view());
+  if (pauseOpen) pauseView.show(pauseMenu.view());
+  const near = dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   music.update(frameSeconds);
   const snap = snapshot(state);

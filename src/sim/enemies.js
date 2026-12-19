@@ -16,6 +16,16 @@ export const ENEMIES = {
     stun: 14,          // ticks staggered when hit
     knockSpeed: 7,     // units/s at the start of the stagger, fading to 0
     attack: { windup: 20, active: 6, recovery: 34, reach: 0.75, radius: 0.5, damage: 1 }
+  },
+  // Rotten Woods pair (placeholder boxes until art): a fast, fragile, territorial chicken and a
+  // slow, tough shambling undead with a long, readable windup.
+  chicken: {
+    hp: 2, radius: 0.3, speed: 3.4, sight: 5, trigger: 0.95, stun: 10, knockSpeed: 8,
+    attack: { windup: 12, active: 5, recovery: 28, reach: 0.55, radius: 0.4, damage: 1 }
+  },
+  shambler: {
+    hp: 4, radius: 0.45, speed: 1.5, sight: 6, trigger: 1.2, stun: 8, knockSpeed: 4,
+    attack: { windup: 30, active: 8, recovery: 40, reach: 0.8, radius: 0.55, damage: 1 }
   }
 };
 

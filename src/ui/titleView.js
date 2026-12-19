@@ -1,13 +1,18 @@
-// DOM for the title screen. Lives inside #stage so it scales with the picture (see index.html).
-// onPick(i) is called when a row is clicked. Redraws only when the view data changes.
-export function createTitleView(stage, { onPick = () => {} } = {}) {
+// DOM for a full-screen menu overlay (the title screen and the in-game menu share it). Lives inside
+// #stage so it scales with the picture (see index.html). view = { small, big, heading, lines, items,
+// selected } from titleMenu / pauseMenu. onPick(i) is called when a row is clicked. Redraws only
+// when the view data changes.
+export function createTitleView(stage, { id = "title", onPick = () => {} } = {}) {
   const el = document.createElement("div");
-  el.id = "title";
-  el.innerHTML = '<div class="logo"><div class="small">The Adventures of</div><div class="big">Jack McDurgan</div></div>' +
-    '<div class="note"></div><div class="menu"></div><div class="keys">Up / Down: choose &nbsp; E, Space or Enter: confirm</div>';
+  el.id = id;
+  el.className = "menu-overlay";
+  el.innerHTML = '<div class="logo"><div class="small"></div><div class="big"></div></div>' +
+    '<div class="note"></div><div class="menu"></div>';
   stage.append(el);
   const menu = el.querySelector(".menu");
   const note = el.querySelector(".note");
+  const small = el.querySelector(".small");
+  const big = el.querySelector(".big");
   let last = "";
   return {
     show(view) {
@@ -15,7 +20,10 @@ export function createTitleView(stage, { onPick = () => {} } = {}) {
       el.classList.add("show");
       if (key === last) return;
       last = key;
-      note.textContent = view.heading;
+      small.textContent = view.small || "";
+      small.style.display = view.small ? "block" : "none";
+      big.textContent = view.big || "";
+      note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");
         row.className = "opt" + (i === view.selected ? " sel" : "");
@@ -27,6 +35,7 @@ export function createTitleView(stage, { onPick = () => {} } = {}) {
         return row;
       }));
     },
-    hide() { el.classList.remove("show"); last = ""; }
+    hide() { el.classList.remove("show"); last = ""; },
+    get visible() { return el.classList.contains("show"); }
   };
 }

@@ -148,8 +148,13 @@ export default {
     { id: "barricade", x: 22, y: 3.2, w: 4, d: 0.8, name: "Barricade", dialogue: "exit-gate", prompt: "inspect the barricade" }
   ],
 
-  // Walk-in zones (centre + size). Stepping into one starts its conversation.
-  exits: [{ id: "north-road", x: 22, y: 1, w: 4, h: 1.8, dialogue: "poc-complete" }],
+  // Walk-in zones (centre + size). Stepping into one starts its conversation and/or moves Jack:
+  //   dialogue  conversation id, played first       when  story condition that must hold (see story.js)
+  //   to        { room, x, y }: go to another room (after the dialogue, if any)
+  exits: [
+    { id: "wake-up", x: 20, y: 15, w: 40, h: 30, dialogue: "wake-up", when: { woke_up: false } }, // the opening, once
+    { id: "north-road", x: 22, y: 1, w: 4, h: 1.8, to: { room: "rotten_woods_01", x: 18, y: 25.2 } }
+  ],
 
   // NPCs: standing characters. (x, y) = feet = middle of the south edge of the footprint
   // (same anchor rule as props). `character` is a sheet id from assets/sprites/manifest.json;

@@ -8,6 +8,8 @@ import { createDialogue } from "../src/dialogue/dialogue.js";
 import { createStory } from "../src/story/story.js";
 import { checkDialogue, checkQuests, checkFlagUse } from "../tools/check-assets.mjs";
 import room from "../src/data/room01.js";
+import { ROOMS } from "../src/data/rooms.js";
+const northRoad = room.exits.find((x) => x.id === "north-road");
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const conversations = json("assets/dialogue/dialogue.json").conversations;
@@ -43,6 +45,7 @@ function game() {
 
 test("every conversation, quest and flag in the story data is valid and consistent", () => {
   const flags = { reads: new Set(), writes: new Set() };
+  for (const r of Object.values(ROOMS)) for (const t of r.triggers || []) for (const k of Object.keys(t.set)) flags.writes.add(k); // set by the world, not by talking
   assert.deepEqual(checkDialogue({ conversations }, flags), []);
   assert.deepEqual(checkQuests({ quests }, flags), []);
   assert.deepEqual(checkFlagUse(flags), []);
@@ -59,7 +62,7 @@ test("the checker catches typos in flags, bad shapes and a missing fallback", ()
 });
 
 test("every interactable, NPC and exit in the room points at a real conversation, and the room has no overlaps that steal E", () => {
-  for (const o of [...room.interactables, ...room.npcs, ...room.exits]) assert.ok(conversations[o.dialogue], `${o.id}: unknown conversation ${o.dialogue}`);
+  for (const o of [...room.interactables, ...room.npcs, ...room.exits.filter((x) => x.dialogue)]) assert.ok(conversations[o.dialogue], `${o.id}: unknown conversation ${o.dialogue}`);
   assert.ok(conversations["tankard-check"]);
   const ids = room.interactables.map((o) => o.id);
   assert.equal(new Set(ids).size, ids.length, "interactable ids are unique");
@@ -72,11 +75,11 @@ test("the barricade blocks the road until the exit flag opens it", () => {
   g.state.player.x = 22; g.state.player.y = 4; g.state.player.facing = { x: 0, y: -1 };
   for (let i = 0; i < 240; i++) step(g.state, { moveX: 0, moveY: -1, attack: false }, 1 / 60);
   assert.ok(g.state.player.y >= 2.5 + 0.4 - 1e-6, "stopped by the closed barricade");
-  assert.equal(inZone(g.state.player, room.exits[0]), false);
+  assert.equal(inZone(g.state.player, northRoad), false);
   g.story.apply({ exit_unlocked: true }); g.sync();
   for (let i = 0; i < 240; i++) step(g.state, { moveX: 0, moveY: -1, attack: false }, 1 / 60);
   assert.ok(g.state.player.y < 1.8, "walked through the open gate");
-  assert.equal(inZone(g.state.player, room.exits[0]), true);
+  assert.equal(inZone(g.state.player, northRoad), true);
 });
 
 test("the hedgerow seals the north end everywhere except the road", () => {
@@ -138,13 +141,11 @@ test("full playthrough: three quests, discoveries, the exit gate and the end of 
   use("tree-hollow");
   assert.equal(story.get("discoveries"), 3, "no double counting");
 
-  // The way out
-  assert.equal(g.dialogue.open("poc-complete"), true);
-  while (g.dialogue.isOpen) { g.dialogue.update(5); g.dialogue.advance(); }
-  assert.equal(story.get("poc_complete"), true);
+  // The way out leads on to the Rotten Woods (the pilot's second area)
+  assert.deepEqual(northRoad.to.room, "rotten_woods_01");
 
-  // Every quest now reads as done
-  for (const q of quests) assert.equal(story.matches(q.done), true, `${q.id} done`);
+  // The three clearing quests now read as done (the woods quest starts on the other side)
+  for (const q of quests.filter((x) => x.id !== "tap-key")) assert.equal(story.matches(q.done), true, `${q.id} done`);
 });
 
 test("repeat visits rotate through different lines", () => {

@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
 
-test("without a save the only choice is New Game, which starts at once", () => {
+test("without a save the choices are Play Pilot Campaign and Controls; the campaign starts at once", () => {
   const m = createTitleMenu({ hasSave: false });
-  assert.deepEqual(m.view().items, ["New Game"]);
+  assert.deepEqual(m.view().items, ["Play Pilot Campaign", "Controls"]);
   assert.equal(m.pick(), "new");
 });
 
 test("with a save, Continue comes first and is selected", () => {
   const m = createTitleMenu({ hasSave: true });
-  assert.deepEqual(m.view().items, ["Continue", "New Game"]);
+  assert.deepEqual(m.view().items, ["Continue", "Play Pilot Campaign", "Controls"]);
   assert.equal(m.view().selected, 0);
   assert.equal(m.pick(), "continue");
 });
@@ -18,7 +18,7 @@ test("with a save, Continue comes first and is selected", () => {
 test("selection wraps", () => {
   const m = createTitleMenu({ hasSave: true });
   m.move(-1);
-  assert.equal(m.view().selected, 1);
+  assert.equal(m.view().selected, 2);
   m.move(1);
   assert.equal(m.view().selected, 0);
 });

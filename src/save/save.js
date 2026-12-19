@@ -30,6 +30,16 @@ export function makeSave(state, story, now = Date.now()) {
   };
 }
 
+// Moving to another room: the story carries over, Jack arrives at `to` ({ room, x, y }) with his
+// current health; enemies and dummies of the new room start fresh.
+export function makeTransitionSave(state, story, to, now = Date.now()) {
+  return {
+    v: SAVE_VERSION, room: to.room, savedAt: now, story: story.toJSON(),
+    player: { x: to.x, y: to.y, hp: Math.max(1, state.player.hp) },
+    enemies: {}, targets: {}
+  };
+}
+
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 // Untrusted value -> a clean save for this room, or null. Never throws.
@@ -60,7 +70,12 @@ export function createSaveStore({ storage = browserStorage(), key = SAVE_KEY } =
     // Returns the parsed JSON (still untrusted: pass it to sanitizeSave) or null.
     read() {
       if (!storage) return null;
-      try { const text = storage.getItem(key); return text ? JSON.parse(text) : null; } catch { return null; }
+      try {
+        const text = storage.getItem(key);
+        const parsed = text ? JSON.parse(text) : null;
+        if (parsed && typeof parsed === "object") lastWritten = JSON.stringify({ ...parsed, savedAt: 0 }); // what is on disk now
+        return parsed;
+      } catch { return null; }
     },
     // Writes only when something besides the timestamp changed. Returns true if it wrote.
     write(save) {
@@ -68,6 +83,11 @@ export function createSaveStore({ storage = browserStorage(), key = SAVE_KEY } =
       const body = JSON.stringify({ ...save, savedAt: 0 });
       if (body === lastWritten) return false;
       try { storage.setItem(key, JSON.stringify(save)); lastWritten = body; return true; } catch { return false; } // full or blocked
+    },
+    // True when `save` holds nothing newer than what is stored (used to ask before throwing progress away).
+    isCurrent(save) {
+      if (!save) return true;
+      return lastWritten !== null && lastWritten === JSON.stringify({ ...save, savedAt: 0 });
     },
     clear() { lastWritten = null; if (storage) try { storage.removeItem(key); } catch { /* ignore */ } }
   };

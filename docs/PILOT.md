@@ -1,0 +1,42 @@
+# Pilot campaign (Areas 1-2)
+
+Title screen -> **Play Pilot Campaign** -> `clearing_01` (Schnitzlefritz Fallvalley) -> north road -> `rotten_woods_01` (The Rotten Woods) -> the Brewery of Doom gate -> **Pilot Complete** summary. All wording and art are placeholder; the story side rewrites the words, the art side replaces the art. Nothing in this pilot needs new sprites.
+
+## Controls (also in-game: title "Controls", pause menu "Controls")
+| Action | Keys |
+|---|---|
+| Move | WASD or arrow keys |
+| Attack (swing the tankard) | J or X |
+| Talk / inspect / continue | E, Space or Enter |
+| Pick a dialogue choice | Up/Down (or W/S) then E, or 1-4 |
+| Journal | Q |
+| Tankard check | C |
+| Menu (pause, save, exit) | Esc or P |
+| Quick save | F9 |
+| Music on/off | M |
+| Fullscreen | F |
+
+Deviations from the handoff: **M stays music mute** (it already was), so the menu is Esc / P. Quick save is **F9**, not F5, because F5 is the browser's reload (and Ctrl+S, F6 etc. are taken too).
+
+## The menu
+- **Esc / P** opens it in play (Esc first closes the journal if open; not available during dialogue). The world pauses; autosave pauses with it, so "unsaved" means something.
+- **Resume**, **Save Game** (also F9; "Game saved" confirmation), **Controls**, **Exit to Main Menu**. Exit asks (Save and exit / Exit without saving / Cancel) only when there is progress newer than the last save; otherwise it just returns to the title.
+- Finishing the pilot saves automatically and shows the summary (quests, discoveries, hops, water) with Keep exploring / Exit to Main Menu.
+- Title: Continue (only with a valid save), Play Pilot Campaign (asks before erasing a save), Controls. The old "New Game" is this button.
+
+## Rooms and transitions
+`src/data/rooms.js` lists the rooms; a save stores the room id and Continue loads that room. A room's `exits` zone can have `when` (story condition), `dialogue` (plays first), `to: { room, x, y }` (move there) and `summary: true`. A transition saves the story and Jack's health, fades out and reloads into the new room (a room is built once per page load; the cost is about half a second). Per-room world state (beaten enemies, the training dummy) resets when you return to a room; story flags persist.
+
+## Area 1 changes
+Opening conversation (`wake-up`, once: barstool, dry tap, glass, controls hint). Melvin's departure hook (north trail -> his old stomping grounds, a cellar deed or tap key). The north road now leads to the woods instead of ending the proof of concept.
+
+## Area 2: The Rotten Woods (36 x 28)
+1. **Entry:** `woods-entry` (once): Melvin, who "took a shortcut", recognises the smell of bad decisions. Starts quest `tap-key` (`q_woods_started`). Melvin (NPC) hints through the stages.
+2. **Skirmish:** 3 chickens + 1 shambler around the toppled cart (two new enemy kinds in `src/sim/enemies.js`, placeholder boxes). Defeating all four fires a room trigger (`triggers` in `room02.js`, `src/story/triggers.js`) that sets `woods_patrol_cleared`: the cart can be salvaged (3 hops + 2 water, as story counters `hops` / `water`, shown in the journal) and the **thicket** gate to the west alcove opens.
+3. **Key:** the hollow stump in the alcove holds the **Master Tap Key** (`q_woods_key_found`).
+4. **Gate:** at the north wall, with the key, a dialogue **choice** ("Turn the key." / "Not yet.") sets `brewery_gate_unlocked` and opens the gate. Walking through plays `pilot-complete` (`pilot_complete`) and shows the summary.
+
+Flags: `woke_up`, `q_woods_started`, `woods_patrol_cleared`, `cart_salvaged`, `hops`, `water`, `q_woods_key_found`, `melvin_saw_key`, `brewery_gate_unlocked`, `pilot_complete`. Quest: `tap-key` in `assets/story/quests.json`.
+
+## Held for approval (Half 2)
+`src/data/items.js` is a data stub only (nothing imports it): five mug tiers (chipped pub glass -> royal keg mug), four drink modes (lager default, stout, IPA, shandy), resources (hops, water, forgotten pint, tavern tap), the deferred `jameson_shot` behind `has_jameson_shots: false`, and the list of art still to be drawn. Not wired: no mug swapping, drink effects, drops, HUD, VFX or art until the director approves. Today the hops/water are just counters filled by the cart.

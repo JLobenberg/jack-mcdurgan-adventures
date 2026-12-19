@@ -37,6 +37,7 @@
               "text": "The sign's second line checks out, and so do both trails. East is regret. North is the road. The road is real."
             },
             "Splendid. Then the road north is finally worth crossing. I took the liberty of nudging the barricade. Paperwork is a state of mind.",
+            "The trail north leads toward my old stomping grounds, you know. Somewhere in those woods is a cellar deed, or a tap key. One of the two. Possibly a sandwich.",
             "If you meet my grave out there, it's either ahead of you or behind. Give it my regards either way.",
             {
               "speaker": "Jack",
@@ -110,7 +111,7 @@
           },
           "cycle": [
             [
-              "Off you go. The road north awaits. I'll mind the clearing, or it will mind me."
+              "Off you go. The road north awaits. My old stomping grounds are up there: woods, chickens, and a rumoured cellar deed. Mind the chickens."
             ],
             [
               "Remember: grave, ahead or behind. Report back if it waves."
@@ -688,27 +689,298 @@
         }
       ]
     },
-    "poc-complete": {
+    "wake-up": {
+      "lines": [
+        "Fallvalley. Morning. The air smells of grass and mild regret.",
+        {
+          "speaker": "Jack",
+          "text": "Where's my barstool? I was definitely on a barstool."
+        },
+        "Somewhere in the valley a tap has run dry, and the rumour is already louder than the birds.",
+        {
+          "speaker": "Jack",
+          "text": "A dry tap. Right. Somebody should fix that. Probably me, armed with one chipped pub glass."
+        },
+        "(Move with WASD or the arrow keys. Swing the glass with J. Talk with E. Esc opens the menu.)"
+      ],
+      "set": {
+        "woke_up": true
+      }
+    },
+    "woods-entry": {
+      "lines": [
+        "The road narrows into trees, fog, and the faint smell of mushrooms that have given up.",
+        {
+          "speaker": "Melvin",
+          "text": "Jack! Ah. I took a shortcut. Please don't ask which dimension."
+        },
+        {
+          "speaker": "Melvin",
+          "text": "I know this smell. Bad decisions, aged in the soil. I can't recall my own headstone, but I'd know that smell anywhere."
+        },
+        {
+          "speaker": "Jack",
+          "text": "Reassuring. Where's this cellar deed you mentioned?"
+        },
+        {
+          "speaker": "Melvin",
+          "text": "Somewhere between the chickens and the shrubbery. The chickens are territorial. The shrubbery is merely rude."
+        }
+      ],
+      "set": {
+        "q_woods_started": true
+      }
+    },
+    "melvin-woods": {
       "variants": [
         {
           "when": {
-            "poc_complete": false
+            "brewery_gate_unlocked": true
+          },
+          "cycle": [
+            [
+              "The gate's open. I'd come with you, but I have a prior engagement with this mushroom."
+            ],
+            [
+              "The Brewery of Doom is named honestly. Bring hops. And an exit strategy."
+            ]
+          ]
+        },
+        {
+          "when": {
+            "q_woods_key_found": true,
+            "melvin_saw_key": true
+          },
+          "cycle": [
+            [
+              "The key opens the Brewery's north gate. Probably. It opened my diary once, and that was worse."
+            ],
+            [
+              "North, Jack. Past the cart. I'd walk you, but my legs have opinions."
+            ]
+          ]
+        },
+        {
+          "when": {
+            "q_woods_key_found": true
           },
           "lines": [
-            "The road north stretches on, wonderfully unfinished.",
             {
               "speaker": "Jack",
-              "text": "Whatever's up there can wait for the next update. Probably."
+              "text": "Found a key in the stump. It's soggy."
             },
-            "END OF PROOF OF CONCEPT. Thank you for playing."
+            {
+              "speaker": "Melvin",
+              "text": "The Master Tap Key! It unlocks every barrel in the valley and, I'm told, one very dramatic gate."
+            },
+            {
+              "speaker": "Melvin",
+              "text": "Try the north wall. The Brewery of Doom has been waiting for someone who can't read the warnings."
+            }
           ],
           "set": {
-            "poc_complete": true
+            "melvin_saw_key": true
+          }
+        },
+        {
+          "when": {
+            "woods_patrol_cleared": true
+          },
+          "cycle": [
+            [
+              "The thicket's loosened up. Check the hollow stump in the west alcove. I buried something there. Or it buried me. Memory's a mess."
+            ],
+            [
+              "Hops and water in the cart, friend. Take them. Nobody ever won a war on an empty sack."
+            ]
+          ]
+        },
+        {
+          "cycle": [
+            [
+              "Clear the clearing first. Three chickens and one gentleman who forgot to lie down."
+            ],
+            [
+              "Don't stand still when they wind up. Chickens are very honest about their intentions."
+            ]
+          ]
+        }
+      ]
+    },
+    "woods-sign": {
+      "lines": [
+        "WARNING: CHICKENS. BEYOND THIS POINT THEY HAVE OPINIONS.",
+        {
+          "speaker": "Jack",
+          "text": "That's not a sign. That's a complaint."
+        }
+      ]
+    },
+    "woods-mushrooms": {
+      "lines": [
+        "A ring of mushrooms, glowing faintly. They seem to be listening.",
+        {
+          "speaker": "Jack",
+          "text": "Stop that. Nobody's asking you."
+        }
+      ]
+    },
+    "woods-cart": {
+      "variants": [
+        {
+          "when": {
+            "cart_salvaged": true
+          },
+          "lines": [
+            "Nothing left on the cart but splinters and a very old receipt for 'one (1) barrel, unpaid'."
+          ]
+        },
+        {
+          "when": {
+            "woods_patrol_cleared": true
+          },
+          "lines": [
+            "The toppled cart looks surprisingly un-pecked now.",
+            {
+              "speaker": "Jack",
+              "text": "A sack of hops. And a water skin with only a little mould in it."
+            },
+            "You collected 3 hops and 2 water. Useful, once there's something to brew."
+          ],
+          "set": {
+            "cart_salvaged": true,
+            "hops": {
+              "add": 3
+            },
+            "water": {
+              "add": 2
+            }
           }
         },
         {
           "lines": [
-            "Nothing else up here yet. The road north is a future chapter."
+            "A toppled cart with barrels and sacks. Something clucks at you from behind it, menacingly.",
+            {
+              "speaker": "Jack",
+              "text": "Salvage later. Hostile poultry first."
+            }
+          ]
+        }
+      ]
+    },
+    "woods-stump": {
+      "variants": [
+        {
+          "when": {
+            "q_woods_key_found": true
+          },
+          "lines": [
+            "The stump is empty now, apart from an affronted beetle."
+          ]
+        },
+        {
+          "lines": [
+            "Inside the hollow stump: a soggy brass key on a ribbon, tagged 'MASTER TAP - DO NOT DUPLICATE (duplicated)'.",
+            {
+              "speaker": "Jack",
+              "text": "The Master Tap Key. The deed's still missing, but this opens something. It has to."
+            },
+            "You found the Master Tap Key."
+          ],
+          "set": {
+            "q_woods_key_found": true
+          }
+        }
+      ]
+    },
+    "woods-thicket": {
+      "variants": [
+        {
+          "when": {
+            "woods_patrol_cleared": true
+          },
+          "lines": [
+            "The thicket has parted, as if embarrassed."
+          ]
+        },
+        {
+          "lines": [
+            "Thick, thorny and very sure it is busy. The clucking nearby has it on edge."
+          ]
+        }
+      ]
+    },
+    "brewery-gate": {
+      "variants": [
+        {
+          "when": {
+            "brewery_gate_unlocked": true
+          },
+          "lines": [
+            "The gate stands open. Beyond it, a road toward the Brewery of Doom."
+          ]
+        },
+        {
+          "when": {
+            "q_woods_key_found": true
+          },
+          "lines": [
+            "A great iron gate under a sign: THE BREWERY OF DOOM. NO REFUNDS. The keyhole is shaped like a tap handle.",
+            {
+              "speaker": "Jack",
+              "text": "Master Tap Key, meet keyhole."
+            },
+            {
+              "text": "Use the Master Tap Key?",
+              "choices": [
+                {
+                  "text": "Turn the key.",
+                  "set": {
+                    "brewery_gate_unlocked": true
+                  },
+                  "lines": [
+                    "The key turns with a wet clunk. The gate swings open, groaning like it has waited years."
+                  ]
+                },
+                {
+                  "text": "Not yet."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "lines": [
+            "A great iron gate under a sign: THE BREWERY OF DOOM. NO REFUNDS. The keyhole is shaped like a tap handle. Locked.",
+            {
+              "speaker": "Jack",
+              "text": "There must be a key somewhere in these woods."
+            }
+          ]
+        }
+      ]
+    },
+    "pilot-complete": {
+      "variants": [
+        {
+          "when": {
+            "pilot_complete": false
+          },
+          "lines": [
+            "Beyond the gate, the road bends toward a very large, very unfinished building. Something inside is brewing. Something is also brooding.",
+            {
+              "speaker": "Jack",
+              "text": "The Brewery of Doom. Of course it is."
+            },
+            "END OF THE PILOT. Thank you for playing."
+          ],
+          "set": {
+            "pilot_complete": true
+          }
+        },
+        {
+          "lines": [
+            "The Brewery of Doom waits, patient and unfinished. More soon."
           ]
         }
       ]

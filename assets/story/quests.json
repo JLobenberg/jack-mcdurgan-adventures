@@ -73,6 +73,40 @@
           "text": "Read the signpost."
         }
       ]
+    },
+    {
+      "id": "tap-key",
+      "title": "The Cellar Deed (and a Key)",
+      "started": {
+        "q_woods_started": true
+      },
+      "done": {
+        "brewery_gate_unlocked": true
+      },
+      "objective": [
+        {
+          "when": {
+            "woods_patrol_cleared": false
+          },
+          "text": "Clear the chickens and the wandering undead around the toppled cart."
+        },
+        {
+          "when": {
+            "q_woods_key_found": false
+          },
+          "text": "Search the hollow stump in the west alcove for the tap key."
+        },
+        {
+          "when": {
+            "brewery_gate_unlocked": false
+          },
+          "text": "Open the Brewery of Doom's gate in the north wall."
+        },
+        {
+          "when": {},
+          "text": "The road to the Brewery of Doom is open."
+        }
+      ]
     }
   ]
 }

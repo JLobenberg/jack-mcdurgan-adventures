@@ -6,6 +6,14 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { decodePng } from "./png.mjs";
 
+// Flags that room triggers set (src/data/*: e.g. "the patrol is defeated"): dialogue may read them
+// without any conversation setting them.
+const ROOM_WRITES = new Set();
+try {
+  const { ROOMS } = await import("../src/data/rooms.js");
+  for (const r of Object.values(ROOMS)) for (const t of r.triggers || []) for (const k of Object.keys(t.set || {})) ROOM_WRITES.add(k);
+} catch { /* rooms are optional for the checker */ }
+
 const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg|ttf|woff2|txt)$/;
 
 // ---- pure checks on a decoded image (unit-tested) -------------------------
@@ -365,6 +373,7 @@ export function checkAssets(root = ".") {
     const q = loadJson(qp, errors, "story/quests.json");
     if (q) { errors.push(...checkQuests(q, storyFlags)); checked.push("story/quests.json"); }
   }
+  if (existsSync(join(root, "src", "data", "rooms.js"))) for (const k of ROOM_WRITES) storyFlags.writes.add(k);
   errors.push(...checkFlagUse(storyFlags));
 
   // 3d. Dialogue UI (assets/ui/dialogue-ui.json, drawn by the art side; see docs/UI_SPEC.md)
