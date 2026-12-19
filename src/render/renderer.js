@@ -5,14 +5,13 @@
 // then every standing thing (props, buildings, Jack) painted back-to-front by the y of
 // its feet. The depth buffer is not used, so "walking behind" a tree is just draw order.
 import * as THREE from "three";
-import { createFollowCamera, spriteWorldHeight, PIXELS_PER_UNIT, VIEW_W, VIEW_H } from "./camera.js";
+import { createFollowCamera, spriteWorldHeight } from "./camera.js";
+import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeScale } from "./viewport.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay } from "./meshes.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
 import { LAYER, sortOrder } from "./layers.js";
 
-const INTERNAL_W = VIEW_W * PIXELS_PER_UNIT; // 240
-const INTERNAL_H = VIEW_H * PIXELS_PER_UNIT; // 160
 const JACK = { url: "./assets/sprites/jack.png", frameW: 24, frameH: 32 };
 
 export function createRenderer(canvas, room, opts = {}) {
@@ -79,13 +78,14 @@ export function createRenderer(canvas, room, opts = {}) {
 
   const follow = createFollowCamera(view);
 
-  // Scale the tiny canvas up by whole numbers so pixels stay crisp.
+  // Scale the 320 x 180 picture up by a whole number (letterboxed, always 16:9). The
+  // #stage wrapper is sized to match, so UI placed inside it follows the picture.
+  const stage = canvas.parentElement;
   function fit() {
-    const scale = Math.max(1, Math.floor(Math.min(
-      window.innerWidth / INTERNAL_W, window.innerHeight / INTERNAL_H
-    )));
-    canvas.style.width = INTERNAL_W * scale + "px";
-    canvas.style.height = INTERNAL_H * scale + "px";
+    const { scale, width, height } = computeScale(window.innerWidth, window.innerHeight);
+    stage.style.width = width + "px";
+    stage.style.height = height + "px";
+    stage.style.setProperty("--s", String(scale)); // UI sizes itself in multiples of this
   }
   fit();
   window.addEventListener("resize", fit);

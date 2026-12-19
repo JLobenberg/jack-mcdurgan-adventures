@@ -24,7 +24,12 @@ const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.
 const musicOn = musicTracks.length > 0;
 if (musicOn && room.music) music.play(room.music);
 const hint = document.getElementById("hint");
-const hintText = () => `WASD / arrows to move \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 greybox v0.1`;
+// Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+}
+const hintText = () => `WASD / arrows: move \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -33,7 +38,9 @@ const unlockAudio = () => {
 window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyM" && !e.repeat) { music.toggleMute(); hint.textContent = hintText(); }
+  if (e.repeat) return;
+  if (e.code === "KeyM") { music.toggleMute(); hint.textContent = hintText(); }
+  if (e.code === "KeyF") toggleFullscreen();
 });
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
 hint.textContent = hintText();

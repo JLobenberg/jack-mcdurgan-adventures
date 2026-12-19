@@ -6,7 +6,10 @@ Companion to `docs/SPRITE_SPEC.md` (characters). If art and this spec disagree, 
 ## 1. The grid (everything derives from this)
 - **1 world unit = 1 tile = 16 x 16 px** on the ground, in both axes.
 - Camera: orthographic, 45 degree tilt (three-quarter view). On screen, **1 unit of ground depth = 16 px and 1 unit of height = 16 px.** So an upright object that is 2 units tall is drawn 32 px tall.
-- All art is authored at **1x** (1 art pixel = 1 internal screen pixel; the game renders 240 x 160 and scales up by whole numbers). Never ship pre-scaled or smoothed art.
+- The game renders at a fixed **16:9 internal resolution of 320 x 180 px**, which at 16 px per unit shows **20 x 11.25 world units** (about 20 x 11 tiles). Widescreen was chosen to show more world, never to stretch art: tile, sprite and prop sizes do not change.
+- The picture is scaled up by the **largest whole number** that fits the browser window (4x at 1280 x 720, 6x at 1920 x 1080), centred and letterboxed so it is always exactly 16:9. Only a window smaller than 320 x 180 uses a fractional scale. Fullscreen (key `F`) uses the same rule. Filtering is nearest-neighbour everywhere.
+- All art is authored at **1x** (1 art pixel = 1 internal screen pixel). Never ship pre-scaled or smoothed art.
+- Camera limits keep the view inside the room: the camera stops when the view edge reaches the room edge, so **rooms should be at least 20 x 11.25 units** (a smaller room is simply centred).
 - Light comes from the **upper left**; shade the right side and underside darker. No baked drop shadows (see 5).
 
 ## 2. Terrain (ground tiles)

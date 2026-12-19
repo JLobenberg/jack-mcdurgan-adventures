@@ -67,3 +67,53 @@ test("the starter room's terrain map loads against the real legend", () => {
   assert.equal(g.w, 40);
   assert.equal(g.h, 30);
 });
+
+// ---- 16:9 viewport ----
+import { INTERNAL_W, INTERNAL_H, PIXELS_PER_UNIT, VIEW_W, VIEW_H, computeScale, clampCameraTarget } from "../src/render/viewport.js";
+
+test("internal resolution is 16:9 at 16 px per unit, so the view is 20 x 11.25 units", () => {
+  assert.equal(INTERNAL_W, 320);
+  assert.equal(INTERNAL_H, 180);
+  assert.equal(INTERNAL_W / INTERNAL_H, 16 / 9);
+  assert.equal(PIXELS_PER_UNIT, 16);
+  assert.equal(VIEW_W, 20);
+  assert.equal(VIEW_H, 11.25);
+  // heights in whole pixels: the view must be a whole number of pixels both ways
+  assert.ok(Number.isInteger(VIEW_W * PIXELS_PER_UNIT) && Number.isInteger(VIEW_H * PIXELS_PER_UNIT));
+});
+
+test("scaling is integer when it can be, always 16:9, and letterboxed", () => {
+  for (const [w, h, scale] of [[1280, 720, 4], [1920, 1080, 6], [1366, 768, 4], [1000, 600, 3], [640, 360, 2], [3840, 2160, 12], [1500, 700, 3]]) {
+    const r = computeScale(w, h);
+    assert.equal(r.scale, scale, `${w}x${h}`);
+    assert.equal(r.integer, true);
+    assert.equal(r.width, 320 * scale);
+    assert.equal(r.height, 180 * scale);
+    assert.ok(r.width <= w && r.height <= h, "fits inside the window");
+  }
+  // a very wide window is limited by height and letterboxed at the sides; a tall one by width
+  assert.equal(computeScale(3000, 400).scale, 2);
+  assert.equal(computeScale(500, 3000).scale, 1);
+});
+
+test("windows smaller than 1x use a fractional scale instead of cropping", () => {
+  const r = computeScale(300, 170);
+  assert.equal(r.integer, false);
+  assert.ok(r.scale < 1 && r.width <= 300 && r.height <= 170);
+});
+
+test("camera bounds: the expanded view never shows outside the room", () => {
+  const b = { minX: 0, minY: 0, maxX: 40, maxY: 30 };
+  assert.deepEqual(clampCameraTarget(0, 0, b), { x: 10, y: 5.625 });       // top-left: view edge = room edge
+  assert.deepEqual(clampCameraTarget(99, 99, b), { x: 30, y: 24.375 });    // bottom-right
+  assert.deepEqual(clampCameraTarget(20, 15, b), { x: 20, y: 15 });        // middle: follows freely
+  // view edges land exactly on the room edges at the extremes
+  const tl = clampCameraTarget(-5, -5, b), br = clampCameraTarget(50, 50, b);
+  assert.equal(tl.x - VIEW_W / 2, b.minX); assert.equal(tl.y - VIEW_H / 2, b.minY);
+  assert.equal(br.x + VIEW_W / 2, b.maxX); assert.equal(br.y + VIEW_H / 2, b.maxY);
+});
+
+test("a room smaller than the view is centred rather than shifted", () => {
+  const small = { minX: 0, minY: 0, maxX: 12, maxY: 8 };
+  assert.deepEqual(clampCameraTarget(3, 3, small), { x: 6, y: 4 });
+});

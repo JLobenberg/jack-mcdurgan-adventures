@@ -2,6 +2,7 @@
 
 Decided view: **three-quarter, 45° tilted orthographic camera**, GBA-era pixel look.
 Characters are upright billboard sprites. The ground is 16 px per world unit.
+The game renders at **320 x 180** (16:9), showing 20 x 11.25 world units, scaled by whole numbers. Sprite sizes are unchanged by this: a 24 x 32 frame is always 24 x 32 internal pixels, so Jack is about 1/7 of the screen height.
 
 ## Frame
 - **Frame size: 24 x 32 px.** Feet sit at the bottom-centre of the frame (this is the anchor point).

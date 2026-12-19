@@ -4,9 +4,8 @@
 // view "topdown": straight down, as in the original greybox (?view=topdown).
 import * as THREE from "three";
 
-export const PIXELS_PER_UNIT = 16;
-export const VIEW_W = 15; // world units visible horizontally (240 px)
-export const VIEW_H = 10; // world units visible vertically   (160 px)
+import { PIXELS_PER_UNIT, VIEW_W, VIEW_H, clampCameraTarget } from "./viewport.js";
+
 const HEIGHT = 30;        // camera height above the ground
 const FOLLOW_RATE = 8;    // higher = snappier follow
 const TILT_DEG = 45;      // camera pitch above the horizon (90 = straight down)
@@ -39,8 +38,7 @@ export function createFollowCamera(view = "tilted") {
     // Sim (x, y) maps to three (x, 0, z=y). `frameDt` is REAL elapsed seconds.
     update(targetX, targetY, bounds, frameDt) {
       // Keep the view inside the room so the void never shows.
-      const tx = clampRange(targetX, bounds.minX + VIEW_W / 2, bounds.maxX - VIEW_W / 2);
-      const tz = clampRange(targetY, bounds.minY + VIEW_H / 2, bounds.maxY - VIEW_H / 2);
+      const { x: tx, y: tz } = clampCameraTarget(targetX, targetY, bounds);
 
       if (!initialised) {
         cx = tx; cz = tz; initialised = true;
@@ -58,10 +56,4 @@ export function createFollowCamera(view = "tilted") {
       camera.lookAt(sx, 0, sz);
     }
   };
-}
-
-// Centre the view when the room is smaller than the view (min > max).
-function clampRange(v, lo, hi) {
-  if (lo > hi) return (lo + hi) / 2;
-  return v < lo ? lo : v > hi ? hi : v;
 }
