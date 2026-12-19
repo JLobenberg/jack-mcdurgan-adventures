@@ -187,4 +187,6 @@ test("the starter room's playlist ids exist in the music manifest and alternate 
   assert.ok(room.musicPlaylist.length >= 2);
   for (const id of room.musicPlaylist) assert.ok(m.tracks.some((t) => t.id === id), `playlist track "${id}" not in manifest`);
   assert.equal(new Set(room.musicPlaylist).size, m.tracks.length, "every track is in the playlist");
+  assert.ok(m.tracks.some((t) => t.id === room.musicTitle), "title track is in the manifest");
+  assert.notEqual(room.musicTitle, room.musicPlaylist[0], "the game starts on the other track");
 });

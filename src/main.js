@@ -61,8 +61,13 @@ const gamepad = createGamepad();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
-if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
-else if (musicOn && room.music) music.play(room.music);
+function startGameMusic() {
+  if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
+  else if (musicOn && room.music) music.play(room.music);
+}
+// The title screen has its own looping track (room.musicTitle); the room's music takes over, with a crossfade, once play begins.
+if (musicOn && room.musicTitle && !(newGame || params.get("skiptitle") === "1")) music.play(room.musicTitle);
+else startGameMusic();
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
 // The game runs in a frame inside index.html; the OUTER page goes fullscreen so it survives this page reloading
@@ -254,7 +259,7 @@ function titleAction(action) {
     setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&newgame=1`; }, 700); // let the whoosh start before the page reloads
   } else if (verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    if (id === campaign.id) { started = true; titleView.hide(); } // already loaded: just begin
+    if (id === campaign.id) { started = true; titleView.hide(); startGameMusic(); } // already loaded: just begin
     else { leaving = true; setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&${verb === "new" ? "newgame=1" : "skiptitle=1"}`; }, 700); }
   }
   else if (action === "music") music.toggleMute();

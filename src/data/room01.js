@@ -17,7 +17,8 @@ export default {
   // Music: these tracks alternate forever, each one starting under the tail of the last
   // (ids: assets/audio/music/manifest.json). Other rooms can instead use `music: "<id>"` for one
   // looping track, optionally with `musicZones` (rectangles that switch track; see audio/zones.js).
-  musicPlaylist: ["quiet-morning-in-schnitzlefritz", "winding-roads-of-fallvalley"],
+  musicTitle: "quiet-morning-in-schnitzlefritz", // loops on the title screen only
+  musicPlaylist: ["winding-roads-of-fallvalley", "quiet-morning-in-schnitzlefritz"], // in game: starts with the OTHER track, then they alternate
   // Between tracks: fade out (musicFadeOut s), silence (musicGap s), fade in (musicFadeIn s). Defaults 3 / 2 / 3.
   musicFadeOut: 3, musicGap: 2, musicFadeIn: 3,
 
