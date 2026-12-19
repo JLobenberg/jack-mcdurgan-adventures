@@ -5,6 +5,7 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
+import { createZoneTracker } from "./audio/zones.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
@@ -19,7 +20,9 @@ const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // Music: browsers only allow audio after a key press or click, so it starts then.
 const music = createMusic({ tracks: musicTracks });
-if (room.music && musicTracks.length) music.play(room.music);
+const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
+const musicOn = musicTracks.length > 0;
+if (musicOn && room.music) music.play(room.music);
 const hint = document.getElementById("hint");
 const hintText = () => `WASD / arrows to move \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 greybox v0.1`;
 const unlockAudio = () => {
@@ -44,6 +47,7 @@ function frame(now) {
   const intent = keyboard.getIntent();
   const alpha = clock.advance(frameSeconds, (dt) => step(state, intent, dt));
 
+  if (musicOn) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   music.update(frameSeconds);
   renderer.draw(snapshot(state), alpha, frameSeconds);
   requestAnimationFrame(frame);
