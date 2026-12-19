@@ -86,15 +86,17 @@ export function createEffectStrip(url, frames, worldW, worldH, { flat = false, k
   const strip = { loaded: false };
   const img = new Image();
   img.onload = () => {
-    canvas.width = img.width; canvas.height = img.height;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    // A GPU texture keeps the size it was first uploaded at, so a late-arriving image must go in a fresh canvas and the old GPU copy must be dropped.
+    const big = document.createElement("canvas");
+    big.width = img.width; big.height = img.height;
+    const ctx = big.getContext("2d", { willReadFrequently: true });
     ctx.drawImage(img, 0, 0);
     if (key) {
       const d = ctx.getImageData(0, 0, img.width, img.height), a = d.data;
       for (let i = 0; i < a.length; i += 4) if (a[i] > 240 && a[i + 1] < 16 && a[i + 2] > 240) a[i + 3] = 0;
       ctx.putImageData(d, 0, 0);
     }
-    texture.needsUpdate = true; strip.loaded = true;
+    texture.dispose(); texture.image = big; texture.needsUpdate = true; strip.loaded = true;
   };
   img.src = url;
   strip.make = () => {

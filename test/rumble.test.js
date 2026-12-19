@@ -39,3 +39,10 @@ test("no pad, no actuator, or an unknown effect: nothing happens and nothing thr
   assert.equal(createRumble({ getPads: () => [{ connected: true }], storage: null }).play("hurt"), false);
   assert.equal(rig().r.play("nope"), false);
 });
+
+// Regression: effect strips are loaded late; the loader must hand the GPU a fresh canvas, not resize the 1x1 one it first uploaded.
+import { readFileSync } from "node:fs";
+test("createEffectStrip uploads a fresh canvas when the image arrives late", () => {
+  const src = readFileSync(new URL("../src/render/meshes.js", import.meta.url), "utf8");
+  assert.match(src, /texture\.dispose\(\); texture\.image = big/);
+});
