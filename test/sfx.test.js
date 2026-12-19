@@ -16,7 +16,7 @@ function setup(opts = {}) {
 
 test("all dialogue sounds are created and preloaded up front at 40% volume", () => {
   const { made } = setup();
-  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav"]);
+  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav", "campaign-start.wav"]);
   for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
 });
 

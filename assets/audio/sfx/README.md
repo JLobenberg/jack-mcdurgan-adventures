@@ -11,3 +11,4 @@ Original synthesized mono PCM WAV one-shots (22.05 kHz, 16-bit). Do not trigger 
 - `dialogue-select.wav`: two-note confirm, played when a choice is picked.
 - `menu-move.wav`: light high tick, played when the highlighted menu button changes (keys, pad or mouse hover).
 - `menu-select.wav`: lower, fuller click, played when a menu button is pressed.
+- `campaign-start.wav`: rising whoosh with a bright ping at the top (about 0.9 s), played when Continue or Test Campaign is chosen on the title screen.

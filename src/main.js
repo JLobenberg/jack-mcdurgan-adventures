@@ -229,8 +229,8 @@ const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textC
 const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
-  if (action === "erase") { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; }
-  else if (action === "continue" || action === "new") { started = true; titleView.hide(); }
+  if (action === "erase") { sfx.play("campaignstart"); saves.clear(); leaving = true; setTimeout(() => { location.href = location.pathname + "?newgame=1"; }, 700); } // let the whoosh start before the page reloads
+  else if (action === "continue" || action === "new") { sfx.play("campaignstart"); started = true; titleView.hide(); }
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
 }
