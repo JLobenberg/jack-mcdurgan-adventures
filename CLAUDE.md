@@ -65,5 +65,4 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
 - Room transitions using door triggers; tankard swing as a sim-defined attack (windup/active/recovery)
-- Room transitions / multiple rooms
-- Tankard swing (uses facing), then enemies and combat
+- Then enemies and combat
