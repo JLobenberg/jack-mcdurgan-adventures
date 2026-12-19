@@ -8,7 +8,7 @@ import { resolveCircleAabb } from "../src/sim/collision.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { createStory } from "../src/story/story.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
-import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, SAVE_KEY } from "../src/save/save.js";
+import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, saveKey } from "../src/save/save.js";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
 import { createPauseMenu } from "../src/ui/pauseMenu.js";
 import { CONTROLS, controlsLines } from "../src/ui/controls.js";
@@ -218,7 +218,7 @@ test("isCurrent tells unsaved progress from saved, including after loading from 
   assert.equal(fresh.isCurrent(makeSave(state, story, 99)), true);
   state.player.defeated = true;
   assert.equal(fresh.isCurrent(makeSave(state, story)), true, "nothing savable while defeated counts as nothing to lose");
-  assert.ok(mem.has(SAVE_KEY));
+  assert.ok(mem.has(saveKey("test")));
 });
 
 // ---- menus ----------------------------------------------------------------------------------
@@ -229,7 +229,7 @@ test("every control is listed: movement, attack keys, talk, choices, menu and qu
 });
 
 test("title: Controls opens a keys screen and Back returns to the same menu", () => {
-  const m = createTitleMenu({ hasSave: true });
+  const m = createTitleMenu({ campaigns: [{ id: "test", label: "Test Campaign", hasSave: true }], lastId: "test" });
   m.move(3);
   assert.equal(m.view().items[m.view().selected], "How to Play");
   assert.equal(m.pick(), null);

@@ -1,5 +1,6 @@
 // Wires input -> sim -> render. The only file that imports all three layers.
-import { ROOMS, START_ROOM } from "./data/rooms.js";
+import { ROOMS } from "./data/rooms.js";
+import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
 import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
@@ -20,7 +21,7 @@ import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
-import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave } from "./save/save.js";
+import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP } from "./sim/index.js";
@@ -32,13 +33,16 @@ const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversa
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
 const newGame = params.get("newgame") === "1";
-const saves = createSaveStore();
+// Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
+const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
+const saves = createSaveStore({ campaign: campaign.id });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${extra ? "&" + extra : ""}`;
 if (newGame) saves.clear();
 const rawSave = newGame ? null : saves.read();
 const debugRoom = ROOMS[params.get("room")];
 const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
-const room = loaded || debugRoom ? candidate : ROOMS[START_ROOM];
+const room = loaded || debugRoom ? candidate : ROOMS[campaign.start];
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -194,7 +198,7 @@ function leave(url, stayFaded) {
 function goToRoom(to) {
   if (leaving) return;
   saves.write(makeTransitionSave(state, story, to));
-  leave(location.pathname + "?skiptitle=1", true);
+  leave(campaignUrl("skiptitle=1"), true);
 }
 
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
@@ -226,11 +230,19 @@ let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
-const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
+const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
-  if (action === "erase") { sfx.play("campaignstart"); saves.clear(); leaving = true; setTimeout(() => { location.href = location.pathname + "?newgame=1"; }, 700); } // let the whoosh start before the page reloads
-  else if (action === "continue" || action === "new") { sfx.play("campaignstart"); started = true; titleView.hide(); }
+  const [verb, id] = String(action).split(":");
+  if (verb === "erase") { // start a campaign over: wipe its save file, then reload into it
+    sfx.play("campaignstart");
+    createSaveStore({ campaign: id }).clear(); leaving = true;
+    setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&newgame=1`; }, 700); // let the whoosh start before the page reloads
+  } else if (verb === "continue" || verb === "new") {
+    sfx.play("campaignstart");
+    if (id === campaign.id) { started = true; titleView.hide(); } // already loaded: just begin
+    else { leaving = true; setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&${verb === "new" ? "newgame=1" : "skiptitle=1"}`; }, 700); }
+  }
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
 }
@@ -376,7 +388,7 @@ let newGameArmed = 0;
 window.addEventListener("keydown", (e) => {
   if (e.code !== "KeyN" || e.repeat || !journal.open) return;
   const now = performance.now();
-  if (now - newGameArmed < 3000) { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; return; }
+  if (now - newGameArmed < 3000) { saves.clear(); leaving = true; location.href = campaignUrl("newgame=1"); return; }
   newGameArmed = now; journal.note("Press N again to erase progress and start over");
 });
 if (loaded && started && params.get("skiptitle") !== "1") { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }

@@ -6,7 +6,12 @@
 // What is NOT saved on purpose: living enemies' positions (they return to their posts), open
 // dialogue, music position. Saving while Jack is defeated is skipped (he respawns anyway).
 
+// One save file per campaign: `jack-mcdurgan.save.v1.<campaign id>`. SAVE_KEY is the old single-save key from before
+// campaigns existed; the first read of the "test" campaign moves it to its own key (nothing is lost).
 export const SAVE_KEY = "jack-mcdurgan.save.v1";
+export const LAST_CAMPAIGN_KEY = "jack-mcdurgan.lastCampaign";
+export const saveKey = (campaign) => `${SAVE_KEY}.${campaign}`;
+export const LEGACY_CAMPAIGN = "test";
 export const SAVE_VERSION = 1;
 import { DRINKS } from "../data/items.js";
 const DRINK_IDS = DRINKS.map((d) => d.id);
@@ -70,14 +75,42 @@ export function sanitizeSave(raw, room, maxHp) {
   } catch { return null; }
 }
 
-export function createSaveStore({ storage = browserStorage(), key = SAVE_KEY } = {}) {
+// The campaign that was played last (the title screen's Continue), or null.
+export function lastCampaign(storage = browserStorage()) {
+  try { return storage ? storage.getItem(LAST_CAMPAIGN_KEY) || null : null; } catch { return null; }
+}
+
+// Peek at each campaign's save file for the title screen: [{ id, label, hasSave, savedAt, room }]. Never throws.
+export function listSaves(campaigns, storage = browserStorage()) {
+  return campaigns.map((c) => {
+    let raw = null;
+    try {
+      const text = storage && (storage.getItem(saveKey(c.id)) || (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
+      raw = text ? JSON.parse(text) : null;
+    } catch { raw = null; }
+    const ok = !!raw && typeof raw === "object" && raw.v === SAVE_VERSION && typeof raw.room === "string";
+    return { id: c.id, label: c.label, hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
+  });
+}
+
+// One store = one campaign's save file.
+export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_CAMPAIGN, key = saveKey(campaign) } = {}) {
   let lastWritten = null;
+  // Old single-save file -> this campaign's file (once).
+  const migrateLegacy = () => {
+    if (campaign !== LEGACY_CAMPAIGN || key !== saveKey(campaign) || storage.getItem(key)) return;
+    const old = storage.getItem(SAVE_KEY);
+    if (!old) return;
+    storage.setItem(key, old); storage.removeItem(SAVE_KEY);
+  };
   return {
     get available() { return storage !== null; },
+    get campaign() { return campaign; },
     // Returns the parsed JSON (still untrusted: pass it to sanitizeSave) or null.
     read() {
       if (!storage) return null;
       try {
+        migrateLegacy();
         const text = storage.getItem(key);
         const parsed = text ? JSON.parse(text) : null;
         if (parsed && typeof parsed === "object") lastWritten = JSON.stringify({ ...parsed, savedAt: 0 }); // what is on disk now
@@ -87,14 +120,15 @@ export function createSaveStore({ storage = browserStorage(), key = SAVE_KEY } =
     // Writes only when something besides the timestamp changed. Returns true if it wrote.
     write(save) {
       if (!storage || !save) return false;
-      const body = JSON.stringify({ ...save, savedAt: 0 });
+      const full = { ...save, campaign };
+      const body = JSON.stringify({ ...full, savedAt: 0 });
       if (body === lastWritten) return false;
-      try { storage.setItem(key, JSON.stringify(save)); lastWritten = body; return true; } catch { return false; } // full or blocked
+      try { storage.setItem(key, JSON.stringify(full)); storage.setItem(LAST_CAMPAIGN_KEY, campaign); lastWritten = body; return true; } catch { return false; } // full or blocked
     },
     // True when `save` holds nothing newer than what is stored (used to ask before throwing progress away).
     isCurrent(save) {
       if (!save) return true;
-      return lastWritten !== null && lastWritten === JSON.stringify({ ...save, savedAt: 0 });
+      return lastWritten !== null && lastWritten === JSON.stringify({ ...save, campaign, savedAt: 0 });
     },
     clear() { lastWritten = null; if (storage) try { storage.removeItem(key); } catch { /* ignore */ } }
   };

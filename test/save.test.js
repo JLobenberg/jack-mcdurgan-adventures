@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createState, restoreState, indexDefs, PLAYER_MAX_HP } from "../src/sim/index.js";
 import { createStory } from "../src/story/story.js";
-import { makeSave, sanitizeSave, createSaveStore, SAVE_KEY } from "../src/save/save.js";
+import { makeSave, sanitizeSave, createSaveStore, SAVE_KEY, saveKey, listSaves, lastCampaign } from "../src/save/save.js";
 import room from "../src/data/room01.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -76,10 +76,10 @@ test("store: writes only on change, survives corrupt JSON and blocked storage, c
   const b = { ...a, player: { ...a.player, x: 5 } };
   assert.equal(store.write(b), true);
   assert.deepEqual(store.read().player.x, 5);
-  st.m.set(SAVE_KEY, "{not json");
+  st.m.set(saveKey("test"), "{not json");
   assert.equal(store.read(), null);
   store.clear();
-  assert.equal(st.m.has(SAVE_KEY), false);
+  assert.equal(st.m.has(saveKey("test")), false);
   const none = createSaveStore({ storage: null });
   assert.equal(none.available, false);
   assert.equal(none.write(a), false);
@@ -88,4 +88,21 @@ test("store: writes only on change, survives corrupt JSON and blocked storage, c
   assert.equal(throwing.read(), null);
   assert.equal(throwing.write(a), false);
   assert.doesNotThrow(() => throwing.clear());
+});
+
+test("campaigns keep separate saves; the old single save migrates into the test campaign", () => {
+  const st = fakeStorage();
+  const a = makeSave(createState(room, propDefs), createStory(), 1);
+  st.m.set(SAVE_KEY, JSON.stringify(a));
+  const test1 = createSaveStore({ storage: st, campaign: "test" });
+  assert.ok(test1.read(), "legacy save found");
+  assert.equal(st.m.has(SAVE_KEY), false, "legacy key moved");
+  assert.ok(st.m.has(saveKey("test")));
+  const real = createSaveStore({ storage: st, campaign: "real" });
+  assert.equal(real.read(), null, "other campaign untouched");
+  real.write({ ...a, player: { ...a.player, x: 7 } });
+  assert.equal(test1.read().player.x, a.player.x);
+  assert.equal(lastCampaign(st), "real");
+  const list = listSaves([{ id: "test", label: "T" }, { id: "real", label: "R" }, { id: "none", label: "N" }], st);
+  assert.deepEqual(list.map((c) => c.hasSave), [true, true, false]);
 });

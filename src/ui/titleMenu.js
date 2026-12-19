@@ -1,27 +1,33 @@
-// Title screen menu logic (pure: no DOM). Screens: "main" (Continue? / Test Campaign / Options /
-// How to Play), "confirm" (starting over would erase a save), "controls" (How to Play) and "options".
-// pick() returns what main.js should do: "continue" | "new" (start the pilot campaign fresh, nothing
-// to erase) | "erase" (wipe the save, then start fresh) | "music" / "fullscreen" (toggle, stay on the
-// options screen) | null. view() is plain data for the DOM (title layout: the logo on the left over the art).
-// `getOptions()` -> { music: bool, fullscreen: bool } supplies the current settings for the labels.
+// Title screen menu logic (pure: no DOM). Screens: "main" (Continue? / one button per campaign / Options / How to Play),
+// "campaign" (a campaign that has a save: Continue / New Game), "confirm" (starting over would erase that campaign's
+// save), "controls" (How to Play) and "options". view() is plain data for the DOM (title layout: the logo on the left
+// over the art). `getOptions()` -> { music: bool, fullscreen: bool } supplies the current settings for the labels.
 import { controlsLines } from "./controls.js";
 
 const SMALL = "The Adventures of";
 const FOOTER = "Up / Down  Navigate   \u2022   Enter  Select";
 
-export function createTitleMenu({ hasSave = false, getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
+// campaigns: [{ id, label, hasSave }] (each campaign has its own save file); lastId: the campaign played last, which
+// the top "Continue" resumes. pick() returns "continue:<id>" | "new:<id>" (no save to lose) | "erase:<id>" (start over, save wiped)
+// | "music" / "fullscreen" | null.
+export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campaign", hasSave: false }], lastId = null, getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
   let screen = "main";
   let selected = 0;
+  let target = null; // the campaign a confirm / campaign screen is about
   const onOff = (v) => (v ? "On" : "Off");
+  const byId = (id) => campaigns.find((c) => c.id === id);
+  const resume = byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
+    if (screen === "campaign") return [{ id: "continue", label: "Continue" }, { id: "ask-erase", label: "New Game" }, { id: "back", label: "Back" }];
     if (screen === "controls") return [{ id: "back", label: "Back" }];
     if (screen === "options") {
       const o = getOptions();
       return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "back", label: "Back" }];
     }
-    return [...(hasSave ? [{ id: "continue", label: "Continue" }] : []),
-      { id: "new", label: "Test Campaign" }, { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
+    return [...(resume ? [{ id: "continue", label: "Continue", campaign: resume.id }] : []),
+      ...campaigns.map((c) => ({ id: "campaign", label: c.label, campaign: c.id })),
+      { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
   };
   const go = (s, sel) => { screen = s; selected = sel; };
   const api = {
@@ -30,8 +36,17 @@ export function createTitleMenu({ hasSave = false, getOptions = () => ({ music: 
     // Confirm the highlighted item (or item i).
     pick(i = selected) {
       api.select(i);
-      const id = items()[selected].id;
-      if (id === "new" && hasSave) { go("confirm", 0); return null; } // safe choice is pre-selected
+      const item = items()[selected], id = item.id;
+      if (id === "campaign") {
+        const c = byId(item.campaign);
+        if (!c.hasSave) return `new:${c.id}`;
+        target = c.id;
+        go(resume && resume.id === c.id ? "confirm" : "campaign", 0); // the resumed campaign: Continue is already on top, so go straight to the question
+        return null;
+      }
+      if (id === "continue") return `continue:${item.campaign || target}`;
+      if (id === "ask-erase") { go("confirm", 0); return null; } // safe choice is pre-selected
+      if (id === "erase") return `erase:${target}`;
       if (id === "back") { go("main", 0); return null; }
       if (id === "controls") { go("controls", 0); return null; }
       if (id === "options") { go("options", 0); return null; }
@@ -39,10 +54,12 @@ export function createTitleMenu({ hasSave = false, getOptions = () => ({ music: 
     },
     back() { if (screen !== "main") go("main", 0); },
     view() {
+      const label = (byId(target) || {}).label || "";
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
         : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true }
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
-        : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: "Start over? Your saved progress will be erased.", lines: [] };
+        : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }
+        : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };
       return { screen, ...base, items: items().map((x) => x.label), selected };
     }
   };

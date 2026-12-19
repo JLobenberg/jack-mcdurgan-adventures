@@ -1,22 +1,25 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
+const C = (hasSave) => [{ id: "test", label: "Test Campaign", hasSave }];
+const WITH = { campaigns: C(true), lastId: "test" };
+const WITHOUT = { campaigns: C(false), lastId: "test" };
 
 test("without a save the choices are Test Campaign, Options and How to Play; the adventure starts at once", () => {
-  const m = createTitleMenu({ hasSave: false });
+  const m = createTitleMenu(WITHOUT);
   assert.deepEqual(m.view().items, ["Test Campaign", "Options", "How to Play"]);
-  assert.equal(m.pick(), "new");
+  assert.equal(m.pick(), "new:test");
 });
 
 test("with a save, Continue comes first and is selected", () => {
-  const m = createTitleMenu({ hasSave: true });
+  const m = createTitleMenu(WITH);
   assert.deepEqual(m.view().items, ["Continue", "Test Campaign", "Options", "How to Play"]);
   assert.equal(m.view().selected, 0);
-  assert.equal(m.pick(), "continue");
+  assert.equal(m.pick(), "continue:test");
 });
 
 test("selection wraps", () => {
-  const m = createTitleMenu({ hasSave: true });
+  const m = createTitleMenu(WITH);
   m.move(-1);
   assert.equal(m.view().selected, 3);
   m.move(1);
@@ -24,7 +27,7 @@ test("selection wraps", () => {
 });
 
 test("Test Campaign over a save asks first, with the safe choice selected", () => {
-  const m = createTitleMenu({ hasSave: true });
+  const m = createTitleMenu(WITH);
   m.move(1);
   assert.equal(m.pick(), null);
   const v = m.view();
@@ -36,22 +39,22 @@ test("Test Campaign over a save asks first, with the safe choice selected", () =
   assert.equal(m.view().screen, "main");
   assert.equal(m.view().selected, 0, "back on Continue");
   m.pick(1); m.move(1);
-  assert.equal(m.pick(), "erase");
+  assert.equal(m.pick(), "erase:test");
 });
 
 test("back() leaves the confirmation; clicking an item picks it", () => {
-  const m = createTitleMenu({ hasSave: true });
+  const m = createTitleMenu(WITH);
   m.pick(1);
   m.back();
   assert.equal(m.view().screen, "main");
-  assert.equal(m.pick(0), "continue");
+  assert.equal(m.pick(0), "continue:test");
   m.select(9);
   assert.equal(m.view().selected, 0, "out-of-range select ignored");
 });
 
 test("Options toggles music and fullscreen from live settings; the main screen uses the title layout", () => {
   const opts = { music: true, fullscreen: false };
-  const m = createTitleMenu({ hasSave: false, getOptions: () => opts });
+  const m = createTitleMenu({ ...WITHOUT, getOptions: () => opts });
   assert.equal(m.view().layout, "left");
   assert.match(m.view().footer, /Navigate/);
   m.move(1);
