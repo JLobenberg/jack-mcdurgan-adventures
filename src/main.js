@@ -86,7 +86,7 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 RB: drink \u00b7 View: journal \u00b7 Start: menu";
+const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 LT: brew \u00b7 RB: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
 const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 E: foam \u00b7 Shift: dodge \u00b7 R: block \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
