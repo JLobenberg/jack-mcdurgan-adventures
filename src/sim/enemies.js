@@ -44,7 +44,7 @@ export const ENEMIES = {
   // BRUISER (undead brewery hand): slow and tough; a long, readable windup, then it LUNGES forward during the strike.
   brewhand: {
     hp: 6, radius: 0.45, speed: 1.4, sight: 8, trigger: 1.9, stun: 6, knockSpeed: 3,
-    attack: { windup: 38, active: 10, recovery: 46, reach: 0.8, radius: 0.6, damage: 1, lunge: { speed: 7 } },
+    attack: { windup: 38, active: 10, recovery: 46, reach: 0.8, radius: 0.6, damage: 1, guardCost: 2, lunge: { speed: 7 } }, // a heavy hit: blocking it costs 2 guard
     tags: ["cursed"], drops: ["hops", { kind: "beer_refill", chance: 0.45 }],
     sprite: "shambler", tint: 0xffd890
   },
@@ -105,7 +105,7 @@ export function stepEnemies(state, dt) {
       if (!a.lob && phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
         if (Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
-          hurtPlayer(state, a.damage, e.x, e.y);
+          hurtPlayer(state, a.damage, e.x, e.y, { guardCost: a.guardCost });
           e.hitPlayer = true;
         }
       }

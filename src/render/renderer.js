@@ -173,6 +173,9 @@ export function createRenderer(canvas, room, opts = {}) {
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
+  // Guard (block): a pale arc on the ground in front of Jack showing what the guard covers; red as the guard wears down.
+  const guardArc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20, -1.27, 2.54).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.25, depthTest: false }));
+  guardArc.visible = false; guardArc.renderOrder = 99990; scene.add(guardArc);
   // Camera shake (set from main.js on big moments): decays on its own.
   let shakeMag = 0, shakeLeft = 0;
   // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
@@ -340,7 +343,19 @@ export function createRenderer(canvas, room, opts = {}) {
         place(shots, snap.projectiles, (m, q) => { m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3; });
       }
       const atk = p.attack;
-      tankard.visible = !!atk && atk.kind !== "splash"; // the foam splash is a ring, not a swing
+      const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
+      tankard.visible = (!!atk && atk.kind !== "splash") || guarding; // the foam splash is a ring, not a swing
+      guardArc.visible = guarding;
+      if (guarding) { // the mug held up in front: a shield. The arc fills in once the guard is really up, and reddens as it wears down.
+        guardArc.position.set(x, 0.06, y);
+        guardArc.rotation.y = -Math.atan2(p.facing.y, p.facing.x);
+        const low = 1 - gd.value / gd.max;
+        guardArc.material.color.setRGB(0.6 + 0.4 * low, 0.82 - 0.5 * low, 1 - 0.7 * low);
+        guardArc.material.opacity = gd.up ? 0.3 : 0.12;
+        tankard.position.set(x + p.facing.x * 0.45, gd.up ? 0.95 : 0.7, y + p.facing.y * 0.45);
+        tankard.quaternion.identity();
+        setGroupOrder(tankard, sortOrder(y + p.facing.y * 0.45, true) + 2);
+      }
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
       tankard.scale.setScalar(1.35 + 0.12 * (tier - 1)); // oversized, and better mugs look bigger
       if (atk) tankard.liquid.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
@@ -399,7 +414,7 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.position.set(x, spriteH / 2, y);
         sprite.mesh.rotation.z = 0;
         sprite.mesh.renderOrder = order;
-        sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : 0xffffff); // a pale blue streak while dodging
+        sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : p.guard.broken > 0 ? 0xa0a0b8 : 0xffffff); // a pale blue streak while dodging; dull and dazed with a broken guard
         if (p.dodge) { sprite.mesh.position.x -= p.dodge.dx * 0.25; sprite.mesh.position.z -= p.dodge.dy * 0.25; sprite.mesh.position.y -= 0.12; sprite.mesh.scale.set(1.12, 0.88, 1); } else sprite.mesh.scale.set(1, 1, 1);
         const blink = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0; // flicker while immune after a hit
         sprite.mesh.visible = sprite.loaded && !blink && !p.defeated;

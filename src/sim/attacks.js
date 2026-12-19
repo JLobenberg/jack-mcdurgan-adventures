@@ -40,6 +40,15 @@ export const ATTACKS = {
   }
 };
 
+// GUARD (block): hold the button to lift the mug. After `raise` ticks the guard is up: hits from the FRONT (within
+// `arc`, as the cosine of the half-angle) cost guard points instead of hearts; hits from behind or the side, and ground
+// hazards (the keg lobber's bursts), still hurt. The guard holds `max` points; an enemy attack costs its damage unless it
+// sets `guardCost` (the brewhand's lunge is 2). At 0 the guard BREAKS: the hit is still absorbed, but Jack is staggered
+// with a short grace period and can't block for `breakTicks`, then comes back at `restoreFrac` of the maximum.
+// Guard points also come back by themselves: after `regenDelay` ticks without absorbing a hit, full in `regenTicks`.
+// While guarding Jack walks at `moveMul` of his speed and can't swing, spill or splash (dodging cancels the guard).
+export const GUARD = { max: 5, raise: 4, arc: 0.3, moveMul: 0.4, regenDelay: 60, regenTicks: 360, breakTicks: 120, restoreFrac: 0.5, pushTicks: 5, pushSpeed: 4, breakGrace: 30 };
+
 // DODGE: a short burst of speed with invulnerability. `iframes` counts from the first tick, so it outlasts
 // the dash by a couple of ticks; `cooldown` counts from the start of the dodge.
 export const DODGE = { ticks: 10, speed: 14, iframes: 12, cooldown: 50 }; // 10 ticks x 14 u/s = 2.3 units

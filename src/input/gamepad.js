@@ -3,8 +3,8 @@
 //
 //   left stick / D-pad  move (and move through menus / choices)
 //   A  talk, advance text, confirm        B  dodge in play; close dialogue / back / close journal
-//   X  tankard smack (melee)   Y  beer spill (ranged)   RT  foam splash (area)   B  dodge   LT  brew a top-up
-//   LB / RB  previous / next drink        Start  game menu     View (Back)  journal
+//   X  tankard smack (melee)   Y  beer spill (ranged)   RT  foam splash (area)   B  dodge   LB  block (hold)   LT  brew a top-up
+//   RB  next drink        Start  game menu     View (Back)  journal
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
 // (one per physical press); "up" and "down" also repeat while held, for menus.
@@ -35,7 +35,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
   let repeatAt = { up: 0, down: 0 };
   let clock = 0;
   let connected = false;
-  const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false }, presses: [] };
+  const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
 
   return {
     poll(dt = 1 / 60) {
@@ -52,7 +52,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
       }
       prev = s.held;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("y"), splash: s.held.has("rt"), dodge: s.held.has("b") }, presses };
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("y"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
     },
     get connected() { return connected; }
   };
@@ -60,5 +60,5 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
 
 // Keyboard and pad together: keyboard movement wins when both are used.
 export function mergeIntent(a, b) {
-  return { moveX: a.moveX || b.moveX, moveY: a.moveY || b.moveY, attack: !!(a.attack || b.attack), ranged: !!(a.ranged || b.ranged), splash: !!(a.splash || b.splash), dodge: !!(a.dodge || b.dodge) };
+  return { moveX: a.moveX || b.moveX, moveY: a.moveY || b.moveY, attack: !!(a.attack || b.attack), ranged: !!(a.ranged || b.ranged), splash: !!(a.splash || b.splash), dodge: !!(a.dodge || b.dodge), block: !!(a.block || b.block) };
 }

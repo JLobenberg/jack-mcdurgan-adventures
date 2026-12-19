@@ -61,12 +61,12 @@ test("up/down press once, then repeat while held (menus)", () => {
 
 test("no pad connected: neutral intent, no presses", () => {
   const g = createGamepad({ getPads: () => [null] });
-  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false }, presses: [] });
+  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] });
   assert.equal(g.connected, false);
 });
 
 test("mergeIntent: keyboard movement wins, attacks combine", () => {
-  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false, ranged: false }, { moveX: -1, moveY: 1, attack: true, ranged: true, splash: true }), { moveX: 1, moveY: 1, attack: true, ranged: true, splash: true, dodge: false });
+  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false, ranged: false }, { moveX: -1, moveY: 1, attack: true, ranged: true, splash: true }), { moveX: 1, moveY: 1, attack: true, ranged: true, splash: true, dodge: false, block: false });
 });
 
 import { controlsLines, setControlsMode, talkKey } from "../src/ui/controls.js";

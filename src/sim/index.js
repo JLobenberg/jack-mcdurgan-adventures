@@ -5,7 +5,7 @@ export { snapshot } from "./snapshot.js";
 export { createAccumulator } from "./loop.js";
 export { indexDefs, buildColliders, buildTriggers } from "./props.js";
 export { buildNpcColliders, validateNpcs, npcBox, NPC_FOOTPRINT } from "./npcs.js";
-export { ATTACKS, DODGE, phaseAt, attackTotal } from "./attacks.js";
+export { ATTACKS, DODGE, GUARD, phaseAt, attackTotal } from "./attacks.js";
 export { respawn } from "./state.js";
 export { wavesCleared } from "./waves.js";
 export { ENEMIES, buildEnemies } from "./enemies.js";

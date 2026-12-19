@@ -79,9 +79,9 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 A: talk \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
+const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 RB: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
-const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 E: foam \u00b7 Shift: dodge \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 E: foam \u00b7 Shift: dodge \u00b7 R: block \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -174,6 +174,7 @@ function syncMug() {
       continue;
     }
     if (ev.type === "hurt") { renderer.shake(0.16); continue; } // Jack was hit
+    if (ev.type === "block") { combatSfx.play("hit"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
     if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "B"}) or find a refill` : "Out of drink"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type !== "pickup") continue;
@@ -397,7 +398,7 @@ function padPress(b) {
     if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
     else if (journal.open) journal.toggle();
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
-  else if ((b === "lb" || b === "rb") && !dialogue.isOpen && !state.player.defeated) cycleDrink(b === "rb" ? 1 : -1);
+  else if (b === "rb" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // LB is the block (held), so RB cycles the drinks on its own
 }
 
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
@@ -453,7 +454,7 @@ function frame(now) {
   const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
   const paused = dialogue.isOpen || !started || pauseOpen || leaving;
   if (paused) dodgeBlock = dodgeBlock || held.dodge; else if (!held.dodge) dodgeBlock = false;
-  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false } : { ...held, dodge: held.dodge && !dodgeBlock };
+  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false } : { ...held, dodge: held.dodge && !dodgeBlock };
   const frozen = freeze > 0; freeze = Math.max(0, freeze - frameSeconds); // hitstop: skip simulating for a few frames after a hit
   const alpha = clock.advance(paused || frozen ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
@@ -477,7 +478,8 @@ function frame(now) {
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   hud.renderAbilities([
     { key: padMode ? "B" : "Shift", name: "Dodge", frac: snap.player.cooldowns.dodge },
-    { key: padMode ? "RT" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" }
+    { key: padMode ? "RT" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
+    { key: padMode ? "LB" : "R", name: "Guard", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));

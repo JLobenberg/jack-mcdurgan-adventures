@@ -3,7 +3,7 @@
 
 import { enemyPhase } from "./enemies.js";
 import { capacity } from "./loadout.js";
-import { ATTACKS, DODGE, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
+import { ATTACKS, DODGE, GUARD, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
 import { ENEMIES } from "./enemies.js";
 import { wavesCleared } from "./waves.js";
 
@@ -34,6 +34,7 @@ export function snapshot(state) {
       radius: p.radius,
       facing: { x: p.facing.x, y: p.facing.y },
       hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
+      guard: { value: p.guard, max: GUARD.max, up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
       dodge: p.dodge ? { dx: p.dodge.dx, dy: p.dodge.dy, t: p.dodge.t / DODGE.ticks } : null,
       cooldowns: { dodge: (p.cooldowns.dodge || 0) / DODGE.cooldown, splash: (p.cooldowns.splash || 0) / ATTACKS.splash.cooldown, spill: (p.cooldowns.spill || 0) / ATTACKS.spill.cooldown },
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },

@@ -1,6 +1,6 @@
 // Keyboard -> intent. Knows nothing about the simulation or the renderer.
-// Intent: { moveX: -1|0|1, moveY: -1|0|1, attack, ranged, splash, dodge: boolean }  (up/north is moveY = -1)
-// Arrow keys move; Q = tankard smack (melee), W = beer spill (ranged), E = foam splash (area), Shift = dodge; R is reserved.
+// Intent: { moveX: -1|0|1, moveY: -1|0|1, attack, ranged, splash, dodge, block: boolean }  (up/north is moveY = -1)
+// Arrow keys move; Q = tankard smack (melee), W = beer spill (ranged), E = foam splash (area), Shift = dodge, R (hold) = block.
 
 const LEFT = ["ArrowLeft"];
 const RIGHT = ["ArrowRight"];
@@ -10,7 +10,8 @@ const ATTACK = ["KeyQ"];  // tankard smack (Space / Enter are for talking)
 const RANGED = ["KeyW"];  // beer spill
 const SPLASH = ["KeyE"];  // foam splash (area attack, costs drink)
 const DODGE = ["ShiftLeft", "ShiftRight"]; // dash with i-frames
-const GAME_KEYS = new Set([...LEFT, ...RIGHT, ...UP, ...DOWN, ...ATTACK, ...RANGED, ...SPLASH, ...DODGE]);
+const BLOCK = ["KeyR"];   // guard: held
+const GAME_KEYS = new Set([...BLOCK, ...LEFT, ...RIGHT, ...UP, ...DOWN, ...ATTACK, ...RANGED, ...SPLASH, ...DODGE]);
 
 const anyDown = (down, codes) => codes.some((c) => down.has(c));
 
@@ -22,7 +23,8 @@ export function intentFromKeys(down) {
     attack: anyDown(down, ATTACK),
     ranged: anyDown(down, RANGED),
     splash: anyDown(down, SPLASH),
-    dodge: anyDown(down, DODGE)
+    dodge: anyDown(down, DODGE),
+    block: anyDown(down, BLOCK)
   };
 }
 

@@ -108,10 +108,11 @@ test("keyboard: Q is the tankard smack, W the beer spill; the arrow keys are mov
   assert.equal(intentFromKeys(new Set(["KeyQ"])).ranged, false);
   assert.equal(intentFromKeys(new Set(["KeyW"])).ranged, true);
   assert.equal(intentFromKeys(new Set(["KeyW"])).attack, false);
-  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowUp"])), { moveX: -1, moveY: -1, attack: false, ranged: false, splash: false, dodge: false });
-  for (const old of ["KeyJ", "KeyX", "KeyA", "KeyS", "KeyD", "KeyR"]) assert.deepEqual(intentFromKeys(new Set([old])), { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false }, old + " does nothing in play");
+  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowUp"])), { moveX: -1, moveY: -1, attack: false, ranged: false, splash: false, dodge: false, block: false });
+  for (const old of ["KeyJ", "KeyX", "KeyA", "KeyS", "KeyD"]) assert.deepEqual(intentFromKeys(new Set([old])), { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, old + " does nothing in play");
   assert.equal(intentFromKeys(new Set(["KeyE"])).splash, true, "E is the foam splash");
   assert.equal(intentFromKeys(new Set(["ShiftLeft"])).dodge, true, "Shift dodges");
+  assert.equal(intentFromKeys(new Set(["KeyR"])).block, true, "R blocks (held)");
 });
 
 test("the starter room has a training dummy that blocks movement and can be defeated", () => {

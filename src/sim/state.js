@@ -7,6 +7,7 @@ import { resolveWorld } from "./collision.js";
 import { createLoadout, capacity, isDrink } from "./loadout.js";
 import { buildPickups } from "./pickups.js";
 import { buildWaves } from "./waves.js";
+import { GUARD } from "./attacks.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
 
@@ -47,7 +48,7 @@ export function respawn(state) {
   state.projectiles = [];
   state.hazards = [];
   state.waves = buildWaves(state.room);
-  Object.assign(state.player, { dodge: null, dodgeI: 0 });
+  Object.assign(state.player, { dodge: null, dodgeI: 0, guard: GUARD.max, blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
   state.player.cooldowns = {};
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
@@ -93,6 +94,9 @@ export function createState(room, propDefs = {}) {
       attack: null,       // { kind, t, facing, hit[] } while swinging (see attacks.js)
       attackHeld: false,  // for press-edge detection
       rangedHeld: false, splashHeld: false, dodgeHeld: false,
+      guard: GUARD.max,   // guard points left (see GUARD in attacks.js)
+      blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, // holding block / ticks held / ticks left broken / wait before regen
+      pushTicks: 0, pushDir: { x: 0, y: 0 }, // the small shove from a blocked hit
       dodge: null,        // { t, dx, dy } while dashing (see DODGE in attacks.js)
       dodgeI: 0,          // ticks of dodge invulnerability left
       cooldowns: {},      // attack kind -> ticks until it can start again

@@ -6,7 +6,7 @@ export const CONTROLS = [
   ["Beer Spill (ranged, unlimited)", "W"],
   ["Foam Splash (area, spends 2 drink)", "E"],
   ["Dodge (dash, brief invulnerability)", "Shift"],
-  ["Reserved for future abilities", "R"],
+  ["Block (hold; absorbs hits from the front until the guard breaks)", "R"],
   ["Talk / inspect / continue", "Space or Enter"],
   ["Pick a dialogue choice", "Up / Down, then Space; or 1-4"],
   ["Brew a top-up (1 hops + 1 water)", "B"],
@@ -24,7 +24,8 @@ export const CONTROLS = [
   ["Gamepad: Beer Spill", "Y"],
   ["Gamepad: Foam Splash", "RT"],
   ["Gamepad: Dodge", "B"],
-  ["Gamepad: brew / switch drink", "LT / LB and RB"],
+  ["Gamepad: Block (hold)", "LB"],
+  ["Gamepad: brew / switch drink", "LT / RB"],
   ["Gamepad: menu / journal", "Start / View"]
 ];
 
@@ -38,7 +39,8 @@ export const PAD_CONTROLS = [
   ["Pick a dialogue choice", "Up / Down, then A"],
   ["Dodge (in play) / close a conversation, go back", "B"],
   ["Brew a top-up (1 hops + 1 water)", "LT"],
-  ["Switch drink (once unlocked)", "LB / RB"],
+  ["Block (hold)", "LB"],
+  ["Switch drink (once unlocked)", "RB"],
   ["Journal", "View"],
   ["Menu (pause, save, exit)", "Start"],
   ["Quick save", "F9 (keyboard)"]

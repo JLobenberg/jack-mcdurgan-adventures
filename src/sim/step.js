@@ -1,7 +1,7 @@
 // The single place simulation state is advanced. One call = one fixed tick.
 import { applyIntent } from "./movement.js";
 import { resolveWorld } from "./collision.js";
-import { tryStartAttack, tickAttack, ATTACKS, DODGE, phaseAt } from "./attacks.js";
+import { tryStartAttack, tickAttack, ATTACKS, DODGE, GUARD, phaseAt } from "./attacks.js";
 import { swingMods, onHit, onKill, stepPuddles, mugDef } from "./loadout.js";
 import { spawnDrops, stepPickups } from "./pickups.js";
 import { stepEnemies, hurtEnemy } from "./enemies.js";
@@ -33,6 +33,14 @@ export function step(state, intent, dt) {
     return;
   }
 
+  // Guard: held, not pressed. Not while swinging, dashing or reeling from a hit; dodging cancels it (see below).
+  p.blocking = !!intent.block && !p.attack && !p.dodge && p.knockTicks === 0 && p.guardBroken === 0;
+  p.guardT = p.blocking ? p.guardT + 1 : 0;
+  if (p.guardBroken > 0) { p.guardBroken -= 1; if (p.guardBroken === 0) p.guard = GUARD.max * GUARD.restoreFrac; } // the guard comes back half full
+  else if (!p.blocking && p.guard < GUARD.max) { // slow recovery once nothing has hit the guard for a moment
+    if (p.guardWait > 0) p.guardWait -= 1; else p.guard = Math.min(GUARD.max, p.guard + GUARD.max / GUARD.regenTicks);
+  }
+
   // Dodge: a dash with i-frames, on the press. Not while swinging or staggering, and on a cooldown.
   const wantsDodge = !!intent.dodge;
   if (wantsDodge && !p.dodgeHeld && !p.attack && !p.dodge && p.knockTicks === 0 && !(p.cooldowns.dodge > 0)) {
@@ -40,6 +48,7 @@ export function step(state, intent, dt) {
     const len = Math.hypot(dx, dy);
     if (len) { dx /= len; dy /= len; } else { dx = p.facing.x; dy = p.facing.y; } // standing still: dash the way Jack faces
     p.dodge = { t: 0, dx, dy };
+    p.blocking = false; p.guardT = 0; // dodging drops the guard
     p.dodgeI = DODGE.iframes;
     p.cooldowns.dodge = DODGE.cooldown;
     state.events.push({ type: "dodge" });
@@ -48,20 +57,20 @@ export function step(state, intent, dt) {
 
   // Attack button: starts a swing on the press (not while held), only when free to act.
   const wantsAttack = !!intent.attack;
-  if (wantsAttack && !p.attackHeld && p.knockTicks === 0 && !p.dodge && tryStartAttack(p, "tankard", swingMods(p.loadout))) {
+  if (wantsAttack && !p.attackHeld && p.knockTicks === 0 && !p.dodge && !p.blocking && tryStartAttack(p, "tankard", swingMods(p.loadout))) {
     state.events.push({ type: "swing", drink: p.attack.drink }); // main.js plays the swing sound
   }
   p.attackHeld = wantsAttack;
   // Beer spill: its own button, same press-edge rule; the tankard wins if both are pressed on the same tick.
   const wantsRanged = !!intent.ranged;
-  if (wantsRanged && !p.rangedHeld && p.knockTicks === 0) {
+  if (wantsRanged && !p.rangedHeld && p.knockTicks === 0 && !p.blocking) {
     const mul = ATTACKS.spill.damageMul;
     if (tryStartAttack(p, "spill", { damage: mugDef(p.loadout.mug).damage * mul })) state.events.push({ type: "swing", ranged: true });
   }
   p.rangedHeld = wantsRanged;
   // Foam Splash: spends fill (the drink charge); a dry mug can't cast it. Same press-edge rule.
   const wantsSplash = !!intent.splash;
-  if (wantsSplash && !p.splashHeld && !p.attack && !p.dodge && p.knockTicks === 0 && !(p.cooldowns.splash > 0)) {
+  if (wantsSplash && !p.splashHeld && !p.attack && !p.dodge && !p.blocking && p.knockTicks === 0 && !(p.cooldowns.splash > 0)) {
     const def = ATTACKS.splash;
     if (p.loadout.fill < def.cost) state.events.push({ type: "dry", what: "splash" });
     else if (tryStartAttack(p, "splash", { damage: mugDef(p.loadout.mug).damage * def.damageMul })) {
@@ -75,6 +84,8 @@ export function step(state, intent, dt) {
   // Jack stands still while swinging or staggering (movement and facing are locked).
   const locked = p.attack || p.knockTicks > 0 || p.dodge;
   applyIntent(p, locked ? STILL : intent);
+  if (p.blocking) { p.vx *= GUARD.moveMul; p.vy *= GUARD.moveMul; } // guarding: slow, careful steps
+  if (p.pushTicks > 0) { const k = p.pushTicks / GUARD.pushTicks; p.vx += p.pushDir.x * GUARD.pushSpeed * k; p.vy += p.pushDir.y * GUARD.pushSpeed * k; p.pushTicks -= 1; } // the shove from a blocked hit
   if (p.dodge) { // the dash: fixed direction and speed; collisions still apply below
     p.vx = p.dodge.dx * DODGE.speed; p.vy = p.dodge.dy * DODGE.speed;
     p.dodge.t += 1;

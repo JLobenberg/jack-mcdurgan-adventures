@@ -13,7 +13,7 @@ export function stepHazards(state) {
   for (const h of state.hazards) {
     h.t += 1;
     if (h.t > h.delay && h.t <= h.delay + h.life && !p.defeated && Math.hypot(p.x - h.x, p.y - h.y) <= h.r + p.radius * 0.5) {
-      hurtPlayer(state, h.damage, h.x, h.y);
+      hurtPlayer(state, h.damage, h.x, h.y, { blockable: false }); // a shield can't stop a keg landing on you
     }
   }
   state.hazards = state.hazards.filter((h) => h.t < h.delay + h.life);

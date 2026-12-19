@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createState, step, snapshot, respawn, indexDefs, ATTACKS, DODGE, ENEMIES, wavesCleared, activeColliders } from "../src/sim/index.js";
+import { createState, step, snapshot, respawn, indexDefs, ATTACKS, DODGE, GUARD, ENEMIES, wavesCleared, activeColliders } from "../src/sim/index.js";
 import { buildEnemy } from "../src/sim/enemies.js";
 import { stepWaves, WAVE_DELAY } from "../src/sim/waves.js";
 import { createStory } from "../src/story/story.js";
@@ -15,7 +15,7 @@ const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
 const room = ROOMS.brewery_dungeon_01;
 const DT = 1 / 60;
-const IDLE = { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false };
+const IDLE = { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false };
 const run = (s, n, intent = IDLE) => { for (let i = 0; i < n; i++) step(s, intent, DT); };
 const fresh = () => { const s = createState(room, propDefs); s.enemies = []; return s; };
 const put = (s, kind, id, x, y) => { const e = buildEnemy({ id, kind, x, y }); s.enemies.push(e); return e; };
@@ -297,4 +297,102 @@ test("the cellar's arrival point and exit zones don't bounce Jack; the woods gat
   assert.deepEqual(woodsExit.to.set, { brewery_test_cleared: false });
   const back = room.exits.find((z) => z.id === "back-to-woods");
   assert.equal(back.to.room, "rotten_woods_01");
+});
+
+// ---- block / guard -----------------------------------------------------------------------------
+
+const BLOCK = { ...IDLE, block: true };
+// A swarmer standing at (x, y) swings at Jack on the next ticks.
+const strikeFrom = (s, kind, x, y) => { const e = put(s, kind, "atk", x, y); e.mode = "attack"; e.t = ENEMIES[kind].attack.windup; e.facing = { x: s.player.x - x, y: s.player.y - y }; const l = Math.hypot(e.facing.x, e.facing.y); e.facing = { x: e.facing.x / l, y: e.facing.y / l }; return e; };
+
+test("guard: the mug goes up after a short raise; a hit from the front costs guard, not hearts", () => {
+  const s = fresh(); const p = s.player; p.x = 20; p.y = 15; p.facing = { x: 1, y: 0 };
+  strikeFrom(s, "swarmer", 20.7, 15); // in front (east)
+  run(s, 2, BLOCK); // not up yet? the raise takes GUARD.raise ticks, the strike lands on the 4th
+  const e2 = fresh(); e2.player.x = 20; e2.player.y = 15; e2.player.facing = { x: 1, y: 0 };
+  run(e2, GUARD.raise + 1, BLOCK);
+  strikeFrom(e2, "swarmer", 20.7, 15);
+  run(e2, 8, BLOCK);
+  assert.equal(e2.player.hp, 5, "no damage");
+  assert.equal(e2.player.guard, GUARD.max - 1, "one guard point spent");
+  assert.ok(e2.events.some((e) => e.type === "block" && !e.broke));
+});
+
+test("guard: not up during the raise, so tapping block at the last moment doesn't work", () => {
+  const s = fresh(); const p = s.player; p.x = 20; p.y = 15; p.facing = { x: 1, y: 0 };
+  strikeFrom(s, "swarmer", 20.7, 15);
+  run(s, 3, BLOCK);
+  run(s, 6);
+  assert.equal(p.hp, 4, "the hit landed: guard wasn't up yet");
+});
+
+test("guard only covers the front: hits from behind and from the keg lobber's hazard still hurt", () => {
+  const behind = fresh(); behind.player.x = 20; behind.player.y = 15; behind.player.facing = { x: 1, y: 0 };
+  run(behind, GUARD.raise + 1, BLOCK);
+  strikeFrom(behind, "swarmer", 19.3, 15); // west = behind him
+  run(behind, 8, BLOCK);
+  assert.equal(behind.player.hp, 4, "flanked");
+  const keg = fresh(); keg.player.x = 20; keg.player.y = 15; keg.player.facing = { x: 1, y: 0 };
+  run(keg, GUARD.raise + 1, BLOCK);
+  keg.hazards.push({ x: 21, y: 15, r: 2, delay: 0, life: 30, damage: 1, t: 1 });
+  run(keg, 4, BLOCK);
+  assert.equal(keg.player.hp, 4, "a keg landing on you ignores the guard");
+});
+
+test("guard: a heavy hit costs more, and when the guard is spent it BREAKS: stagger, no block for a while, then it returns half full", () => {
+  const s = fresh(); const p = s.player; p.x = 20; p.y = 15; p.facing = { x: 1, y: 0 };
+  run(s, GUARD.raise + 1, BLOCK);
+  p.guard = 1.5;
+  strikeFrom(s, "brewhand", 20.9, 15); // costs 2 > 1.5
+  run(s, 14, BLOCK);
+  assert.equal(p.hp, 5, "the breaking hit is still absorbed");
+  assert.equal(p.guard, 0);
+  assert.ok(p.guardBroken > 0 && !p.blocking, "guard broken and down");
+  assert.ok(s.events.some((e) => e.type === "block" && e.broke));
+  assert.equal(snapshot(s).player.guard.broken > 0, true);
+  run(s, 10, BLOCK); assert.equal(p.blocking, false, "can't block while broken");
+  run(s, GUARD.breakTicks, BLOCK);
+  assert.equal(p.guardBroken, 0);
+  assert.ok(Math.abs(p.guard - GUARD.max * GUARD.restoreFrac) < 0.5, "back at about half");
+  run(s, 6, BLOCK); assert.equal(p.blocking, true, "can block again");
+});
+
+test("guard: holding it blocks swings and slows Jack; releasing restores both; guard points regenerate", () => {
+  const s = fresh(); const p = s.player; p.x = 20; p.y = 15;
+  step(s, { ...BLOCK, moveX: 1 }, DT);
+  assert.ok(Math.abs(p.vx - p.speed * GUARD.moveMul) < 1e-9, "slow steps while guarding");
+  step(s, { ...BLOCK, attack: true }, DT); step(s, { ...BLOCK, ranged: true }, DT); step(s, { ...BLOCK, splash: true }, DT);
+  assert.equal(p.attack, null, "no swinging behind the guard");
+  step(s, IDLE, DT);
+  step(s, { ...IDLE, attack: true }, DT);
+  assert.ok(p.attack, "released: the swing works");
+  // regen
+  const r = fresh(); r.player.guard = 1; r.player.guardWait = 0;
+  run(r, GUARD.regenTicks);
+  assert.ok(r.player.guard > GUARD.max - 0.2, "back to full over regenTicks");
+  const w = fresh(); w.player.guard = 1; w.player.guardWait = 30;
+  run(w, 20); assert.equal(w.player.guard, 1, "waits after a hit before regenerating");
+});
+
+test("dodging cancels the guard, and a blocked hit gives only a small shove", () => {
+  const s = fresh(); const p = s.player; p.x = 20; p.y = 15; p.facing = { x: 1, y: 0 };
+  run(s, GUARD.raise + 1, BLOCK);
+  step(s, { ...BLOCK, dodge: true }, DT);
+  assert.ok(p.dodge && !p.blocking);
+  const b = fresh(); b.player.x = 20; b.player.y = 15; b.player.facing = { x: 1, y: 0 };
+  run(b, GUARD.raise + 1, BLOCK);
+  strikeFrom(b, "swarmer", 20.7, 15);
+  const x0 = b.player.x;
+  run(b, 8, BLOCK);
+  assert.ok(b.player.x < x0 && b.player.x > x0 - 0.6, "pushed back a little");
+  assert.ok(b.player.blocking, "still guarding afterwards");
+});
+
+test("the snapshot reports the guard for the HUD and renderer", () => {
+  const s = fresh();
+  assert.deepEqual([snapshot(s).player.guard.value, snapshot(s).player.guard.up], [GUARD.max, false]);
+  run(s, GUARD.raise + 1, BLOCK);
+  assert.equal(snapshot(s).player.guard.up, true);
+  run(s, 1, { ...IDLE });
+  assert.equal(snapshot(s).player.guard.up, false);
 });
