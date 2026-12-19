@@ -35,7 +35,7 @@ Upright sprites, **bottom-centre anchored** (see 4). Each prop ships with a mani
 | rock_small | 16 x 16 | 0.875 x 0.5 | yes | |
 | rock_large | 32 x 24 | 1.75 x 1.0 | yes | |
 | fence_h (east-west) | 16 x 24 | 1.0 x 0.25 | yes | tiles horizontally |
-| fence_v (north-south) | 16 x 24 | 0.25 x 1.0 | yes | tiles vertically |
+| fence_v (north-south) | 16 x 32 | 0.25 x 1.0 | yes | tiles vertically; 16 px of ground depth + 16 px of height |
 | fence_gate | 32 x 24 | 2.0 x 0.25 | yes (until opened) | |
 | wall (stone) | 16 x 32 | 1.0 x 1.0 | yes | top face + front face; matches the greybox walls |
 | sign / post | 16 x 24 | 0.25 x 0.25 | yes | |
@@ -116,6 +116,15 @@ Run `npm run check-assets` (also part of `npm test`); it enforces the sizes, gri
 - [ ] Palette: no colours outside the master palette.
 - [ ] File names follow section 6.
 
-## 8. Not decided yet (ask before assuming)
+## 8. How rooms use all this (implemented)
+A room is a plain JS module (`src/data/room01.js` is the reference):
+- `terrain.rows`: an ASCII map, one string per tile row, north to south, one character per 16 x 16 tile. `terrain.legend` maps characters to terrain names (`g` grass, `d` dirt, `s` stone, `p` path). Edit it by hand.
+- `props`: `{ id, x, y }` placements. `id` is an entry in `assets/props/manifest.json` or `assets/buildings/manifest.json`; `(x, y)` is the **anchor** (middle of the footprint's south edge, in world units). Collision is derived from the manifest footprint.
+- Terrain rules: grass is the transition base. A grass cell touching dirt, stone or path uses that terrain's 4 x 4 edge set, indexed by the neighbour bitmask (N=1, E=2, S=4, W=8). If several touch, priority is path, then stone, then dirt. Overlay terrains are drawn as their plain base tiles. Edges against other pairings (e.g. dirt next to stone) are hard edges for now. Map borders draw no edge.
+- `terrain.json` maps terrain names to atlas tiles: `base: { grass: [[col,row],...] }`, `transitions: { dirt: [col,row of the 4 x 4 block] }`, `transitionBase`, `priority`.
+- Debug: open the game with `?debug=1` to see collision footprints (red) and door triggers (blue) over the art. Use it to check that art and footprint line up.
+- **Placeholder art:** `node tools/make-placeholder-art.mjs` generates stand-in PNGs flagged `"placeholder": true` in the manifests. Real art replaces a placeholder by keeping the same id and file name and removing the flag. The generator never overwrites an entry without the flag.
+
+## 9. Not decided yet (ask before assuming)
 - Water, cliffs/elevation, interior tilesets, animated tiles (water, grass sway), seasons/lighting variants.
 - Whether props get alt versions for day/night.

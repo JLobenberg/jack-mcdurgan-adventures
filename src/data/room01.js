@@ -1,25 +1,112 @@
-// Starter clearing. Plain data only: no logic, no rendering details.
-// World units: 1 unit = one "tile" (16 px at the default render scale).
-// Sim axes: +x = east (right), +y = south (down the screen).
-// Obstacles are axis-aligned boxes given by CENTER (x, y) and SIZE (w, h).
+// Starter clearing (v2: terrain map + props). Plain data, no logic.
+// World units: 1 unit = 1 tile = 16 px. Axes: +x east, +y south. Map is 40 x 30 tiles.
+//
+// terrain.rows: one string per tile row, north to south; the character at column x of
+//   row y is the tile at world (x..x+1, y..y+1). Legend maps characters to terrain names.
+//   Edges between grass and dirt/stone/path are drawn automatically (autotile).
+// props: { id, x, y } where (x, y) is the prop's ANCHOR = middle of the south edge of
+//   its footprint. Collision comes from the prop's manifest footprint, not from the art.
+//   Prop ids live in assets/props/manifest.json and assets/buildings/manifest.json.
 export default {
   id: "clearing_01",
   bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 },
   playerStart: { x: 20, y: 15 },
-  obstacles: [
-    // trees
-    { id: "tree_1", kind: "tree", x: 14, y: 11, w: 1.5, h: 1.5 },
-    { id: "tree_2", kind: "tree", x: 16, y: 20, w: 1.5, h: 1.5 },
-    { id: "tree_3", kind: "tree", x: 27, y: 9, w: 1.5, h: 1.5 },
-    { id: "tree_4", kind: "tree", x: 30, y: 21, w: 1.5, h: 1.5 },
-    { id: "tree_5", kind: "tree", x: 8, y: 16, w: 1.5, h: 1.5 },
-    // rocks
-    { id: "rock_1", kind: "rock", x: 24, y: 17, w: 2, h: 1.5 },
-    { id: "rock_2", kind: "rock", x: 11, y: 24, w: 1.5, h: 1.5 },
-    { id: "rock_3", kind: "rock", x: 33, y: 14, w: 2.5, h: 2 },
-    // walls: a ruined wall with a gap, to test sliding and corners
-    { id: "wall_1", kind: "wall", x: 18, y: 5, w: 10, h: 1 },
-    { id: "wall_2", kind: "wall", x: 30, y: 5, w: 6, h: 1 },
-    { id: "wall_3", kind: "wall", x: 6, y: 8, w: 1, h: 6 }
-  ]
+
+  terrain: {
+    legend: { g: "grass", d: "dirt", s: "stone", p: "path" },
+    rows: [
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggggdddggggggggggggggggg",
+      "ggggggggggggggggggsssddggggggggggggggggg",
+      "gggggggggggggggggsssssgggggggggggggggggg",
+      "ggggggggggggggggsssssssggggggggggggggggg",
+      "ggggggggggggggggsssssssppppppppppppggggg",
+      "ggggggggggggggggsssssssppppppppppppggggg",
+      "gggggggggggggggggsssssgggggggggggppggggg",
+      "ggggggggggggggggggsssggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggddggggggggggggggggggggggggggg",
+      "gggggggggddddddggggggggggggggggggggggggg",
+      "gggggggggddddddggggggggggggggggggggggggg",
+      "gggggggggddddddggggggggggggggggggggggggg",
+      "gggggggggddddddggggggggggggggggggggggggg",
+      "gggggggggggddggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg",
+      "gggggggggggggggggggggggggggggggggggggggg"
+    ]
+  },
+
+  props: [
+    { id: "wall-stone-a", x: 6.5, y: 6 },
+    { id: "wall-stone-a", x: 7.5, y: 6 },
+    { id: "wall-stone-a", x: 8.5, y: 6 },
+    { id: "wall-stone-a", x: 9.5, y: 6 },
+    { id: "wall-stone-a", x: 10.5, y: 6 },
+    { id: "wall-stone-a", x: 11.5, y: 6 },
+    { id: "wall-stone-a", x: 12.5, y: 6 },
+    { id: "wall-stone-a", x: 13.5, y: 6 },
+    { id: "wall-stone-a", x: 14.5, y: 6 },
+    { id: "wall-stone-a", x: 15.5, y: 6 },
+    { id: "wall-stone-a", x: 16.5, y: 6 },
+    { id: "wall-stone-a", x: 17.5, y: 6 },
+    { id: "wall-stone-a", x: 18.5, y: 6 },
+    { id: "wall-stone-a", x: 19.5, y: 6 },
+    { id: "wall-stone-a", x: 24.5, y: 6 },
+    { id: "wall-stone-a", x: 25.5, y: 6 },
+    { id: "wall-stone-a", x: 26.5, y: 6 },
+    { id: "wall-stone-a", x: 27.5, y: 6 },
+    { id: "wall-stone-a", x: 28.5, y: 6 },
+    { id: "wall-stone-a", x: 29.5, y: 6 },
+    { id: "wall-stone-a", x: 30.5, y: 6 },
+    { id: "wall-stone-a", x: 31.5, y: 6 },
+    { id: "wall-stone-a", x: 6.5, y: 7 },
+    { id: "wall-stone-a", x: 6.5, y: 8 },
+    { id: "wall-stone-a", x: 6.5, y: 9 },
+    { id: "wall-stone-a", x: 6.5, y: 10 },
+    { id: "wall-stone-a", x: 6.5, y: 11 },
+    { id: "tree-small-a", x: 14, y: 11.25 },
+    { id: "tree-small-a", x: 16, y: 21.25 },
+    { id: "tree-small-a", x: 27, y: 9.25 },
+    { id: "tree-small-a", x: 10, y: 13.25 },
+    { id: "tree-large-a", x: 8, y: 17.5 },
+    { id: "tree-large-a", x: 30, y: 19.5 },
+    { id: "tree-large-a", x: 37, y: 25.5 },
+    { id: "bush-a", x: 31.5, y: 13.5 },
+    { id: "bush-a", x: 31.5, y: 14.5 },
+    { id: "rock-large-a", x: 26.5, y: 18.5 },
+    { id: "rock-small-a", x: 11.5, y: 25.5 },
+    { id: "rock-small-a", x: 33.5, y: 25.5 },
+    { id: "rock-small-a", x: 5.5, y: 22.5 },
+    { id: "sign-a", x: 22.5, y: 13 },
+    { id: "fence-h-a", x: 25.5, y: 23 },
+    { id: "fence-h-a", x: 26.5, y: 23 },
+    { id: "fence-h-a", x: 27.5, y: 23 },
+    { id: "fence-h-a", x: 28.5, y: 23 },
+    { id: "fence-h-a", x: 29.5, y: 23 },
+    { id: "fence-h-a", x: 25.5, y: 26 },
+    { id: "fence-h-a", x: 26.5, y: 26 },
+    { id: "fence-h-a", x: 27.5, y: 26 },
+    { id: "fence-h-a", x: 28.5, y: 26 },
+    { id: "fence-h-a", x: 29.5, y: 26 },
+    { id: "fence-v-a", x: 25, y: 24 },
+    { id: "fence-v-a", x: 30, y: 24 },
+    { id: "fence-v-a", x: 25, y: 25 },
+    { id: "fence-v-a", x: 30, y: 25 },
+    { id: "house-small-a", x: 34, y: 14 }
+  ],
+
+  // Extra raw collision boxes (centre + size) that have no art. Normally empty.
+  obstacles: []
 };

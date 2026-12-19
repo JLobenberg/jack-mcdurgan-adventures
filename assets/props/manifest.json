@@ -1,0 +1,184 @@
+{
+  "props": [
+    {
+      "id": "tree-small-a",
+      "file": "tree-small-a.png",
+      "size": [
+        32,
+        48
+      ],
+      "anchor": [
+        16,
+        48
+      ],
+      "footprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "tree-large-a",
+      "file": "tree-large-a.png",
+      "size": [
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        64
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "bush-a",
+      "file": "bush-a.png",
+      "size": [
+        16,
+        16
+      ],
+      "anchor": [
+        8,
+        16
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 0.5
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "rock-small-a",
+      "file": "rock-small-a.png",
+      "size": [
+        16,
+        16
+      ],
+      "anchor": [
+        8,
+        16
+      ],
+      "footprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "rock-large-a",
+      "file": "rock-large-a.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "fence-h-a",
+      "file": "fence-h-a.png",
+      "size": [
+        16,
+        24
+      ],
+      "anchor": [
+        8,
+        24
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "fence-v-a",
+      "file": "fence-v-a.png",
+      "size": [
+        16,
+        32
+      ],
+      "anchor": [
+        8,
+        32
+      ],
+      "footprint": {
+        "w": 0.25,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "wall-stone-a",
+      "file": "wall-stone-a.png",
+      "size": [
+        16,
+        32
+      ],
+      "anchor": [
+        8,
+        32
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    },
+    {
+      "id": "sign-a",
+      "file": "sign-a.png",
+      "size": [
+        16,
+        24
+      ],
+      "anchor": [
+        8,
+        24
+      ],
+      "footprint": {
+        "w": 0.25,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": [],
+      "placeholder": true
+    }
+  ]
+}

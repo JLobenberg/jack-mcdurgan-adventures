@@ -78,6 +78,26 @@ export function checkProp(png, entry, label) {
   return errors;
 }
 
+// terrain.json: every referenced tile must lie inside the atlas.
+export function checkTerrainDef(tj, png) {
+  const errors = [];
+  const cols = png.width / 16, rows = png.height / 16;
+  const inside = (c, r, w = 1, h = 1) => Number.isInteger(c) && Number.isInteger(r) && c >= 0 && r >= 0 && c + w <= cols && r + h <= rows;
+  if (tj.tileSize !== 16) errors.push("tiles/terrain.json: tileSize must be 16");
+  if (!tj.base || typeof tj.base !== "object") errors.push("tiles/terrain.json: missing base{}");
+  for (const [name, list] of Object.entries(tj.base || {})) {
+    if (!Array.isArray(list) || !list.length) errors.push(`tiles/terrain.json: base "${name}" needs at least one tile`);
+    for (const [c, r] of list || []) if (!inside(c, r)) errors.push(`tiles/terrain.json: base "${name}" tile [${c}, ${r}] is outside the ${cols}x${rows} atlas`);
+  }
+  if (!tj.base || !tj.base[tj.transitionBase]) errors.push("tiles/terrain.json: transitionBase must name a base terrain");
+  for (const [name, origin] of Object.entries(tj.transitions || {})) {
+    if (!Array.isArray(origin) || !inside(origin[0], origin[1], 4, 4)) errors.push(`tiles/terrain.json: transition "${name}" needs a 4x4 block inside the atlas, got ${JSON.stringify(origin)}`);
+    if (!tj.base || !tj.base[name]) errors.push(`tiles/terrain.json: transition "${name}" has no base tiles`);
+  }
+  for (const name of tj.priority || []) if (!(tj.transitions || {})[name]) errors.push(`tiles/terrain.json: priority lists "${name}" which has no transition set`);
+  return errors;
+}
+
 // ---- whole-repo check -------------------------------------------------------
 
 function loadJson(path, errors, label) {
@@ -147,6 +167,7 @@ export function checkAssets(root = ".") {
       files.add(e.file);
       const png = loadPng(p, errors, label);
       if (png) { errors.push(...checkProp(png, e, label)); checked.push(label); }
+      if (e.placeholder) warnings.push(`${label}: placeholder art (replace the PNG, keep id/file name, then remove "placeholder": true)`);
     }
     for (const f of readdirSync(join(assets, kind))) {
       if (f.endsWith(".png") && !files.has(f)) warnings.push(`${kind}/${f}: PNG is not listed in the manifest`);
@@ -163,7 +184,13 @@ export function checkAssets(root = ".") {
       if (partial) errors.push(`tiles/terrain.png: ${partial} partially transparent pixels`);
       checked.push("tiles/terrain.png");
     }
-    if (!existsSync(join(assets, "tiles", "terrain.json"))) warnings.push("tiles/terrain.png has no terrain.json describing its tiles");
+    const tjPath = join(assets, "tiles", "terrain.json");
+    if (!existsSync(tjPath)) warnings.push("tiles/terrain.png has no terrain.json describing its tiles");
+    else if (png) {
+      const tj = loadJson(tjPath, errors, "tiles/terrain.json");
+      if (tj) errors.push(...checkTerrainDef(tj, png));
+      if (tj && tj.placeholder) warnings.push("tiles/terrain.png: placeholder art (replace it, keep terrain.json valid, remove \"placeholder\": true)");
+    }
   }
   return { errors, warnings, checked };
 }

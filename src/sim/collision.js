@@ -39,10 +39,9 @@ export function resolveCircleAabb(c, r, box) {
   return true;
 }
 
-// Resolves the player against every obstacle and the room bounds.
+// Resolves the player against every collider and the room bounds.
 // A few passes handle corners where two obstacles push in different directions.
-export function resolveWorld(player, room, passes = 4) {
-  const { bounds, obstacles } = room;
+export function resolveWorld(player, bounds, obstacles, passes = 4) {
   const r = player.radius;
   for (let i = 0; i < passes; i++) {
     let moved = false;

@@ -3,13 +3,17 @@ import room from "./data/room01.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
+import { loadAssetDefs } from "./loader.js";
 
 const canvas = document.getElementById("game");
-const state = createState(room);
+// Asset manifests give prop footprints (collision) and tile layouts (rendering).
+const { propDefs, terrainDef, atlasUrl } = await loadAssetDefs();
+const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = new URLSearchParams(location.search).get("view") || "tilted";
-const renderer = createRenderer(canvas, room, { view });
+const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?debug=1 shows footprints
+const renderer = createRenderer(canvas, room, { view, propDefs, terrainDef, atlasUrl, debug });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 let last = performance.now();

@@ -9,23 +9,11 @@ const KIND_STYLE = {
 };
 
 // Sim (x, y) -> three (x, 0, z=y). Boxes are given by centre + size.
-export function buildGround(bounds) {
-  const w = bounds.maxX - bounds.minX;
-  const h = bounds.maxY - bounds.minY;
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ color: 0x5aa05a })
-  );
-  mesh.rotation.x = -Math.PI / 2; // lay flat
-  mesh.position.set(bounds.minX + w / 2, 0, bounds.minY + h / 2);
-  return mesh;
-}
-
 export function buildObstacle(o) {
   const style = KIND_STYLE[o.kind] || KIND_STYLE.default;
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(o.w, style.height, o.h),
-    new THREE.MeshLambertMaterial({ color: style.color })
+    new THREE.MeshLambertMaterial({ color: style.color, depthTest: false })
   );
   mesh.position.set(o.x, style.height / 2, o.y);
   return mesh;
@@ -37,12 +25,12 @@ export function buildPlayer(radius) {
   const size = radius * 2;
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(size, 1.0, size),
-    new THREE.MeshLambertMaterial({ color: 0xe8801a })
+    new THREE.MeshLambertMaterial({ color: 0xe8801a, depthTest: false })
   );
   body.position.y = 0.5;
   const nose = new THREE.Mesh(
     new THREE.BoxGeometry(0.3, 1.1, 0.3),
-    new THREE.MeshLambertMaterial({ color: 0xfff0c0 })
+    new THREE.MeshLambertMaterial({ color: 0xfff0c0, depthTest: false })
   );
   nose.position.y = 0.55;
   group.add(body, nose);
@@ -61,7 +49,7 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.repeat.set(1 / cols, 1 / rows);
 
-  const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 });
+  const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, depthTest: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), material);
   mesh.visible = false; // shown once the image has loaded
 
@@ -77,15 +65,62 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
   return api;
 }
 
-// Soft contact shadow, a separate decal under an entity (never baked into sprites).
-export function buildShadow(radius) {
+// Contact shadow: a separate decal under an entity (never baked into sprites).
+// Hard-alpha checkerboard dither, so it stays pixel-art and renders in the opaque
+// pass (a translucent shadow would be drawn after, and over, every sprite).
+let shadowTexture = null;
+export function buildShadow() {
+  if (!shadowTexture) {
+    const W = 16, H = 8, data = new Uint8Array(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const nx = (x + 0.5 - W / 2) / (W / 2), ny = (y + 0.5 - H / 2) / (H / 2);
+      const inside = nx * nx + ny * ny <= 1;
+      const i = (y * W + x) * 4;
+      data[i] = 16; data[i + 1] = 36; data[i + 2] = 20;
+      data[i + 3] = inside && (x + y) % 2 === 0 ? 255 : 0;
+    }
+    shadowTexture = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+    shadowTexture.magFilter = THREE.NearestFilter;
+    shadowTexture.minFilter = THREE.NearestFilter;
+    shadowTexture.generateMipmaps = false;
+    shadowTexture.needsUpdate = true;
+  }
   const mesh = new THREE.Mesh(
-    new THREE.CircleGeometry(radius, 16),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
+    new THREE.PlaneGeometry(1, 0.5), // exactly 16 x 8 px
+    new THREE.MeshBasicMaterial({ map: shadowTexture, alphaTest: 0.5, depthTest: false })
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.02;
-  mesh.scale.set(1, 0.6, 1); // squashed ellipse (in the ground plane)
-  mesh.renderOrder = 1;
+  mesh.renderOrder = 500; // LAYER.SHADOW
+  return mesh;
+}
+
+// An upright prop/building sprite from its manifest definition. Textures are shared.
+export function buildPropSprite(def, cache, worldH) {
+  let texture = cache.get(def.id);
+  if (!texture) {
+    texture = new THREE.TextureLoader().load(def.url);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    cache.set(def.id, texture);
+  }
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(def.size[0] / 16, worldH),
+    new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, depthTest: false })
+  );
+  return mesh;
+}
+
+// Debug: a flat translucent rectangle on the ground (footprints, door triggers).
+export function buildFootprintOverlay(box, color) {
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(box.w, box.h),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthTest: false })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(box.x, 0.03, box.y);
+  mesh.renderOrder = 200000; // LAYER.DEBUG
   return mesh;
 }

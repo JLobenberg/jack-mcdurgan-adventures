@@ -3,3 +3,4 @@ export { createState } from "./state.js";
 export { step } from "./step.js";
 export { snapshot } from "./snapshot.js";
 export { createAccumulator } from "./loop.js";
+export { indexDefs, buildColliders, buildTriggers } from "./props.js";

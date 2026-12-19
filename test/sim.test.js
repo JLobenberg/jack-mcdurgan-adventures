@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import room from "../src/data/room01.js";
-import { createState, step, createAccumulator } from "../src/sim/index.js";
+import { createState, step, createAccumulator, indexDefs, buildColliders, buildTriggers } from "../src/sim/index.js";
 import { resolveCircleAabb } from "../src/sim/collision.js";
 import { intentFromKeys } from "../src/input/keyboard.js";
 
@@ -77,15 +77,62 @@ test("centre inside a box is pushed out", () => {
   assert.ok(c.x >= 11.4 - 1e-9, "exited through the nearest face (east)");
 });
 
-test("starter room: start position is clear and obstacle ids are unique", () => {
-  const s = createState(room);
+// Real prop definitions, read from the manifests exactly as the browser loader would.
+const readJson = (p) => JSON.parse(readFileSync(p, "utf8"));
+const realDefs = () => ({
+  ...indexDefs(readJson("assets/props/manifest.json"), "props", "./assets"),
+  ...indexDefs(readJson("assets/buildings/manifest.json"), "buildings", "./assets")
+});
+
+test("starter room: start position is clear of every collider", () => {
+  const s = createState(room, realDefs());
   const p = s.player;
-  for (const o of room.obstacles) {
+  assert.ok(s.colliders.length > 0, "room should have colliders");
+  for (const o of s.colliders) {
     const probe = { x: p.x, y: p.y };
     assert.equal(resolveCircleAabb(probe, p.radius, o), false, `start overlaps ${o.id}`);
   }
-  const ids = room.obstacles.map((o) => o.id);
-  assert.equal(new Set(ids).size, ids.length);
+});
+
+test("starter room is consistent with the asset manifests", () => {
+  const defs = realDefs();
+  const b = room.bounds;
+  for (const p of room.props) {
+    assert.ok(defs[p.id], `unknown prop id "${p.id}"`);
+    assert.ok(p.x >= b.minX && p.x <= b.maxX && p.y >= b.minY && p.y <= b.maxY, `${p.id} at (${p.x}, ${p.y}) is outside the room`);
+  }
+  // terrain map matches the room size and only uses legend characters
+  const rows = room.terrain.rows;
+  assert.equal(rows.length, b.maxY - b.minY, "terrain row count");
+  for (const r of rows) assert.equal(r.length, b.maxX - b.minX, "terrain row width");
+  for (const ch of rows.join("")) assert.ok(room.terrain.legend[ch], `terrain char "${ch}" not in legend`);
+});
+
+test("prop colliders come from manifest footprints, anchored at the south edge", () => {
+  const defs = { crate: { id: "crate", category: "props", blocks: true, footprint: { w: 2, d: 1 } },
+                 flower: { id: "flower", category: "props", blocks: false, footprint: { w: 1, d: 1 } } };
+  const r = { id: "t", props: [{ id: "crate", x: 10, y: 20 }, { id: "flower", x: 5, y: 5 }] };
+  const cs = buildColliders(r, defs);
+  assert.equal(cs.length, 1, "non-blocking props make no collider");
+  assert.deepEqual([cs[0].x, cs[0].y, cs[0].w, cs[0].h], [10, 19.5, 2, 1]); // centre is d/2 north of the anchor
+  assert.throws(() => buildColliders({ id: "t", props: [{ id: "nope", x: 0, y: 0 }] }, defs), /unknown prop id "nope"/);
+});
+
+test("door triggers sit just south of the building's footprint", () => {
+  const defs = { hut: { id: "hut", category: "buildings", blocks: true, footprint: { w: 4, d: 3 },
+                        doors: [{ id: "front", x: 1, w: 1, d: 0.5, target: "inside" }] } };
+  const t = buildTriggers({ id: "t", props: [{ id: "hut", x: 10, y: 20 }] }, defs);
+  assert.deepEqual([t[0].x, t[0].y, t[0].w, t[0].h, t[0].target], [11, 20.25, 1, 0.5, "inside"]);
+});
+
+test("player collides with a prop footprint, not with its (overhanging) art", () => {
+  const defs = { tree: { id: "tree", category: "props", blocks: true, footprint: { w: 0.75, d: 0.5 } } };
+  const r = { id: "t", bounds: { minX: 0, minY: 0, maxX: 50, maxY: 50 }, playerStart: { x: 25, y: 30 },
+              props: [{ id: "tree", x: 25, y: 20 }], obstacles: [] };
+  const s = createState(r, defs);
+  run(s, { moveX: 0, moveY: -1 }, 600); // walk north into the trunk
+  // trunk footprint spans y 19.5..20 at x 24.625..25.375; the circle stops 0.4 south of it
+  near(s.player.y, 20 + s.player.radius, 1e-6);
 });
 
 test("movement is frame-rate independent (fixed timestep)", () => {

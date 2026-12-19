@@ -10,7 +10,7 @@ export function step(state, intent, dt) {
   applyIntent(p, intent);
   p.x += p.vx * dt;
   p.y += p.vy * dt;
-  resolveWorld(p, state.room);
+  resolveWorld(p, state.room.bounds, state.colliders);
 
   state.tick += 1;
 }

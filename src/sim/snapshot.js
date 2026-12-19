@@ -6,7 +6,8 @@ export function snapshot(state) {
   return {
     tick: state.tick,
     bounds: state.room.bounds,
-    obstacles: state.room.obstacles, // static, read-only
+    colliders: state.colliders, // static, read-only (used by the debug overlay)
+    triggers: state.triggers,
     player: {
       x: p.x,
       y: p.y,

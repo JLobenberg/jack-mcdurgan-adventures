@@ -1,36 +1,68 @@
-// The only module (with camera.js / meshes.js) that imports Three.js.
+// The only module (with camera.js / meshes.js / ground.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
+//
+// Layering (docs/ENVIRONMENT_SPEC.md section 4): ground first, then contact shadows,
+// then every standing thing (props, buildings, Jack) painted back-to-front by the y of
+// its feet. The depth buffer is not used, so "walking behind" a tree is just draw order.
 import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight, PIXELS_PER_UNIT, VIEW_W, VIEW_H } from "./camera.js";
-import { buildGround, buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow } from "./meshes.js";
+import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay } from "./meshes.js";
+import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
-
-const JACK = { url: "./assets/sprites/jack.png", frameW: 24, frameH: 32 };
+import { LAYER, sortOrder } from "./layers.js";
 
 const INTERNAL_W = VIEW_W * PIXELS_PER_UNIT; // 240
 const INTERNAL_H = VIEW_H * PIXELS_PER_UNIT; // 160
+const JACK = { url: "./assets/sprites/jack.png", frameW: 24, frameH: 32 };
 
-export function createRenderer(canvas, room, { view = "tilted" } = {}) {
+export function createRenderer(canvas, room, opts = {}) {
+  const { view = "tilted", propDefs = {}, terrainDef = null, atlasUrl = null, debug = false } = opts;
+  const tilted = view !== "topdown";
+
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.setPixelRatio(1);
   renderer.setSize(INTERNAL_W, INTERNAL_H, false); // low internal resolution
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1c2b1c);
-  // Simple fixed lighting so box tops and fronts read as different shades.
+
+  // Simple fixed lighting so the greybox box faces (fallbacks, raw obstacles) read as 3D.
   scene.add(new THREE.AmbientLight(0xffffff, 1.6));
   const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-  sun.position.set(-0.4, 1, 0.6); // from above, slightly west and south
+  sun.position.set(-0.4, 1, 0.6);
   scene.add(sun);
 
-  scene.add(buildGround(room.bounds));
-  for (const o of room.obstacles) scene.add(buildObstacle(o));
+  scene.add(createGround(room, terrainDef, atlasUrl));
+
+  // Raw collision boxes without art (normally none): drawn as boxes in the sorted layer.
+  for (const o of room.obstacles || []) {
+    const m = buildObstacle(o);
+    m.renderOrder = sortOrder(o.y + o.h / 2);
+    scene.add(m);
+  }
+
+  // Props and buildings: upright sprites in the tilted view, footprint boxes from above.
+  const textures = new Map();
+  for (const p of room.props || []) {
+    const def = propDefs[p.id];
+    if (!def) throw new Error(`room "${room.id}": unknown prop id "${p.id}"`);
+    if (tilted) {
+      const worldH = spriteWorldHeight(def.size[1]);
+      const m = buildPropSprite(def, textures, worldH);
+      m.position.set(p.x, worldH / 2, p.y); // anchor = bottom-centre sits on the ground at (x, y)
+      m.renderOrder = def.overhead ? LAYER.OVERHEAD : sortOrder(p.y);
+      scene.add(m);
+    } else if (def.blocks) {
+      const m = buildObstacle({ kind: def.category, x: p.x, y: p.y - def.footprint.d / 2, w: def.footprint.w, h: def.footprint.d });
+      m.renderOrder = sortOrder(p.y);
+      scene.add(m);
+    }
+  }
 
   const player = buildPlayer(0.4); // greybox box: fallback + the ?view=topdown view
   scene.add(player.group);
 
   // Upright sprite only makes sense in the tilted view (it is edge-on from straight above).
-  const tilted = view !== "topdown";
   const sprite = tilted
     ? buildSpriteSheetMesh(
         JACK.url, JACK.frameW, JACK.frameH, COLS, ROWS,
@@ -38,9 +70,10 @@ export function createRenderer(canvas, room, { view = "tilted" } = {}) {
     : null;
   const spriteH = spriteWorldHeight(JACK.frameH);
   if (sprite) scene.add(sprite.mesh);
-  const shadow = buildShadow(0.55);
+  const shadow = buildShadow();
   scene.add(shadow);
 
+  let overlayAdded = false;
   let row = ROW.south;
   let walkTime = 0;
 
@@ -59,15 +92,23 @@ export function createRenderer(canvas, room, { view = "tilted" } = {}) {
 
   return {
     // alpha in [0,1] interpolates between the previous and current tick.
-    // frameDt is real elapsed seconds, used only for camera smoothing.
+    // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
       const p = snap.player;
       const x = p.prevX + (p.x - p.prevX) * alpha;
       const y = p.prevY + (p.y - p.prevY) * alpha;
 
+      if (debug && !overlayAdded) { // ?debug=1: show collision footprints (red) and door triggers (blue)
+        overlayAdded = true;
+        for (const c of snap.colliders) scene.add(buildFootprintOverlay(c, 0xff2020));
+        for (const t of snap.triggers) scene.add(buildFootprintOverlay(t, 0x2060ff));
+      }
+
+      const order = sortOrder(y, true);
       player.group.position.set(x, 0, y); // sim y -> three z
       player.nose.position.x = p.facing.x * p.radius * 0.8;
       player.nose.position.z = p.facing.y * p.radius * 0.8;
+      for (const child of player.group.children) child.renderOrder = order;
       shadow.position.set(x, 0.02, y);
 
       if (sprite) {
@@ -78,6 +119,7 @@ export function createRenderer(canvas, room, { view = "tilted" } = {}) {
         sprite.setFrame(frameColumn(moving, walkTime), row);
         // Anchor = bottom-centre of the frame sits on the ground at (x, y).
         sprite.mesh.position.set(x, spriteH / 2, y);
+        sprite.mesh.renderOrder = order;
         sprite.mesh.visible = sprite.loaded;
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
