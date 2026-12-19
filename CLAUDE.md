@@ -34,6 +34,10 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - Camera: orthographic three-quarter view (45° pitch, GBA-Zelda style), 15x10 ground units visible (240x160 internal px), scaled by whole numbers with nearest-neighbour filtering. Ground is 16 px/unit in both axes; heights are foreshortened. `?view=topdown` shows the old straight-down camera. Characters will be upright billboard sprites, 4 facing directions.
 - Facing is a unit vector in sim state and persists when idle (needed later for tankard swings).
 
+## Decisions
+- Camera: tilted three-quarter view chosen over straight-down and isometric (Dec 2026). Sprite spec: `docs/SPRITE_SPEC.md`.
+- Art is generated outside this repo (ChatGPT) and cleaned up by the user; code and integration happen in Claude Code.
+
 ## Status
 **v0.1 greybox done:** one room (`clearing_01`), Jack as a placeholder box with a facing nose, 8-direction
 movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth follow camera, fixed timestep.
