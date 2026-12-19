@@ -6,9 +6,11 @@ Title screen -> **Test Campaign** -> `clearing_01` (Schnitzlefritz Fallvalley) -
 | Action | Keys |
 |---|---|
 | Move | Arrow keys |
-| Tankard Smack (melee) | Q (pad: X or RT) |
+| Tankard Smack (melee) | Q (pad: X) |
 | Beer Spill (ranged, unlimited, ~1.75 s cooldown) | W (pad: Y) |
-| Reserved for future abilities | E, R |
+| Foam Splash (area, spends 2 drink; combat test) | E (pad: RT) |
+| Dodge (dash with i-frames) | Shift (pad: B) |
+| Reserved for future abilities | R |
 | Talk / inspect / continue | Space or Enter (pad: A) |
 | Pick a dialogue choice | Up/Down then Space, or 1-4 |
 | Brew a top-up | B (pad: LT) |
@@ -37,7 +39,7 @@ Opening conversation (`wake-up`, once: barstool, dry tap, glass, controls hint).
 1. **Entry:** `woods-entry` (once): Melvin, who "took a shortcut", recognises the smell of bad decisions. Starts quest `tap-key` (`q_woods_started`). Melvin (NPC) hints through the stages.
 2. **Skirmish:** 3 chickens + 1 shambler around the toppled cart (two new enemy kinds in `src/sim/enemies.js`, placeholder boxes). Defeating all four fires a room trigger (`triggers` in `room02.js`, `src/story/triggers.js`) that sets `woods_patrol_cleared`: the cart can be salvaged (3 hops + 2 water, as story counters `hops` / `water`, shown in the journal) and the **thicket** gate to the west alcove opens.
 3. **Key:** the hollow stump in the alcove holds the **Master Tap Key** (`q_woods_key_found`).
-4. **Gate:** at the north wall, with the key, a dialogue **choice** ("Turn the key." / "Not yet.") sets `brewery_gate_unlocked` and opens the gate. Walking through plays `pilot-complete` (`pilot_complete`) and shows the summary.
+4. **Gate:** at the north wall, with the key, a dialogue **choice** ("Turn the key." / "Not yet.") sets `brewery_gate_unlocked` and opens the gate. Walking through now leads to the Brewery cellar combat test (`docs/COMBAT_TEST.md`).
 
 Flags: `woke_up`, `q_woods_started`, `woods_patrol_cleared`, `cart_salvaged`, `hops`, `water`, `q_woods_key_found`, `melvin_saw_key`, `brewery_gate_unlocked`, `pilot_complete`. Quest: `tap-key` in `assets/story/quests.json`.
 

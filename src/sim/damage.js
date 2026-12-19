@@ -10,7 +10,8 @@ export const RESPAWN_TICKS = 150;    // 2.5 s from defeat to being back at the s
 // Returns true if the hit landed (false when Jack is immune or already defeated).
 export function hurtPlayer(state, damage, fromX, fromY) {
   const p = state.player;
-  if (p.defeated || p.invuln > 0) return false;
+  if (p.defeated || p.invuln > 0 || p.dodgeI > 0) return false; // grace period, or mid-dodge (i-frames)
+  state.events.push({ type: "hurt", x: p.x, y: p.y });
   p.hp = Math.max(0, p.hp - damage);
   p.invuln = INVULN_TICKS;
   p.attack = null; // being hit interrupts a swing

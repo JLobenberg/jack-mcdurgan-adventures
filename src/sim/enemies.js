@@ -6,6 +6,7 @@ import { resolveWorld } from "./collision.js";
 import { hurtPlayer } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
+import { addHazard } from "./hazards.js";
 
 export const ENEMIES = {
   grunt: {
@@ -30,11 +31,35 @@ export const ENEMIES = {
     hp: 4, radius: 0.45, speed: 1.5, sight: 6, trigger: 1.2, stun: 8, knockSpeed: 4,
     attack: { windup: 30, active: 8, recovery: 40, reach: 0.8, radius: 0.55, damage: 1 },
     tags: ["cursed"], drops: ["hops", "hops"]
+  },
+  // ---- Brewery combat test (brewery_dungeon_01). Stats are first guesses to tune; art reuses the existing sheets
+  // (`sprite`) with a colour `tint` so the kinds can be told apart until real art exists.
+  // SWARMER: fast, brittle, comes in packs: tests knockback and cleave.
+  swarmer: {
+    hp: 1.5, radius: 0.28, speed: 3.9, sight: 9, trigger: 0.9, stun: 10, knockSpeed: 9,
+    attack: { windup: 10, active: 5, recovery: 24, reach: 0.5, radius: 0.4, damage: 1 },
+    tags: [], drops: [{ kind: "water", chance: 0.5 }, { kind: "beer_refill", chance: 0.1 }],
+    sprite: "chicken", tint: 0xffb0a0
+  },
+  // BRUISER (undead brewery hand): slow and tough; a long, readable windup, then it LUNGES forward during the strike.
+  brewhand: {
+    hp: 6, radius: 0.45, speed: 1.4, sight: 8, trigger: 1.9, stun: 6, knockSpeed: 3,
+    attack: { windup: 38, active: 10, recovery: 46, reach: 0.8, radius: 0.6, damage: 1, lunge: { speed: 7 } },
+    tags: ["cursed"], drops: ["hops", { kind: "beer_refill", chance: 0.45 }],
+    sprite: "shambler", tint: 0xffd890
+  },
+  // KEG LOBBER (hazard / ranged): stands still and lobs a keg at where Jack was: a ring marks the spot, then it bursts.
+  lobber: {
+    hp: 3, radius: 0.4, speed: 0, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
+    attack: { windup: 24, active: 2, recovery: 100, reach: 0, radius: 0, damage: 0, lob: { delay: 50, r: 1.2, life: 50, damage: 1 } },
+    tags: [], drops: ["hops", { kind: "beer_refill", chance: 0.3 }],
+    sprite: null, color: 0x8b4fc4
   }
 };
 
-export function buildEnemies(room) {
-  return (room.enemies || []).map((spec) => {
+export function buildEnemies(room) { return (room.enemies || []).map(buildEnemy); }
+
+export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
@@ -44,7 +69,6 @@ export function buildEnemies(room) {
       tags: def.tags || [], dropped: false,
       t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
     };
-  });
 }
 
 // Called when Jack's swing lands: stagger away from Jack, cancelling any attack in progress.
@@ -76,7 +100,9 @@ export function stepEnemies(state, dt) {
       if (e.stun <= 0) e.mode = "chase";
     } else if (e.mode === "attack") {
       const a = def.attack;
-      if (phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
+      if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob); // the keg is aimed when the throw starts
+      if (a.lunge && phaseAt(a, e.t) === "active") { e.x += e.facing.x * a.lunge.speed * dt; e.y += e.facing.y * a.lunge.speed * dt; }
+      if (!a.lob && phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
         if (Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
           hurtPlayer(state, a.damage, e.x, e.y);

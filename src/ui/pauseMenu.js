@@ -1,23 +1,25 @@
 // In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Controls / Exit to Main
-// Menu), "controls", "confirm-exit" (unsaved changes), "summary" (the pilot-complete screen).
-// pick() returns an action for main.js: "resume" | "save" | "exit" | "save-exit" | null.
+// Menu), "controls", "confirm-exit" (unsaved changes), "summary" (pilot / dungeon cleared), "defeat" (0 hp: Retry Room / Return to Main Menu).
+// pick() returns an action for main.js: "resume" | "save" | "exit" | "save-exit" | "retry" | null.
 import { controlsLines } from "./controls.js";
 
 export function createPauseMenu() {
   let screen = "main";
   let selected = 0;
   let notice = "";
-  let summary = [];
+  let summary = [], summaryTitle = "Pilot Complete";
   const items = () => ({
     main: [{ id: "resume", label: "Resume" }, { id: "save", label: "Save Game" }, { id: "controls", label: "Controls" }, { id: "exit", label: "Exit to Main Menu" }],
     controls: [{ id: "back", label: "Back" }],
     "confirm-exit": [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
-    summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }]
+    summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }],
+    defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit-now", label: "Return to Main Menu" }]
   })[screen];
   const go = (s, sel = 0) => { screen = s; selected = sel; notice = ""; };
   const api = {
     open() { go("main"); },
-    openSummary(lines) { summary = lines; go("summary"); },
+    openSummary(lines, title = "Pilot Complete") { summary = lines; summaryTitle = title; go("summary"); },
+    openDefeat() { go("defeat"); }, // 0 hp in a room that waits for a choice: Retry Room / Return to Main Menu
     // Shows a one-line message ("Game saved") until the next move.
     setNotice(text) { notice = text; },
     move(delta) { const n = items().length; selected = (selected + delta + n) % n; },
@@ -42,7 +44,8 @@ export function createPauseMenu() {
         main: { small: "", big: "Paused", heading: notice, lines: [] },
         controls: { small: "", big: "Controls", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true },
         "confirm-exit": { small: "", big: "Unsaved progress", heading: "You have changes since your last save.", lines: [] },
-        summary: { small: "", big: "Pilot Complete", heading: "", lines: summary }
+        summary: { small: "", big: summaryTitle, heading: "", lines: summary },
+        defeat: { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
       }[screen];
       return { screen, ...v, items: items().map((x) => x.label), selected };
     }

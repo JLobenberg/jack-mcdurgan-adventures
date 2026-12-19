@@ -11,8 +11,12 @@ export function createHud(stage) {
   banner.textContent = "Defeated... get back up!";
   const mug = document.createElement("div");
   mug.id = "mug";
-  stage.append(hearts, mug, banner);
-  let last = "", lastMug = "";
+  const abilities = document.createElement("div");
+  abilities.id = "abilities";
+  const say = document.createElement("div"); // big centred message (waves, cues, "Dungeon Cleared")
+  say.id = "say";
+  stage.append(hearts, mug, abilities, say, banner);
+  let last = "", lastMug = "", lastAb = "", sayTimer = null;
   return {
     // loadout: { name, drink, fill, capacity }; res: { hops, water }; drinks: [{ key, name, unlocked, selected }]
     renderLoadout(loadout, res, drinks) {
@@ -24,13 +28,26 @@ export function createHud(stage) {
       mug.innerHTML = `<div class="pips">${pips}</div><div class="line">${loadout.name}${loadout.fill === 0 ? " (dry!)" : ""}</div>`
         + `<div class="line">${list}</div><div class="line">Hops ${res.hops} \u00b7 Water ${res.water}</div>`;
     },
-    render(player) {
-      const key = `${player.hp}/${player.maxHp}/${player.defeated}`;
+    // [{ key, name, frac (0 = ready .. 1 = just used), note? }] - a tiny cooldown readout for the dodge and the area attack.
+    renderAbilities(list) {
+      const key = JSON.stringify(list.map((a) => [a.key, a.name, Math.round(a.frac * 10), a.note || ""]));
+      if (key === lastAb) return;
+      lastAb = key;
+      abilities.innerHTML = list.map((a) => `<span class="${a.frac > 0 ? "cool" : "ready"}"><b>${a.key}</b> ${a.name}<i style="width:${Math.round((1 - a.frac) * 100)}%"></i>${a.note ? ` <em>${a.note}</em>` : ""}</span>`).join("");
+    },
+    // A message in the middle of the picture for a moment.
+    say(text, ms = 2600) {
+      say.textContent = text; say.classList.add("show");
+      clearTimeout(sayTimer);
+      sayTimer = setTimeout(() => say.classList.remove("show"), ms);
+    },
+    render(player, showBanner = true) {
+      const key = `${player.hp}/${player.maxHp}/${player.defeated}/${showBanner}`;
       if (key === last) return;
       last = key;
       hearts.innerHTML = Array.from({ length: player.maxHp }, (_, i) =>
         `<span class="heart">${HEART.replace("HEARTCOLOR", i < player.hp ? "#e0304a" : "#3a2a2e")}</span>`).join("");
-      banner.classList.toggle("show", !!player.defeated);
+      banner.classList.toggle("show", !!player.defeated && showBanner);
     }
   };
 }

@@ -22,9 +22,9 @@ const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./
 const woods = ROOMS.rotten_woods_01;
 
 // ---- rooms --------------------------------------------------------------------------------
-test("the registry holds both pilot rooms, keyed by their own ids", () => {
+test("the registry holds the pilot rooms and the brewery cellar, keyed by their own ids", () => {
   assert.equal(START_ROOM, "clearing_01");
-  assert.deepEqual(Object.keys(ROOMS).sort(), ["clearing_01", "rotten_woods_01"]);
+  assert.deepEqual(Object.keys(ROOMS).sort(), ["brewery_dungeon_01", "clearing_01", "rotten_woods_01"]);
   for (const [id, r] of Object.entries(ROOMS)) assert.equal(r.id, id);
 });
 
@@ -68,7 +68,7 @@ test("every gate's flag is set by some conversation or trigger; every room trigg
   for (const room of Object.values(ROOMS)) {
     for (const t of room.triggers || []) {
       Object.keys(t.set).forEach((f) => written.add(f));
-      for (const id of t.whenDefeated) assert.ok(room.enemies.some((e) => e.id === id), `${t.id}: no enemy ${id}`);
+      for (const id of t.whenDefeated || []) assert.ok(room.enemies.some((e) => e.id === id), `${t.id}: no enemy ${id}`);
     }
   }
   for (const room of Object.values(ROOMS)) for (const g of room.gates || []) assert.ok(written.has(g.openWhen), `${g.id}: nothing sets ${g.openWhen}`);
@@ -142,12 +142,10 @@ test("woods: patrol, cart, stump, gate, pilot complete", () => {
   assert.match(g.use("brewery-gate", 0), /gate swings open/);
   assert.equal(story.get("brewery_gate_unlocked"), true);
   assert.equal(state.gates.find((x) => x.id === "brewery-gate").open, true);
-  // The road north ends the pilot
+  // The road north leads down into the brewery cellar (the combat test)
   const road = woods.exits.find((z) => z.id === "brewery-road");
   assert.equal(story.matches(road.when), true);
-  g.dialogue.open(road.dialogue); g.read();
-  assert.equal(story.get("pilot_complete"), true);
-  assert.equal(road.summary, true);
+  assert.equal(road.to.room, "brewery_dungeon_01");
   const tapKey = quests.find((q) => q.id === "tap-key");
   assert.equal(story.matches(tapKey.done), true);
 });
@@ -224,7 +222,7 @@ test("isCurrent tells unsaved progress from saved, including after loading from 
 // ---- menus ----------------------------------------------------------------------------------
 test("every control is listed: movement, attack keys, talk, choices, menu and quick save", () => {
   const text = controlsLines().join("\n");
-  for (const must of ["Arrow keys", "Tankard Smack", "Beer Spill", "E, R", "Space or Enter", "M (Esc also backs out of menus)", "F9", "Tab", "O", "F"]) assert.ok(text.includes(must), must);
+  for (const must of ["Arrow keys", "Tankard Smack", "Beer Spill", "Foam Splash", "Dodge", "Shift", "Space or Enter", "M (Esc also backs out of menus)", "F9", "Tab", "O", "F"]) assert.ok(text.includes(must), must);
   assert.ok(CONTROLS.every(([a, b]) => a && b));
 });
 

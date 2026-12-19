@@ -41,10 +41,12 @@ export const RESOURCES = [
   { id: "hops", name: "Hops", source: "enemy drops, cart", art: "drop-hops.png" },
   { id: "water", name: "Water", source: "enemy drops, cart", art: "drop-water.png" },
   { id: "forgotten_pint", name: "Forgotten Pint", source: "world pickup", art: "pickup-forgotten-pint.png" },
+  { id: "beer_refill", name: "Beer Refill", source: "enemy drops (occasional)", art: null },
   { id: "tavern_tap", name: "Tavern Tap", source: "full refill station", art: null }
 ];
 export const BREW_FILL = 2;
 export const PINT_FILL = 3;
+export const REFILL_FILL = 2; // a beer_refill drop (some enemies leave one) tops the mug up by this much
 
 // Deferred ranged attack: locked behind this story flag, which starts (and in the pilot stays) false.
 export const RANGED = { id: "jameson_shot", flag: "has_jameson_shots", unlocked: false, art: ["jameson-shot.png", "jameson-shot-flame.png"] };

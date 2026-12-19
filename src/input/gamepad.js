@@ -2,8 +2,8 @@
 // Knows nothing about the sim or the renderer. `getPads` is injectable so this runs in Node.
 //
 //   left stick / D-pad  move (and move through menus / choices)
-//   A  talk, advance text, confirm        B  close dialogue / back / close journal
-//   X or RT  tankard smack (melee)        Y  beer spill (ranged)        LT  brew a top-up
+//   A  talk, advance text, confirm        B  dodge in play; close dialogue / back / close journal
+//   X  tankard smack (melee)   Y  beer spill (ranged)   RT  foam splash (area)   B  dodge   LT  brew a top-up
 //   LB / RB  previous / next drink        Start  game menu     View (Back)  journal
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
@@ -12,6 +12,7 @@
 export const BUTTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
 export const DEADZONE = 0.4;
 const EDGE = ["a", "b", "x", "y", "lb", "rb", "lt", "back", "start"];
+const HELD = [...EDGE, "rt"];
 const REPEAT_FIRST = 0.4, REPEAT_NEXT = 0.14; // seconds
 
 const pressed = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!b && (typeof b === "object" ? b.pressed || b.value > 0.5 : b > 0.5); };
@@ -24,7 +25,7 @@ export function readPad(pad) {
   const up = ay < -DEADZONE || pressed(pad, BUTTONS.up);
   const down = ay > DEADZONE || pressed(pad, BUTTONS.down);
   const held = new Set();
-  for (const n of [...EDGE, "rt"]) if (pressed(pad, BUTTONS[n])) held.add(n);
+  for (const n of HELD) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
   return { moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
@@ -34,7 +35,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
   let repeatAt = { up: 0, down: 0 };
   let clock = 0;
   let connected = false;
-  const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false }, presses: [] };
+  const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false }, presses: [] };
 
   return {
     poll(dt = 1 / 60) {
@@ -50,9 +51,8 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
         if (!prev.has(n)) { presses.push(n); repeatAt[n] = clock + REPEAT_FIRST; }
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
       }
-      const attack = s.held.has("x") || s.held.has("rt");
       prev = s.held;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack, ranged: s.held.has("y") }, presses };
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("y"), splash: s.held.has("rt"), dodge: s.held.has("b") }, presses };
     },
     get connected() { return connected; }
   };
@@ -60,5 +60,5 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
 
 // Keyboard and pad together: keyboard movement wins when both are used.
 export function mergeIntent(a, b) {
-  return { moveX: a.moveX || b.moveX, moveY: a.moveY || b.moveY, attack: !!(a.attack || b.attack), ranged: !!(a.ranged || b.ranged) };
+  return { moveX: a.moveX || b.moveX, moveY: a.moveY || b.moveY, attack: !!(a.attack || b.attack), ranged: !!(a.ranged || b.ranged), splash: !!(a.splash || b.splash), dodge: !!(a.dodge || b.dodge) };
 }

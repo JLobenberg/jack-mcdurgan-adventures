@@ -1,0 +1,43 @@
+# Brewery cellar: combat test (`brewery_dungeon_01`)
+
+A contained dungeon-clearing testbed beyond the Rotten Woods' north gate (`src/data/room03.js`). Everything is a **placeholder**: boxes for vats / barrels / pillars, existing sprite sheets tinted for the new enemy kinds, flat rings for effects. Stats are first guesses for the director to tune; all of them are data.
+
+## How to get there
+- Play the Test Campaign to the woods gate and walk north through it, **or**
+- title screen -> **Combat Test** (its own save slot; starts with a pewter stein, stout and IPA unlocked, 3 hops and 3 water), **or** `?campaign=combat&newgame=1&skiptitle=1`.
+
+## Flow
+1. **Entry vestibule** (path stone, south): safe. A few supplies (a forgotten pint, 2 hops, 2 water). A cue banner names the controls when you arrive.
+2. **Cellar door** (a wall with a 4-tile gap): stepping through shows "They have noticed you."
+3. **Main vat floor**: 3 vats, 6 pillars, 6 barrels to kite around and shove enemies into. Three waves:
+   - wave 1 (`enemies`): 4 swarmers, asleep until Jack is within 9 units
+   - wave 2: 2 brewhands + a keg lobber
+   - wave 3: 3 swarmers, a brewhand, 2 keg lobbers
+   Each wave arrives 1.5 s after the last enemy falls (banner "Wave n / 3").
+4. **Clear gate** (north): sealed while anything lives. When the last wave falls the trigger sets `brewery_test_cleared`, the banner reads "DUNGEON CLEARED" and the gate opens. Walking through shows the "Dungeon Cleared" summary (Keep exploring / Exit to Main Menu).
+5. **Defeat** (0 hearts): no auto-respawn here (`retryOnDefeat`); a menu offers **Retry Room** (resets enemies, waves, hazards, full hearts and drink) or **Return to Main Menu**.
+
+## Player mechanics under test
+| | Keys | Pad | Notes |
+|---|---|---|---|
+| Tankard Smack (melee) | Q | X | knockback (lager shoves harder); enemies hit walls and obstacles |
+| Beer Spill (ranged) | W | Y | unchanged, 1.75 s cooldown |
+| **Foam Splash** (area) | E | RT | ring radius 2.0 around Jack, spends **2 drink**, half damage, strong shove + stagger, 2.5 s cooldown; a dry mug can't cast it ("needs drink"; brew with B / LT) |
+| **Dodge** | Shift | B | 10-tick dash at 14 u/s (2.3 units), i-frames 12 ticks, 50-tick cooldown; goes the way you steer, else the way you face; walls still stop it; not during a swing |
+All numbers: `ATTACKS.splash` and `DODGE` in `src/sim/attacks.js`. Jack still has 5 hearts and a 1 s grace period after a hit (`src/sim/damage.js`); dodging through an attack avoids it entirely.
+
+## Enemies (`src/sim/enemies.js`, art = existing sheets + tint)
+- **swarmer** (chicken sheet, red tint): 1.5 hp, speed 3.9, packs of 3-4; drops water (50%) or a beer refill (10%)
+- **brewhand** (shambler sheet, amber tint): 6 hp, speed 1.4, 38-tick windup, then **lunges** forward (7 u/s) during the strike; drops hops, 45% a beer refill
+- **lobber** (purple box): 3 hp, stationary, every ~2 s marks where Jack stands with a red ring that fills for 50 ticks, then bursts for 50 ticks (1 damage if you are still in it); drops hops, 30% a beer refill
+
+New drop: **beer_refill** (`REFILL_FILL` = 2 in `src/data/items.js`), an orange pickup.
+
+## Feedback
+Red flash on a hit, knockback, a short **hitstop** (3-5 frames, presentation only: main.js simply doesn't advance the sim), camera **shake** on Jack taking a hit or a kill, **enemy health bars** once hurt, impact bursts and puddles, cooldown readout for Dodge / Foam at the bottom right.
+
+## Data hooks (reusable for real dungeons)
+`enemies` (first wave) + `waves: [{ id, enemies }]` (later waves, `src/sim/waves.js`), `triggers: [{ whenCleared: true, set }]`, `gates` with `openWhen`, `cues: [{ x, y, w, h, keys, pad }]`, `retryOnDefeat`, `clearFlag`, exit `to.set` (flags set when taking an exit) and `summary: "combat"`; campaigns can carry `initial` story flags (`src/data/campaigns.js`).
+
+## Not built (per scope)
+Boss, multiple floors, loot/inventory screens, real art and sounds for the new effects.

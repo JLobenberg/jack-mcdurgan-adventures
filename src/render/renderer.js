@@ -147,8 +147,33 @@ export function createRenderer(canvas, room, opts = {}) {
   const dropBits = pool(40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xe8b630, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
   const splashDiscs = pool(8, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2b830, transparent: true, depthTest: false })); m.renderOrder = 100002; return m; });
   const shots = pool(6, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2b830, depthTest: false })); m.renderOrder = 100004; return m; });
+  const tintColor = new THREE.Color();
+  // Enemy health bar (placeholder): a dark backing and a red fill, floating over the enemy.
+  const buildHpBar = () => {
+    const group = new THREE.Group();
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.14), new THREE.MeshBasicMaterial({ color: 0x1a0c0c, depthTest: false }));
+    const fill = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.08), new THREE.MeshBasicMaterial({ color: 0xe0304a, depthTest: false }));
+    fill.position.z = 0.001;
+    group.add(back, fill); group.visible = false;
+    return { group, fill };
+  };
+  // Foam Splash ring (placeholder): a white ring that grows to the attack's radius while the sim says it is active.
+  const splashRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false }));
+  splashRing.visible = false; splashRing.renderOrder = 100001; scene.add(splashRing);
+  const splashFill = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf6e7b0, transparent: true, opacity: 0.3, depthTest: false }));
+  splashFill.visible = false; splashFill.renderOrder = 100000; scene.add(splashFill);
+  // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
+  const hazardMeshes = pool(8, () => {
+    const g = new THREE.Group();
+    g.ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, depthTest: false }));
+    g.disc = new THREE.Mesh(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.35, depthTest: false }));
+    g.add(g.disc, g.ring); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
+    return g;
+  });
+  // Camera shake (set from main.js on big moments): decays on its own.
+  let shakeMag = 0, shakeLeft = 0;
   // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
-  const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a };
+  const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a, beer_refill: 0xff9a2e };
   const pickupMeshes = new Map();
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
   if (hitRing) { hitRing.visible = false; hitRing.renderOrder = 200000; scene.add(hitRing); }
@@ -196,6 +221,8 @@ export function createRenderer(canvas, room, opts = {}) {
       npcRow.set(id, row);
       e.spr.setFrame(0, row);
     },
+    // Presentation only: shake the camera for ~0.25 s (magnitude in world units; 0.12 = about 2 px).
+    shake(mag = 0.12) { shakeMag = Math.max(shakeMag * (shakeLeft > 0 ? 1 : 0), mag); shakeLeft = 0.25; },
     // alpha in [0,1] interpolates between the previous and current tick.
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
@@ -222,24 +249,26 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
-          const url = tilted ? characters[e.kind] : null;
+          const url = tilted && e.sprite ? characters[e.sprite] : null;
           m = url
             ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, spriteWorldHeight(frame.frameH))
             : { mesh: buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 }), loaded: true, box: true };
           m.walkTime = 0; m.row = ROW.south;
           m.shadow = buildShadow();
-          scene.add(m.mesh); scene.add(m.shadow);
+          m.bar = buildHpBar();
+          scene.add(m.mesh); scene.add(m.shadow); scene.add(m.bar.group);
           enemyMeshes.set(e.id, m);
         }
         const ex = e.prevX + (e.x - e.prevX) * alpha, ey = e.prevY + (e.y - e.prevY) * alpha;
-        let color = ENEMY_COLOR[e.mode] ?? 0x6a8f3a, lift = 0;
+        let color = ENEMY_COLOR[e.mode] ?? e.color, lift = 0;
+        const flash = snap.tick - e.hitTick < 5 && e.hp > 0; // a quick red flash when Jack's hit lands
         if (e.mode === "attack" && e.attack) {
-          color = e.attack.phase === "windup" ? 0xf2d230 : e.attack.phase === "active" ? 0xe02020 : 0x6a8f3a;
+          color = e.attack.phase === "windup" ? 0xf2d230 : e.attack.phase === "active" ? 0xe02020 : e.color;
           lift = e.attack.phase === "windup" ? 0.25 * e.attack.progress : 0; // rears up before striking
         }
         const dead = e.mode === "dead";
         if (m.box) {
-          m.mesh.material.color.setHex(color);
+          m.mesh.material.color.setHex(flash ? 0xff3030 : color);
           m.mesh.scale.y = dead ? 0.2 : 1 + lift;
           m.mesh.position.set(ex, 0.5 * m.mesh.scale.y, ey);
         } else {
@@ -249,12 +278,21 @@ export function createRenderer(canvas, room, opts = {}) {
           m.row = facingToRow(e.facing, m.row);
           m.setFrame(frameColumn(moving, m.walkTime), m.row);
           const tint = e.mode === "attack" && e.attack ? (e.attack.phase === "windup" ? 0xffe060 : e.attack.phase === "active" ? 0xff6060 : 0xffffff) : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
-          m.mesh.material.color.setHex(dead ? 0x777777 : tint);
+          m.mesh.material.color.setHex(dead ? 0x777777 : flash ? 0xff3030 : tint);
+          if (!flash && !dead) m.mesh.material.color.multiply(tintColor.setHex(e.tint)); // kinds that share a sheet are told apart by tint
           m.mesh.scale.y = dead ? 0.2 : 1 + lift * 0.4;
           m.mesh.position.set(ex, (spriteWorldHeight(frame.frameH) / 2) * m.mesh.scale.y, ey);
           m.mesh.visible = m.loaded;
         }
         m.shadow.visible = !dead;
+        const showBar = !dead && e.hp < e.maxHp; // a health bar once an enemy has been hurt
+        m.bar.group.visible = showBar;
+        if (showBar) {
+          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH)) + 0.15, ey);
+          m.bar.fill.scale.x = Math.max(0.001, e.hp / e.maxHp);
+          m.bar.fill.position.x = -(1 - m.bar.fill.scale.x) * 0.4;
+          m.bar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(ey, true) + 5; });
+        }
         m.shadow.position.set(ex, 0.02, ey);
         m.mesh.renderOrder = sortOrder(ey, true);
       }
@@ -299,10 +337,29 @@ export function createRenderer(canvas, room, opts = {}) {
         place(shots, snap.projectiles, (m, q) => { m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3; });
       }
       const atk = p.attack;
-      tankard.visible = !!atk;
+      tankard.visible = !!atk && atk.kind !== "splash"; // the foam splash is a ring, not a swing
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
       tankard.scale.setScalar(1.35 + 0.12 * (tier - 1)); // oversized, and better mugs look bigger
       if (atk) tankard.liquid.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
+      { // Foam Splash: a ring that braces in during the windup, bursts to full radius while active, then fades
+        const sp = atk && atk.kind === "splash" ? atk : null;
+        splashRing.visible = splashFill.visible = !!sp;
+        if (sp) {
+          const R = 2.0, k = sp.phase === "windup" ? 0.25 + 0.2 * sp.progress : sp.phase === "active" ? 0.45 + 0.55 * sp.progress : 1;
+          const fade = sp.phase === "recovery" ? 1 - sp.progress : 1;
+          for (const m of [splashRing, splashFill]) { m.position.set(x, 0.07, y); m.scale.setScalar(R * k); }
+          splashRing.material.opacity = 0.85 * fade; splashFill.material.opacity = (sp.phase === "windup" ? 0.1 : 0.32) * fade;
+        }
+      }
+      hazardMeshes.forEach((g, i) => {
+        const h = snap.hazards[i]; g.visible = !!h;
+        if (!h) return;
+        g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
+        g.ring.material.color.setHex(h.active ? 0xff8a1e : 0xff3030);
+        g.disc.material.color.setHex(h.active ? 0xff8a1e : 0xff3030);
+        g.disc.material.opacity = h.active ? 0.55 : 0.1 + 0.25 * h.t;   // fills in as it nears landing
+        g.ring.material.opacity = h.active ? 0.9 : 0.5 + 0.5 * Math.abs(Math.sin(h.t * 14));
+      });
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
         // Windup: raised behind Jack. Active: swept through the hitbox. Recovery: lowered back.
@@ -335,6 +392,8 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.position.set(x, spriteH / 2, y);
         sprite.mesh.rotation.z = 0;
         sprite.mesh.renderOrder = order;
+        sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : 0xffffff); // a pale blue streak while dodging
+        if (p.dodge) { sprite.mesh.position.x -= p.dodge.dx * 0.25; sprite.mesh.position.z -= p.dodge.dy * 0.25; sprite.mesh.position.y -= 0.12; sprite.mesh.scale.set(1.12, 0.88, 1); } else sprite.mesh.scale.set(1, 1, 1);
         const blink = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0; // flicker while immune after a hit
         sprite.mesh.visible = sprite.loaded && !blink && !p.defeated;
         player.group.visible = !sprite.loaded; // box only until the art has loaded
@@ -343,6 +402,12 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const { spr } of npcSprites.values()) spr.mesh.visible = spr.loaded; // show once the image has loaded
 
       follow.update(x, y, snap.bounds, frameDt);
+      if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
+        shakeLeft -= frameDt;
+        const k = Math.max(0, shakeLeft / 0.25) * shakeMag, px = 1 / PIXELS_PER_UNIT;
+        follow.camera.position.x += Math.round((Math.random() * 2 - 1) * k / px) * px;
+        follow.camera.position.z += Math.round((Math.random() * 2 - 1) * k / px) * px;
+      }
       renderer.render(scene, follow.camera);
     }
   };

@@ -36,7 +36,7 @@ test("items data: five mug tiers, four drinks, resources, and the ranged shot st
     assert.ok(items.MUGS[i].damage > items.MUGS[i - 1].damage && items.MUGS[i].capacity > items.MUGS[i - 1].capacity && items.MUGS[i].reach >= items.MUGS[i - 1].reach, `tier ${i + 1} is better`);
   }
   assert.deepEqual(items.DRINKS.map((d) => d.id), ["lager", "stout", "ipa", "shandy"]);
-  assert.deepEqual(items.RESOURCES.map((r) => r.id), ["hops", "water", "forgotten_pint", "tavern_tap"]);
+  assert.deepEqual(items.RESOURCES.map((r) => r.id), ["hops", "water", "forgotten_pint", "beer_refill", "tavern_tap"]);
   assert.equal(items.RANGED.unlocked, false);
   assert.equal(items.RANGED.flag, "has_jameson_shots");
   const ids = [...items.MUGS, ...items.DRINKS, ...items.RESOURCES].map((x) => x.id);

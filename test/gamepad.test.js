@@ -20,12 +20,15 @@ test("left stick and D-pad give 8-way movement; the dead zone ignores drift", ()
   assert.deepEqual([d.moveX, d.moveY], [-1, 1]);
 });
 
-test("X or RT is attack while held; A is a single press per physical press", () => {
+test("X is attack while held (RT is the foam splash, B the dodge); A is a single press per physical press", () => {
   const { g, set } = rig();
   set(mk([BUTTONS.x]));
   assert.equal(g.poll().intent.attack, true);
   set(mk([BUTTONS.rt]));
-  assert.equal(g.poll().intent.attack, true);
+  assert.equal(g.poll().intent.attack, false);
+  assert.equal(g.poll().intent.splash, true);
+  set(mk([BUTTONS.b]));
+  assert.equal(g.poll().intent.dodge, true);
   set(mk([]));
   assert.equal(g.poll().intent.attack, false);
   set(mk([BUTTONS.a])); assert.deepEqual(g.poll().presses, ["a"]);
@@ -40,11 +43,11 @@ test("B, Y, shoulders, LT, Start and View are reported as presses", () => {
   assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "start", "y"]);
 });
 
-test("pad: X or RT = tankard smack, Y = beer spill (held states), independent of each other", () => {
+test("pad: X = tankard smack, Y = beer spill, RT = foam splash (held states), independent of each other", () => {
   const { g, set } = rig();
   set(mk([BUTTONS.x])); let i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [true, false]);
   set(mk([BUTTONS.y])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [false, true]);
-  set(mk([BUTTONS.rt])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [true, false]);
+  set(mk([BUTTONS.rt])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [false, false, true]);
 });
 
 test("up/down press once, then repeat while held (menus)", () => {
@@ -58,12 +61,12 @@ test("up/down press once, then repeat while held (menus)", () => {
 
 test("no pad connected: neutral intent, no presses", () => {
   const g = createGamepad({ getPads: () => [null] });
-  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false, ranged: false }, presses: [] });
+  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false }, presses: [] });
   assert.equal(g.connected, false);
 });
 
 test("mergeIntent: keyboard movement wins, attacks combine", () => {
-  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false, ranged: false }, { moveX: -1, moveY: 1, attack: true, ranged: true }), { moveX: 1, moveY: 1, attack: true, ranged: true });
+  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false, ranged: false }, { moveX: -1, moveY: 1, attack: true, ranged: true, splash: true }), { moveX: 1, moveY: 1, attack: true, ranged: true, splash: true, dodge: false });
 });
 
 import { controlsLines, setControlsMode, talkKey } from "../src/ui/controls.js";

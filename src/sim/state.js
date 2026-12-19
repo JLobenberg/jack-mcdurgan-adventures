@@ -6,6 +6,7 @@ import { buildGates, activeColliders } from "./gates.js";
 import { resolveWorld } from "./collision.js";
 import { createLoadout, capacity, isDrink } from "./loadout.js";
 import { buildPickups } from "./pickups.js";
+import { buildWaves } from "./waves.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
 
@@ -44,6 +45,9 @@ export function respawn(state) {
   state.puddles = [];
   state.fx = [];
   state.projectiles = [];
+  state.hazards = [];
+  state.waves = buildWaves(state.room);
+  Object.assign(state.player, { dodge: null, dodgeI: 0 });
   state.player.cooldowns = {};
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
@@ -71,6 +75,8 @@ export function createState(room, propDefs = {}) {
     gates: buildGates(room),
     enemies: buildEnemies(room), // { id, kind, x, y, hp, mode, ... } see enemies.js
     respawnIn: 0,               // ticks until Jack respawns after being defeated
+    waves: buildWaves(room),    // later enemy waves, spawned when the field is clear (sim/waves.js)
+    hazards: [],                // telegraphed ground hazards from lobbing enemies (sim/hazards.js)
     pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
     puddles: [],                // stout puddles { x, y, r, ttl }
     projectiles: [],            // beer spill projectiles in flight (sim/projectiles.js)
@@ -86,7 +92,9 @@ export function createState(room, propDefs = {}) {
       facing: { x: 0, y: 1 },
       attack: null,       // { kind, t, facing, hit[] } while swinging (see attacks.js)
       attackHeld: false,  // for press-edge detection
-      rangedHeld: false,
+      rangedHeld: false, splashHeld: false, dodgeHeld: false,
+      dodge: null,        // { t, dx, dy } while dashing (see DODGE in attacks.js)
+      dodgeI: 0,          // ticks of dodge invulnerability left
       cooldowns: {},      // attack kind -> ticks until it can start again
       loadout: createLoadout(), // mug tier, drink, fill (see loadout.js)
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,

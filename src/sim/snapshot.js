@@ -3,7 +3,9 @@
 
 import { enemyPhase } from "./enemies.js";
 import { capacity } from "./loadout.js";
-import { ATTACKS, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
+import { ATTACKS, DODGE, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
+import { ENEMIES } from "./enemies.js";
+import { wavesCleared } from "./waves.js";
 
 export function snapshot(state) {
   const p = state.player;
@@ -17,8 +19,12 @@ export function snapshot(state) {
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
-      attack: enemyPhase(e) // { phase, progress } while attacking, else null
+      attack: enemyPhase(e), // { phase, progress } while attacking, else null
+      hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
+      tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
+    hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),
+    wave: { n: Math.min(state.waves.list.length + 1, state.waves.next + 1), total: state.waves.list.length + 1, cleared: wavesCleared(state) },
     targets: state.targets.map((t) => ({ id: t.id, x: t.x, y: t.y, radius: t.radius, hp: t.hp, hitTick: t.hitTick })),
     player: {
       x: p.x,
@@ -28,6 +34,8 @@ export function snapshot(state) {
       radius: p.radius,
       facing: { x: p.facing.x, y: p.facing.y },
       hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
+      dodge: p.dodge ? { dx: p.dodge.dx, dy: p.dodge.dy, t: p.dodge.t / DODGE.ticks } : null,
+      cooldowns: { dodge: (p.cooldowns.dodge || 0) / DODGE.cooldown, splash: (p.cooldowns.splash || 0) / ATTACKS.splash.cooldown, spill: (p.cooldowns.spill || 0) / ATTACKS.spill.cooldown },
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {

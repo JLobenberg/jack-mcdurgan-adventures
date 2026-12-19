@@ -8,6 +8,9 @@ const KIND_STYLE = {
   target: { color: 0xb8864b, height: 1.2 },
   gate: { color: 0x8b5a2b, height: 0.9 },
   enemy: { color: 0x6a8f3a, height: 1.0 },
+  vat: { color: 0xb07a3c, height: 1.7 },     // fermentation vat (placeholder)
+  barrel: { color: 0x7a4a22, height: 0.9 },
+  pillar: { color: 0x8c8c98, height: 2.3 },
   default: { color: 0xc0409a, height: 1.0 } // loud magenta = "unstyled kind"
 };
 

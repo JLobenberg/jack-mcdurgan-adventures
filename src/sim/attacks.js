@@ -24,8 +24,25 @@ export const ATTACKS = {
     damageMul: 0.75, // of the mug's melee damage ("slightly less")
     reach: 0, radius: 0,
     projectile: { speed: 11, range: 7, radius: 0.3 } // units/s, units, units (melee reach is 0.9 + 0.6)
+  },
+  // FOAM SPLASH: a ring of foam bursts out around Jack (area of effect, no facing). Costs `cost` fill from the mug
+  // (the "drink charge"), so a dry mug can't do it; shoves everything in the ring away hard. Hit once per cast.
+  splash: {
+    windup: 6,       // ticks = 0.10 s  (Jack braces)
+    active: 4,       // ticks           (the ring exists and hurts)
+    recovery: 16,    // ticks = 0.27 s
+    cooldown: 150,   // ticks = 2.5 s
+    reach: 0,        // centred on Jack
+    radius: 2.0,     // units: the ring's reach (the smack's is 1.5)
+    damageMul: 0.5,  // of the mug's damage: it is for crowd control, not for killing
+    cost: 2,         // fill spent per cast
+    knockMul: 2.6, stunBonus: 14 // extra shove and stagger on top of the enemy's own numbers
   }
 };
+
+// DODGE: a short burst of speed with invulnerability. `iframes` counts from the first tick, so it outlasts
+// the dash by a couple of ticks; `cooldown` counts from the start of the dodge.
+export const DODGE = { ticks: 10, speed: 14, iframes: 12, cooldown: 50 }; // 10 ticks x 14 u/s = 2.3 units
 
 export const attackTotal = (def) => def.windup + def.active + def.recovery;
 

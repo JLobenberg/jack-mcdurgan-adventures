@@ -24,7 +24,7 @@ import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
-import { PLAYER_MAX_HP } from "./sim/index.js";
+import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS, DODGE } from "./sim/index.js";
 import { createJournal } from "./ui/journal.js";
 
 const canvas = document.getElementById("game");
@@ -79,9 +79,9 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 A: talk \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
+const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 A: talk \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
-const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 E: foam \u00b7 Shift: dodge \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -111,12 +111,14 @@ if (isSkinned(skin)) {
 const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
 if (loaded) { story.load(loaded.story); }
+else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
 // The mug's tier is a story counter (mug_tier); the pickups already taken are story flags (got_<id>).
 const loadout = state.player.loadout;
 setMugTier(loadout, Number(story.get("mug_tier")) || 1);
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
 if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
+if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const journal = createJournal(stageEl, quests, story);
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
@@ -157,14 +159,23 @@ function brew() {
   else if (r.hops < 1 || r.water < 1) flash("Brewing needs 1 hops and 1 water");
   else { story.apply({ hops: { add: -1 }, water: { add: -1 } }); topUp(loadout, BREW_FILL); flash(`Brewed a top-up (+${BREW_FILL})`); }
 }
+let freeze = 0; // seconds of hitstop left (presentation only: the sim just isn't advanced)
 let lastTap = Number(story.get("tap_refill")) || 0, lastTier = Number(story.get("mug_tier")) || 1;
-const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A forgotten pint! The mug tops up" };
+const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A forgotten pint! The mug tops up", beer_refill: "A beer refill (+2)" };
 // Once per frame: what the sim reports (pickups), what the story changed (a tavern tap, a better mug).
 function syncMug() {
   let hitHeard = false;
   for (const ev of state.events.splice(0)) {
     if (ev.type === "swing") { combatSfx.play("swing"); continue; } // the tankard whoosh, also used for the spill's launch
-    if (ev.type === "hit") { if (!hitHeard) combatSfx.play("hit"); hitHeard = true; continue; } // several targets in one tick: one splash
+    if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
+      if (!hitHeard) combatSfx.play("hit");
+      hitHeard = true; freeze = Math.max(freeze, ev.kill ? 0.085 : 0.05); // a light hitstop: the world holds still for a few frames
+      if (ev.kill) renderer.shake(0.08);
+      continue;
+    }
+    if (ev.type === "hurt") { renderer.shake(0.16); continue; } // Jack was hit
+    if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "B"}) or find a refill` : "Out of drink"); continue; }
+    if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type !== "pickup") continue;
     if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
     if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
@@ -197,6 +208,7 @@ function leave(url, stayFaded) {
 }
 function goToRoom(to) {
   if (leaving) return;
+  if (to.set) story.apply(to.set); // e.g. a fresh run of the cellar starts un-cleared
   saves.write(makeTransitionSave(state, story, to));
   leave(campaignUrl("skiptitle=1"), true);
 }
@@ -207,6 +219,7 @@ const inside = new Set();
 let pendingExit = null; // a zone whose dialogue is playing; its `to` / `summary` happens when it ends
 function finishExit(z) {
   if (z.to) goToRoom(z.to);
+  else if (z.summary === "combat") openCombatSummary();
   else if (z.summary) openSummary();
 }
 function checkZones() {
@@ -268,7 +281,19 @@ function pauseAction(action) {
   if (action === "resume") closePause();
   else if (action === "save") pauseMenu.setNotice(manualSave());
   else if (action === "save-exit") { manualSave(); exitToTitle(); }
+  else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
+}
+function openCombatSummary() {
+  manualSave();
+  const left = Math.max(0, state.player.hp);
+  pauseMenu.openSummary([
+    "Waves beaten: all of them",
+    `Hearts left: ${left} of ${state.player.maxHp}`,
+    `Mug: ${mugDef(loadout.mug).name}   Drink left: ${loadout.fill} of ${capacity(loadout)}`,
+    `Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`
+  ], "Dungeon Cleared");
+  pauseOpen = true;
 }
 function openSummary() {
   manualSave(); // autosave is paused while a menu is up; finishing the pilot must not be lost
@@ -301,9 +326,10 @@ function menuInput(code) {
   }
   if (!started) return menuKey(code, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
   if (pauseOpen) {
-    const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";
-    return menuKey(code, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (screenIsMain ? closePause() : pauseMenu.back()))
-      || (code === "KeyM" && (closePause(), true));
+    const screen = pauseMenu.view().screen, screenIsMain = screen === "main" || screen === "summary";
+    const defeated = screen === "defeat"; // Retry or Exit has to be chosen: Esc / M do nothing here
+    return menuKey(code, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (defeated ? null : screenIsMain ? closePause() : pauseMenu.back()))
+      || (code === "KeyM" && !defeated && (closePause(), true));
   }
   return false;
 }
@@ -353,7 +379,9 @@ function cycleDrink(dir) {
     if (drinkUnlocked(ids[i])) { chooseDrink(i + 1); return; }
   }
 }
+let dodgeBlock = false; // set when B was used for a menu / dialogue, so the same press doesn't also dodge; cleared on release
 function padPress(b) {
+  if (b === "b" && (!started || pauseOpen || dialogue.isOpen || journal.open)) dodgeBlock = true;
   const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyM" }[b];
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
@@ -393,6 +421,24 @@ window.addEventListener("keydown", (e) => {
 });
 if (loaded && started && params.get("skiptitle") !== "1") { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
 
+// Room feedback: on-screen cues, the "cleared" banner, and the Retry / Return menu after a defeat (rooms with `retryOnDefeat`).
+const cueDone = new Set(), cueInside = new Set();
+let wasCleared = room.clearFlag ? !!story.get(room.clearFlag) : false, defeatSince = 0;
+function roomFeedback(dt) {
+  const cleared = room.clearFlag ? !!story.get(room.clearFlag) : false;
+  if (cleared && !wasCleared) { hud.say("DUNGEON CLEARED\nThe gate grinds open", 4500); flash("The clear gate is open"); }
+  wasCleared = cleared;
+  if (!cleared && !pauseOpen && !leaving) for (const c of room.cues || []) {
+    const here = inZone(state.player, c);
+    if (here && !cueInside.has(c.id) && !cueDone.has(c.id)) { cueDone.add(c.id); hud.say(padMode ? c.pad : c.keys, 5200); }
+    if (here) cueInside.add(c.id); else cueInside.delete(c.id);
+  }
+  if (room.retryOnDefeat && state.player.defeated && !pauseOpen && !leaving) {
+    defeatSince += dt;
+    if (defeatSince > 1.2) { pauseMenu.openDefeat(); pauseOpen = true; }
+  } else if (!state.player.defeated) defeatSince = 0;
+}
+
 let last = performance.now();
 function frame(now) {
   const frameSeconds = (now - last) / 1000;
@@ -406,13 +452,16 @@ function frame(now) {
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
   const paused = dialogue.isOpen || !started || pauseOpen || leaving;
-  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false } : held;
-  const alpha = clock.advance(paused ? 0 : frameSeconds, (dt) => step(state, intent, dt));
+  if (paused) dodgeBlock = dodgeBlock || held.dodge; else if (!held.dodge) dodgeBlock = false;
+  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false } : { ...held, dodge: held.dodge && !dodgeBlock };
+  const frozen = freeze > 0; freeze = Math.max(0, freeze - frameSeconds); // hitstop: skip simulating for a few frames after a hit
+  const alpha = clock.advance(paused || frozen ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started) evaluateTriggers(room.triggers, state.enemies, story);
+  if (started) evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state));
+  if (started) roomFeedback(frameSeconds);
   syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !pauseOpen) checkZones();
@@ -425,7 +474,11 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
-  hud.render(snap.player);
+  hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
+  hud.renderAbilities([
+    { key: padMode ? "B" : "Shift", name: "Dodge", frac: snap.player.cooldowns.dodge },
+    { key: padMode ? "RT" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" }
+  ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, frameSeconds);

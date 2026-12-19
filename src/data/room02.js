@@ -86,7 +86,8 @@ export default {
   exits: [
     { id: "woods-entry", x: 18, y: 24, w: 8, h: 3, dialogue: "woods-entry", when: { q_woods_started: false } },
     { id: "back-to-clearing", x: 18, y: 27.25, w: 8, h: 1.5, to: { room: "clearing_01", x: 22, y: 3.8 } },
-    { id: "brewery-road", x: 18, y: 1, w: 4, h: 1.8, dialogue: "pilot-complete", when: { brewery_gate_unlocked: true }, summary: true }
+    // Through the open gate: down into the Brewery cellar (the combat test). `set` resets its "cleared" flag for a fresh run.
+    { id: "brewery-road", x: 18, y: 1, w: 4, h: 1.8, when: { brewery_gate_unlocked: true }, to: { room: "brewery_dungeon_01", x: 20, y: 29.5, set: { brewery_test_cleared: false } } }
   ],
 
   npcs: [
