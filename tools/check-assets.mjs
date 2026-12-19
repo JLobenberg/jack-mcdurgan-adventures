@@ -99,22 +99,95 @@ export function checkTerrainDef(tj, png) {
 }
 
 // dialogue.json: { conversations: { id: { lines: [ "text" | { text, speaker? } ] } } }
-export function checkDialogue(d) {
+const FLAG_RE = /^[a-z][a-z0-9_]*$/;
+const OPERATORS = [">=", ">", "<=", "<", "!="];
+const checkLines = (label, lines, errors) => {
+  if (!Array.isArray(lines) || lines.length === 0) { errors.push(`${label}: needs a non-empty lines[] array`); return; }
+  lines.forEach((l, i) => {
+    const text = typeof l === "string" ? l : l && typeof l.text === "string" ? l.text : null;
+    if (text === null) errors.push(`${label} line ${i + 1}: must be a string or { text, speaker? }`);
+    else if (!text.trim()) errors.push(`${label} line ${i + 1}: is empty`);
+    else if ([...text].length > 220) errors.push(`${label} line ${i + 1}: ${[...text].length} characters is too long for the text box (max 220); split it into two lines`);
+  });
+};
+// `when` / `set` shapes (see src/story/story.js). Reports flag names into `reads` / `writes`.
+const checkWhen = (label, when, errors, reads) => {
+  if (when === undefined) return;
+  if (!when || typeof when !== "object" || Array.isArray(when)) { errors.push(`${label}: when must be an object like { "flag": true }`); return; }
+  for (const [k, want] of Object.entries(when)) {
+    if (!FLAG_RE.test(k)) errors.push(`${label}: flag name "${k}" must be lowercase letters, digits and underscores`);
+    reads.add(k);
+    if (want !== null && typeof want === "object") {
+      for (const [op, n] of Object.entries(want)) if (!OPERATORS.includes(op) || typeof n !== "number") errors.push(`${label}: condition on "${k}" must use ${OPERATORS.join(" ")} with a number`);
+    } else if (!["boolean", "number"].includes(typeof want)) errors.push(`${label}: condition on "${k}" must be true, false, a number or { ">=": n }`);
+  }
+};
+const checkSet = (label, set, errors, writes) => {
+  if (set === undefined) return;
+  if (!set || typeof set !== "object" || Array.isArray(set)) { errors.push(`${label}: set must be an object like { "flag": true }`); return; }
+  for (const [k, v] of Object.entries(set)) {
+    if (!FLAG_RE.test(k)) errors.push(`${label}: flag name "${k}" must be lowercase letters, digits and underscores`);
+    writes.add(k);
+    const ok = typeof v === "boolean" || typeof v === "number" || (v && typeof v === "object" && Object.keys(v).join() === "add" && typeof v.add === "number");
+    if (!ok) errors.push(`${label}: effect on "${k}" must be true, false, a number or { "add": n }`);
+  }
+};
+
+// Returns error strings. Pass `flags` ({ reads:Set, writes:Set }) to collect story-flag use.
+export function checkDialogue(d, flags = { reads: new Set(), writes: new Set() }) {
   const errors = [];
   const convs = d.conversations;
   if (!convs || typeof convs !== "object" || Array.isArray(convs)) return ["dialogue/dialogue.json: needs a conversations{} object"];
   for (const [id, c] of Object.entries(convs)) {
     const label = `dialogue/${id}`;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) errors.push(`${label}: conversation id must be kebab-case`);
+    if (c && Array.isArray(c.variants)) {
+      if (c.variants.length === 0) errors.push(`${label}: variants[] is empty`);
+      c.variants.forEach((v, n) => {
+        const vl = `${label} variant ${n + 1}`;
+        checkWhen(vl, v.when, errors, flags.reads);
+        checkSet(vl, v.set, errors, flags.writes);
+        if (v.cycle !== undefined) {
+          if (!Array.isArray(v.cycle) || v.cycle.length === 0) errors.push(`${vl}: cycle must be a non-empty list of line groups`);
+          else v.cycle.forEach((g, k) => checkLines(`${vl} cycle ${k + 1}`, g, errors));
+        } else checkLines(vl, v.lines, errors);
+      });
+      if (c.variants.length && c.variants.at(-1).when !== undefined) errors.push(`${label}: the last variant must have no "when", so something always plays`);
+      continue;
+    }
     if (!c || !Array.isArray(c.lines) || c.lines.length === 0) { errors.push(`${label}: needs a non-empty lines[] array`); continue; }
-    c.lines.forEach((l, i) => {
-      const text = typeof l === "string" ? l : l && typeof l.text === "string" ? l.text : null;
-      if (text === null) errors.push(`${label} line ${i + 1}: must be a string or { text, speaker? }`);
-      else if (!text.trim()) errors.push(`${label} line ${i + 1}: is empty`);
-      else if ([...text].length > 220) errors.push(`${label} line ${i + 1}: ${[...text].length} characters is too long for the text box (max 220); split it into two lines`);
-    });
+    checkLines(label, c.lines, errors);
+    checkSet(label, c.set, errors, flags.writes);
   }
   return errors;
+}
+
+// quests.json: { quests: [{ id, title, started, done, objective: [{ when, text }] }] }
+export function checkQuests(q, flags = { reads: new Set(), writes: new Set() }) {
+  const errors = [];
+  if (!q || !Array.isArray(q.quests)) return ["story/quests.json: needs a quests[] array"];
+  for (const quest of q.quests) {
+    const label = `story/${quest.id}`;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(quest.id || "")) errors.push(`${label}: id must be kebab-case`);
+    if (!quest.title) errors.push(`${label}: needs a title`);
+    checkWhen(`${label} started`, quest.started, errors, flags.reads);
+    checkWhen(`${label} done`, quest.done, errors, flags.reads);
+    if (!Array.isArray(quest.objective) || quest.objective.length === 0) errors.push(`${label}: needs objective[] lines`);
+    else {
+      quest.objective.forEach((o, n) => {
+        checkWhen(`${label} objective ${n + 1}`, o.when, errors, flags.reads);
+        for (const m of String(o.text || "").matchAll(/\{([a-z0-9_]+)\}/g)) flags.reads.add(m[1]);
+        if (!o.text) errors.push(`${label} objective ${n + 1}: needs text`);
+      });
+      if (quest.objective.at(-1).when && Object.keys(quest.objective.at(-1).when).length) errors.push(`${label}: the last objective must have an empty "when" ({}) so there is always something to show`);
+    }
+  }
+  return errors;
+}
+
+// A flag that is read but never set anywhere is almost certainly a typo, and the line would never play.
+export function checkFlagUse({ reads, writes }) {
+  return [...reads].filter((k) => !writes.has(k)).map((k) => `story flag "${k}" is read but never set by any conversation (typo?)`);
 }
 
 // Validates dialogue-ui.json against its PNGs. `load(file)` returns { png, label } or null.
@@ -255,16 +328,25 @@ export function checkAssets(root = ".") {
     }
   }
 
+  const storyFlags = { reads: new Set(), writes: new Set() };
   // 3c. dialogue: every conversation has non-empty lines of sensible length
   const dp = join(assets, "dialogue", "dialogue.json");
   if (existsSync(dp)) {
     const d = loadJson(dp, errors, "dialogue/dialogue.json");
     if (d) {
-      errors.push(...checkDialogue(d));
+      errors.push(...checkDialogue(d, storyFlags));
       checked.push("dialogue/dialogue.json");
       if (d.placeholder) warnings.push('dialogue/dialogue.json: placeholder dialogue (replace the words, keep the ids, then remove "placeholder": true)');
     }
   }
+
+  // 3c2. quests (journal text and conditions), then flag consistency across dialogue + quests
+  const qp = join(assets, "story", "quests.json");
+  if (existsSync(qp)) {
+    const q = loadJson(qp, errors, "story/quests.json");
+    if (q) { errors.push(...checkQuests(q, storyFlags)); checked.push("story/quests.json"); }
+  }
+  errors.push(...checkFlagUse(storyFlags));
 
   // 3d. Dialogue UI (assets/ui/dialogue-ui.json, drawn by the art side; see docs/UI_SPEC.md)
   const uiPath = join(assets, "ui", "dialogue-ui.json");

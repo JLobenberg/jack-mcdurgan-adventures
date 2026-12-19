@@ -7,6 +7,9 @@
 // props: { id, x, y } where (x, y) is the prop's ANCHOR = middle of the south edge of
 //   its footprint. Collision comes from the prop's manifest footprint, not from the art.
 //   Prop ids live in assets/props/manifest.json and assets/buildings/manifest.json.
+// A straight row of bushes (one per tile) from x0 to x1 at south-edge y, for hedges.
+const hedge = (x0, x1, y) => Array.from({ length: Math.round(x1 - x0) + 1 }, (_, i) => ({ id: "bush-a", x: x0 + i, y }));
+
 export default {
   id: "clearing_01",
   bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 },
@@ -118,8 +121,35 @@ export default {
     { id: "fence-v-a", x: 30, y: 24 },
     { id: "fence-v-a", x: 25, y: 25 },
     { id: "fence-v-a", x: 30, y: 25 },
-    { id: "house-small-a", x: 34, y: 14 }
+    { id: "house-small-a", x: 34, y: 14 },
+    // The overgrown hedgerow across the north end; the only way through is the road barricade (see gates).
+    ...hedge(0.5, 19.5, 2.5),
+    ...hedge(24.5, 39.5, 2.5)
   ],
+
+  // The barricade across the north road (centre + size). Closed until the story flag
+  // "exit_unlocked" is set (src/main.js syncs it). It fills the gap between the hedge ends.
+  gates: [{ id: "north-barricade", x: 22, y: 2.25, w: 4, h: 0.5, openWhen: "exit_unlocked" }],
+
+  // Inspect points (press E facing one). (x, y) = middle of the SOUTH edge, size w x d, like props.
+  // `dialogue` is a conversation id (assets/dialogue/dialogue.json); `name` is the speaker shown on
+  // the nameplate for plain lines (leave out for narration); `prompt` is the "E: ..." label.
+  // Most sit exactly on a solid prop, so Jack can touch it; the two trails are open ground.
+  interactables: [
+    { id: "signpost", x: 22.5, y: 13.2, w: 1, d: 0.6, name: "Signpost", dialogue: "signpost", prompt: "read the sign" },
+    { id: "cottage", x: 34, y: 14, w: 4, d: 3, name: "Cottage", dialogue: "cottage-door", prompt: "knock" },
+    { id: "wall-gap", x: 19.5, y: 6, w: 1, d: 1, dialogue: "wall-gap", prompt: "inspect the wall" },
+    { id: "rock-cluster", x: 26.5, y: 18.5, w: 1.75, d: 1, dialogue: "rock-cluster", prompt: "search the rocks" },
+    { id: "bush-cluster", x: 31.5, y: 14.5, w: 1, d: 1, dialogue: "bush-cluster", prompt: "search the bushes" },
+    { id: "pen-fence", x: 30, y: 25, w: 0.6, d: 1, dialogue: "pen-fence", prompt: "check the fence" },
+    { id: "trail-east", x: 27.5, y: 15.6, w: 2, d: 1.2, dialogue: "trail-east", prompt: "check the stone path" },
+    { id: "trail-north", x: 22, y: 5.6, w: 3, d: 1, dialogue: "trail-north", prompt: "check the road north" },
+    { id: "tree-hollow", x: 28.1, y: 9, w: 0.8, d: 0.6, dialogue: "tree-trinket", prompt: "peek behind the tree" },
+    { id: "barricade", x: 22, y: 3.2, w: 4, d: 0.8, name: "Barricade", dialogue: "exit-gate", prompt: "inspect the barricade" }
+  ],
+
+  // Walk-in zones (centre + size). Stepping into one starts its conversation.
+  exits: [{ id: "north-road", x: 22, y: 1, w: 4, h: 1.8, dialogue: "poc-complete" }],
 
   // NPCs: standing characters. (x, y) = feet = middle of the south edge of the footprint
   // (same anchor rule as props). `character` is a sheet id from assets/sprites/manifest.json;

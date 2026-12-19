@@ -4,6 +4,7 @@
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
 import { resolveWorld } from "./collision.js";
 import { hurtPlayer } from "./damage.js";
+import { activeColliders } from "./gates.js";
 
 export const ENEMIES = {
   grunt: {
@@ -79,7 +80,7 @@ export function stepEnemies(state, dt) {
       e.y += e.facing.y * def.speed * dt;
     }
 
-    resolveWorld(e, state.room.bounds, state.colliders);
+    resolveWorld(e, state.room.bounds, activeColliders(state));
     // Enemies can't stand inside Jack: they yield.
     const ox = e.x - p.x, oy = e.y - p.y, od = Math.hypot(ox, oy), min = e.radius + p.radius;
     if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }

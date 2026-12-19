@@ -22,8 +22,10 @@ export async function loadAssetDefs(base = "./assets") {
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
   const music = await getJson(`${base}/audio/music/manifest.json`, true); // music is optional
   const ui = await getJson(`${base}/ui/dialogue-ui.json`, true); // UI art is optional
+  const quests = await getJson(`${base}/story/quests.json`, true); // story/journal data is optional
   return {
     uiManifest: ui,
+    quests: (quests && quests.quests) || [],
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},
     musicTracks: (music && music.tracks) || [],

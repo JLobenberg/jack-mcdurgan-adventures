@@ -12,6 +12,7 @@ export function snapshot(state) {
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
+    gates: state.gates.map((g) => ({ id: g.id, x: g.x, y: g.y, w: g.w, h: g.h, open: g.open })),
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },

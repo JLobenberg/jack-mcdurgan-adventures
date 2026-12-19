@@ -12,22 +12,36 @@ function closestPoint(box, px, py) {
   };
 }
 
-// Returns { npc, distance } for the nearest NPC in reach and in front of the player, or null.
-// `reach` is measured from the player's EDGE (circle) to the NPC's footprint edge.
+// An inspectable object's box: anchored like props (x, y = middle of the south edge), size w x d.
+export const objectBox = (o) => ({ x: o.x, y: o.y - o.d / 2, w: o.w, h: o.d });
+
+// What can Jack talk to or inspect right now? Considers NPCs and `state.interactables`.
+// Returns { target, kind: "npc" | "object", npc?, distance } for the nearest one in reach and in
+// front of the player, or null. `npc` is also set for NPCs (older callers use it).
+// `reach` is measured from the player's EDGE (circle) to the box edge.
 // `minDot` is how directly the player must face it (1 = dead on, 0.5 = within 60 degrees).
 export function findInteractable(state, { reach = 0.6, minDot = 0.5 } = {}) {
   const p = state.player;
   let best = null;
-  for (const npc of state.npcs || []) {
-    const q = closestPoint(npcBox(npc), p.x, p.y);
+  const candidates = [
+    ...(state.npcs || []).map((t) => ({ t, kind: "npc", box: npcBox(t) })),
+    ...(state.interactables || []).map((t) => ({ t, kind: "object", box: objectBox(t) }))
+  ];
+  for (const { t, kind, box } of candidates) {
+    const q = closestPoint(box, p.x, p.y);
     const dx = q.x - p.x, dy = q.y - p.y;
     const dist = Math.hypot(dx, dy);
     const gap = Math.max(0, dist - p.radius);
     if (gap > reach) continue;
-    // Direction to the NPC; if the circle already overlaps the box edge, any facing counts.
+    // Direction to it; if the circle already overlaps the box edge, any facing counts.
     const facingOk = dist < 1e-6 || (dx * p.facing.x + dy * p.facing.y) / dist >= minDot;
     if (!facingOk) continue;
-    if (!best || gap < best.distance) best = { npc, distance: gap };
+    if (!best || gap < best.distance) best = { target: t, kind, npc: kind === "npc" ? t : undefined, distance: gap };
   }
   return best;
+}
+
+// Is the player's centre inside a zone box (centre + size)? Used for walk-in triggers such as the exit.
+export function inZone(player, zone) {
+  return Math.abs(player.x - zone.x) <= zone.w / 2 && Math.abs(player.y - zone.y) <= zone.h / 2;
 }

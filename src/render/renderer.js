@@ -93,6 +93,14 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(m);
     targetMeshes.set(t.id, m);
   }
+  // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
+  const gateMeshes = new Map();
+  for (const g of room.gates || []) {
+    const m = buildObstacle({ kind: "gate", x: g.x, y: g.y, w: g.w, h: g.h });
+    m.renderOrder = sortOrder(g.y + g.h / 2, false);
+    scene.add(m);
+    gateMeshes.set(g.id, m);
+  }
   // Enemies (placeholder boxes, created on first sight in a snapshot). The colour shows what
   // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
   // white staggered, grey flat when defeated.
@@ -170,6 +178,7 @@ export function createRenderer(canvas, room, opts = {}) {
         m.position.y = (1.2 * m.scale.y) / 2;
       }
 
+      for (const g of snap.gates) { const m = gateMeshes.get(g.id); if (m) m.visible = !g.open; }
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {

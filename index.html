@@ -36,6 +36,17 @@
               border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
               pointer-events: none; }
     #prompt.show { display: block; }
+    /* Quest journal (Q). Plain placeholder panel, sized in picture px. */
+    #journal { display: none; position: absolute; right: calc(var(--s) * 6px); top: calc(var(--s) * 6px); width: calc(var(--s) * 150px);
+               box-sizing: border-box; padding: calc(var(--s) * 4px); background: rgba(16, 24, 16, .88); color: #f2f7f2;
+               border: calc(var(--s) * 1px) solid #cfe3cf; font: 400 calc(var(--s) * 6px) / 1.25 "Pixelify Sans", monospace; pointer-events: none; }
+    #journal.show { display: block; }
+    #journal h3 { margin: 0 0 calc(var(--s) * 3px); font-size: calc(var(--s) * 7px); color: #f1d38a; font-weight: 400; }
+    #journal .q { margin-bottom: calc(var(--s) * 3px); }
+    #journal .q b { display: block; font-weight: 400; color: #fff1c7; }
+    #journal .q span { display: block; color: #cfe3cf; }
+    #journal .q.done b, #journal .q.done span { color: #8fb08f; }
+    #journal .meta { margin-top: calc(var(--s) * 3px); color: #f1d38a; }
     /* Health hearts (top-left) and the defeat message, sized in picture px like everything else. */
     #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
     #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }

@@ -2,17 +2,663 @@
   "placeholder": true,
   "conversations": {
     "melvin-greeting": {
-      "lines": [
-        "Braaains... I mean, good morning.",
-        "Don't mind the smell. It's cologne. Mostly.",
-        "If you're heading north along the road, mind the wall. It bites. Probably."
+      "variants": [
+        {
+          "when": {
+            "q_ledger_found": true,
+            "q_ledger_done": false
+          },
+          "lines": [
+            {
+              "speaker": "Jack",
+              "text": "Found your ledger. It's soggy. Page one says bricks laid: zero. The other pages are complaints about birds."
+            },
+            "Zero bricks! Three pages of birds! Jack, they were expecting us. Write that down. I would, but my pen fell out of my arm.",
+            {
+              "speaker": "Jack",
+              "text": "Nobody was expecting us. Nobody was expecting anything."
+            },
+            "Exactly what a conspirator would say. Thank you, friend. I shall file this under 'Evidence' and then lose it."
+          ],
+          "set": {
+            "q_ledger_done": true
+          }
+        },
+        {
+          "when": {
+            "sign_back_read": true,
+            "trail_north_checked": true,
+            "path_checked": true,
+            "q_audit_done": false
+          },
+          "lines": [
+            {
+              "speaker": "Jack",
+              "text": "The sign's second line checks out, and so do both trails. East is regret. North is the road. The road is real."
+            },
+            "Splendid. Then the road north is finally worth crossing. I took the liberty of nudging the barricade. Paperwork is a state of mind.",
+            "If you meet my grave out there, it's either ahead of you or behind. Give it my regards either way.",
+            {
+              "speaker": "Jack",
+              "text": "Comforting. Truly."
+            }
+          ],
+          "set": {
+            "q_audit_done": true,
+            "exit_unlocked": true
+          }
+        },
+        {
+          "when": {
+            "met_melvin": false
+          },
+          "lines": [
+            "Braaains... I mean, good morning.",
+            {
+              "speaker": "Jack",
+              "text": "Morning. Do you remember the floor disappearing? Last I checked I was on a barstool."
+            },
+            "The ground here has opinions about weight. Mind it. The trail north leads toward bigger trouble, though I forget whether my grave is ahead or behind.",
+            "While you wander: would you find the mason's ledger? Try the unfinished wall, and anything rocky or leafy. I'd go myself, but I keep drifting off in other tenses."
+          ],
+          "set": {
+            "met_melvin": true,
+            "q_ledger_started": true
+          }
+        },
+        {
+          "when": {
+            "wall_checked": true,
+            "melvin_lore": false
+          },
+          "lines": [
+            "You've seen the wall? Funny thing. They built it after the rumours started. Somebody expected company.",
+            {
+              "speaker": "Jack",
+              "text": "Or somebody expected a long weekend."
+            },
+            "Also possible. Both are suspicious."
+          ],
+          "set": {
+            "melvin_lore": true
+          }
+        },
+        {
+          "when": {
+            "exit_unlocked": true
+          },
+          "cycle": [
+            [
+              "Off you go. The road north awaits. I'll mind the clearing, or it will mind me."
+            ],
+            [
+              "Remember: grave, ahead or behind. Report back if it waves."
+            ]
+          ]
+        },
+        {
+          "when": {
+            "q_ledger_done": true
+          },
+          "cycle": [
+            [
+              "Still thinking about those birds. Organised, they were."
+            ],
+            [
+              "If the ledger proves anything, it's that birds file complaints in triplicate."
+            ]
+          ]
+        },
+        {
+          "cycle": [
+            [
+              "The ledger? Wall, rocks, bushes. Somewhere in there, or I dreamt it."
+            ],
+            [
+              "Try the wall again. Walls hold grudges, and sometimes clues."
+            ]
+          ]
+        }
       ]
     },
     "mr-farty-pants-greeting": {
-      "lines": [
-        "Ah! Jack McDurgan! Careful where you stand. I'm told the air around me is... 'a lot'.",
-        "The name is Mr. Farty Pants. Yes, it's real. No, I won't explain.",
-        "That's my cottage. The door sticks, though. Like most things in Fallvalley."
+      "variants": [
+        {
+          "when": {
+            "q_fence_checked": true,
+            "q_farty_paid": false
+          },
+          "lines": [
+            {
+              "speaker": "Jack",
+              "text": "Your fence isn't containing anything. The latch is jammed with a shiny stone."
+            },
+            "A stone? Nonsense. That is aesthetic tension. ...Still, one must reward diligence. Take this coupon, redeemable at a tavern that burned down in the eleventh century.",
+            {
+              "speaker": "Jack",
+              "text": "I'll treasure it. Somewhere. Far away."
+            }
+          ],
+          "set": {
+            "q_farty_paid": true
+          }
+        },
+        {
+          "when": {
+            "met_farty": false
+          },
+          "lines": [
+            "Ah! Jack McDurgan! Careful where you stand. I'm told the air around me is... 'a lot'.",
+            {
+              "speaker": "Jack",
+              "text": "Are you expecting someone? You greeted me like a caterer."
+            },
+            "A caterer, a hero, a witness; one cannot be picky. Now, a crisis: the fence in the southeast pen is behaving oddly, and I cannot be seen examining it. Dignity.",
+            "Also look over the stone path east of here. Something went missing near the rocks or the wall. I can't say what. It's the principle.",
+            {
+              "speaker": "Jack",
+              "text": "Your name is Mr. Farty Pants?"
+            },
+            "An unfortunate acoustic legacy. We do not discuss it."
+          ],
+          "set": {
+            "met_farty": true,
+            "q_fence_started": true
+          }
+        },
+        {
+          "when": {
+            "wall_checked": true,
+            "fence_checked": true,
+            "two_spot_said": false
+          },
+          "lines": [
+            "You've looked at the wall and the fence? Two suspicious sites. Either it's a pattern or a hobby. Likely both."
+          ],
+          "set": {
+            "two_spot_said": true
+          }
+        },
+        {
+          "when": {
+            "q_farty_paid": true
+          },
+          "cycle": [
+            [
+              "Do spend the coupon wisely. Or don't. It has no known expiry, only a history."
+            ],
+            [
+              "The cottage is under renovation, you understand. Interiors are coming. Eventually. Like most things in Fallvalley."
+            ]
+          ]
+        },
+        {
+          "cycle": [
+            [
+              "The fence, my dear Jack. Do take a look. Discreetly. I'm not here."
+            ],
+            [
+              "The southeast pen, and the stone path. Please. My dignity is on the line."
+            ]
+          ]
+        }
+      ]
+    },
+    "signpost": {
+      "variants": [
+        {
+          "when": {
+            "sign_front_read": true,
+            "cottage_checked": true,
+            "sign_back_read": false
+          },
+          "lines": [
+            "On the back, in smaller and much newer handwriting:",
+            "EAST: Cottage & Mild Regret. NORTH: Melvin. SOUTH: Do not ask the fence.",
+            {
+              "speaker": "Jack",
+              "text": "Noted. Not asking the fence."
+            }
+          ],
+          "set": {
+            "sign_back_read": true
+          }
+        },
+        {
+          "when": {
+            "sign_front_read": false
+          },
+          "lines": [
+            "A crooked municipal marker. EAST: Mr. Farty Pants' Cottage (knock politely). NORTH: the road, probably.",
+            {
+              "speaker": "Jack",
+              "text": "'Probably' is carrying a lot of weight on that sign."
+            }
+          ],
+          "set": {
+            "sign_front_read": true
+          }
+        },
+        {
+          "when": {
+            "sign_back_read": true
+          },
+          "lines": [
+            "EAST: Cottage & Mild Regret. NORTH: Melvin. SOUTH: Do not ask the fence."
+          ]
+        },
+        {
+          "lines": [
+            "The front still says east for the cottage, north for the road, probably.",
+            "The back is blank. It looks like it's waiting for something."
+          ]
+        }
+      ]
+    },
+    "cottage-door": {
+      "variants": [
+        {
+          "when": {
+            "cottage_checked": false
+          },
+          "lines": [
+            "Locked. A hand-painted notice: CURRENTLY UNDERGOING RENOVATIONS. INTERIORS COMING SOON.",
+            {
+              "speaker": "Jack",
+              "text": "Even the cottage has a roadmap."
+            }
+          ],
+          "set": {
+            "cottage_checked": true
+          }
+        },
+        {
+          "lines": [
+            "Still locked. Still renovating."
+          ]
+        }
+      ]
+    },
+    "trail-north": {
+      "variants": [
+        {
+          "when": {
+            "trail_north_checked": false
+          },
+          "lines": [
+            "The road north: boot prints in both directions, and one set of very confident hoofprints that stops at the barricade."
+          ],
+          "set": {
+            "trail_north_checked": true
+          }
+        },
+        {
+          "lines": [
+            "The same road. The same confident hoofprints."
+          ]
+        }
+      ]
+    },
+    "trail-east": {
+      "variants": [
+        {
+          "when": {
+            "path_checked": false,
+            "fence_checked": true,
+            "q_fence_started": true
+          },
+          "lines": [
+            "The stone path east is paved with enthusiasm that ran out at the cottage. Nothing missing but a few stones. One looks a lot like the one in the fence.",
+            {
+              "speaker": "Jack",
+              "text": "That's the fence and the path covered. Time to report to Farty."
+            }
+          ],
+          "set": {
+            "path_checked": true,
+            "q_fence_checked": true
+          }
+        },
+        {
+          "when": {
+            "path_checked": false
+          },
+          "lines": [
+            "The stone path east: paving that stops mid-sentence. Someone laid it with enthusiasm and lost interest at the cottage."
+          ],
+          "set": {
+            "path_checked": true
+          }
+        },
+        {
+          "lines": [
+            "The same stone path. Still unfinished, still confident."
+          ]
+        }
+      ]
+    },
+    "wall-gap": {
+      "variants": [
+        {
+          "when": {
+            "wall_checked": true
+          },
+          "lines": [
+            "An unfinished wall. It stops mid-sentence, like most of the clearing. You've already checked here."
+          ]
+        },
+        {
+          "when": {
+            "q_ledger_started": true,
+            "ledger_clues": {
+              ">=": 2
+            }
+          },
+          "lines": [
+            "Wedged in a gap in the stones: a soggy ledger. Page one: BRICKS LAID: 0. Pages two to four: complaints about birds.",
+            {
+              "speaker": "Jack",
+              "text": "Found it. Melvin will have opinions."
+            }
+          ],
+          "set": {
+            "wall_checked": true,
+            "ledger_clues": {
+              "add": 1
+            },
+            "q_ledger_found": true
+          }
+        },
+        {
+          "when": {
+            "q_ledger_started": true
+          },
+          "lines": [
+            "A gap where a brick should be. Tool marks, half a lunch, and a note: 'Back in five minutes.' It's three weeks old."
+          ],
+          "set": {
+            "wall_checked": true,
+            "ledger_clues": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "lines": [
+            "An unfinished wall. It stops mid-sentence, like most of the clearing."
+          ]
+        }
+      ]
+    },
+    "rock-cluster": {
+      "variants": [
+        {
+          "when": {
+            "cluster_rock_checked": true
+          },
+          "lines": [
+            "A very large rock. Unremarkable, in a confident way. You've already checked here."
+          ]
+        },
+        {
+          "when": {
+            "q_ledger_started": true,
+            "ledger_clues": {
+              ">=": 2
+            }
+          },
+          "lines": [
+            "Under the big rock: a damp ledger with a bird doodled on every page. Page one: BRICKS LAID: 0.",
+            {
+              "speaker": "Jack",
+              "text": "That's the ledger. Melvin will want to see this."
+            }
+          ],
+          "set": {
+            "cluster_rock_checked": true,
+            "ledger_clues": {
+              "add": 1
+            },
+            "q_ledger_found": true
+          }
+        },
+        {
+          "when": {
+            "q_ledger_started": true
+          },
+          "lines": [
+            "Under the big rock: a torn page, mostly doodles of angry birds. Possibly part of something longer."
+          ],
+          "set": {
+            "cluster_rock_checked": true,
+            "ledger_clues": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "lines": [
+            "A very large rock. Unremarkable, in a confident way."
+          ]
+        }
+      ]
+    },
+    "bush-cluster": {
+      "variants": [
+        {
+          "when": {
+            "cluster_bush_checked": true
+          },
+          "lines": [
+            "A bush. It rustles in a way you choose not to investigate. You've already checked here."
+          ]
+        },
+        {
+          "when": {
+            "q_ledger_started": true,
+            "ledger_clues": {
+              ">=": 2
+            }
+          },
+          "lines": [
+            "Deep in the bush: a ledger, swollen with rain. BRICKS LAID: 0. The rest is about birds.",
+            {
+              "speaker": "Jack",
+              "text": "Case closed. Back to Melvin."
+            }
+          ],
+          "set": {
+            "cluster_bush_checked": true,
+            "ledger_clues": {
+              "add": 1
+            },
+            "q_ledger_found": true
+          }
+        },
+        {
+          "when": {
+            "q_ledger_started": true
+          },
+          "lines": [
+            "In the bush: a chewed pencil stub and a crumpled receipt for 'one (1) oath, reusable'."
+          ],
+          "set": {
+            "cluster_bush_checked": true,
+            "ledger_clues": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "lines": [
+            "A bush. It rustles in a way you choose not to investigate."
+          ]
+        }
+      ]
+    },
+    "pen-fence": {
+      "variants": [
+        {
+          "when": {
+            "fence_checked": true
+          },
+          "lines": [
+            "The fence remains aesthetically tense."
+          ]
+        },
+        {
+          "when": {
+            "q_fence_started": true,
+            "path_checked": true
+          },
+          "lines": [
+            "The gate latch is jammed by a shiny stone. Nothing is escaping. Nothing was ever escaping.",
+            {
+              "speaker": "Jack",
+              "text": "That's both the fence and the path. Farty will want a word, probably a long one."
+            }
+          ],
+          "set": {
+            "fence_checked": true,
+            "q_fence_checked": true,
+            "discoveries": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "when": {
+            "q_fence_started": true
+          },
+          "lines": [
+            "The gate latch is jammed by a shiny stone. Nothing is escaping. Nothing was ever escaping.",
+            {
+              "speaker": "Jack",
+              "text": "Better check the stone path too before I tell him it's nothing."
+            }
+          ],
+          "set": {
+            "fence_checked": true,
+            "discoveries": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "lines": [
+            "A fenced pen. Whatever was inside is either gone or very patient. Better ask someone about it first."
+          ]
+        }
+      ]
+    },
+    "tree-trinket": {
+      "variants": [
+        {
+          "when": {
+            "trinket_found": true
+          },
+          "lines": [
+            "Nothing else behind the tree but the tree."
+          ]
+        },
+        {
+          "lines": [
+            "Tucked behind the tree: a glinting trinket, a tiny brass tankard charm. Jack pockets it.",
+            {
+              "speaker": "Jack",
+              "text": "Finders keepers. Presumably."
+            }
+          ],
+          "set": {
+            "trinket_found": true,
+            "discoveries": {
+              "add": 1
+            }
+          }
+        }
+      ]
+    },
+    "tankard-check": {
+      "variants": [
+        {
+          "when": {
+            "tankard_checked": false
+          },
+          "lines": [
+            {
+              "speaker": "Jack",
+              "text": "Status check. Headache: mild. Memory: absent. Tankard: intact, and still faintly warm."
+            }
+          ],
+          "set": {
+            "tankard_checked": true,
+            "discoveries": {
+              "add": 1
+            }
+          }
+        },
+        {
+          "cycle": [
+            [
+              {
+                "speaker": "Jack",
+                "text": "Tankard: intact. Headache: negotiating."
+              }
+            ],
+            [
+              {
+                "speaker": "Jack",
+                "text": "Tankard: ready. Jack: less so."
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    "exit-gate": {
+      "variants": [
+        {
+          "when": {
+            "exit_unlocked": true
+          },
+          "lines": [
+            "The barricade has been politely pushed aside. The road north is open."
+          ]
+        },
+        {
+          "lines": [
+            "A barricade of crates stamped PATH UNVERIFIED. Someone sat on it for a long time.",
+            {
+              "speaker": "Jack",
+              "text": "Unverified by whom? Somebody must be able to vouch for this road."
+            }
+          ]
+        }
+      ]
+    },
+    "poc-complete": {
+      "variants": [
+        {
+          "when": {
+            "poc_complete": false
+          },
+          "lines": [
+            "The road north stretches on, wonderfully unfinished.",
+            {
+              "speaker": "Jack",
+              "text": "Whatever's up there can wait for the next update. Probably."
+            },
+            "END OF PROOF OF CONCEPT. Thank you for playing."
+          ],
+          "set": {
+            "poc_complete": true
+          }
+        },
+        {
+          "lines": [
+            "Nothing else up here yet. The road north is a future chapter."
+          ]
+        }
       ]
     }
   }

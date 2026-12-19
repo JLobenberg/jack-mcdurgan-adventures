@@ -11,11 +11,13 @@ import { createHud } from "./ui/hud.js";
 import { createDialogueView } from "./ui/dialogueView.js";
 import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
-import { findInteractable } from "./sim/index.js";
+import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
+import { createStory } from "./story/story.js";
+import { createJournal } from "./ui/journal.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest } = await loadAssetDefs();
+const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -42,7 +44,7 @@ const fsButton = document.getElementById("fs");
 if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
 fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
 document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
-const hintText = () => `WASD / arrows: move \u00b7 E: talk \u00b7 J: swing \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => `WASD / arrows: move \u00b7 E: talk/inspect \u00b7 J: swing \u00b7 C: tankard \u00b7 Q: journal \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -68,7 +70,10 @@ if (isSkinned(skin)) {
   nameWidth = uiManifest.nameplate ? uiManifest.nameplate.textRect[2] : 0;
 }
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
-const dialogue = createDialogue({ conversations, paginate: paginateText });
+// Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
+const story = createStory();
+const dialogue = createDialogue({ conversations, paginate: paginateText, story });
+const journal = createJournal(stageEl, quests, story);
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth });
 const hud = createHud(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
@@ -77,16 +82,32 @@ function interact() {
     if (dialogue.advance() === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
     return;
   }
+  if (state.player.defeated) return;
   const hit = findInteractable(state);
-  if (!hit || !hit.npc.dialogue) return;
-  talkingTo = hit.npc;
-  dialogue.open(hit.npc.dialogue, hit.npc.name);
-  const p = state.player; // the NPC turns to look at Jack
-  renderer.setNpcFacing(hit.npc.id, { x: p.x - hit.npc.x, y: p.y - hit.npc.y });
+  if (!hit || !hit.target.dialogue) return;
+  if (!dialogue.open(hit.target.dialogue, hit.target.name || "")) return;
+  if (hit.kind === "npc") { // the NPC turns to look at Jack
+    talkingTo = hit.npc;
+    const p = state.player;
+    renderer.setNpcFacing(hit.npc.id, { x: p.x - hit.npc.x, y: p.y - hit.npc.y });
+  }
+}
+// "E: ..." label for whatever is in reach.
+const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `E: talk to ${hit.target.name}` : `E: ${hit.target.prompt || "inspect"}`) : null);
+// Walk-in zones (the road north) start a conversation once per visit.
+const inside = new Set();
+function checkZones() {
+  for (const z of room.exits || []) {
+    const now = inZone(state.player, z);
+    if (now && !inside.has(z.id) && !dialogue.isOpen && !state.player.defeated) { if (dialogue.open(z.dialogue)) inside.add(z.id); }
+    else if (!now) inside.delete(z.id);
+  }
 }
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); }
+  if (e.code === "KeyC" && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
+  if (e.code === "KeyQ") journal.toggle();
   if (e.code === "KeyM") { music.toggleMute(); hint.textContent = hintText(); }
   if (e.code === "KeyF") toggleFullscreen();
 });
@@ -101,12 +122,16 @@ function frame(now) {
   // Sample input once per frame; the same intent feeds every tick this frame.
   // While a conversation is open Jack stands still (the sim just receives "no movement").
   const intent = dialogue.isOpen ? { moveX: 0, moveY: 0, attack: false } : keyboard.getIntent();
-  const alpha = clock.advance(frameSeconds, (dt) => step(state, intent, dt));
+  const alpha = clock.advance(dialogue.isOpen ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
+  // Story effects drive the world: gates open when their flag is set.
+  for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
+  checkZones();
+  journal.update();
   const near = dialogue.isOpen ? null : findInteractable(state);
-  dialogueView.render(dialogue.view(), near && near.npc.dialogue ? `E: talk to ${near.npc.name}` : null);
+  dialogueView.render(dialogue.view(), promptFor(near));
   music.update(frameSeconds);
   const snap = snapshot(state);
   hud.render(snap.player);
@@ -116,4 +141,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Handy for debugging in the console; not used by the game itself.
-window.__jack = { state };
+window.__jack = { state, story };

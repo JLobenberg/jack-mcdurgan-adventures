@@ -30,3 +30,24 @@ All dialogue lives in **`assets/dialogue/dialogue.json`**. Edit the words freely
 - While a conversation is open the game sends **no movement** to the sim (Jack stands still), and the NPC turns to face Jack; both reset when it closes.
 - The state machine is `src/dialogue/dialogue.js` (pure, tested); the box is DOM drawn inside the 16:9 `#stage` (`src/ui/dialogueView.js`, styles in `index.html`, sizes in multiples of the picture scale `--s`).
 - Not built yet: choices/branching, conditions (what an NPC says depending on game state), per-character voices, portraits, touch input. Add them when a real scene needs them.
+
+## Conditions, effects and repeat lines (story flags)
+A conversation can react to what the player has done. Instead of `lines`, give `variants`; the **first** one whose `when` holds plays, so put the most specific first and finish with one that has no `when`:
+
+```json
+"melvin-greeting": {
+  "variants": [
+    { "when": { "q_ledger_found": true, "q_ledger_done": false },
+      "set":  { "q_ledger_done": true },
+      "lines": ["Zero bricks! Three pages of birds!"] },
+    { "when": { "met_melvin": false }, "set": { "met_melvin": true, "q_ledger_started": true },
+      "lines": ["Braaains... I mean, good morning."] },
+    { "cycle": [ ["Still thinking about those birds."], ["Birds file complaints in triplicate."] ] }
+  ]
+}
+```
+- `when`: `{ "flag": true }`, `false`, a number, or `{ "counter": { ">=": 2 } }` (also `>`, `<=`, `<`, `!=`). All must hold. Flags never set read as false / 0.
+- `set` happens only when the player hears the conversation **to the end**: `true`, `false`, a number, or `{ "counter": { "add": 1 } }`.
+- `cycle`: a list of line groups; each visit plays the next group and wraps around.
+- Flag names are lowercase letters, digits and underscores. `npm run check-assets` fails on a flag that is read but never set anywhere (almost always a typo), and on a last variant that still has a `when`.
+- Which flags exist and what they do: `docs/STORY_POC.md`.

@@ -5,6 +5,7 @@ import { tryStartAttack, tickAttack } from "./attacks.js";
 import { stepEnemies, hurtEnemy } from "./enemies.js";
 import { KNOCK_TICKS, KNOCK_SPEED } from "./damage.js";
 import { respawn } from "./state.js";
+import { activeColliders } from "./gates.js";
 
 const STILL = { moveX: 0, moveY: 0 };
 
@@ -39,7 +40,7 @@ export function step(state, intent, dt) {
   }
   p.x += p.vx * dt;
   p.y += p.vy * dt;
-  resolveWorld(p, state.room.bounds, state.colliders);
+  resolveWorld(p, state.room.bounds, activeColliders(state));
 
   if (p.attack) p.attack.tickNow = state.tick;
   const living = state.enemies.filter((e) => e.hp > 0);
