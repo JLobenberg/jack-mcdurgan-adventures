@@ -157,6 +157,10 @@ export function createRenderer(canvas, room, opts = {}) {
     group.add(back, fill); group.visible = false;
     return { group, fill };
   };
+  // Guard endurance bar (placeholder): over Jack's head while the guard is up or recovering. Blue, then amber, then red as it wears down;
+  // grey and refilling while the guard is broken (the cooldown).
+  const guardBar = buildHpBar();
+  guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
   // Foam Splash ring (placeholder): a white ring that grows to the attack's radius while the sim says it is active.
   const splashRing = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false }));
   splashRing.visible = false; splashRing.renderOrder = 100001; scene.add(splashRing);
@@ -362,6 +366,17 @@ export function createRenderer(canvas, room, opts = {}) {
       const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
       tankard.visible = (!!atk && atk.kind !== "splash") || guarding; // the foam splash is a ring, not a swing
       guardArc.visible = guarding;
+      const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
+      guardBar.group.visible = showGuardBar;
+      if (showGuardBar) {
+        const frac = gd.broken > 0 ? 1 - gd.broken : gd.value / gd.max; // broken: refills as the cooldown runs out
+        guardBar.group.position.set(x, spriteWorldHeight(JACK.frameH) + 0.15, y);
+        guardBar.fill.scale.x = Math.max(0.001, frac);
+        guardBar.fill.position.x = -(1 - guardBar.fill.scale.x) * 0.4;
+        if (gd.broken > 0) guardBar.fill.material.color.setHex(0x8a8aa0);
+        else guardBar.fill.material.color.setHex(frac > 0.5 ? 0x6ab4ff : frac > 0.25 ? 0xf2b830 : 0xe0304a); // blue, amber, then red as it runs low
+        guardBar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(y, true) + 5; });
+      }
       if (guarding) { // the mug held up in front: a shield. The arc fills in once the guard is really up, and reddens as it wears down.
         guardArc.position.set(x, 0.06, y);
         guardArc.rotation.y = -Math.atan2(p.facing.y, p.facing.x);

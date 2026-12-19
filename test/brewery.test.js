@@ -396,3 +396,16 @@ test("the snapshot reports the guard for the HUD and renderer", () => {
   run(s, 1, { ...IDLE });
   assert.equal(snapshot(s).player.guard.up, false);
 });
+
+test("guard: while blocking, moving does not turn Jack away from the way he raised the guard; releasing the guard lets him turn again", () => {
+  const s = fresh();
+  const p = s.player; p.x = 20; p.y = 28; p.facing = { x: 0, y: -1 };
+  const idle = { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: true };
+  for (let i = 0; i < 6; i++) step(s, idle, DT);
+  const y0 = p.y;
+  for (let i = 0; i < 30; i++) step(s, { ...idle, moveY: 1 }, DT); // walk backwards (south) with the guard up
+  assert.ok(p.y > y0 + 0.1, "he does back away");
+  assert.deepEqual([p.facing.x, p.facing.y], [0, -1], "but keeps facing north");
+  for (let i = 0; i < 3; i++) step(s, { ...idle, block: false, moveY: 1 }, DT);
+  assert.deepEqual([p.facing.x, p.facing.y], [0, 1], "guard dropped: normal turning");
+});
