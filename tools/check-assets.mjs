@@ -14,7 +14,7 @@ try {
   for (const r of Object.values(ROOMS)) for (const t of r.triggers || []) for (const k of Object.keys(t.set || {})) ROOM_WRITES.add(k);
 } catch { /* rooms are optional for the checker */ }
 
-const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg|ttf|woff2|txt)$/;
+const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg|wav|ttf|woff2|txt|md)$/;
 
 // ---- pure checks on a decoded image (unit-tested) -------------------------
 
@@ -284,7 +284,7 @@ export function checkAssets(root = ".") {
   // 1. file naming
   for (const f of walk(assets)) {
     const name = f.split(/[\\/]/).pop();
-    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.ttf/.woff2/.txt`);
+    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.wav/.md/.ttf/.woff2/.txt`);
   }
 
   // 2. character sheets
