@@ -3,7 +3,7 @@
     {
       "id": "quiet-morning-in-schnitzlefritz",
       "file": "quiet-morning-in-schnitzlefritz.mp3",
-      "title": "A Quiet Morning in Schnitzelfritz Valley",
+      "title": "A Quiet Morning in Schnitzlefritz Fallvalley",
       "loop": true,
       "volume": 0.6,
       "use": "alternates with the other track in the starter room"
@@ -11,7 +11,7 @@
     {
       "id": "winding-roads-of-fallvalley",
       "file": "winding-roads-of-fallvalley.mp3",
-      "title": "The Winding Roads of Schnitzelfritz Valley",
+      "title": "The Winding Roads of Fallvalley",
       "loop": true,
       "volume": 0.6,
       "use": "alternates with the other track in the starter room; also suits travel between areas"
