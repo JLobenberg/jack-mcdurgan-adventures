@@ -490,7 +490,7 @@ function frame(now) {
   hud.renderAbilities([
     { key: padMode ? "B" : "Shift", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "RT" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
-    { key: padMode ? "LB" : "R", name: "Guard", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
+    { key: padMode ? "LB" : "R", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
