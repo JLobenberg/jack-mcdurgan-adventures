@@ -108,7 +108,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const enemyMeshes = new Map();
   const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
   // Tankard swing placeholder: a gold mug that follows the sim's attack phase (art replaces it).
-  // The Brewmaster's Bonker, placeholder: an oversized wooden tankard with two iron bands, and a brass
+  // The Brewmaster's Bonker, placeholder: an oversized wooden tankard with two iron bands, a foam cap and a brass
   // bell. A group so it can swing through an arc; `tankard.liquid` takes the drink colour. The sprite replaces it.
   const tankard = new THREE.Group();
   {
@@ -118,6 +118,7 @@ export function createRenderer(canvas, room, opts = {}) {
     part(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 12), 0x4a4d55, -0.14);          // iron bands
     part(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), 0x4a4d55, 0.12);
     tankard.liquid = part(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 12), 0xe8b630, 0.235); // the beer
+    part(new THREE.SphereGeometry(0.17, 8, 6), 0xffffff, 0.3);                           // excessive foam
     part(new THREE.SphereGeometry(0.05, 6, 5), 0xd9a520, -0.3);                         // little brass bell
     const handle = part(new THREE.BoxGeometry(0.16, 0.05, 0.05), 0x4a4d55, 0); handle.position.set(0.28, 0, 0);
   }
