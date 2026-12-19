@@ -366,7 +366,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
       tankard.visible = carried;
-      guardArc.visible = guarding;
+      guardArc.visible = false; // no translucent fan: blocking is just the mug lifting
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
       if (showGuardBar) {
@@ -387,7 +387,8 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       if (carried) { // held low at his hand (screen-right when he faces down/right), the grip pivot on the hand
         const side = p.facing.x < -0.5 ? -1 : 1;
-        tankard.position.set(x + side * 0.42, 0.62, y + 0.12);
+        const lift = guarding ? (gd.up ? 1 : 0.5) : 0; // blocking: the same mug just rises (half way while the guard is raising)
+        tankard.position.set(x + side * 0.42, 0.62 + 0.4 * lift, y + 0.12);
         tankard.rotation.z = 0; tankard.scale.x = side > 0 ? -1 : 1;
         setGroupOrder(tankard, sortOrder(y + (p.facing.y < -0.5 ? -0.2 : 0.2), true) + 2);
       }
