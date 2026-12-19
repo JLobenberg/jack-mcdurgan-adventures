@@ -128,10 +128,6 @@ export function createRenderer(canvas, room, opts = {}) {
   const setGroupOrder = (g, n) => g.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
   // Drink colours for the swing (placeholders): lager gold, stout dark, IPA orange, shandy pale, dry grey.
   const DRINK_COLOR = { lager: 0xe8b630, stout: 0x4a2c18, ipa: 0xf08a24, shandy: 0xf0e070, none: 0xb8b8b8 };
-  // Foam splash cone (placeholder): a flat white sector in front of Jack during a wet lager swing.
-  const foam = new THREE.Mesh(new THREE.CircleGeometry(1.5, 14, -0.6, 1.2).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthTest: false }));
-  foam.visible = false; foam.renderOrder = 100000; scene.add(foam);
   // Stout puddles (placeholder): flat dark discs, a small pool of them.
   const puddleMeshes = Array.from({ length: 8 }, () => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2e1a0c, transparent: true, opacity: 0.65, depthTest: false }));
@@ -318,14 +314,7 @@ export function createRenderer(canvas, room, opts = {}) {
       tankard.visible = !!atk;
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
       tankard.scale.setScalar(1.35 + 0.12 * (tier - 1)); // oversized, and better mugs look bigger
-      foam.visible = !!(atk && atk.kind === "tankard" && atk.drink === "lager" && atk.phase !== "windup");
       if (atk) tankard.liquid.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
-      if (foam.visible) {
-        foam.position.set(x + atk.facing.x * 0.5, 0.06, y + atk.facing.y * 0.5);
-        foam.rotation.y = -Math.atan2(atk.facing.y, atk.facing.x);
-        foam.scale.setScalar(atk.phase === "active" ? 0.6 + 0.4 * atk.progress : 1);
-        foam.material.opacity = atk.phase === "active" ? 0.55 : 0.55 * (1 - atk.progress);
-      }
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
         // Windup: raised behind Jack. Active: swept through the hitbox. Recovery: lowered back.
