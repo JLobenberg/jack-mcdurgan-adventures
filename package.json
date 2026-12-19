@@ -1,0 +1,11 @@
+{
+  "name": "jack-mcdurgan-adventures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Adventures of Jack McDurgan - browser top-down action-adventure RPG (greybox v0.1)",
+  "scripts": {
+    "test": "node --test test/sim.test.js",
+    "serve": "python3 -m http.server 8080"
+  }
+}
