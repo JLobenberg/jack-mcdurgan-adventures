@@ -40,7 +40,7 @@ export function createTitleMenu({ hasSave = false, getOptions = () => ({ music: 
     back() { if (screen !== "main") go("main", 0); },
     view() {
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
-        : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: "", lines: controlsLines() }
+        : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true }
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: "Start over? Your saved progress will be erased.", lines: [] };
       return { screen, ...base, items: items().map((x) => x.label), selected };

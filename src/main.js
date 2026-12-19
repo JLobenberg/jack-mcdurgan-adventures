@@ -274,6 +274,12 @@ function menuKey(code, menu, act, escape) {
 }
 // Title or pause menu input by key code (keyboard and gamepad share it). True if it was a menu key.
 function menuInput(code) {
+  // A long text screen (Controls): Up / Down scroll it, so the Back button never hides lines.
+  const dir = code === "ArrowUp" || code === "KeyW" ? -1 : code === "ArrowDown" || code === "KeyS" ? 1 : 0;
+  if (dir && (started ? pauseOpen : true)) {
+    const menu = started ? pauseMenu : titleMenu, v = menu.view();
+    if (v.scroll) { (started ? pauseView : titleView).scrollText(dir); return true; }
+  }
   if (!started) return menuKey(code, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
   if (pauseOpen) {
     const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";

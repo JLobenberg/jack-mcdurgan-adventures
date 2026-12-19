@@ -40,7 +40,7 @@ export function createPauseMenu() {
     view() {
       const v = {
         main: { small: "", big: "Paused", heading: notice, lines: [] },
-        controls: { small: "", big: "Controls", heading: "", lines: controlsLines() },
+        controls: { small: "", big: "Controls", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true },
         "confirm-exit": { small: "", big: "Unsaved progress", heading: "You have changes since your last save.", lines: [] },
         summary: { small: "", big: "Pilot Complete", heading: "", lines: summary }
       }[screen];

@@ -27,6 +27,8 @@ export function createTitleView(stage, { id = "title", onPick = () => {} } = {})
       el.classList.toggle("left", view.layout === "left"); // the title layout: logo and buttons on the left, art on the right
       keys.textContent = view.footer || "";
       note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
+      note.classList.toggle("scroll", !!view.scroll); // long text (the controls) scrolls instead of running under the buttons
+      note.scrollTop = 0;
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");
         row.className = "opt" + (i === view.selected ? " sel" : "");
@@ -38,6 +40,8 @@ export function createTitleView(stage, { id = "title", onPick = () => {} } = {})
         return row;
       }));
     },
+    // Scroll the text area (Up / Down, stick) one step; dir -1 up, +1 down. No effect when the text fits.
+    scrollText(dir) { note.scrollBy({ top: dir * Math.max(24, note.clientHeight * 0.35), behavior: "smooth" }); },
     hide() { el.classList.remove("show"); last = ""; },
     get visible() { return el.classList.contains("show"); }
   };
