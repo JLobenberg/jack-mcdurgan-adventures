@@ -1,0 +1,20 @@
+{
+  "tracks": [
+    {
+      "id": "quiet-morning-in-schnitzlefritz",
+      "file": "quiet-morning-in-schnitzlefritz.mp3",
+      "title": "A Quiet Morning in Schnitzlefritz Fallvalley",
+      "loop": true,
+      "volume": 0.6,
+      "use": "calm village / starting area"
+    },
+    {
+      "id": "winding-roads-of-fallvalley",
+      "file": "winding-roads-of-fallvalley.mp3",
+      "title": "The Winding Roads of Fallvalley",
+      "loop": true,
+      "volume": 0.6,
+      "use": "travel between areas (not used by any room yet)"
+    }
+  ]
+}

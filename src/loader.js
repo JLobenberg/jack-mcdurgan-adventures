@@ -17,7 +17,9 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${base}/buildings/manifest.json`, true),
     getJson(`${base}/tiles/terrain.json`, true)
   ]);
+  const music = await getJson(`${base}/audio/music/manifest.json`, true); // music is optional
   return {
+    musicTracks: (music && music.tracks) || [],
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     terrainDef: terrain,
     atlasUrl: `${base}/tiles/${(terrain && terrain.image) || "terrain.png"}`

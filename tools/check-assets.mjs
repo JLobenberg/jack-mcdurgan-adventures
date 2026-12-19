@@ -1,12 +1,12 @@
 // Validates game art against docs/SPRITE_SPEC.md and docs/ENVIRONMENT_SPEC.md.
 // Usage: node tools/check-assets.mjs        (also runs inside `npm test`)
 // Exit code 1 if any ERROR is found. Warnings never fail the run.
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { decodePng } from "./png.mjs";
 
-const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json)$/;
+const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg)$/;
 
 // ---- pure checks on a decoded image (unit-tested) -------------------------
 
@@ -125,7 +125,7 @@ export function checkAssets(root = ".") {
   // 1. file naming
   for (const f of walk(assets)) {
     const name = f.split(/[\\/]/).pop();
-    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json`);
+    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg`);
   }
 
   // 2. character sheets
@@ -171,6 +171,28 @@ export function checkAssets(root = ".") {
     }
     for (const f of readdirSync(join(assets, kind))) {
       if (f.endsWith(".png") && !files.has(f)) warnings.push(`${kind}/${f}: PNG is not listed in the manifest`);
+    }
+  }
+
+  // 3b. music: every track listed, file present, sensible size
+  const mm = join(assets, "audio", "music", "manifest.json");
+  if (existsSync(mm)) {
+    const m = loadJson(mm, errors, "audio/music/manifest.json");
+    const ids = new Set(), files = new Set();
+    for (const t of (m && m.tracks) || []) {
+      const label = `audio/music/${t.file || t.id}`;
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(t.id || "")) errors.push(`${label}: id must be kebab-case`);
+      if (ids.has(t.id)) errors.push(`${label}: duplicate id "${t.id}"`); ids.add(t.id);
+      const p = join(assets, "audio", "music", t.file || "");
+      if (!t.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
+      files.add(t.file); checked.push(label);
+      const mb = statSync(p).size / 1048576;
+      if (mb > 25) errors.push(`${label}: ${mb.toFixed(1)} MB is too large for a web game (limit 25 MB)`);
+      else if (mb > 8) warnings.push(`${label}: ${mb.toFixed(1)} MB is large; consider a lower bitrate`);
+      if (t.volume !== undefined && !(t.volume >= 0 && t.volume <= 1)) errors.push(`${label}: volume must be between 0 and 1`);
+    }
+    for (const f of readdirSync(join(assets, "audio", "music"))) {
+      if (/\.(mp3|ogg)$/.test(f) && !files.has(f)) warnings.push(`audio/music/${f}: audio file is not listed in the manifest`);
     }
   }
 

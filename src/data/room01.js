@@ -11,6 +11,7 @@ export default {
   id: "clearing_01",
   bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 },
   playerStart: { x: 20, y: 15 },
+  music: "quiet-morning-in-schnitzlefritz", // track id from assets/audio/music/manifest.json
 
   terrain: {
     legend: { g: "grass", d: "dirt", s: "stone", p: "path" },
