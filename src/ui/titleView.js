@@ -2,7 +2,7 @@
 // #stage so it scales with the picture (see index.html). view = { small, big, heading, lines, items,
 // selected } from titleMenu / pauseMenu. onPick(i) is called when a row is clicked. Redraws only
 // when the view data changes.
-export function createTitleView(stage, { id = "title", onPick = () => {} } = {}) {
+export function createTitleView(stage, { id = "title", onPick = () => {}, onHover = () => {} } = {}) {
   const el = document.createElement("div");
   el.id = id;
   el.className = "menu-overlay";
@@ -37,6 +37,8 @@ export function createTitleView(stage, { id = "title", onPick = () => {} } = {})
         label.textContent = text;
         row.append(icon, label);
         row.addEventListener("click", () => onPick(i));
+        // The mouse moves the highlight too, but only on real mouse movement (a redraw under a resting pointer must not steal the keyboard's selection).
+        row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY) onHover(i); });
         return row;
       }));
     },

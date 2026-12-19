@@ -16,7 +16,7 @@ function setup(opts = {}) {
 
 test("all dialogue sounds are created and preloaded up front at 40% volume", () => {
   const { made } = setup();
-  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav"]);
+  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav"]);
   for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
 });
 
@@ -86,4 +86,12 @@ test("advance, choice-move and select ticks have their own voices and never cut 
   sfx.play("select"); // shares the tick voice with advance: replaces it rather than stacking
   assert.equal(made[2].paused, true);
   assert.equal(made[4].paused, false);
+});
+
+test("menu sounds exist, are separate voices, and preload with the rest", () => {
+  const { made, sfx } = setup();
+  assert.ok(made.some((a) => a.url.endsWith("menu-move.wav")) && made.some((a) => a.url.endsWith("menu-select.wav")));
+  sfx.play("menumove"); sfx.play("menuselect");
+  assert.equal(made.filter((a) => !a.paused).length, 2, "a press doesn't cut the move tick");
+  assert.notEqual(DIALOGUE_SFX.menuselect.file, DIALOGUE_SFX.menumove.file);
 });

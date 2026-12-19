@@ -9,3 +9,5 @@ Original synthesized mono PCM WAV one-shots (22.05 kHz, 16-bit). Do not trigger 
 - `dialogue-advance.wav`: soft rising blip, played when a line or page advances.
 - `dialogue-move.wav`: tiny tick, played when the cursor moves between choices.
 - `dialogue-select.wav`: two-note confirm, played when a choice is picked.
+- `menu-move.wav`: light high tick, played when the highlighted menu button changes (keys, pad or mouse hover).
+- `menu-select.wav`: lower, fuller click, played when a menu button is pressed.

@@ -13,7 +13,10 @@ export const DIALOGUE_SFX = {
   close: "dialogue-close.wav",
   advance: { file: "dialogue-advance.wav", group: "tick" },
   move: { file: "dialogue-move.wav", group: "move" },
-  select: { file: "dialogue-select.wav", group: "tick" }
+  select: { file: "dialogue-select.wav", group: "tick" },
+  // title / pause menus: a light tick when the highlight moves, a fuller click when a button is pressed
+  menumove: { file: "menu-move.wav", group: "move" },
+  menuselect: { file: "menu-select.wav", group: "menuselect" }
 };
 // Combat sounds: the swing whoosh and the hit splash sit in separate voice groups, so a hit landing
 // 0.1 s into a swing does not cut the whoosh off.

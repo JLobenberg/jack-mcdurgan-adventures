@@ -227,7 +227,7 @@ let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
 const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
-const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => titleAction(titleMenu.pick(i)) });
+const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (action === "erase") { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; }
   else if (action === "continue" || action === "new") { started = true; titleView.hide(); }
@@ -236,7 +236,7 @@ function titleAction(action) {
 }
 
 const pauseMenu = createPauseMenu();
-const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => pauseAction(pauseMenu.pick(i, { dirty: isDirty() })) });
+const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i, { dirty: isDirty() })); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 const isDirty = () => !saves.isCurrent(makeSave(state, story));
 function manualSave() {
   const save = makeSave(state, story);
@@ -271,10 +271,11 @@ function openSummary() {
 }
 // One handler for whichever menu is showing. Returns true if the key was a menu key.
 function menuKey(code, menu, act, escape) {
-  if (code === "ArrowUp" || code === "KeyW") menu.move(-1);
-  else if (code === "ArrowDown" || code === "KeyS") menu.move(1);
-  else if (code === "Escape" || code === "Backspace") escape();
-  else if (code === "KeyE" || code === "Space" || code === "Enter") act();
+  const before = menu.view().selected;
+  if (code === "ArrowUp" || code === "KeyW") { menu.move(-1); if (menu.view().selected !== before) sfx.play("menumove"); }
+  else if (code === "ArrowDown" || code === "KeyS") { menu.move(1); if (menu.view().selected !== before) sfx.play("menumove"); }
+  else if (code === "Escape" || code === "Backspace") { sfx.play("menumove"); escape(); }
+  else if (code === "KeyE" || code === "Space" || code === "Enter") { sfx.play("menuselect"); act(); }
   else return false;
   return true;
 }
