@@ -10,7 +10,20 @@ export const ATTACKS = {
     recovery: 14,  // ticks  = 0.23 s
     reach: 0.9,    // hitbox centre, world units in front of Jack's centre
     radius: 0.6,   // hitbox is a circle of this radius
-    damage: 1
+    damage: 1,
+    cooldown: 0    // ticks before this attack can start again (counted from its start); 0 = none
+  },
+  // BEER SPILL: Jack flicks a projectile of beer from the tankard. No hitbox of its own: the projectile
+  // (sim/projectiles.js) is spawned on the first active tick and does the damaging. Unlimited, but on a cooldown.
+  spill: {
+    ranged: true,
+    windup: 8,       // ticks = 0.13 s  (tankard tips back)
+    active: 2,       // ticks           (the beer leaves the mug on the first one)
+    recovery: 12,    // ticks = 0.20 s
+    cooldown: 105,   // ticks = 1.75 s  between spills (configurable: 90-120 = 1.5-2 s)
+    damageMul: 0.75, // of the mug's melee damage ("slightly less")
+    reach: 0, radius: 0,
+    projectile: { speed: 11, range: 7, radius: 0.3 } // units/s, units, units (melee reach is 0.9 + 0.6)
   }
 };
 
@@ -35,7 +48,7 @@ export function phaseProgress(def, t) {
 // The hitbox for an attack that started facing `facing` (unit vector), or null outside "active".
 // `mods` (the attack itself, optional) can carry a mug's own reach / radius.
 export function hitboxAt(def, t, player, facing, mods = null) {
-  if (phaseAt(def, t) !== "active") return null;
+  if (def.ranged || phaseAt(def, t) !== "active") return null; // a ranged attack hurts through its projectile
   const reach = (mods && mods.reach) || def.reach, r = (mods && mods.radius) || def.radius;
   return { x: player.x + facing.x * reach, y: player.y + facing.y * reach, r };
 }
@@ -45,6 +58,9 @@ export function hitboxAt(def, t, player, facing, mods = null) {
 export function tryStartAttack(player, kind, mods = {}) {
   if (player.attack || !ATTACKS[kind]) return false;
   const def = ATTACKS[kind];
+  if (!player.cooldowns) player.cooldowns = {};
+  if (player.cooldowns[kind] > 0) return false; // still cooling down
+  player.cooldowns[kind] = def.cooldown || 0;
   player.attack = {
     kind, t: 0, facing: { x: player.facing.x, y: player.facing.y }, hit: [],
     damage: mods.damage ?? def.damage, reach: def.reach * (mods.reach ?? 1), radius: def.radius,

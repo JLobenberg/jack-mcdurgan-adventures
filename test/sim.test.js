@@ -162,10 +162,10 @@ test("accumulator clamps huge frames (background tab)", () => {
 });
 
 test("keyboard intent: opposing keys cancel, normal keys map", () => {
-  assert.deepEqual(intentFromKeys(new Set(["KeyA", "KeyD"])), { moveX: 0, moveY: 0, attack: false });
-  assert.deepEqual(intentFromKeys(new Set(["ArrowUp", "ArrowRight"])), { moveX: 1, moveY: -1, attack: false });
-  assert.deepEqual(intentFromKeys(new Set(["KeyS"])), { moveX: 0, moveY: 1, attack: false });
-  assert.deepEqual(intentFromKeys(new Set()), { moveX: 0, moveY: 0, attack: false });
+  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowRight"])), { moveX: 0, moveY: 0, attack: false, ranged: false });
+  assert.deepEqual(intentFromKeys(new Set(["ArrowUp", "ArrowRight"])), { moveX: 1, moveY: -1, attack: false, ranged: false });
+  assert.deepEqual(intentFromKeys(new Set(["ArrowDown"])), { moveX: 0, moveY: 1, attack: false, ranged: false });
+  assert.deepEqual(intentFromKeys(new Set()), { moveX: 0, moveY: 0, attack: false, ranged: false });
 });
 
 test("separation of concerns: sim and input never import three/render/DOM", () => {

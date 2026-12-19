@@ -34,10 +34,17 @@ test("X or RT is attack while held; A is a single press per physical press", () 
   set(mk([BUTTONS.a])); assert.deepEqual(g.poll().presses, ["a"]);
 });
 
-test("B, Y, shoulders, Start and View are reported as presses", () => {
+test("B, Y, shoulders, LT, Start and View are reported as presses", () => {
   const { g, set } = rig();
-  set(mk([BUTTONS.b, BUTTONS.y, BUTTONS.lb, BUTTONS.rb, BUTTONS.start, BUTTONS.back]));
-  assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "rb", "start", "y"]);
+  set(mk([BUTTONS.b, BUTTONS.y, BUTTONS.lb, BUTTONS.rb, BUTTONS.lt, BUTTONS.start, BUTTONS.back]));
+  assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "start", "y"]);
+});
+
+test("pad: X or RT = tankard smack, Y = beer spill (held states), independent of each other", () => {
+  const { g, set } = rig();
+  set(mk([BUTTONS.x])); let i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [true, false]);
+  set(mk([BUTTONS.y])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [false, true]);
+  set(mk([BUTTONS.rt])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [true, false]);
 });
 
 test("up/down press once, then repeat while held (menus)", () => {
@@ -51,22 +58,22 @@ test("up/down press once, then repeat while held (menus)", () => {
 
 test("no pad connected: neutral intent, no presses", () => {
   const g = createGamepad({ getPads: () => [null] });
-  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false }, presses: [] });
+  assert.deepEqual(g.poll(), { intent: { moveX: 0, moveY: 0, attack: false, ranged: false }, presses: [] });
   assert.equal(g.connected, false);
 });
 
 test("mergeIntent: keyboard movement wins, attacks combine", () => {
-  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false }, { moveX: -1, moveY: 1, attack: true }), { moveX: 1, moveY: 1, attack: true });
+  assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false, ranged: false }, { moveX: -1, moveY: 1, attack: true, ranged: true }), { moveX: 1, moveY: 1, attack: true, ranged: true });
 });
 
 import { controlsLines, setControlsMode, talkKey } from "../src/ui/controls.js";
 test("on-screen controls name pad buttons in pad mode and keys otherwise", () => {
   setControlsMode("keys");
-  assert.equal(talkKey(), "E");
-  assert.ok(controlsLines().some((l) => l.includes("WASD")));
+  assert.equal(talkKey(), "Space");
+  assert.ok(controlsLines().some((l) => l.includes("Arrow keys")));
   setControlsMode("pad");
   assert.equal(talkKey(), "A");
   const text = controlsLines().join("\n");
-  assert.ok(text.includes("Left stick") && text.includes("Talk / inspect / continue: A") && !text.includes("WASD"));
+  assert.ok(text.includes("Left stick") && text.includes("Talk / inspect / continue: A") && !text.includes("Arrow keys"));
   setControlsMode("keys");
 });

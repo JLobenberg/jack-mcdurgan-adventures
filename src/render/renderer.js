@@ -135,6 +135,12 @@ export function createRenderer(canvas, room, opts = {}) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9962a, transparent: true, opacity: 0.5, depthTest: false }));
     m.visible = false; m.renderOrder = LAYER.SHADOW - 40; scene.add(m); return m;
   });
+  // Particles and the beer spill projectile (placeholders; the flying-beer sprite is being supplied separately).
+  const pool = (n, make) => Array.from({ length: n }, () => { const m = make(); m.visible = false; scene.add(m); return m; });
+  const foamBits = pool(60, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
+  const dropBits = pool(40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xe8b630, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
+  const splashDiscs = pool(8, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.6, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2b830, transparent: true, depthTest: false })); m.renderOrder = 100002; return m; });
+  const shots = pool(6, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf2b830, depthTest: false })); m.renderOrder = 100004; return m; });
   // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
   const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a };
   const pickupMeshes = new Map();
@@ -257,8 +263,16 @@ export function createRenderer(canvas, room, opts = {}) {
           if (f) { m.position.set(f.x, 0.04, f.y); m.scale.setScalar(0.7 + 0.5 * Math.min(1, f.t * 6)); m.material.opacity = 0.5 * (1 - f.t); }
         });
       }
+      { // foam, droplets, splash bursts and flying beer: all straight from the sim (positions advance with its ticks)
+        const of = (type) => snap.fx.filter((f) => f.type === type);
+        const place = (list, items, fn) => list.forEach((m, i) => { const f = items[i]; m.visible = !!f; if (f) fn(m, f); });
+        place(foamBits, of("foam"), (m, f) => { m.position.set(f.x, 0.35 + 0.5 * f.t, f.y); m.scale.setScalar(1 - 0.5 * f.t); m.material.opacity = 1 - f.t; });
+        place(dropBits, of("droplet"), (m, f) => { m.position.set(f.x, 0.3 + 0.6 * Math.sin(Math.PI * f.t), f.y); m.material.opacity = 1 - 0.6 * f.t; });
+        place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.06, f.y); m.scale.setScalar(0.5 + 1.3 * f.t); m.material.opacity = 0.7 * (1 - f.t); });
+        place(shots, snap.projectiles, (m, q) => { m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3; });
+      }
       const atk = p.attack;
-      splash.visible = !!(atk && atk.drink && atk.phase === "active"); // a dry mug has nothing to splash
+      splash.visible = !!(atk && atk.kind === "tankard" && atk.drink && atk.phase === "active"); // a dry mug has nothing to splash
       if (splash.visible) {
         splash.position.set(x + atk.facing.x * 0.5, 0.08, y + atk.facing.y * 0.5);
         splash.rotation.y = -Math.atan2(atk.facing.y, atk.facing.x);
@@ -268,7 +282,7 @@ export function createRenderer(canvas, room, opts = {}) {
       tankard.visible = !!atk;
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
       tankard.scale.setScalar(1 + 0.12 * (tier - 1)); // better mugs look bigger
-      foam.visible = !!(atk && atk.drink === "lager" && atk.phase !== "windup");
+      foam.visible = !!(atk && atk.kind === "tankard" && atk.drink === "lager" && atk.phase !== "windup");
       if (atk) tankard.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
       if (foam.visible) {
         foam.position.set(x + atk.facing.x * 0.5, 0.06, y + atk.facing.y * 0.5);

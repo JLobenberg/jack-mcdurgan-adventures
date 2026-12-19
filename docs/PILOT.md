@@ -5,11 +5,14 @@ Title screen -> **Start Adventure** -> `clearing_01` (Schnitzlefritz Fallvalley)
 ## Controls (also in-game: title "Controls", pause menu "Controls")
 | Action | Keys |
 |---|---|
-| Move | WASD or arrow keys |
-| Attack (swing the tankard) | J or X |
-| Talk / inspect / continue | E, Space or Enter |
-| Pick a dialogue choice | Up/Down (or W/S) then E, or 1-4 |
-| Journal | Q |
+| Move | Arrow keys |
+| Tankard Smack (melee) | Q (pad: X or RT) |
+| Beer Spill (ranged, unlimited, ~1.75 s cooldown) | W (pad: Y) |
+| Reserved for future abilities | E, R |
+| Talk / inspect / continue | Space or Enter (pad: A) |
+| Pick a dialogue choice | Up/Down then Space, or 1-4 |
+| Brew a top-up | B (pad: LT) |
+| Journal | Tab (pad: View) |
 | Tankard check | C |
 | Menu (pause, save, exit) | M |
 | Quick save | F9 |

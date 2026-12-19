@@ -1,13 +1,15 @@
 // The control scheme, in one place: shown on the title screen, in the pause menu and (shortened)
 // in the hint line. [what it does, keys]
 export const CONTROLS = [
-  ["Move", "WASD or arrow keys"],
-  ["Attack (swing the tankard)", "J or X"],
-  ["Talk / inspect / continue", "E, Space or Enter"],
-  ["Pick a dialogue choice", "Up / Down (or W / S), then E; or 1-4"],
-  ["Brew a top-up (1 hops + 1 water)", "R"],
+  ["Move", "Arrow keys"],
+  ["Tankard Smack (melee)", "Q"],
+  ["Beer Spill (ranged, unlimited)", "W"],
+  ["Future abilities (reserved)", "E, R"],
+  ["Talk / inspect / continue", "Space or Enter"],
+  ["Pick a dialogue choice", "Up / Down, then Space; or 1-4"],
+  ["Brew a top-up (1 hops + 1 water)", "B"],
   ["Switch drink (once unlocked)", "1 - 4"],
-  ["Journal", "Q"],
+  ["Journal", "Tab"],
   ["Tankard check", "C"],
   ["Menu (pause, save, exit)", "M (Esc also backs out of menus)"],
   ["Quick save", "F9"],
@@ -16,19 +18,21 @@ export const CONTROLS = [
   ["Gamepad: move", "Left stick or D-pad"],
   ["Gamepad: talk / advance / confirm", "A"],
   ["Gamepad: close dialogue / back", "B"],
-  ["Gamepad: swing", "X or RT"],
-  ["Gamepad: brew / switch drink", "Y / LB and RB"],
+  ["Gamepad: Tankard Smack", "X or RT"],
+  ["Gamepad: Beer Spill", "Y"],
+  ["Gamepad: brew / switch drink", "LT / LB and RB"],
   ["Gamepad: menu / journal", "Start / View"]
 ];
 
 // The same actions on an Xbox-style pad. Shown instead of the keyboard list while a pad is the active input.
 export const PAD_CONTROLS = [
   ["Move", "Left stick or D-pad"],
-  ["Attack (swing the tankard)", "X or RT"],
+  ["Tankard Smack (melee)", "X or RT"],
+  ["Beer Spill (ranged, unlimited)", "Y"],
   ["Talk / inspect / continue", "A"],
   ["Pick a dialogue choice", "Up / Down, then A"],
   ["Close a conversation / go back", "B"],
-  ["Brew a top-up (1 hops + 1 water)", "Y"],
+  ["Brew a top-up (1 hops + 1 water)", "LT"],
   ["Switch drink (once unlocked)", "LB / RB"],
   ["Journal", "View"],
   ["Menu (pause, save, exit)", "Start"],
@@ -39,7 +43,7 @@ export const PAD_CONTROLS = [
 let mode = "keys";
 export const setControlsMode = (m) => { mode = m === "pad" ? "pad" : "keys"; };
 export const controlsMode = () => mode;
-// The key to name in prompts: "E" with a keyboard, "A" with a pad.
-export const talkKey = () => (mode === "pad" ? "A" : "E");
+// The key to name in prompts: "Space" with a keyboard, "A" with a pad.
+export const talkKey = () => (mode === "pad" ? "A" : "Space");
 
 export const controlsLines = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS).map(([what, keys]) => `${what}: ${keys}`);

@@ -1,0 +1,51 @@
+// BEER SPILL projectiles. Pure sim: they move, collide and hurt here; the renderer only draws them.
+// A projectile flies in the direction Jack faced, hurts the first target it touches (once), splashes, and
+// disappears; it also disappears at its maximum range or when it hits a wall or prop.
+import { ATTACKS } from "./attacks.js";
+import { hurtEnemy } from "./enemies.js";
+import { activeColliders } from "./gates.js";
+import { addFx, splashAt, jitter } from "./fx.js";
+
+export function spawnProjectile(state, atk) {
+  const p = state.player, d = ATTACKS.spill.projectile;
+  state.projSeq = (state.projSeq || 0) + 1;
+  state.projectiles.push({
+    id: state.projSeq, x: p.x + atk.facing.x * 0.6, y: p.y + atk.facing.y * 0.6,
+    dx: atk.facing.x, dy: atk.facing.y, speed: d.speed, radius: d.radius, range: d.range,
+    travelled: 0, damage: atk.damage, hit: []
+  });
+  state.events.push({ type: "spill", x: p.x, y: p.y });
+}
+
+const overlapsBox = (x, y, r, b) => {
+  const qx = Math.min(Math.max(x, b.x - b.w / 2), b.x + b.w / 2), qy = Math.min(Math.max(y, b.y - b.h / 2), b.y + b.h / 2);
+  return (x - qx) ** 2 + (y - qy) ** 2 < r * r;
+};
+
+// Advance every projectile one tick. Returns nothing; hits are reported through state.events / fx.
+export function stepProjectiles(state, dt) {
+  if (!state.projectiles.length) return;
+  const targets = [...state.targets, ...state.enemies.filter((e) => e.hp > 0)];
+  const walls = activeColliders(state).filter((b) => b.kind !== "target");
+  const b = state.room.bounds;
+  state.projectiles = state.projectiles.filter((pr) => {
+    const dist = pr.speed * dt;
+    pr.x += pr.dx * dist; pr.y += pr.dy * dist; pr.travelled += dist;
+    // a little trail of foam behind it
+    addFx(state, "foam", pr.x - pr.dx * 0.25 + jitter(state.tick, pr.id) * 0.1, pr.y - pr.dy * 0.25 + jitter(pr.id, state.tick) * 0.1, -pr.dx * 0.012, -pr.dy * 0.012);
+    const tg = targets.find((t) => t.hp > 0 && !pr.hit.includes(t.id) && Math.hypot(t.x - pr.x, t.y - pr.y) <= pr.radius + t.radius);
+    if (tg) {
+      pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
+      tg.hp = Math.max(0, tg.hp - pr.damage);
+      tg.hitTick = state.tick;
+      state.events.push({ type: "hit", id: tg.id, x: tg.x, y: tg.y, kill: tg.hp <= 0, ranged: true });
+      if (tg.kind) hurtEnemy(tg, pr.x - pr.dx, pr.y - pr.dy, { knockMul: 0.7 }); // a lighter shove than the tankard's
+      addFx(state, "impact", tg.x, tg.y); addFx(state, "decal", tg.x, tg.y); splashAt(state, pr.x, pr.y);
+      return false;
+    }
+    const hitWall = walls.some((w) => overlapsBox(pr.x, pr.y, pr.radius, w)) || pr.x < b.minX || pr.x > b.maxX || pr.y < b.minY || pr.y > b.maxY;
+    if (hitWall) { splashAt(state, pr.x - pr.dx * 0.2, pr.y - pr.dy * 0.2, 5); return false; }
+    if (pr.travelled >= pr.range) { splashAt(state, pr.x, pr.y, 4); return false; } // spent: falls as a small splash
+    return true;
+  });
+}

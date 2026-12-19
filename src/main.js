@@ -75,9 +75,9 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 A: talk \u00b7 X: swing \u00b7 Y: brew \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
+const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 A: talk \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
-const hintText = () => padMode ? PAD_HINT : `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -157,7 +157,7 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 function syncMug() {
   let hitHeard = false;
   for (const ev of state.events.splice(0)) {
-    if (ev.type === "swing") { combatSfx.play("swing"); continue; }
+    if (ev.type === "swing") { combatSfx.play("swing"); continue; } // the tankard whoosh, also used for the spill's launch
     if (ev.type === "hit") { if (!hitHeard) combatSfx.play("hit"); hitHeard = true; continue; } // several targets in one tick: one splash
     if (ev.type !== "pickup") continue;
     if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
@@ -309,10 +309,10 @@ window.addEventListener("keydown", (e) => {
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (digit) { if (dialogue.chooseIndex(Number(digit[1]) - 1) === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } return; }
   }
-  if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); }
+  if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); } // E and R are reserved for future abilities
   if (e.code === "KeyC" && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
-  if (e.code === "KeyQ") journal.toggle();
-  if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
+  if (e.code === "Tab") { e.preventDefault(); journal.toggle(); }
+  if (e.code === "KeyB" && !dialogue.isOpen && !state.player.defeated) brew();
   const slot = /^Digit([1-4])$/.exec(e.code);
   if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
   if (e.code === "KeyO") { music.toggleMute(); hint.textContent = hintText(); }
@@ -353,7 +353,7 @@ function padPress(b) {
   else if (b === "b") {
     if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
     else if (journal.open) journal.toggle();
-  } else if (b === "y" && !dialogue.isOpen && !state.player.defeated) brew();
+  } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
   else if ((b === "lb" || b === "rb") && !dialogue.isOpen && !state.player.defeated) cycleDrink(b === "rb" ? 1 : -1);
 }
 
@@ -391,7 +391,7 @@ function frame(now) {
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
   const paused = dialogue.isOpen || !started || pauseOpen || leaving;
-  const intent = paused ? { moveX: 0, moveY: 0, attack: false } : held;
+  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false } : held;
   const alpha = clock.advance(paused ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }

@@ -103,10 +103,13 @@ test("snapshot exposes phase, progress and a hitbox only while active", () => {
   assert.equal(snapshot(createState(mkRoom())).player.attack, null);
 });
 
-test("keyboard: J or X is the attack button; movement keys are not", () => {
-  assert.equal(intentFromKeys(new Set(["KeyJ"])).attack, true);
-  assert.equal(intentFromKeys(new Set(["KeyX"])).attack, true);
-  assert.equal(intentFromKeys(new Set(["KeyW", "KeyD"])).attack, false);
+test("keyboard: Q is the tankard smack, W the beer spill; the arrow keys are movement only", () => {
+  assert.equal(intentFromKeys(new Set(["KeyQ"])).attack, true);
+  assert.equal(intentFromKeys(new Set(["KeyQ"])).ranged, false);
+  assert.equal(intentFromKeys(new Set(["KeyW"])).ranged, true);
+  assert.equal(intentFromKeys(new Set(["KeyW"])).attack, false);
+  assert.deepEqual(intentFromKeys(new Set(["ArrowLeft", "ArrowUp"])), { moveX: -1, moveY: -1, attack: false, ranged: false });
+  for (const old of ["KeyJ", "KeyX", "KeyA", "KeyS", "KeyD", "KeyE", "KeyR"]) assert.deepEqual(intentFromKeys(new Set([old])), { moveX: 0, moveY: 0, attack: false, ranged: false }, old + " does nothing in play");
 });
 
 test("the starter room has a training dummy that blocks movement and can be defeated", () => {

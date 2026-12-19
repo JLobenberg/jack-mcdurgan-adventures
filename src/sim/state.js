@@ -43,6 +43,8 @@ export function respawn(state) {
   state.pickups = buildPickups(state.room, state.collected);
   state.puddles = [];
   state.fx = [];
+  state.projectiles = [];
+  state.player.cooldowns = {};
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
 }
@@ -71,6 +73,7 @@ export function createState(room, propDefs = {}) {
     respawnIn: 0,               // ticks until Jack respawns after being defeated
     pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
     puddles: [],                // stout puddles { x, y, r, ttl }
+    projectiles: [],            // beer spill projectiles in flight (sim/projectiles.js)
     fx: [],                     // cosmetic combat effects { type, x, y, age, life } (sim/fx.js)
     collected: new Set(),       // ids of placed pickups already taken (main.js fills this from the story)
     dropSeq: 0,
@@ -83,6 +86,8 @@ export function createState(room, propDefs = {}) {
       facing: { x: 0, y: 1 },
       attack: null,       // { kind, t, facing, hit[] } while swinging (see attacks.js)
       attackHeld: false,  // for press-edge detection
+      rangedHeld: false,
+      cooldowns: {},      // attack kind -> ticks until it can start again
       loadout: createLoadout(), // mug tier, drink, fill (see loadout.js)
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       invuln: 0,          // ticks of immunity left after a hit

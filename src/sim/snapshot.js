@@ -41,6 +41,7 @@ export function snapshot(state) {
       }
     },
     pickups: state.pickups.map((k) => ({ id: k.id, kind: k.kind, x: k.x, y: k.y })),
+    projectiles: state.projectiles.map((q) => ({ id: q.id, x: q.x, y: q.y, dx: q.dx, dy: q.dy, radius: q.radius, t: q.travelled / q.range })),
     fx: state.fx.map((f) => ({ type: f.type, x: f.x, y: f.y, t: f.age / f.life })), // t: 0..1 through its life
     puddles: state.puddles.map((u) => ({ x: u.x, y: u.y, r: u.r, ttl: u.ttl }))
   };
