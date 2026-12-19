@@ -11,15 +11,15 @@ Title screen -> **Start Adventure** -> `clearing_01` (Schnitzlefritz Fallvalley)
 | Pick a dialogue choice | Up/Down (or W/S) then E, or 1-4 |
 | Journal | Q |
 | Tankard check | C |
-| Menu (pause, save, exit) | Esc or P |
+| Menu (pause, save, exit) | M |
 | Quick save | F9 |
-| Music on/off | M |
+| Music on/off | O |
 | Fullscreen | F |
 
-Deviations from the handoff: **M stays music mute** (it already was), so the menu is Esc / P. Quick save is **F9**, not F5, because F5 is the browser's reload (and Ctrl+S, F6 etc. are taken too).
+Deviations from the handoff: the menu is **M** (Esc exits fullscreen in browsers, so it no longer opens the menu) and music mute moved to **O**. Quick save is **F9**, not F5, because F5 is the browser's reload (and Ctrl+S, F6 etc. are taken too).
 
 ## The menu
-- **Esc / P** opens it in play (Esc first closes the journal if open; not available during dialogue). The world pauses; autosave pauses with it, so "unsaved" means something.
+- **M** (or Start on a pad) opens it in play (M first closes the journal if open; not available during dialogue). The world pauses; autosave pauses with it, so "unsaved" means something.
 - **Resume**, **Save Game** (also F9; "Game saved" confirmation), **Controls**, **Exit to Main Menu**. Exit asks (Save and exit / Exit without saving / Cancel) only when there is progress newer than the last save; otherwise it just returns to the title.
 - Finishing the pilot saves automatically and shows the summary (quests, discoveries, hops, water) with Keep exploring / Exit to Main Menu.
 - Title (ChatGPT's concept, now final art): Continue (only with a valid save), **Start Adventure** (the pilot campaign; asks before erasing a save), Options (music, fullscreen), How to Play (controls). Art: `assets/ui/title-background.png`; the logo, buttons and footer are drawn live.

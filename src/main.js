@@ -68,7 +68,7 @@ const fsButton = document.getElementById("fs");
 if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
 fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
 document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
-const hintText = () => `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 Esc: menu \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -205,7 +205,7 @@ function checkZones() {
   }
 }
 
-// ---- Menus: the title screen (before play) and the in-game menu (Esc / P) ---------------------
+// ---- Menus: the title screen (before play) and the in-game menu (M) ---------------------
 // Until something is chosen on the title the world is paused and nothing is saved (a stray close
 // must not wipe a save). Both menus share one view style and one key handler.
 let started = newGame || params.get("skiptitle") === "1";
@@ -270,7 +270,7 @@ function menuInput(code) {
   if (pauseOpen) {
     const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";
     return menuKey(code, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (screenIsMain ? closePause() : pauseMenu.back()))
-      || (code === "KeyP" && (closePause(), true));
+      || (code === "KeyM" && (closePause(), true));
   }
   return false;
 }
@@ -282,7 +282,8 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keydown", (e) => {
   if (!started || pauseOpen || e.titleHandled) return;
   if (e.repeat) return;
-  if (e.code === "Escape" || e.code === "KeyP") { e.preventDefault(); if (journal.open) journal.toggle(); else openPause(); return; }
+  if (e.code === "KeyM") { e.preventDefault(); if (journal.open) journal.toggle(); else openPause(); return; }
+  if (e.code === "Escape" && journal.open) { e.preventDefault(); journal.toggle(); return; } // Esc leaves fullscreen in the browser; it only closes the journal
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
   if (dialogue.choosing) { // a choice menu is showing: arrows / W S move, 1-4 pick, E / Space / Enter confirm
     if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); dialogue.moveChoice(-1); return; }
@@ -296,7 +297,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
   const slot = /^Digit([1-4])$/.exec(e.code);
   if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
-  if (e.code === "KeyM") { music.toggleMute(); hint.textContent = hintText(); }
+  if (e.code === "KeyO") { music.toggleMute(); hint.textContent = hintText(); }
   if (e.code === "KeyF") toggleFullscreen();
 });
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
@@ -313,7 +314,7 @@ function cycleDrink(dir) {
   }
 }
 function padPress(b) {
-  const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyP" }[b];
+  const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyM" }[b];
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
   if (b === "back") { journal.toggle(); return; }

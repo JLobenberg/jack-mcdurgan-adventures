@@ -224,7 +224,7 @@ test("isCurrent tells unsaved progress from saved, including after loading from 
 // ---- menus ----------------------------------------------------------------------------------
 test("every control is listed: movement, attack keys, talk, choices, menu and quick save", () => {
   const text = controlsLines().join("\n");
-  for (const must of ["WASD", "J or X", "E, Space or Enter", "Esc or P", "F9", "Q", "M", "F"]) assert.ok(text.includes(must), must);
+  for (const must of ["WASD", "J or X", "E, Space or Enter", "M (Esc also backs out of menus)", "F9", "Q", "O", "F"]) assert.ok(text.includes(must), must);
   assert.ok(CONTROLS.every(([a, b]) => a && b));
 });
 
