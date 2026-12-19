@@ -72,6 +72,6 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
-- Room transitions using door triggers; tankard swing as a sim-defined attack (windup/active/recovery)
-- Tankard swing as a sim-defined attack, then enemies and combat
+- Room transitions using door triggers
+- Tankard swing as a sim-defined attack (windup/active/recovery phases in ticks), then enemies and combat
 - Dialogue choices/conditions when a real scene needs them
