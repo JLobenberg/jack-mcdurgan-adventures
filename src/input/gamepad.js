@@ -1,0 +1,64 @@
+// Gamepad (Xbox / "standard" mapping) -> the same intent the keyboard gives, plus button presses.
+// Knows nothing about the sim or the renderer. `getPads` is injectable so this runs in Node.
+//
+//   left stick / D-pad  move (and move through menus / choices)
+//   A  talk, advance text, confirm        B  close dialogue / back / close journal
+//   X or RT  swing the tankard            Y  brew a top-up
+//   LB / RB  previous / next drink        Start  game menu     View (Back)  journal
+//
+// poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
+// (one per physical press); "up" and "down" also repeat while held, for menus.
+
+export const BUTTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
+export const DEADZONE = 0.4;
+const EDGE = ["a", "b", "x", "y", "lb", "rb", "back", "start"];
+const REPEAT_FIRST = 0.4, REPEAT_NEXT = 0.14; // seconds
+
+const pressed = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!b && (typeof b === "object" ? b.pressed || b.value > 0.5 : b > 0.5); };
+
+// Pure: one pad's current state as held directions + button names.
+export function readPad(pad) {
+  const ax = (pad.axes && pad.axes[0]) || 0, ay = (pad.axes && pad.axes[1]) || 0;
+  const left = ax < -DEADZONE || pressed(pad, BUTTONS.left);
+  const right = ax > DEADZONE || pressed(pad, BUTTONS.right);
+  const up = ay < -DEADZONE || pressed(pad, BUTTONS.up);
+  const down = ay > DEADZONE || pressed(pad, BUTTONS.down);
+  const held = new Set();
+  for (const n of [...EDGE, "lt", "rt"]) if (pressed(pad, BUTTONS[n])) held.add(n);
+  if (up) held.add("up"); if (down) held.add("down");
+  return { moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
+}
+
+export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
+  let prev = new Set();
+  let repeatAt = { up: 0, down: 0 };
+  let clock = 0;
+  let connected = false;
+  const none = { intent: { moveX: 0, moveY: 0, attack: false }, presses: [] };
+
+  return {
+    poll(dt = 1 / 60) {
+      clock += dt;
+      const pad = Array.from(getPads() || []).find((p) => p && p.connected !== false);
+      connected = !!pad;
+      if (!pad) { prev = new Set(); return none; }
+      const s = readPad(pad);
+      const presses = [];
+      for (const n of EDGE) if (s.held.has(n) && !prev.has(n)) presses.push(n);
+      for (const n of ["up", "down"]) {
+        if (!s.held.has(n)) continue;
+        if (!prev.has(n)) { presses.push(n); repeatAt[n] = clock + REPEAT_FIRST; }
+        else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
+      }
+      const attack = s.held.has("x") || s.held.has("rt");
+      prev = s.held;
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack }, presses };
+    },
+    get connected() { return connected; }
+  };
+}
+
+// Keyboard and pad together: keyboard movement wins when both are used.
+export function mergeIntent(a, b) {
+  return { moveX: a.moveX || b.moveX, moveY: a.moveY || b.moveY, attack: !!(a.attack || b.attack) };
+}

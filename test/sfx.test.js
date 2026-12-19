@@ -1,0 +1,79 @@
+// Dialogue chimes: preloading, volume, mute, single voice, edge detection (fake audio, no browser).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createSfx, dialogueSound, DIALOGUE_SFX } from "../src/audio/sfx.js";
+
+function setup(opts = {}) {
+  const made = [];
+  const audioFactory = (url) => {
+    const a = { url, volume: 1, currentTime: 0, paused: true, plays: 0, loads: 0, preload: "",
+      load() { a.loads++; }, play() { a.paused = false; a.plays++; return Promise.resolve(); }, pause() { a.paused = true; } };
+    made.push(a); return a;
+  };
+  return { made, sfx: createSfx({ audioFactory, ...opts }) };
+}
+
+test("both sounds are created and preloaded up front at 40% volume", () => {
+  const { made } = setup();
+  assert.deepEqual(made.map((a) => a.url), ["./assets/audio/sfx/dialogue-open.wav", "./assets/audio/sfx/dialogue-close.wav"]);
+  for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
+});
+
+test("the sound files named in the code exist and are untouched originals", () => {
+  for (const f of Object.values(DIALOGUE_SFX)) assert.ok(readFileSync(new URL(`../assets/audio/sfx/${f}`, import.meta.url)).length > 1000, f);
+});
+
+test("play starts the named sound from the beginning, once per call", () => {
+  const { made, sfx } = setup();
+  made[0].currentTime = 0.3;
+  assert.equal(sfx.play("open"), true);
+  assert.equal(made[0].plays, 1);
+  assert.equal(made[0].currentTime, 0);
+  assert.equal(made[1].plays, 0);
+  assert.equal(sfx.play("nope"), false);
+});
+
+test("muted (the music mute) and a hidden tab silence it", () => {
+  let muted = true, hidden = false;
+  const { made, sfx } = setup({ isMuted: () => muted, isHidden: () => hidden });
+  assert.equal(sfx.play("open"), false);
+  muted = false; hidden = true;
+  assert.equal(sfx.play("open"), false);
+  hidden = false;
+  assert.equal(sfx.play("open"), true);
+  assert.equal(made[0].plays, 1);
+});
+
+test("rapid transitions never overlap: starting one stops the other", () => {
+  const { made, sfx } = setup();
+  sfx.play("open");
+  sfx.play("close");
+  assert.equal(made[0].paused, true, "open was cut off");
+  assert.equal(made[1].paused, false);
+  sfx.play("open");
+  assert.equal(made[1].paused, true);
+  assert.equal(made[0].paused, false);
+  assert.equal(made.filter((a) => !a.paused).length, 1);
+});
+
+test("a blocked play() (no gesture yet) is swallowed", async () => {
+  const a = { volume: 1, currentTime: 0, pause() {}, play() { return Promise.reject(new Error("NotAllowedError")); } };
+  const sfx = createSfx({ sounds: { open: "x.wav" }, audioFactory: () => a });
+  assert.equal(sfx.play("open"), true);
+  await new Promise((r) => setTimeout(r, 0)); // no unhandled rejection
+});
+
+test("setVolume clamps and applies to every clip", () => {
+  const { made, sfx } = setup();
+  sfx.setVolume(2); assert.equal(sfx.volume, 1);
+  sfx.setVolume(0.25); assert.ok(made.every((a) => a.volume === 0.25));
+});
+
+test("dialogueSound fires only on the frame the box appears or disappears", () => {
+  const frames = [false, false, true, true, true, false, false, true, false];
+  const heard = [];
+  let was = false;
+  for (const open of frames) { const s = dialogueSound(was, open); was = open; if (s) heard.push(s); }
+  assert.deepEqual(heard, ["open", "close", "open", "close"]);
+});

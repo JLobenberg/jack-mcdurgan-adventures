@@ -12,7 +12,13 @@ export const CONTROLS = [
   ["Menu (pause, save, exit)", "Esc or P"],
   ["Quick save", "F9"],
   ["Music on / off", "M"],
-  ["Fullscreen", "F"]
+  ["Fullscreen", "F"],
+  ["Gamepad: move", "Left stick or D-pad"],
+  ["Gamepad: talk / advance / confirm", "A"],
+  ["Gamepad: close dialogue / back", "B"],
+  ["Gamepad: swing", "X or RT"],
+  ["Gamepad: brew / switch drink", "Y / LB and RB"],
+  ["Gamepad: menu / journal", "Start / View"]
 ];
 
 export const controlsLines = () => CONTROLS.map(([what, keys]) => `${what}: ${keys}`);

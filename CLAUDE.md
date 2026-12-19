@@ -85,6 +85,8 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **Pilot campaign (Areas 1-2):** title -> Play Pilot Campaign -> the clearing -> the Rotten Woods (`rotten_woods_01`, `src/data/room02.js`) -> Brewery gate -> Pilot Complete summary. Rooms are registered in `src/data/rooms.js`; exit zones can carry `when` / `dialogue` / `to` / `summary` and room `triggers` set story flags when enemies are defeated. In-game menu: Esc or P (pause, Save Game, Controls, Exit to Main Menu); quick save F9; full controls table in `docs/PILOT.md`. **Mug / drink / resource system (Half 2) is integrated:** five mug tiers, drinks lager/stout/IPA/shandy (keys 1-4), fill per swing, R brews a top-up, enemy drops, forgotten pints, tavern tap, HUD readout and placeholder VFX (`src/data/items.js`, `src/sim/loadout.js`, `src/sim/pickups.js`; details in `docs/PILOT.md`). The Jameson shot stays locked.
 
+**Sound effects and gamepad:** `src/audio/sfx.js` plays the dialogue open/close chimes (`assets/audio/sfx/`, 40% volume, preloaded, one voice at a time, silenced by the same mute as the music; `dialogueSound` fires on the frame the box appears or disappears). Dialogue boxes are drawn at 80% of the normal art scale (one CSS variable in `index.html`). `src/input/gamepad.js` adds Xbox-pad support (left stick / D-pad move, A talk-advance-confirm, B close dialogue / back, X or RT swing, Y brew, LB/RB drink, Start menu, View journal); `main.js` turns pad presses into the same actions as the keys. Not yet implemented: enemy sprite integration (no enemy image is in the repo yet).
+
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
 - Room transitions using door triggers

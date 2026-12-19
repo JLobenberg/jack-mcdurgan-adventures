@@ -91,7 +91,8 @@
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     @font-face { font-family: "Pixelify Sans"; src: url("./assets/fonts/pixelify-sans.ttf"); font-weight: 400 700; }
     #stage.skinned { --u: calc(var(--s) * 1px); }
-    #stage.skinned #dialogue { display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+    /* Dialogue boxes are drawn at 80% of the normal art scale (the frame, text, nameplate, choices all follow --u). */
+    #stage.skinned #dialogue { --u: calc(var(--s) * .8px); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Pixelify Sans", monospace; color: var(--text-color);

@@ -7,6 +7,8 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
+import { createSfx, dialogueSound } from "./audio/sfx.js";
+import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createHud } from "./ui/hud.js";
@@ -47,6 +49,10 @@ const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 // Music: browsers only allow audio after a key press or click, so it starts then.
 const music = createMusic({ tracks: musicTracks });
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
+// Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
+const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
+const gamepad = createGamepad();
+let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
 if (playlistMode) music.playlist(room.musicPlaylist, { crossfadeSeconds: room.musicCrossfade });
@@ -250,24 +256,27 @@ function openSummary() {
   pauseOpen = true;
 }
 // One handler for whichever menu is showing. Returns true if the key was a menu key.
-function menuKey(e, menu, act, escape) {
-  if (e.code === "ArrowUp" || e.code === "KeyW") menu.move(-1);
-  else if (e.code === "ArrowDown" || e.code === "KeyS") menu.move(1);
-  else if (e.code === "Escape" || e.code === "Backspace") escape();
-  else if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") act();
+function menuKey(code, menu, act, escape) {
+  if (code === "ArrowUp" || code === "KeyW") menu.move(-1);
+  else if (code === "ArrowDown" || code === "KeyS") menu.move(1);
+  else if (code === "Escape" || code === "Backspace") escape();
+  else if (code === "KeyE" || code === "Space" || code === "Enter") act();
   else return false;
   return true;
 }
+// Title or pause menu input by key code (keyboard and gamepad share it). True if it was a menu key.
+function menuInput(code) {
+  if (!started) return menuKey(code, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
+  if (pauseOpen) {
+    const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";
+    return menuKey(code, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (screenIsMain ? closePause() : pauseMenu.back()))
+      || (code === "KeyP" && (closePause(), true));
+  }
+  return false;
+}
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
-  let handled = false;
-  if (!started) handled = menuKey(e, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
-  else if (pauseOpen) {
-    const screenIsMain = pauseMenu.view().screen === "main" || pauseMenu.view().screen === "summary";
-    handled = menuKey(e, pauseMenu, () => pauseAction(pauseMenu.pick(undefined, { dirty: isDirty() })), () => (screenIsMain ? closePause() : pauseMenu.back()))
-      || ((e.code === "KeyP") && (closePause(), true));
-  }
-  if (handled) { e.titleHandled = true; e.preventDefault(); }
+  if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
 });
 
 window.addEventListener("keydown", (e) => {
@@ -292,6 +301,35 @@ window.addEventListener("keydown", (e) => {
 });
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
 hint.textContent = hintText();
+
+// ---- Gamepad: button presses become the same actions the keys trigger ---------------------------------
+const dialogueClosedBy = () => { if (talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } };
+function cycleDrink(dir) {
+  const ids = DRINKS.map((d) => d.id);
+  let i = ids.indexOf(loadout.drink);
+  for (let n = 0; n < ids.length; n++) {
+    i = (i + dir + ids.length) % ids.length;
+    if (drinkUnlocked(ids[i])) { chooseDrink(i + 1); return; }
+  }
+}
+function padPress(b) {
+  const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyP" }[b];
+  if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
+  if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
+  if (b === "back") { journal.toggle(); return; }
+  if (dialogue.choosing) {
+    if (b === "up") dialogue.moveChoice(-1);
+    else if (b === "down") dialogue.moveChoice(1);
+    else if (b === "a") interact();
+    return; // a choice has to be made: B does not skip it
+  }
+  if (b === "a") interact();
+  else if (b === "b") {
+    if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
+    else if (journal.open) journal.toggle();
+  } else if (b === "y" && !dialogue.isOpen && !state.player.defeated) brew();
+  else if ((b === "lb" || b === "rb") && !dialogue.isOpen && !state.player.defeated) cycleDrink(b === "rb" ? 1 : -1);
+}
 
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health; also when the tab is hidden or closed. Writes only if something changed.
@@ -321,7 +359,10 @@ function frame(now) {
 
   // Sample input once per frame; the same intent feeds every tick this frame.
   // While a conversation or a menu is open Jack stands still (the sim just receives "no movement").
-  const held = keyboard.getIntent(); // always sampled, so taps made on a menu don't linger
+  const pad = gamepad.poll(frameSeconds);
+  if (pad.presses.length) music.unlock(); // a pad press is a user gesture too
+  for (const b of pad.presses) padPress(b);
+  const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
   const paused = dialogue.isOpen || !started || pauseOpen || leaving;
   const intent = paused ? { moveX: 0, moveY: 0, attack: false } : held;
   const alpha = clock.advance(paused ? 0 : frameSeconds, (dt) => step(state, intent, dt));
@@ -339,6 +380,7 @@ function frame(now) {
   if (pauseOpen) pauseView.show(pauseMenu.view());
   const near = dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
+  { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
   hud.render(snap.player);
