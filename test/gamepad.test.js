@@ -20,11 +20,11 @@ test("left stick and D-pad give 8-way movement; the dead zone ignores drift", ()
   assert.deepEqual([d.moveX, d.moveY], [-1, 1]);
 });
 
-test("X is attack while held (RT is the foam splash, B the dodge); A is a single press per physical press", () => {
+test("X is attack while held (Y is the foam splash, B the dodge); A is a single press per physical press", () => {
   const { g, set } = rig();
   set(mk([BUTTONS.x]));
   assert.equal(g.poll().intent.attack, true);
-  set(mk([BUTTONS.rt]));
+  set(mk([BUTTONS.y]));
   assert.equal(g.poll().intent.attack, false);
   assert.equal(g.poll().intent.splash, true);
   set(mk([BUTTONS.b]));
@@ -37,17 +37,19 @@ test("X is attack while held (RT is the foam splash, B the dodge); A is a single
   set(mk([BUTTONS.a])); assert.deepEqual(g.poll().presses, ["a"]);
 });
 
-test("B, Y, shoulders, LT, Start and View are reported as presses", () => {
+test("B, Y, shoulders, triggers, Start and View are reported as presses", () => {
   const { g, set } = rig();
-  set(mk([BUTTONS.b, BUTTONS.y, BUTTONS.lb, BUTTONS.rb, BUTTONS.lt, BUTTONS.start, BUTTONS.back]));
-  assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "start", "y"]);
+  set(mk([BUTTONS.b, BUTTONS.y, BUTTONS.lb, BUTTONS.rb, BUTTONS.lt, BUTTONS.rt, BUTTONS.start, BUTTONS.back]));
+  assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "rt", "start", "y"]);
 });
 
-test("pad: X = tankard smack, Y = beer spill, RT = foam splash (held states), independent of each other", () => {
+test("pad: X = tankard smack, RB = beer spill, Y = foam splash (held states), independent of each other; LB blocks", () => {
   const { g, set } = rig();
-  set(mk([BUTTONS.x])); let i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [true, false]);
-  set(mk([BUTTONS.y])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged], [false, true]);
-  set(mk([BUTTONS.rt])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [false, false, true]);
+  set(mk([BUTTONS.x])); let i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [true, false, false]);
+  set(mk([BUTTONS.rb])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [false, true, false]);
+  set(mk([BUTTONS.y])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [false, false, true]);
+  set(mk([BUTTONS.rt])); i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [false, false, false], "RT only cycles the drink");
+  set(mk([BUTTONS.lb])); i = g.poll().intent; assert.equal(i.block, true);
 });
 
 test("up/down press once, then repeat while held (menus)", () => {

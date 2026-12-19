@@ -3,16 +3,16 @@
 //
 //   left stick / D-pad  move (and move through menus / choices)
 //   A  talk, advance text, confirm        B  dodge in play; close dialogue / back / close journal
-//   X  tankard smack (melee)   Y  beer spill (ranged)   RT  foam splash (area)   B  dodge   LB  block (hold)   LT  brew a top-up
-//   RB  next drink        Start  game menu     View (Back)  journal
+//   X  tankard smack (melee)   Y  foam splash (area)   RB  beer spill (ranged)   B  dodge   LB  block (hold)   LT  brew a top-up
+//   RT  next drink        Start  game menu     View (Back)  journal
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
 // (one per physical press); "up" and "down" also repeat while held, for menus.
 
 export const BUTTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, up: 12, down: 13, left: 14, right: 15 };
 export const DEADZONE = 0.4;
-const EDGE = ["a", "b", "x", "y", "lb", "rb", "lt", "back", "start"];
-const HELD = [...EDGE, "rt"];
+const EDGE = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start"];
+const HELD = EDGE;
 const REPEAT_FIRST = 0.4, REPEAT_NEXT = 0.14; // seconds
 
 const pressed = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!b && (typeof b === "object" ? b.pressed || b.value > 0.5 : b > 0.5); };
@@ -52,7 +52,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
       }
       prev = s.held;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("y"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("y"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
     },
     get connected() { return connected; }
   };

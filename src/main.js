@@ -86,7 +86,7 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 Y: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 LT: brew \u00b7 RB: drink \u00b7 View: journal \u00b7 Start: menu";
+const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 RB: spill \u00b7 Y: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 LT: brew \u00b7 RT: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
 const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Q: smack \u00b7 W: spill \u00b7 E: foam \u00b7 Shift: dodge \u00b7 R: block \u00b7 Space: talk \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
@@ -409,7 +409,7 @@ function padPress(b) {
     if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
     else if (journal.open) journal.toggle();
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
-  else if (b === "rb" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // LB is the block (held), so RB cycles the drinks on its own
+  else if (b === "rt" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // RT cycles the drinks (RB is the spill, Y the foam splash, LB the block)
 }
 
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
@@ -489,7 +489,7 @@ function frame(now) {
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   hud.renderAbilities([
     { key: padMode ? "B" : "Shift", name: "Dodge", frac: snap.player.cooldowns.dodge },
-    { key: padMode ? "RT" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
+    { key: padMode ? "Y" : "E", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
     { key: padMode ? "LB" : "R", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
