@@ -6,7 +6,15 @@
 //   one of its group is still playing, so rapid open/close transitions never stack or overlap.
 // `audioFactory` is injectable so this runs in Node with fakes.
 
-export const DIALOGUE_SFX = { open: "dialogue-open.wav", close: "dialogue-close.wav" };
+// open / close / advance / choice sounds. Open and close share one voice (so they never overlap); the small
+// UI ticks have their own voices, so a blip never cuts a chime off.
+export const DIALOGUE_SFX = {
+  open: "dialogue-open.wav",
+  close: "dialogue-close.wav",
+  advance: { file: "dialogue-advance.wav", group: "tick" },
+  move: { file: "dialogue-move.wav", group: "move" },
+  select: { file: "dialogue-select.wav", group: "tick" }
+};
 // Combat sounds: the swing whoosh and the hit splash sit in separate voice groups, so a hit landing
 // 0.1 s into a swing does not cut the whoosh off.
 export const COMBAT_SFX = { swing: { file: "beer-swing.wav", group: "swing" }, hit: { file: "beer-hit.wav", group: "hit" } };

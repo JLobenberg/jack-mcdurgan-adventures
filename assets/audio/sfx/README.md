@@ -4,3 +4,8 @@
 - `dialogue-close.wav`: softer descending two-note chime with a wooden tuck. Play once when a dialogue panel closes.
 
 Original synthesized mono PCM WAV one-shots (22.05 kHz, 16-bit). Do not trigger these for each typewriter character. Suggested starting gain: 0.35–0.45.
+
+## Added by the engine side (simple synthesized placeholders; replace freely, keep the file names)
+- `dialogue-advance.wav`: soft rising blip, played when a line or page advances.
+- `dialogue-move.wav`: tiny tick, played when the cursor moves between choices.
+- `dialogue-select.wav`: two-note confirm, played when a choice is picked.

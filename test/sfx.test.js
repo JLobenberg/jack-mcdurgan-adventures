@@ -14,14 +14,14 @@ function setup(opts = {}) {
   return { made, sfx: createSfx({ audioFactory, ...opts }) };
 }
 
-test("both sounds are created and preloaded up front at 40% volume", () => {
+test("all dialogue sounds are created and preloaded up front at 40% volume", () => {
   const { made } = setup();
-  assert.deepEqual(made.map((a) => a.url), ["./assets/audio/sfx/dialogue-open.wav", "./assets/audio/sfx/dialogue-close.wav"]);
+  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav"]);
   for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
 });
 
 test("the sound files named in the code exist and are untouched originals", () => {
-  for (const f of Object.values(DIALOGUE_SFX)) assert.ok(readFileSync(new URL(`../assets/audio/sfx/${f}`, import.meta.url)).length > 1000, f);
+  for (const d of Object.values(DIALOGUE_SFX)) { const f = typeof d === "string" ? d : d.file; assert.ok(readFileSync(new URL(`../assets/audio/sfx/${f}`, import.meta.url)).length > 1000, f); }
 });
 
 test("play starts the named sound from the beginning, once per call", () => {
@@ -76,4 +76,14 @@ test("dialogueSound fires only on the frame the box appears or disappears", () =
   let was = false;
   for (const open of frames) { const s = dialogueSound(was, open); was = open; if (s) heard.push(s); }
   assert.deepEqual(heard, ["open", "close", "open", "close"]);
+});
+
+test("advance, choice-move and select ticks have their own voices and never cut the open/close chimes", () => {
+  const { made, sfx } = setup();
+  sfx.play("open"); sfx.play("advance"); sfx.play("move");
+  assert.equal(made[0].paused, false, "open keeps playing");
+  assert.equal(made.filter((a) => !a.paused).length, 3);
+  sfx.play("select"); // shares the tick voice with advance: replaces it rather than stacking
+  assert.equal(made[2].paused, true);
+  assert.equal(made[4].paused, false);
 });

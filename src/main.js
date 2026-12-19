@@ -120,7 +120,9 @@ const hud = createHud(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
 function interact() {
   if (dialogue.isOpen) {
-    if (dialogue.advance() === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
+    const r = dialogue.advance();
+    if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
+    if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
     return;
   }
   if (state.player.defeated) return;
@@ -304,10 +306,10 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "Escape" && journal.open) { e.preventDefault(); journal.toggle(); return; } // Esc leaves fullscreen in the browser; it only closes the journal
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
   if (dialogue.choosing) { // a choice menu is showing: arrows / W S move, 1-4 pick, E / Space / Enter confirm
-    if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); dialogue.moveChoice(-1); return; }
-    if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); dialogue.moveChoice(1); return; }
+    if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); dialogue.moveChoice(-1); sfx.play("move"); return; }
+    if (e.code === "ArrowDown" || e.code === "KeyS") { e.preventDefault(); dialogue.moveChoice(1); sfx.play("move"); return; }
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (digit) { if (dialogue.chooseIndex(Number(digit[1]) - 1) === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } return; }
+    if (digit) { const r = dialogue.chooseIndex(Number(digit[1]) - 1); if (r === "chose") sfx.play("select"); if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } return; }
   }
   if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); } // E and R are reserved for future abilities
   if (e.code === "KeyC" && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
@@ -344,8 +346,8 @@ function padPress(b) {
   if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
   if (b === "back") { journal.toggle(); return; }
   if (dialogue.choosing) {
-    if (b === "up") dialogue.moveChoice(-1);
-    else if (b === "down") dialogue.moveChoice(1);
+    if (b === "up") { dialogue.moveChoice(-1); sfx.play("move"); }
+    else if (b === "down") { dialogue.moveChoice(1); sfx.play("move"); }
     else if (b === "a") interact();
     return; // a choice has to be made: B does not skip it
   }
