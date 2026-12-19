@@ -7,7 +7,9 @@ import { createRenderer } from "./render/renderer.js";
 const canvas = document.getElementById("game");
 const state = createState(room);
 const keyboard = createKeyboard();
-const renderer = createRenderer(canvas, room);
+// ?view=topdown shows the original straight-down camera for comparison.
+const view = new URLSearchParams(location.search).get("view") || "tilted";
+const renderer = createRenderer(canvas, room, { view });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 let last = performance.now();

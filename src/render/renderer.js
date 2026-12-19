@@ -7,20 +7,26 @@ import { buildGround, buildObstacle, buildPlayer } from "./meshes.js";
 const INTERNAL_W = VIEW_W * PIXELS_PER_UNIT; // 240
 const INTERNAL_H = VIEW_H * PIXELS_PER_UNIT; // 160
 
-export function createRenderer(canvas, room) {
+export function createRenderer(canvas, room, { view = "tilted" } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
   renderer.setPixelRatio(1);
   renderer.setSize(INTERNAL_W, INTERNAL_H, false); // low internal resolution
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1c2b1c);
+  // Simple fixed lighting so box tops and fronts read as different shades.
+  scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(-0.4, 1, 0.6); // from above, slightly west and south
+  scene.add(sun);
+
   scene.add(buildGround(room.bounds));
   for (const o of room.obstacles) scene.add(buildObstacle(o));
 
   const player = buildPlayer(0.4);
   scene.add(player.group);
 
-  const follow = createFollowCamera();
+  const follow = createFollowCamera(view);
 
   // Scale the tiny canvas up by whole numbers so pixels stay crisp.
   function fit() {

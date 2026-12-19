@@ -1,4 +1,7 @@
-// Orthographic top-down follow camera with smoothing and pixel snapping.
+// Orthographic follow camera with smoothing and pixel snapping.
+// view "tilted" (default): three-quarter view like GBA-era Zelda. Ground keeps
+//   16 px per unit in BOTH axes; heights are foreshortened by the tilt.
+// view "topdown": straight down, as in the original greybox (?view=topdown).
 import * as THREE from "three";
 
 export const PIXELS_PER_UNIT = 16;
@@ -6,12 +9,20 @@ export const VIEW_W = 15; // world units visible horizontally (240 px)
 export const VIEW_H = 10; // world units visible vertically   (160 px)
 const HEIGHT = 30;        // camera height above the ground
 const FOLLOW_RATE = 8;    // higher = snappier follow
+const TILT_DEG = 45;      // camera pitch above the horizon (90 = straight down)
 
-export function createFollowCamera() {
+export function createFollowCamera(view = "tilted") {
+  const tilted = view !== "topdown";
+  const pitch = tilted ? (TILT_DEG * Math.PI) / 180 : Math.PI / 2;
+  // The ground is foreshortened by sin(pitch); shrinking the frustum by the
+  // same factor keeps ground tiles a full 16 px deep on screen.
+  const halfH = (VIEW_H / 2) * Math.sin(pitch);
   const camera = new THREE.OrthographicCamera(
-    -VIEW_W / 2, VIEW_W / 2, VIEW_H / 2, -VIEW_H / 2, 0.1, 100
+    -VIEW_W / 2, VIEW_W / 2, halfH, -halfH, 0.1, 100
   );
-  camera.up.set(0, 0, -1); // screen-up is world north (-z in three, -y in sim)
+  // Screen-up is world north (-z in three, -y in sim).
+  if (tilted) camera.up.set(0, 1, 0);
+  else camera.up.set(0, 0, -1);
 
   let cx = 0;
   let cz = 0;
@@ -36,7 +47,8 @@ export function createFollowCamera() {
       // Snap to the pixel grid so pixel art doesn't shimmer while scrolling.
       const sx = Math.round(cx * PIXELS_PER_UNIT) / PIXELS_PER_UNIT;
       const sz = Math.round(cz * PIXELS_PER_UNIT) / PIXELS_PER_UNIT;
-      camera.position.set(sx, HEIGHT, sz);
+      // Tilted: sit south of the target, looking north and down.
+      camera.position.set(sx, HEIGHT * Math.sin(pitch), sz + HEIGHT * Math.cos(pitch));
       camera.lookAt(sx, 0, sz);
     }
   };

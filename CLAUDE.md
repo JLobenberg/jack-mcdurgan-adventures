@@ -31,7 +31,7 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - Sim axes: +x east, +y south. Renderer maps sim (x, y) -> three (x, 0, z = y). Screen-up = north = -y.
 - World units: 1 unit = 1 tile = 16 px. Speeds are units/second. Fixed tick = 1/60 s.
 - Obstacles are AABBs given by centre (x, y) + size (w, h). Player is a circle (radius 0.4).
-- Camera: orthographic, straight down, 15x10 units visible (240x160 internal px), scaled by whole numbers with nearest-neighbour filtering.
+- Camera: orthographic three-quarter view (45° pitch, GBA-Zelda style), 15x10 ground units visible (240x160 internal px), scaled by whole numbers with nearest-neighbour filtering. Ground is 16 px/unit in both axes; heights are foreshortened. `?view=topdown` shows the old straight-down camera. Characters will be upright billboard sprites, 4 facing directions.
 - Facing is a unit vector in sim state and persists when idle (needed later for tankard swings).
 
 ## Status

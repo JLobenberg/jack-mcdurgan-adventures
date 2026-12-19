@@ -25,7 +25,7 @@ export function buildObstacle(o) {
   const style = KIND_STYLE[o.kind] || KIND_STYLE.default;
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(o.w, style.height, o.h),
-    new THREE.MeshBasicMaterial({ color: style.color })
+    new THREE.MeshLambertMaterial({ color: style.color })
   );
   mesh.position.set(o.x, style.height / 2, o.y);
   return mesh;
@@ -37,12 +37,12 @@ export function buildPlayer(radius) {
   const size = radius * 2;
   const body = new THREE.Mesh(
     new THREE.BoxGeometry(size, 1.0, size),
-    new THREE.MeshBasicMaterial({ color: 0xe8801a })
+    new THREE.MeshLambertMaterial({ color: 0xe8801a })
   );
   body.position.y = 0.5;
   const nose = new THREE.Mesh(
     new THREE.BoxGeometry(0.3, 1.1, 0.3),
-    new THREE.MeshBasicMaterial({ color: 0xfff0c0 })
+    new THREE.MeshLambertMaterial({ color: 0xfff0c0 })
   );
   nose.position.y = 0.55;
   group.add(body, nose);
