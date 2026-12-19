@@ -30,6 +30,18 @@
     {
       "id": "melvin",
       "file": "melvin.png"
+    },
+    {
+      "id": "grunt",
+      "file": "grunt.png"
+    },
+    {
+      "id": "chicken",
+      "file": "chicken.png"
+    },
+    {
+      "id": "shambler",
+      "file": "shambler.png"
     }
   ],
   "status": "first-pass pixel art; movement only"

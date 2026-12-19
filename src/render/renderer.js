@@ -231,8 +231,13 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
-          m = buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 });
-          scene.add(m);
+          const url = tilted ? characters[e.kind] : null;
+          m = url
+            ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, spriteWorldHeight(frame.frameH))
+            : { mesh: buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 }), loaded: true, box: true };
+          m.walkTime = 0; m.row = ROW.south;
+          m.shadow = buildShadow();
+          scene.add(m.mesh); scene.add(m.shadow);
           enemyMeshes.set(e.id, m);
         }
         const ex = e.prevX + (e.x - e.prevX) * alpha, ey = e.prevY + (e.y - e.prevY) * alpha;
@@ -241,10 +246,26 @@ export function createRenderer(canvas, room, opts = {}) {
           color = e.attack.phase === "windup" ? 0xf2d230 : e.attack.phase === "active" ? 0xe02020 : 0x6a8f3a;
           lift = e.attack.phase === "windup" ? 0.25 * e.attack.progress : 0; // rears up before striking
         }
-        m.material.color.setHex(color);
-        m.scale.y = e.mode === "dead" ? 0.2 : 1 + lift;
-        m.position.set(ex, 0.5 * m.scale.y, ey);
-        m.renderOrder = sortOrder(ey, true);
+        const dead = e.mode === "dead";
+        if (m.box) {
+          m.mesh.material.color.setHex(color);
+          m.mesh.scale.y = dead ? 0.2 : 1 + lift;
+          m.mesh.position.set(ex, 0.5 * m.mesh.scale.y, ey);
+        } else {
+          // Sprite: tint shows the telegraph (yellow windup, red strike, white-hot stagger); the sim's facing picks the row.
+          const moving = Math.hypot(e.x - e.prevX, e.y - e.prevY) > 1e-4;
+          m.walkTime = moving ? m.walkTime + frameDt : 0;
+          m.row = facingToRow(e.facing, m.row);
+          m.setFrame(frameColumn(moving, m.walkTime), m.row);
+          const tint = e.mode === "attack" && e.attack ? (e.attack.phase === "windup" ? 0xffe060 : e.attack.phase === "active" ? 0xff6060 : 0xffffff) : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
+          m.mesh.material.color.setHex(dead ? 0x777777 : tint);
+          m.mesh.scale.y = dead ? 0.2 : 1 + lift * 0.4;
+          m.mesh.position.set(ex, (spriteWorldHeight(frame.frameH) / 2) * m.mesh.scale.y, ey);
+          m.mesh.visible = m.loaded;
+        }
+        m.shadow.visible = !dead;
+        m.shadow.position.set(ex, 0.02, ey);
+        m.mesh.renderOrder = sortOrder(ey, true);
       }
 
       // Pickups on the ground, stout puddles, foam: placeholder effects until the art side draws them.
