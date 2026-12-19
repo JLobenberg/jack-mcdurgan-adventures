@@ -1,6 +1,7 @@
 // The ONLY view of the simulation that the renderer is allowed to see.
 // Plain data copies / read-only references; no methods that mutate the sim.
 
+import { enemyPhase } from "./enemies.js";
 import { ATTACKS, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
 
 export function snapshot(state) {
@@ -11,6 +12,11 @@ export function snapshot(state) {
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
+    enemies: state.enemies.map((e) => ({
+      id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
+      hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
+      attack: enemyPhase(e) // { phase, progress } while attacking, else null
+    })),
     targets: state.targets.map((t) => ({ id: t.id, x: t.x, y: t.y, radius: t.radius, hp: t.hp, hitTick: t.hitTick })),
     player: {
       x: p.x,
@@ -19,6 +25,7 @@ export function snapshot(state) {
       prevY: p.prevY,
       radius: p.radius,
       facing: { x: p.facing.x, y: p.facing.y },
+      hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
         kind: p.attack.kind,

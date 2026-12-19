@@ -36,6 +36,13 @@
               border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
               pointer-events: none; }
     #prompt.show { display: block; }
+    /* Health hearts (top-left) and the defeat message, sized in picture px like everything else. */
+    #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
+    #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }
+    #hearts .heart svg { width: 100%; height: 100%; display: block; }
+    #defeat { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(10, 0, 0, .45);
+              color: #f2dada; font: 400 calc(var(--s) * 12px) / 1 "Pixelify Sans", monospace; pointer-events: none; }
+    #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     @font-face { font-family: "Pixelify Sans"; src: url("./assets/fonts/pixelify-sans.ttf"); font-weight: 400 700; }
     #stage.skinned { --u: calc(var(--s) * 1px); }

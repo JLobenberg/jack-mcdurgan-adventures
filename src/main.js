@@ -7,6 +7,7 @@ import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
+import { createHud } from "./ui/hud.js";
 import { createDialogueView } from "./ui/dialogueView.js";
 import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
@@ -69,6 +70,7 @@ if (isSkinned(skin)) {
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
 const dialogue = createDialogue({ conversations, paginate: paginateText });
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth });
+const hud = createHud(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
 function interact() {
   if (dialogue.isOpen) {
@@ -106,7 +108,9 @@ function frame(now) {
   const near = dialogue.isOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), near && near.npc.dialogue ? `E: talk to ${near.npc.name}` : null);
   music.update(frameSeconds);
-  renderer.draw(snapshot(state), alpha, frameSeconds);
+  const snap = snapshot(state);
+  hud.render(snap.player);
+  renderer.draw(snap, alpha, frameSeconds);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

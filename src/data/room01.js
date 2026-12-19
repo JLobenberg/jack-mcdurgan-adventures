@@ -20,6 +20,12 @@ export default {
   // Training dummy: a solid target the tankard swing can hit (hp 3). Placeholder until enemies exist.
   targets: [{ id: "training-dummy", x: 23.5, y: 15, radius: 0.4, hp: 3 }],
 
+  // Enemies (kinds and stats: src/sim/enemies.js). They notice Jack within 7 units.
+  enemies: [
+    { id: "grunt-1", kind: "grunt", x: 29, y: 21 },
+    { id: "grunt-2", kind: "grunt", x: 12, y: 21 }
+  ],
+
   terrain: {
     legend: { g: "grass", d: "dirt", s: "stone", p: "path" },
     rows: [

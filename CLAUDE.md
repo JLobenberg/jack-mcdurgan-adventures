@@ -71,6 +71,8 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **Tankard swing:** `J` or `X` swings (Space/E/Enter stay for talking). The attack is defined in the sim (`src/sim/attacks.js`: windup 6, active 6, recovery 14 ticks; a circle hitbox 0.9 in front, radius 0.6; 1 damage); Jack can't move or turn during the swing, holding the button doesn't chain swings, and each target is hit once per swing. The snapshot reports phase, progress and hitbox; the renderer draws a gold placeholder mug (and the hitbox ring with `?debug=1`). A solid training dummy (`targets` in the room data, 3 hp) stands east of the start. No enemies, no damage to Jack yet.
 
+**Enemies:** `grunt` (`src/sim/enemies.js`): 3 hp, speed 2.2 (Jack walks 6), notices Jack within 7 units, chases, then attacks from 1.15 away with a telegraphed swing (windup 20 ticks = 0.33 s, active 6, recovery 34; aimed when it starts, so sidestepping dodges it). Jack has 5 hearts (`src/sim/damage.js`): a hit takes 1, knocks him back, interrupts his swing and gives 1 s of immunity (he blinks); at 0 he is defeated and respawns at the start after 2.5 s with full health and the room reset. Jack's swing staggers enemies (cancels their attack, pushes them away). Placeholders: coloured boxes (green chasing, yellow windup, red strike, white staggered, flat grey defeated) and drawn hearts (`src/ui/hud.js`). Two grunts stand in the starter room (`enemies` in the room data).
+
 **Music:** two tracks in `assets/audio/music/` (made with Suno, ID3 tags stripped before committing). The starter room plays them as a **playlist** (`musicPlaylist` in the room data): they alternate forever, the next track starting `musicCrossfade` (6) seconds before the current one ends, with an equal-power crossfade so loudness stays level (`audio/music.js`). Rooms can instead use `music: "<id>"` (one looping track) plus optional `musicZones` (rectangles that switch track, 1-unit hysteresis; `audio/zones.js`). Audio starts at the first key press or click (browser rule); `M` mutes and the choice is remembered. A crossfade blends the two tracks but cannot match their tempo or key, so some hand-overs will sound like a fade, not a seamless stitch. Licensing of AI-generated music depends on the Suno plan; check before anything commercial.
 
 **Dialogue UI art:** ChatGPT's frame, nameplate, prompt frame and animated icons are in use (`assets/ui/dialogue-ui.json`); Pixelify Sans (OFL) pixel font; long lines paginate. Portrait and choice art is supplied but not wired (no portraits/branching yet).
@@ -78,6 +80,6 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
 - Room transitions using door triggers
-- Enemies: something that moves and hits back (damage to Jack, health, knockback), now that the swing exists
+- More enemy kinds / behaviours (ranged, fast, tough), enemy drops and healing, a score or goal; enemy art (art side)
 - Swing art (`docs/SPRITE_SPEC.md`, art side) and the tankard's feel (timing numbers in `src/sim/attacks.js`, director's call)
 - Dialogue choices/conditions when a real scene needs them

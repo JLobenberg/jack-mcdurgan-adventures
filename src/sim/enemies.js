@@ -1,0 +1,94 @@
+// Enemies: simulation only. A simple brain (idle -> chase -> attack -> chase), with the attack
+// built from the same windup / active / recovery phases as Jack's swing, so the windup is
+// a fair, readable telegraph and damage only happens in the active ticks.
+import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
+import { resolveWorld } from "./collision.js";
+import { hurtPlayer } from "./damage.js";
+
+export const ENEMIES = {
+  grunt: {
+    hp: 3,
+    radius: 0.4,
+    speed: 2.2,        // units/s (Jack walks at 6, so he can always back off)
+    sight: 7,          // notices Jack within this distance
+    trigger: 1.15,     // starts an attack when this close (centre to centre)
+    stun: 14,          // ticks staggered when hit
+    knockSpeed: 7,     // units/s at the start of the stagger, fading to 0
+    attack: { windup: 20, active: 6, recovery: 34, reach: 0.75, radius: 0.5, damage: 1 }
+  }
+};
+
+export function buildEnemies(room) {
+  return (room.enemies || []).map((spec) => {
+    const def = ENEMIES[spec.kind];
+    if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
+    return {
+      id: spec.id, kind: spec.kind, x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
+      radius: def.radius, hp: def.hp, maxHp: def.hp,
+      facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
+      t: 0, hitPlayer: false, stun: 0, kx: 0, ky: 0, hitTick: -999
+    };
+  });
+}
+
+// Called when Jack's swing lands: stagger away from Jack, cancelling any attack in progress.
+export function hurtEnemy(e, fromX, fromY) {
+  if (e.hp <= 0) { e.mode = "dead"; return; }
+  const def = ENEMIES[e.kind];
+  const dx = e.x - fromX, dy = e.y - fromY;
+  const len = Math.hypot(dx, dy) || 1;
+  e.kx = dx / len; e.ky = dy / len;
+  e.mode = "stun"; e.stun = def.stun; e.t = 0; e.hitPlayer = false;
+}
+
+export function stepEnemies(state, dt) {
+  const p = state.player;
+  for (const e of state.enemies) {
+    e.prevX = e.x; e.prevY = e.y;
+    if (e.hp <= 0) { e.mode = "dead"; continue; }
+    const def = ENEMIES[e.kind];
+    const toX = p.x - e.x, toY = p.y - e.y;
+    const dist = Math.hypot(toX, toY);
+
+    if (e.mode === "stun") {
+      const k = e.stun / def.stun;
+      e.x += e.kx * def.knockSpeed * k * dt;
+      e.y += e.ky * def.knockSpeed * k * dt;
+      e.stun -= 1;
+      if (e.stun <= 0) e.mode = "chase";
+    } else if (e.mode === "attack") {
+      const a = def.attack;
+      if (phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
+        const box = hitboxAt(a, e.t, e, e.facing);
+        if (Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
+          hurtPlayer(state, a.damage, e.x, e.y);
+          e.hitPlayer = true;
+        }
+      }
+      e.t += 1;
+      if (e.t >= attackTotal(a)) { e.mode = "chase"; e.t = 0; e.hitPlayer = false; }
+    } else if (p.defeated || dist > def.sight) {
+      e.mode = "idle";
+    } else if (dist <= def.trigger) {
+      e.mode = "attack"; e.t = 0; e.hitPlayer = false;
+      e.facing = { x: toX / dist, y: toY / dist }; // latched: Jack can dodge sideways during the windup
+    } else {
+      e.mode = "chase";
+      e.facing = { x: toX / dist, y: toY / dist };
+      e.x += e.facing.x * def.speed * dt;
+      e.y += e.facing.y * def.speed * dt;
+    }
+
+    resolveWorld(e, state.room.bounds, state.colliders);
+    // Enemies can't stand inside Jack: they yield.
+    const ox = e.x - p.x, oy = e.y - p.y, od = Math.hypot(ox, oy), min = e.radius + p.radius;
+    if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }
+  }
+}
+
+// For the snapshot: what phase of its attack an enemy is in (null when not attacking).
+export function enemyPhase(e) {
+  if (e.mode !== "attack") return null;
+  const a = ENEMIES[e.kind].attack;
+  return { phase: phaseAt(a, e.t), progress: phaseProgress(a, e.t) };
+}

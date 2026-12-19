@@ -46,7 +46,7 @@ export function tryStartAttack(player, kind) {
 }
 
 // Advance the swing by one tick; on "active" ticks, damage every target the hitbox overlaps
-// (once per target per swing). Returns the ids hit this tick.
+// (once per target per swing). Returns the targets hit this tick.
 export function tickAttack(player, targets) {
   const a = player.attack;
   if (!a) return [];
@@ -60,7 +60,7 @@ export function tickAttack(player, targets) {
         a.hit.push(tg.id);
         tg.hp = Math.max(0, tg.hp - def.damage);
         tg.hitTick = a.tickNow;
-        hits.push(tg.id);
+        hits.push(tg);
       }
     }
   }

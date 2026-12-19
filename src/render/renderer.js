@@ -93,6 +93,11 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(m);
     targetMeshes.set(t.id, m);
   }
+  // Enemies (placeholder boxes, created on first sight in a snapshot). The colour shows what
+  // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
+  // white staggered, grey flat when defeated.
+  const enemyMeshes = new Map();
+  const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
   // Tankard swing placeholder: a gold mug that follows the sim's attack phase (art replaces it).
   const tankard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), new THREE.MeshLambertMaterial({ color: 0xe8b630, depthTest: false }));
   tankard.visible = false;
@@ -165,6 +170,25 @@ export function createRenderer(canvas, room, opts = {}) {
         m.position.y = (1.2 * m.scale.y) / 2;
       }
 
+      for (const e of snap.enemies) {
+        let m = enemyMeshes.get(e.id);
+        if (!m) {
+          m = buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 });
+          scene.add(m);
+          enemyMeshes.set(e.id, m);
+        }
+        const ex = e.prevX + (e.x - e.prevX) * alpha, ey = e.prevY + (e.y - e.prevY) * alpha;
+        let color = ENEMY_COLOR[e.mode] ?? 0x6a8f3a, lift = 0;
+        if (e.mode === "attack" && e.attack) {
+          color = e.attack.phase === "windup" ? 0xf2d230 : e.attack.phase === "active" ? 0xe02020 : 0x6a8f3a;
+          lift = e.attack.phase === "windup" ? 0.25 * e.attack.progress : 0; // rears up before striking
+        }
+        m.material.color.setHex(color);
+        m.scale.y = e.mode === "dead" ? 0.2 : 1 + lift;
+        m.position.set(ex, 0.5 * m.scale.y, ey);
+        m.renderOrder = sortOrder(ey, true);
+      }
+
       const atk = p.attack;
       tankard.visible = !!atk;
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
@@ -194,7 +218,8 @@ export function createRenderer(canvas, room, opts = {}) {
         // Anchor = bottom-centre of the frame sits on the ground at (x, y).
         sprite.mesh.position.set(x, spriteH / 2, y);
         sprite.mesh.renderOrder = order;
-        sprite.mesh.visible = sprite.loaded;
+        const blink = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0; // flicker while immune after a hit
+        sprite.mesh.visible = sprite.loaded && !blink && !p.defeated;
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
 
