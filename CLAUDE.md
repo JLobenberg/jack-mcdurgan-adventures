@@ -54,12 +54,12 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - Sim axes: +x east, +y south. Renderer maps sim (x, y) -> three (x, 0, z = y). Screen-up = north = -y.
 - World units: 1 unit = 1 tile = 16 px. Speeds are units/second. Fixed tick = 1/60 s.
 - Obstacles are AABBs given by centre (x, y) + size (w, h). Player is a circle (radius 0.4).
-- Camera: orthographic three-quarter view (45° pitch, GBA-Zelda style), **16:9 widescreen: 320x180 internal px = 20 x 11.25 ground units visible**, scaled by the largest whole number that fits the window, centred and letterboxed (fractional only below 1x). The resolution constants live in `src/render/viewport.js` (pure, tested); UI is placed inside the `#stage` element so it follows the picture. `F` toggles fullscreen. Ground is 16 px/unit in both axes; heights are foreshortened. `?view=topdown` shows the old straight-down camera. Characters will be upright billboard sprites, 4 facing directions.
+- Camera: orthographic three-quarter view (45° pitch, GBA-Zelda style), **16:9 widescreen: 384x216 internal px = 24 x 13.5 ground units visible**, scaled by the largest whole number of device pixels that fits the window (5x at 1080p, 10x at 4K), centred and letterboxed (fractional only below 1x). The resolution constants live in `src/render/viewport.js` (pure, tested); UI is placed inside the `#stage` element so it follows the picture. `F` or the corner button toggles fullscreen. Ground is 16 px/unit in both axes; heights are foreshortened. `?view=topdown` shows the old straight-down camera. Characters will be upright billboard sprites, 4 facing directions.
 - Facing is a unit vector in sim state and persists when idle (needed later for tankard swings).
 
 ## Decisions
 - Camera: tilted three-quarter view chosen over straight-down and isometric (Dec 2026). Sprite spec: `docs/SPRITE_SPEC.md`. Environment/prop/building/layering spec: `docs/ENVIRONMENT_SPEC.md` (collision footprints come from asset manifests, not from the art).
-- Resolution: 16:9 at 320x180 (was 240x160). It widens the visible world; art sizes are unchanged. Rooms should be at least 20 x 11.25 units.
+- Resolution: 16:9 at 384x216 (was 320x180, before that 240x160). It widens the visible world; art sizes are unchanged. 384x216 was chosen over 400x225 because it scales exactly onto 1080p (5x) and 4K (10x). Rooms should be at least 24 x 13.5 units.
 - Art is generated outside this repo (ChatGPT) and cleaned up by the user; code and integration happen in Claude Code.
 
 ## Status

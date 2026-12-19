@@ -34,6 +34,11 @@ function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 }
+// On-screen fullscreen button (also F). Hidden where the browser has no fullscreen API (e.g. iPhone Safari).
+const fsButton = document.getElementById("fs");
+if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
+fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
+document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
 const hintText = () => `WASD / arrows: move \u00b7 E: talk \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();

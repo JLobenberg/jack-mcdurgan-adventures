@@ -104,11 +104,11 @@ export function createRenderer(canvas, room, opts = {}) {
 
   const follow = createFollowCamera(view);
 
-  // Scale the 320 x 180 picture up by a whole number (letterboxed, always 16:9). The
+  // Scale the 384 x 216 picture up by a whole number (letterboxed, always 16:9). The
   // #stage wrapper is sized to match, so UI placed inside it follows the picture.
   const stage = canvas.parentElement;
   function fit() {
-    const { scale, width, height } = computeScale(window.innerWidth, window.innerHeight);
+    const { scale, width, height } = computeScale(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
     stage.style.width = width + "px";
     stage.style.height = height + "px";
     stage.style.setProperty("--s", String(scale)); // UI sizes itself in multiples of this

@@ -71,41 +71,51 @@ test("the starter room's terrain map loads against the real legend", () => {
 // ---- 16:9 viewport ----
 import { INTERNAL_W, INTERNAL_H, PIXELS_PER_UNIT, VIEW_W, VIEW_H, computeScale, clampCameraTarget } from "../src/render/viewport.js";
 
-test("internal resolution is 16:9 at 16 px per unit, so the view is 20 x 11.25 units", () => {
-  assert.equal(INTERNAL_W, 320);
-  assert.equal(INTERNAL_H, 180);
+test("internal resolution is 16:9 at 16 px per unit, so the view is 24 x 13.5 units", () => {
+  assert.equal(INTERNAL_W, 384);
+  assert.equal(INTERNAL_H, 216);
   assert.equal(INTERNAL_W / INTERNAL_H, 16 / 9);
   assert.equal(PIXELS_PER_UNIT, 16);
-  assert.equal(VIEW_W, 20);
-  assert.equal(VIEW_H, 11.25);
+  assert.equal(VIEW_W, 24);
+  assert.equal(VIEW_H, 13.5);
   // heights in whole pixels: the view must be a whole number of pixels both ways
   assert.ok(Number.isInteger(VIEW_W * PIXELS_PER_UNIT) && Number.isInteger(VIEW_H * PIXELS_PER_UNIT));
 });
 
 test("scaling is integer when it can be, always 16:9, and letterboxed", () => {
-  for (const [w, h, scale] of [[1280, 720, 4], [1920, 1080, 6], [1366, 768, 4], [1000, 600, 3], [640, 360, 2], [3840, 2160, 12], [1500, 700, 3]]) {
+  for (const [w, h, scale] of [[1280, 720, 3], [1920, 1080, 5], [2560, 1440, 6], [1366, 768, 3], [1000, 600, 2], [768, 432, 2], [3840, 2160, 10], [1500, 700, 3]]) {
     const r = computeScale(w, h);
     assert.equal(r.scale, scale, `${w}x${h}`);
     assert.equal(r.integer, true);
-    assert.equal(r.width, 320 * scale);
-    assert.equal(r.height, 180 * scale);
+    assert.equal(r.width, 384 * scale);
+    assert.equal(r.height, 216 * scale);
     assert.ok(r.width <= w && r.height <= h, "fits inside the window");
   }
   // a very wide window is limited by height and letterboxed at the sides; a tall one by width
-  assert.equal(computeScale(3000, 400).scale, 2);
+  assert.equal(computeScale(3000, 400).scale, 1);
   assert.equal(computeScale(500, 3000).scale, 1);
 });
 
+test("scale is counted in device pixels, so fractional browser zoom stays crisp", () => {
+  // 4K screen at 150% zoom: 2560x1440 CSS px = 3840x2160 device px -> 10 device px per picture px
+  const r = computeScale(2560, 1440, 1.5);
+  assert.equal(r.deviceScale, 10);
+  assert.ok(Math.abs(r.scale * 1.5 - 10) < 1e-9);
+  assert.equal(r.width * 1.5, 3840);
+  assert.equal(computeScale(1920, 1080, 2).deviceScale, 10, "retina: 3840x2160 device px");
+  assert.equal(computeScale(1920, 1080, 2).scale, 5, "= 5 CSS px per picture px");
+});
+
 test("windows smaller than 1x use a fractional scale instead of cropping", () => {
-  const r = computeScale(300, 170);
+  const r = computeScale(300, 150);
   assert.equal(r.integer, false);
-  assert.ok(r.scale < 1 && r.width <= 300 && r.height <= 170);
+  assert.ok(r.scale < 1 && r.width <= 300 && r.height <= 150);
 });
 
 test("camera bounds: the expanded view never shows outside the room", () => {
   const b = { minX: 0, minY: 0, maxX: 40, maxY: 30 };
-  assert.deepEqual(clampCameraTarget(0, 0, b), { x: 10, y: 5.625 });       // top-left: view edge = room edge
-  assert.deepEqual(clampCameraTarget(99, 99, b), { x: 30, y: 24.375 });    // bottom-right
+  assert.deepEqual(clampCameraTarget(0, 0, b), { x: 12, y: 6.75 });       // top-left: view edge = room edge
+  assert.deepEqual(clampCameraTarget(99, 99, b), { x: 28, y: 23.25 });    // bottom-right
   assert.deepEqual(clampCameraTarget(20, 15, b), { x: 20, y: 15 });        // middle: follows freely
   // view edges land exactly on the room edges at the extremes
   const tl = clampCameraTarget(-5, -5, b), br = clampCameraTarget(50, 50, b);

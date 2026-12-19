@@ -7,7 +7,7 @@ plain built-in box.
 ## Big picture
 - UI sits on the same pixel grid as the world: 1 image pixel = 1 picture pixel, scaled by the same whole number as the
   picture, nearest-neighbour, hard alpha only. All lengths in the JSON are picture pixels.
-- The frame is **not** stretched: it is a fixed 304x64 picture, bottom-centred with an 8 px margin (at 320 wide that is exactly the `[8,108]` in the JSON).
+- The frame is **not** stretched: it is a fixed 304x64 picture, bottom-centred with an 8 px margin (the JSON's `position [8,108]` is for a 320 x 180 picture; the picture is now 384 x 216 so the frame is centred instead).
 - Text is live (not baked into PNGs), so dialogue can change without redrawing art.
 
 ## What the JSON controls (all read by `src/ui/skin.js`)
