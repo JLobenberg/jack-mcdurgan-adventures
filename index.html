@@ -15,6 +15,22 @@
     #hint { position: absolute; left: calc(var(--s) * 3px); bottom: calc(var(--s) * 2px);
             color: #cfe3cf; font: calc(var(--s) * 3px) monospace; opacity: .85;
             text-shadow: 0 1px 0 #101810; pointer-events: none; }
+    /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
+    #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
+                bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
+                padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: #162216; color: #f2f7f2;
+                border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
+                font: calc(var(--s) * 6px) / 1.35 monospace; pointer-events: none; }
+    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -8px);
+                      padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
+                      font-weight: bold; }
+    #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px);
+                      animation: blink 0.8s steps(2, start) infinite; }
+    @keyframes blink { to { visibility: hidden; } }
+    #prompt { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--s) * 10px);
+              padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
+              border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
+              pointer-events: none; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
   <script type="importmap">

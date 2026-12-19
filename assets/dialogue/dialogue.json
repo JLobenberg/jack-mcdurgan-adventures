@@ -1,0 +1,19 @@
+{
+  "placeholder": true,
+  "conversations": {
+    "melvin-greeting": {
+      "lines": [
+        "Braaains... I mean, good morning.",
+        "Don't mind the smell. It's cologne. Mostly.",
+        "If you're heading north along the road, mind the wall. It bites. Probably."
+      ]
+    },
+    "mr-farty-pants-greeting": {
+      "lines": [
+        "Ah! Jack McDurgan! Careful where you stand. I'm told the air around me is... 'a lot'.",
+        "The name is Mr. Farty Pants. Yes, it's real. No, I won't explain.",
+        "That's my cottage. The door sticks, though. Like most things in Fallvalley."
+      ]
+    }
+  }
+}

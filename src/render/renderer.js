@@ -62,7 +62,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
   // with props and Jack by feet y, and get a contact shadow like Jack.
-  const npcSprites = [];
+  const npcSprites = new Map(); // id -> { spr, base }
   for (const n of room.npcs || []) {
     if (tilted) {
       const url = characters[n.character];
@@ -75,7 +75,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const sh = buildShadow();
       sh.position.set(n.x, 0.02, n.y);
       scene.add(spr.mesh, sh);
-      npcSprites.push(spr);
+      npcSprites.set(n.id, { spr, base: n.facing });
     } else {
       const fp = n.footprint || { w: 0.7, d: 0.5 };
       const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
@@ -116,7 +116,17 @@ export function createRenderer(canvas, room, opts = {}) {
   fit();
   window.addEventListener("resize", fit);
 
+  const npcRow = new Map(); // current row per NPC (for diagonal hysteresis)
   return {
+    // Turn an NPC toward a direction vector {x, y} (sim axes), or back to its placed
+    // facing with null. Used while talking so the NPC looks at Jack.
+    setNpcFacing(id, vector) {
+      const e = npcSprites.get(id);
+      if (!e) return;
+      const row = vector ? facingToRow(vector, npcRow.get(id) ?? ROW[e.base]) : ROW[e.base];
+      npcRow.set(id, row);
+      e.spr.setFrame(0, row);
+    },
     // alpha in [0,1] interpolates between the previous and current tick.
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
@@ -150,7 +160,7 @@ export function createRenderer(canvas, room, opts = {}) {
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
 
-      for (const spr of npcSprites) spr.mesh.visible = spr.loaded; // show once the image has loaded
+      for (const { spr } of npcSprites.values()) spr.mesh.visible = spr.loaded; // show once the image has loaded
 
       follow.update(x, y, snap.bounds, frameDt);
       renderer.render(scene, follow.camera);

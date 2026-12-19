@@ -6,10 +6,13 @@ import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
 import { createZoneTracker } from "./audio/zones.js";
+import { createDialogue } from "./dialogue/dialogue.js";
+import { createDialogueView } from "./ui/dialogueView.js";
+import { findInteractable } from "./sim/index.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters } = await loadAssetDefs();
+const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations } = await loadAssetDefs();
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -29,7 +32,7 @@ function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
 }
-const hintText = () => `WASD / arrows: move \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => `WASD / arrows: move \u00b7 E: talk \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -37,8 +40,25 @@ const unlockAudio = () => {
 };
 window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
+// Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
+const dialogue = createDialogue({ conversations });
+const dialogueView = createDialogueView(document.getElementById("stage"));
+let talkingTo = null; // the NPC whose conversation is open
+function interact() {
+  if (dialogue.isOpen) {
+    if (dialogue.advance() === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
+    return;
+  }
+  const hit = findInteractable(state);
+  if (!hit || !hit.npc.dialogue) return;
+  talkingTo = hit.npc;
+  dialogue.open(hit.npc.dialogue, hit.npc.name);
+  const p = state.player; // the NPC turns to look at Jack
+  renderer.setNpcFacing(hit.npc.id, { x: p.x - hit.npc.x, y: p.y - hit.npc.y });
+}
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
+  if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); }
   if (e.code === "KeyM") { music.toggleMute(); hint.textContent = hintText(); }
   if (e.code === "KeyF") toggleFullscreen();
 });
@@ -51,10 +71,14 @@ function frame(now) {
   last = now;
 
   // Sample input once per frame; the same intent feeds every tick this frame.
-  const intent = keyboard.getIntent();
+  // While a conversation is open Jack stands still (the sim just receives "no movement").
+  const intent = dialogue.isOpen ? { moveX: 0, moveY: 0 } : keyboard.getIntent();
   const alpha = clock.advance(frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
+  dialogue.update(frameSeconds);
+  const near = dialogue.isOpen ? null : findInteractable(state);
+  dialogueView.render(dialogue.view(), near && near.npc.dialogue ? `E: talk to ${near.npc.name}` : null);
   music.update(frameSeconds);
   renderer.draw(snapshot(state), alpha, frameSeconds);
   requestAnimationFrame(frame);

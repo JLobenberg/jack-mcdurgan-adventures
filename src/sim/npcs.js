@@ -1,9 +1,10 @@
 // NPCs (non-player characters) placed in a room. v1: they stand still and block movement.
 // Pure data transforms; no sprites or DOM here. A placement is
-//   { id, character, name, x, y, facing, footprint? }
+//   { id, character, name, x, y, facing, dialogue?, footprint? }
 // (x, y) is the character's feet = the middle of the south edge of its footprint, the same
 // anchor rule as props. `character` names a sheet in assets/sprites/manifest.json; `name`
-// is for dialogue later. `facing` is south | north | west | east.
+// is the speaker name in dialogue; `dialogue` (optional) is a conversation id from
+// assets/dialogue/dialogue.json. `facing` is south | north | west | east.
 
 export const NPC_FOOTPRINT = { w: 0.7, d: 0.5 }; // default collision box, in world units
 export const FACINGS = ["south", "north", "west", "east"];
@@ -20,10 +21,13 @@ export function validateNpcs(room) {
   }
 }
 
+// The NPC's footprint as a centre + size box (same shape as every other collider).
+export function npcBox(n) {
+  const { w, d } = n.footprint || NPC_FOOTPRINT;
+  return { x: n.x, y: n.y - d / 2, w, h: d };
+}
+
 export function buildNpcColliders(room) {
   validateNpcs(room);
-  return (room.npcs || []).map((n) => {
-    const { w, d } = n.footprint || NPC_FOOTPRINT;
-    return { id: `npc:${n.id}`, kind: "npc", x: n.x, y: n.y - d / 2, w, h: d };
-  });
+  return (room.npcs || []).map((n) => ({ id: `npc:${n.id}`, kind: "npc", ...npcBox(n) }));
 }

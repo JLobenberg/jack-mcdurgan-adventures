@@ -1,0 +1,33 @@
+// Who can the player talk to right now? Pure geometry on sim state; no UI.
+// An NPC is interactable when the player's circle is within `reach` of its footprint box
+// AND the player is facing it (so you can't talk through someone's back or across a wall).
+import { npcBox } from "./npcs.js";
+
+// Closest point on an axis-aligned box (centre + size) to (px, py).
+function closestPoint(box, px, py) {
+  const hx = box.w / 2, hy = box.h / 2;
+  return {
+    x: Math.min(Math.max(px, box.x - hx), box.x + hx),
+    y: Math.min(Math.max(py, box.y - hy), box.y + hy)
+  };
+}
+
+// Returns { npc, distance } for the nearest NPC in reach and in front of the player, or null.
+// `reach` is measured from the player's EDGE (circle) to the NPC's footprint edge.
+// `minDot` is how directly the player must face it (1 = dead on, 0.5 = within 60 degrees).
+export function findInteractable(state, { reach = 0.6, minDot = 0.5 } = {}) {
+  const p = state.player;
+  let best = null;
+  for (const npc of state.npcs || []) {
+    const q = closestPoint(npcBox(npc), p.x, p.y);
+    const dx = q.x - p.x, dy = q.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    const gap = Math.max(0, dist - p.radius);
+    if (gap > reach) continue;
+    // Direction to the NPC; if the circle already overlaps the box edge, any facing counts.
+    const facingOk = dist < 1e-6 || (dx * p.facing.x + dy * p.facing.y) / dist >= minDot;
+    if (!facingOk) continue;
+    if (!best || gap < best.distance) best = { npc, distance: gap };
+  }
+  return best;
+}

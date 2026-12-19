@@ -18,10 +18,12 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${base}/buildings/manifest.json`, true),
     getJson(`${base}/tiles/terrain.json`, true)
   ]);
+  const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
   const music = await getJson(`${base}/audio/music/manifest.json`, true); // music is optional
   return {
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
+    conversations: (dialogue && dialogue.conversations) || {},
     musicTracks: (music && music.tracks) || [],
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     terrainDef: terrain,

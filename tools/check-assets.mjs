@@ -98,6 +98,25 @@ export function checkTerrainDef(tj, png) {
   return errors;
 }
 
+// dialogue.json: { conversations: { id: { lines: [ "text" | { text, speaker? } ] } } }
+export function checkDialogue(d) {
+  const errors = [];
+  const convs = d.conversations;
+  if (!convs || typeof convs !== "object" || Array.isArray(convs)) return ["dialogue/dialogue.json: needs a conversations{} object"];
+  for (const [id, c] of Object.entries(convs)) {
+    const label = `dialogue/${id}`;
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) errors.push(`${label}: conversation id must be kebab-case`);
+    if (!c || !Array.isArray(c.lines) || c.lines.length === 0) { errors.push(`${label}: needs a non-empty lines[] array`); continue; }
+    c.lines.forEach((l, i) => {
+      const text = typeof l === "string" ? l : l && typeof l.text === "string" ? l.text : null;
+      if (text === null) errors.push(`${label} line ${i + 1}: must be a string or { text, speaker? }`);
+      else if (!text.trim()) errors.push(`${label} line ${i + 1}: is empty`);
+      else if ([...text].length > 220) errors.push(`${label} line ${i + 1}: ${[...text].length} characters is too long for the text box (max 220); split it into two lines`);
+    });
+  }
+  return errors;
+}
+
 // ---- whole-repo check -------------------------------------------------------
 
 function loadJson(path, errors, label) {
@@ -193,6 +212,17 @@ export function checkAssets(root = ".") {
     }
     for (const f of readdirSync(join(assets, "audio", "music"))) {
       if (/\.(mp3|ogg)$/.test(f) && !files.has(f)) warnings.push(`audio/music/${f}: audio file is not listed in the manifest`);
+    }
+  }
+
+  // 3c. dialogue: every conversation has non-empty lines of sensible length
+  const dp = join(assets, "dialogue", "dialogue.json");
+  if (existsSync(dp)) {
+    const d = loadJson(dp, errors, "dialogue/dialogue.json");
+    if (d) {
+      errors.push(...checkDialogue(d));
+      checked.push("dialogue/dialogue.json");
+      if (d.placeholder) warnings.push('dialogue/dialogue.json: placeholder dialogue (replace the words, keep the ids, then remove "placeholder": true)');
     }
   }
 
