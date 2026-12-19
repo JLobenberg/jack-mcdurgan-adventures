@@ -9,6 +9,8 @@ import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createHud } from "./ui/hud.js";
 import { createDialogueView } from "./ui/dialogueView.js";
+import { createTitleMenu } from "./ui/titleMenu.js";
+import { createTitleView } from "./ui/titleView.js";
 import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
@@ -112,7 +114,27 @@ function checkZones() {
     else if (!now) inside.delete(z.id);
   }
 }
+// Title screen: shown on every visit except a forced new game (?newgame=1) or ?skiptitle=1.
+// Until something is chosen the world is paused and nothing is saved (a stray close must not wipe a save).
+let started = newGame || new URLSearchParams(location.search).get("skiptitle") === "1";
+const titleMenu = createTitleMenu({ hasSave: !!loaded });
+function titleAction(action) {
+  if (action === "erase") { saves.clear(); window.removeEventListener("pagehide", saveNow); location.href = location.pathname + "?newgame=1"; }
+  else if (action === "continue" || action === "new") { started = true; titleView.hide(); }
+}
+const titleView = createTitleView(stageEl, { onPick: (i) => titleAction(titleMenu.pick(i)) });
 window.addEventListener("keydown", (e) => {
+  if (started || e.repeat) return;
+  if (e.code === "ArrowUp" || e.code === "KeyW") titleMenu.move(-1);
+  else if (e.code === "ArrowDown" || e.code === "KeyS") titleMenu.move(1);
+  else if (e.code === "Escape" || e.code === "Backspace") titleMenu.back();
+  else if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") titleAction(titleMenu.pick());
+  else return;
+  e.titleHandled = true; // the game keys below must not also act on this press
+  e.preventDefault();
+});
+window.addEventListener("keydown", (e) => {
+  if (!started || e.titleHandled) return;
   if (e.repeat) return;
   if (dialogue.choosing) { // a choice menu is showing: arrows / W S move, 1-4 pick, E / Space / Enter confirm
     if (e.code === "ArrowUp" || e.code === "KeyW") { e.preventDefault(); dialogue.moveChoice(-1); return; }
@@ -132,7 +154,7 @@ hint.textContent = hintText();
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health; also when the tab is hidden or closed. Writes only if something changed.
 let lastStoryVersion = story.version, sinceSave = 0;
-function saveNow() { saves.write(makeSave(state, story)); }
+function saveNow() { if (started) saves.write(makeSave(state, story)); }
 function autosave(dt) {
   sinceSave += dt;
   if (story.version !== lastStoryVersion || sinceSave >= 5) { lastStoryVersion = story.version; sinceSave = 0; saveNow(); }
@@ -147,7 +169,7 @@ window.addEventListener("keydown", (e) => {
   if (now - newGameArmed < 3000) { saves.clear(); window.removeEventListener("pagehide", saveNow); location.href = location.pathname + "?newgame=1"; return; }
   newGameArmed = now; journal.note("Press N again to erase progress and start over");
 });
-if (loaded) { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
+if (loaded && started) { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
 
 let last = performance.now();
 function frame(now) {
@@ -156,16 +178,18 @@ function frame(now) {
 
   // Sample input once per frame; the same intent feeds every tick this frame.
   // While a conversation is open Jack stands still (the sim just receives "no movement").
-  const intent = dialogue.isOpen ? { moveX: 0, moveY: 0, attack: false } : keyboard.getIntent();
-  const alpha = clock.advance(dialogue.isOpen ? 0 : frameSeconds, (dt) => step(state, intent, dt));
+  const held = keyboard.getIntent(); // always sampled, so taps made on the title screen don't linger
+  const paused = dialogue.isOpen || !started;
+  const intent = paused ? { moveX: 0, moveY: 0, attack: false } : held;
+  const alpha = clock.advance(paused ? 0 : frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set.
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  checkZones();
+  if (started) checkZones();
   journal.update();
-  autosave(frameSeconds);
+  if (started) autosave(frameSeconds); else titleView.show(titleMenu.view());
   const near = dialogue.isOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   music.update(frameSeconds);

@@ -81,9 +81,11 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **Dialogue UI art:** ChatGPT's frame, nameplate, prompt frame and animated icons are in use (`assets/ui/dialogue-ui.json`); Pixelify Sans (OFL) pixel font; long lines paginate. The choice frame and cursor are wired for **player dialogue choices** (Up/Down or W/S, 1-4, E/Space/Enter; `dialogue.choosing`). Portrait art is supplied but not wired.
 
+**Title screen:** every visit opens a placeholder title (`src/ui/titleMenu.js` pure menu logic, `titleView.js` DOM, styled with the dialogue UI art): Continue (only when a valid save exists) and New Game (asks before erasing a save). The world is paused and nothing autosaves until you choose, so a stray close can't overwrite a save. `?newgame=1` (used by the in-game erase) and `?skiptitle=1` skip it. No title artwork yet: the earlier concept-art upload was removed as incomplete.
+
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
 - Room transitions using door triggers
 - More enemy kinds / behaviours (ranged, fast, tough), enemy drops and healing, a score or goal; enemy art (art side)
 - Swing art (`docs/SPRITE_SPEC.md`, art side) and the tankard's feel (timing numbers in `src/sim/attacks.js`, director's call)
-- A title screen with New Game / Continue, real room transitions beyond the north road, manual save slots / cloud sync if ever wanted
+- Real title artwork (art side; hook it into `#title` in `index.html`), real room transitions beyond the north road, manual save slots / cloud sync if ever wanted

@@ -59,3 +59,6 @@ The v0.2 doc frames **Mr. Farty Pants** as a banished courtier / boss at Castle 
 
 ## Dialogue choices (added)
 Branching now exists in the dialogue system (`docs/DIALOGUE_SPEC.md`, "Choices"). Two placeholder uses: Melvin's first meeting ends in a hub (ask why / who, then "Sure, I'll look around" starts the ledger quest), and Mr. Farty Pants' payment lets Jack accept the coupon or demand real payment (`farty_haggled`, which changes his later line). Choices don't change quest outcomes yet.
+
+## Title screen (added)
+Opening the page shows a title with Continue / New Game. Continue is offered only when a save passes validation; New Game over a save asks "Erase and start over" vs "Keep my progress" (the safe one is pre-selected). Nothing is saved before a choice is made. Placeholder styling only.
