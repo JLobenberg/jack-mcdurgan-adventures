@@ -42,6 +42,7 @@ export function respawn(state) {
   state.enemies = buildEnemies(state.room);
   state.pickups = buildPickups(state.room, state.collected);
   state.puddles = [];
+  state.fx = [];
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
 }
@@ -70,6 +71,7 @@ export function createState(room, propDefs = {}) {
     respawnIn: 0,               // ticks until Jack respawns after being defeated
     pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
     puddles: [],                // stout puddles { x, y, r, ttl }
+    fx: [],                     // cosmetic combat effects { type, x, y, age, life } (sim/fx.js)
     collected: new Set(),       // ids of placed pickups already taken (main.js fills this from the story)
     dropSeq: 0,
     events: [],                 // { type: "pickup", ... } for main.js to drain each frame

@@ -122,6 +122,19 @@ export function createRenderer(canvas, room, opts = {}) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2e1a0c, transparent: true, opacity: 0.65, depthTest: false }));
     m.visible = false; m.renderOrder = LAYER.SHADOW - 50; scene.add(m); return m;
   });
+  // Brewmaster's Bonker effects (placeholders until the art side's sprite sheet is cut): an amber splash arc
+  // during the swing's active phase, a pale burst where a hit lands, and a beer puddle that fades.
+  const splash = new THREE.Mesh(new THREE.CircleGeometry(1.35, 16, -0.8, 1.6).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf2b830, transparent: true, opacity: 0.6, depthTest: false }));
+  splash.visible = false; splash.renderOrder = 100001; scene.add(splash);
+  const impactMeshes = Array.from({ length: 12 }, () => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff3c0, transparent: true, opacity: 0.9, depthTest: false }));
+    m.visible = false; m.renderOrder = 100002; scene.add(m); return m;
+  });
+  const decalMeshes = Array.from({ length: 12 }, () => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9962a, transparent: true, opacity: 0.5, depthTest: false }));
+    m.visible = false; m.renderOrder = LAYER.SHADOW - 40; scene.add(m); return m;
+  });
   // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
   const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a };
   const pickupMeshes = new Map();
@@ -233,7 +246,25 @@ export function createRenderer(canvas, room, opts = {}) {
         if (u) { m.position.set(u.x, 0.03, u.y); m.scale.setScalar(u.r * Math.min(1, u.ttl / 30)); }
       });
 
+      { // combat effects, straight from the sim's fx list (age/life are sim ticks)
+        const impacts = snap.fx.filter((f) => f.type === "impact"), decals = snap.fx.filter((f) => f.type === "decal");
+        impactMeshes.forEach((m, i) => {
+          const f = impacts[i]; m.visible = !!f;
+          if (f) { m.position.set(f.x, 0.35, f.y); m.scale.setScalar(0.4 + 1.1 * f.t); m.material.opacity = 0.9 * (1 - f.t); }
+        });
+        decalMeshes.forEach((m, i) => {
+          const f = decals[i]; m.visible = !!f;
+          if (f) { m.position.set(f.x, 0.04, f.y); m.scale.setScalar(0.7 + 0.5 * Math.min(1, f.t * 6)); m.material.opacity = 0.5 * (1 - f.t); }
+        });
+      }
       const atk = p.attack;
+      splash.visible = !!(atk && atk.drink && atk.phase === "active"); // a dry mug has nothing to splash
+      if (splash.visible) {
+        splash.position.set(x + atk.facing.x * 0.5, 0.08, y + atk.facing.y * 0.5);
+        splash.rotation.y = -Math.atan2(atk.facing.y, atk.facing.x);
+        splash.scale.setScalar(0.7 + 0.3 * atk.progress);
+        splash.material.opacity = 0.65 * (1 - 0.5 * atk.progress);
+      }
       tankard.visible = !!atk;
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
       tankard.scale.setScalar(1 + 0.12 * (tier - 1)); // better mugs look bigger

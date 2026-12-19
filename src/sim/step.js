@@ -8,6 +8,7 @@ import { stepEnemies, hurtEnemy } from "./enemies.js";
 import { KNOCK_TICKS, KNOCK_SPEED } from "./damage.js";
 import { respawn } from "./state.js";
 import { activeColliders } from "./gates.js";
+import { addFx, stepFx } from "./fx.js";
 
 const STILL = { moveX: 0, moveY: 0 };
 
@@ -21,6 +22,7 @@ export function step(state, intent, dt) {
     p.vx = 0; p.vy = 0; p.attack = null;
     stepEnemies(state, dt);
     stepPuddles(state);
+    stepFx(state);
     state.respawnIn -= 1;
     if (state.respawnIn <= 0) respawn(state);
     state.tick += 1;
@@ -29,7 +31,9 @@ export function step(state, intent, dt) {
 
   // Attack button: starts a swing on the press (not while held), only when free to act.
   const wantsAttack = !!intent.attack;
-  if (wantsAttack && !p.attackHeld && p.knockTicks === 0) tryStartAttack(p, "tankard", swingMods(p.loadout));
+  if (wantsAttack && !p.attackHeld && p.knockTicks === 0 && tryStartAttack(p, "tankard", swingMods(p.loadout))) {
+    state.events.push({ type: "swing", drink: p.attack.drink }); // main.js plays the swing sound
+  }
   p.attackHeld = wantsAttack;
 
   // Jack stands still while swinging or staggering (movement and facing are locked).
@@ -49,6 +53,10 @@ export function step(state, intent, dt) {
   const living = state.enemies.filter((e) => e.hp > 0);
   const swing = p.attack; // tickAttack clears it on the last tick, so keep a reference
   for (const hit of tickAttack(p, [...state.targets, ...living])) {
+    // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
+    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0 });
+    addFx(state, "impact", hit.x, hit.y);
+    addFx(state, "decal", hit.x, hit.y);
     if (!hit.kind) continue; // plain dummies just take the damage
     hurtEnemy(hit, p.x, p.y, onHit(state, swing.drink, hit)); // enemies stagger (the drink shapes how)
     if (hit.hp <= 0) onKill(state, swing.drink);
@@ -59,6 +67,7 @@ export function step(state, intent, dt) {
   spawnDrops(state);
   stepPickups(state);
   stepPuddles(state);
+  stepFx(state);
 
   state.tick += 1;
 }

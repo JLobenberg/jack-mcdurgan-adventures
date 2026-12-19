@@ -7,7 +7,7 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
-import { createSfx, dialogueSound } from "./audio/sfx.js";
+import { createSfx, dialogueSound, COMBAT_SFX } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -52,6 +52,7 @@ const music = createMusic({ tracks: musicTracks });
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
+const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const gamepad = createGamepad();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
@@ -154,7 +155,10 @@ let lastTap = Number(story.get("tap_refill")) || 0, lastTier = Number(story.get(
 const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A forgotten pint! The mug tops up" };
 // Once per frame: what the sim reports (pickups), what the story changed (a tavern tap, a better mug).
 function syncMug() {
+  let hitHeard = false;
   for (const ev of state.events.splice(0)) {
+    if (ev.type === "swing") { combatSfx.play("swing"); continue; }
+    if (ev.type === "hit") { if (!hitHeard) combatSfx.play("hit"); hitHeard = true; continue; } // several targets in one tick: one splash
     if (ev.type !== "pickup") continue;
     if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
     if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
