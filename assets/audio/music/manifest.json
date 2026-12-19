@@ -6,7 +6,7 @@
       "title": "A Quiet Morning in Schnitzlefritz Fallvalley",
       "loop": true,
       "volume": 0.6,
-      "use": "calm village / starting area"
+      "use": "alternates with the other track in the starter room"
     },
     {
       "id": "winding-roads-of-fallvalley",
@@ -14,7 +14,7 @@
       "title": "The Winding Roads of Fallvalley",
       "loop": true,
       "volume": 0.6,
-      "use": "travel between areas (not used by any room yet)"
+      "use": "alternates with the other track in the starter room; also suits travel between areas"
     }
   ]
 }

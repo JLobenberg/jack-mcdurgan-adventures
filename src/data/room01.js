@@ -11,13 +11,11 @@ export default {
   id: "clearing_01",
   bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 },
   playerStart: { x: 20, y: 15 },
-  music: "quiet-morning-in-schnitzlefritz", // default track (ids: assets/audio/music/manifest.json)
-  // Music zones: walking into one crossfades to its track. Rectangles use min/max like
-  // `bounds`; extend them past the room edge so the border never counts as a boundary.
-  // This one is the open road north of the wall (the wall's north face is at y = 5).
-  musicZones: [
-    { track: "winding-roads-of-fallvalley", minX: -5, minY: -5, maxX: 45, maxY: 5 }
-  ],
+  // Music: these tracks alternate forever, each one starting under the tail of the last
+  // (ids: assets/audio/music/manifest.json). Other rooms can instead use `music: "<id>"` for one
+  // looping track, optionally with `musicZones` (rectangles that switch track; see audio/zones.js).
+  musicPlaylist: ["quiet-morning-in-schnitzlefritz", "winding-roads-of-fallvalley"],
+  musicCrossfade: 6, // seconds of overlap
 
   terrain: {
     legend: { g: "grass", d: "dirt", s: "stone", p: "path" },

@@ -39,7 +39,7 @@ test("tracks fade in to their configured volume", () => {
   music.play("a"); music.unlock();
   assert.equal(made[0].volume, 0);
   music.update(0.5);
-  assert.ok(Math.abs(made[0].volume - 0.25) < 1e-9, "half-way through the fade, half of 0.5");
+  assert.ok(Math.abs(made[0].volume - 0.5 * Math.sin(Math.PI / 4)) < 1e-9, "half-way: equal-power curve, sin(45deg) of 0.5");
   music.update(5);
   assert.equal(made[0].volume, 0.5);
 });
@@ -56,6 +56,70 @@ test("switching tracks crossfades and stops the old one", () => {
   assert.equal(made[1].paused, false);
   music.play("b"); // same track again: no restart
   assert.equal(made.length, 2);
+});
+
+// ---- playlist: alternate tracks with an overlapping crossfade
+function listSetup(duration = 100) {
+  const made = [];
+  const audioFactory = (url) => {
+    const a = { url, volume: 1, loop: false, paused: true, currentTime: 0, duration, ended: false,
+      play() { a.paused = false; return Promise.resolve(); }, pause() { a.paused = true; } };
+    made.push(a); return a;
+  };
+  const music = createMusic({ tracks: [{ id: "a", file: "a.mp3", volume: 1 }, { id: "b", file: "b.mp3", volume: 1 }], audioFactory, storage: null, fadeSeconds: 1 });
+  const tick = (secs) => { for (let i = 0; i < secs * 10; i++) { for (const a of made) if (!a.paused) a.currentTime = Math.min(a.duration, a.currentTime + 0.1); music.update(0.1); } };
+  return { made, music, tick };
+}
+
+test("playlist: the next track starts under the tail of the current one and they overlap", () => {
+  const { made, music, tick } = listSetup(100);
+  music.playlist(["a", "b"], { crossfadeSeconds: 10 });
+  music.unlock();
+  assert.equal(made.length, 1);
+  assert.equal(made[0].loop, false, "playlist tracks do not loop");
+  tick(80);                                  // 80 s in: 20 s left, no hand-over yet
+  assert.equal(made.length, 1);
+  tick(11);                                  // within 10 s of the end: b starts
+  assert.equal(made.length, 2);
+  assert.equal(music.currentId, "b");
+  assert.equal(made[0].paused, false, "a is still playing while it fades out");
+  tick(5);                                   // mid-crossfade: both audible, combined level near full
+  const sum = made[0].volume ** 2 + made[1].volume ** 2;
+  assert.ok(made[0].volume > 0.1 && made[1].volume > 0.1, "both audible");
+  assert.ok(Math.abs(sum - 1) < 0.15, `equal-power: v1^2+v2^2 stays near 1 (was ${sum.toFixed(2)})`);
+  tick(8);
+  assert.equal(made[0].paused, true, "a stopped after the fade");
+});
+
+test("playlist alternates a, b, a, b ... forever", () => {
+  const { made, music, tick } = listSetup(30);
+  music.playlist(["a", "b"], { crossfadeSeconds: 6 });
+  music.unlock();
+  tick(200);
+  const order = made.map((a) => a.url.split("/").pop());
+  assert.deepEqual(order.slice(0, 5), ["a.mp3", "b.mp3", "a.mp3", "b.mp3", "a.mp3"]);
+});
+
+test("playlist: a track that ends before its duration was known still hands over", () => {
+  const { made, music, tick } = listSetup(NaN);
+  music.playlist(["a", "b"]);
+  music.unlock();
+  tick(1);
+  made[0].ended = true;
+  tick(1);
+  assert.equal(music.currentId, "b");
+});
+
+test("playlist ids are validated; one id just loops; play() leaves playlist mode", () => {
+  const { music, made } = listSetup();
+  assert.throws(() => music.playlist(["a", "zzz"]), /unknown music track "zzz"/);
+  music.playlist(["a"]); music.unlock();
+  assert.equal(made[0].loop, true);
+  assert.equal(music.isPlaylist, false);
+  music.playlist(["a", "b"]);
+  assert.equal(music.isPlaylist, true);
+  music.play("b");
+  assert.equal(music.isPlaylist, false);
 });
 
 test("mute pauses, unmute resumes, and the choice is remembered", () => {
@@ -95,7 +159,9 @@ test("unknown track ids are rejected clearly", () => {
   assert.throws(() => music.play("nope"), /unknown music track "nope"/);
 });
 
-test("the starter room's music id exists in the music manifest", () => {
+test("the starter room's playlist ids exist in the music manifest and alternate both tracks", () => {
   const m = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
-  assert.ok(m.tracks.some((t) => t.id === room.music), `room.music "${room.music}" not in manifest`);
+  assert.ok(room.musicPlaylist.length >= 2);
+  for (const id of room.musicPlaylist) assert.ok(m.tracks.some((t) => t.id === id), `playlist track "${id}" not in manifest`);
+  assert.equal(new Set(room.musicPlaylist).size, m.tracks.length, "every track is in the playlist");
 });

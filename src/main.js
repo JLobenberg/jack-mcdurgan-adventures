@@ -27,7 +27,9 @@ const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 const music = createMusic({ tracks: musicTracks });
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 const musicOn = musicTracks.length > 0;
-if (musicOn && room.music) music.play(room.music);
+const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
+if (playlistMode) music.playlist(room.musicPlaylist, { crossfadeSeconds: room.musicCrossfade });
+else if (musicOn && room.music) music.play(room.music);
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
 function toggleFullscreen() {
@@ -99,7 +101,7 @@ function frame(now) {
   const intent = dialogue.isOpen ? { moveX: 0, moveY: 0 } : keyboard.getIntent();
   const alpha = clock.advance(frameSeconds, (dt) => step(state, intent, dt));
 
-  if (musicOn) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
+  if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   const near = dialogue.isOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), near && near.npc.dialogue ? `E: talk to ${near.npc.name}` : null);

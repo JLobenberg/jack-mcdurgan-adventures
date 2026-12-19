@@ -1,8 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createZoneTracker } from "../src/audio/zones.js";
-import room from "../src/data/room01.js";
 
 const NORTH = { track: "road", minX: -5, minY: -5, maxX: 45, maxY: 5 };
 
@@ -29,12 +27,4 @@ test("overlapping zones: the first listed wins; no zones means the default", () 
   const b = { track: "b", minX: 0, minY: 0, maxX: 10, maxY: 10 };
   assert.equal(createZoneTracker({ defaultTrack: "d", zones: [a, b], margin: 0 }).update(5, 5), "a");
   assert.equal(createZoneTracker({ defaultTrack: "d" }).update(5, 5), "d");
-});
-
-test("the starter room: spawn is on the village track and the north road uses the road track", () => {
-  const z = createZoneTracker({ defaultTrack: room.music, zones: room.musicZones });
-  assert.equal(z.update(room.playerStart.x, room.playerStart.y), "quiet-morning-in-schnitzlefritz");
-  assert.equal(z.update(21, 2), "winding-roads-of-fallvalley");
-  const ids = new Set(JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8")).tracks.map((t) => t.id));
-  for (const zone of room.musicZones) assert.ok(ids.has(zone.track), `zone track ${zone.track} not in manifest`);
 });
