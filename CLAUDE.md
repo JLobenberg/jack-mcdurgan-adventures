@@ -35,7 +35,7 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - Facing is a unit vector in sim state and persists when idle (needed later for tankard swings).
 
 ## Decisions
-- Camera: tilted three-quarter view chosen over straight-down and isometric (Dec 2026). Sprite spec: `docs/SPRITE_SPEC.md`.
+- Camera: tilted three-quarter view chosen over straight-down and isometric (Dec 2026). Sprite spec: `docs/SPRITE_SPEC.md`. Environment/prop/building/layering spec: `docs/ENVIRONMENT_SPEC.md` (collision footprints come from asset manifests, not from the art).
 - Art is generated outside this repo (ChatGPT) and cleaned up by the user; code and integration happen in Claude Code.
 
 ## Status
