@@ -39,10 +39,10 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - Art is generated outside this repo (ChatGPT) and cleaned up by the user; code and integration happen in Claude Code.
 
 ## Status
-**v0.1 greybox done:** one room (`clearing_01`), Jack as a placeholder box with a facing nose, 8-direction
+**v0.1 greybox done:** one room (`clearing_01`), Jack drawn from `assets/sprites/jack.png` (billboard sprite, 4 facing rows, idle + 4-frame walk; animation state lives in `src/render/anim.js`, not the sim; the box is the fallback and the `?view=topdown` view), 8-direction
 movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth follow camera, fixed timestep.
 
 ## Next ideas (not started; ask first)
-- Real sprite/billboard for Jack; tilesets
+- Tilesets and props from `docs/ENVIRONMENT_SPEC.md`; switch to y-sorted sprites (needed once props are sprites, not 3D boxes)
 - Room transitions / multiple rooms
 - Tankard swing (uses facing), then enemies and combat

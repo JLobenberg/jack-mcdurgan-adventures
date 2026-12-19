@@ -48,3 +48,44 @@ export function buildPlayer(radius) {
   group.add(body, nose);
   return { group, nose };
 }
+
+// Billboarded character sprite from a 5 x 4 sheet (see anim.js). Unlit so the
+// art keeps its own colours. Uses alphaTest (hard alpha) so it depth-sorts
+// correctly against the 3D greybox obstacles.
+export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH) {
+  let onLoaded = () => {};
+  const texture = new THREE.TextureLoader().load(url, () => onLoaded());
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.repeat.set(1 / cols, 1 / rows);
+
+  const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), material);
+  mesh.visible = false; // shown once the image has loaded
+
+  const api = {
+    mesh,
+    loaded: false,
+    setFrame(col, row) {
+      texture.offset.set(col / cols, 1 - (row + 1) / rows); // v=0 is the bottom row
+    }
+  };
+  // Show only after load; if the image is missing the caller keeps its fallback.
+  onLoaded = () => { api.loaded = true; };
+  return api;
+}
+
+// Soft contact shadow, a separate decal under an entity (never baked into sprites).
+export function buildShadow(radius) {
+  const mesh = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 16),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.02;
+  mesh.scale.set(1, 0.6, 1); // squashed ellipse (in the ground plane)
+  mesh.renderOrder = 1;
+  return mesh;
+}

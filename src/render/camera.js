@@ -11,6 +11,12 @@ const HEIGHT = 30;        // camera height above the ground
 const FOLLOW_RATE = 8;    // higher = snappier follow
 const TILT_DEG = 45;      // camera pitch above the horizon (90 = straight down)
 
+// World height (units) an upright sprite must have so 1 art pixel = 1 screen pixel.
+// Heights are 16 * cot(pitch) px per unit, so px / (16 * cot) = px * tan / 16.
+export function spriteWorldHeight(px) {
+  return (px * Math.tan((TILT_DEG * Math.PI) / 180)) / PIXELS_PER_UNIT;
+}
+
 export function createFollowCamera(view = "tilted") {
   const tilted = view !== "topdown";
   const pitch = tilted ? (TILT_DEG * Math.PI) / 180 : Math.PI / 2;

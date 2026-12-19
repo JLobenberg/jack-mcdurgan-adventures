@@ -136,3 +136,24 @@ test("separation of concerns: sim and input never import three/render/DOM", () =
   const kb = readFileSync("src/input/keyboard.js", "utf8");
   assert.ok(!/three|\/sim\/|\/render\//.test(kb.replace(/\/\/.*$/gm, "")), "input must stay independent");
 });
+
+// ---- render-side animation helpers (pure; no Three.js) ----
+import { facingToRow, frameColumn, ROW } from "../src/render/anim.js";
+
+test("facing maps to the 4 art directions; diagonals keep the previous row", () => {
+  assert.equal(facingToRow({ x: 0, y: 1 }), ROW.south);
+  assert.equal(facingToRow({ x: 0, y: -1 }), ROW.north);
+  assert.equal(facingToRow({ x: -1, y: 0 }), ROW.west);
+  assert.equal(facingToRow({ x: 1, y: 0 }), ROW.east);
+  const d = Math.SQRT1_2;
+  assert.equal(facingToRow({ x: d, y: d }, ROW.south), ROW.south); // keeps south
+  assert.equal(facingToRow({ x: d, y: d }, ROW.east), ROW.east);   // keeps east
+  assert.equal(facingToRow({ x: d, y: d }, ROW.north), ROW.east);  // neither valid -> horizontal
+});
+
+test("walk cycle: idle is column 0, walking cycles columns 1-4", () => {
+  assert.equal(frameColumn(false, 5), 0);
+  const cols = new Set();
+  for (let t = 0; t < 1; t += 0.01) cols.add(frameColumn(true, t));
+  assert.deepEqual([...cols].sort(), [1, 2, 3, 4]);
+});
