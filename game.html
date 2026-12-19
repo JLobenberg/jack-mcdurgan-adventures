@@ -155,7 +155,8 @@
     #stage.skinned .menu-overlay .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
     #stage.skinned .menu-overlay .opt.sel i::before { content: none; }
     /* Title layout (ChatGPT's menu mock): logo and buttons at the left, key art at the right fading into dark green. */
-    #stage .menu-overlay.left { align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
+    /* Covers the whole window (not just the picture), so the title never has bars whatever the window shape. */
+    #stage .menu-overlay.left { position: fixed; align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
       background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), url("./assets/ui/title-background.png") right center / auto 100% no-repeat, #0f1c15; }
     #stage .menu-overlay.left .logo { text-align: left; margin-bottom: calc(var(--s) * 14px); }
     #stage .menu-overlay.left .small { font-size: calc(var(--s) * 9px); }
