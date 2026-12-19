@@ -41,7 +41,7 @@ const fsButton = document.getElementById("fs");
 if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
 fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
 document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
-const hintText = () => `WASD / arrows: move \u00b7 E: talk \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => `WASD / arrows: move \u00b7 E: talk \u00b7 J: swing \u00b7 M: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -98,7 +98,7 @@ function frame(now) {
 
   // Sample input once per frame; the same intent feeds every tick this frame.
   // While a conversation is open Jack stands still (the sim just receives "no movement").
-  const intent = dialogue.isOpen ? { moveX: 0, moveY: 0 } : keyboard.getIntent();
+  const intent = dialogue.isOpen ? { moveX: 0, moveY: 0, attack: false } : keyboard.getIntent();
   const alpha = clock.advance(frameSeconds, (dt) => step(state, intent, dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }

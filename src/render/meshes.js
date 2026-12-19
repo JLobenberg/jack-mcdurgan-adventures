@@ -5,6 +5,7 @@ const KIND_STYLE = {
   tree: { color: 0x2f7d32, height: 2.0 },
   rock: { color: 0x8a8a8a, height: 0.8 },
   wall: { color: 0x7a5a3a, height: 1.5 },
+  target: { color: 0xb8864b, height: 1.2 },
   default: { color: 0xc0409a, height: 1.0 } // loud magenta = "unstyled kind"
 };
 

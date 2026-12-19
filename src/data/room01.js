@@ -17,6 +17,9 @@ export default {
   musicPlaylist: ["quiet-morning-in-schnitzlefritz", "winding-roads-of-fallvalley"],
   musicCrossfade: 6, // seconds of overlap
 
+  // Training dummy: a solid target the tankard swing can hit (hp 3). Placeholder until enemies exist.
+  targets: [{ id: "training-dummy", x: 23.5, y: 15, radius: 0.4, hp: 3 }],
+
   terrain: {
     legend: { g: "grass", d: "dirt", s: "stone", p: "path" },
     rows: [

@@ -38,3 +38,17 @@ The game renders at **384 x 216** (16:9), showing 24 x 13.5 world units, scaled 
 
 ## Later (same style, 16 px tiles)
 Ground tiles 16 x 16; trees about 32 x 48; rocks about 32 x 24; wall segments 16 x 32. Style is locked by Jack's sheet.
+
+## Tankard swing (attack animation, art to follow)
+Timing is decided by the game's simulation (`src/sim/attacks.js`), in ticks of 1/60 s. Art is drawn to match; the renderer only plays the frames for whatever phase the sim reports.
+
+| phase | ticks | seconds | what happens | frames to draw |
+|---|---|---|---|---|
+| windup | 6 | 0.10 | telegraph, harmless: Jack draws the tankard back | 2 (frames 0-1) |
+| active | 6 | 0.10 | the hit: tankard sweeps through the target area, **damage happens here only** | 2 (frames 2-3) |
+| recovery | 14 | 0.23 | follow-through and return to stance, Jack can't act | 2 (frames 4-5) |
+
+- One row per facing (south, north, west, east) like the walk sheet, 6 frames, 24 x 32 each, same feet/anchor rules, in a separate sheet (suggested `jack-swing.png`, 144 x 128).
+- Frame 3 (the second active frame) should show the tankard at its farthest reach: the hit area is a circle 0.9 units (about 14 px) in front of Jack's centre with a 0.6 unit (about 10 px) radius.
+- If the director changes the feel (faster or slower swing), the tick counts change and the art is re-timed, not the other way round.
+- Until that art exists the game draws a gold placeholder mug following the phases.

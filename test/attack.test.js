@@ -1,0 +1,123 @@
+// Tankard swing: timing lives in the sim, in ticks.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createState, step, snapshot, ATTACKS, phaseAt, attackTotal } from "../src/sim/index.js";
+import { intentFromKeys } from "../src/input/keyboard.js";
+import room from "../src/data/room01.js";
+import { readFileSync } from "node:fs";
+import { indexDefs } from "../src/sim/index.js";
+const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
+
+const DT = 1 / 60;
+const D = ATTACKS.tankard;
+const mkRoom = (targets = []) => ({ id: "t", bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 }, playerStart: { x: 10, y: 10 }, obstacles: [], targets });
+const IDLE = { moveX: 0, moveY: 0, attack: false };
+const PRESS = { moveX: 0, moveY: 0, attack: true };
+const run = (s, intent, n) => { for (let i = 0; i < n; i++) step(s, intent, DT); };
+
+test("phases are windup -> active -> recovery -> over, measured in ticks", () => {
+  const seq = [];
+  for (let t = 0; t <= attackTotal(D); t++) seq.push(phaseAt(D, t));
+  assert.equal(seq.filter((p) => p === "windup").length, D.windup);
+  assert.equal(seq.filter((p) => p === "active").length, D.active);
+  assert.equal(seq.filter((p) => p === "recovery").length, D.recovery);
+  assert.equal(seq.at(-1), null);
+  assert.deepEqual([seq[0], seq[D.windup], seq[D.windup + D.active]], ["windup", "active", "recovery"]);
+});
+
+test("a press starts a swing that runs its full length then ends", () => {
+  const s = createState(mkRoom());
+  step(s, PRESS, DT);
+  assert.equal(snapshot(s).player.attack.phase, "windup");
+  run(s, IDLE, attackTotal(D) - 1);
+  assert.equal(s.player.attack, null);
+});
+
+test("holding the button does not chain swings; a new press after it ends does", () => {
+  const s = createState(mkRoom());
+  run(s, PRESS, attackTotal(D) + 30); // held the whole time
+  assert.equal(s.player.attack, null, "no second swing while still held");
+  run(s, IDLE, 1);
+  step(s, PRESS, DT);
+  assert.ok(s.player.attack, "released and pressed again starts a new swing");
+});
+
+test("pressing during a swing is ignored (no restart, no cancel)", () => {
+  const s = createState(mkRoom());
+  step(s, PRESS, DT); run(s, IDLE, 3);
+  const t = s.player.attack.t;
+  step(s, PRESS, DT);
+  assert.equal(s.player.attack.t, t + 1);
+});
+
+test("Jack can't move or turn while swinging, and the swing uses the facing it began with", () => {
+  const s = createState(mkRoom());
+  run(s, { moveX: 1, moveY: 0, attack: false }, 5); // face east
+  const x0 = s.player.x;
+  step(s, { moveX: 0, moveY: -1, attack: true }, DT);
+  run(s, { moveX: 0, moveY: -1, attack: false }, attackTotal(D) - 2);
+  assert.equal(s.player.x, x0);
+  assert.equal(s.player.y, 10);
+  assert.deepEqual(s.player.facing, { x: 1, y: 0 });
+  run(s, { moveX: 0, moveY: -1, attack: false }, 3);
+  assert.ok(s.player.y < 10, "free to move again after recovery");
+});
+
+test("damage happens only on active ticks, once per target per swing, only in front", () => {
+  const s = createState(mkRoom([
+    { id: "front", x: 10.0 + D.reach, y: 10, hp: 3 },
+    { id: "behind", x: 10.0 - D.reach, y: 10, hp: 3 },
+    { id: "far", x: 10 + 3, y: 10, hp: 3 }
+  ]));
+  run(s, { moveX: 1, moveY: 0, attack: false }, 1); // face east (moves a hair, fine)
+  s.player.x = 10; s.player.prevX = 10;
+  const hpFront = [];
+  step(s, PRESS, DT);
+  for (let i = 0; i < attackTotal(D); i++) { hpFront.push(s.targets[0].hp); step(s, IDLE, DT); }
+  // hp drops exactly when the active phase starts (tick index = windup), by exactly one hit's damage
+  assert.deepEqual(hpFront.slice(0, D.windup), Array(D.windup).fill(3), "no damage during windup");
+  assert.equal(s.targets[0].hp, 3 - D.damage, "one hit only, despite several active ticks");
+  assert.equal(s.targets[1].hp, 3, "target behind is not hit");
+  assert.equal(s.targets[2].hp, 3, "target out of reach is not hit");
+});
+
+test("a target is hit again by the next swing, and hp never goes below 0", () => {
+  const s = createState(mkRoom([{ id: "d", x: 11, y: 10, hp: 1 }]));
+  s.player.facing = { x: 1, y: 0 };
+  step(s, PRESS, DT); run(s, IDLE, attackTotal(D));
+  assert.equal(s.targets[0].hp, 0);
+  step(s, PRESS, DT); run(s, IDLE, attackTotal(D));
+  assert.equal(s.targets[0].hp, 0);
+});
+
+test("snapshot exposes phase, progress and a hitbox only while active", () => {
+  const s = createState(mkRoom());
+  step(s, PRESS, DT);
+  assert.equal(snapshot(s).player.attack.hitbox, null);
+  run(s, IDLE, D.windup);
+  const a = snapshot(s).player.attack;
+  assert.equal(a.phase, "active");
+  assert.ok(a.hitbox && a.hitbox.r === D.radius);
+  assert.ok(a.progress >= 0 && a.progress <= 1);
+  assert.equal(snapshot(createState(mkRoom())).player.attack, null);
+});
+
+test("keyboard: J or X is the attack button; movement keys are not", () => {
+  assert.equal(intentFromKeys(new Set(["KeyJ"])).attack, true);
+  assert.equal(intentFromKeys(new Set(["KeyX"])).attack, true);
+  assert.equal(intentFromKeys(new Set(["KeyW", "KeyD"])).attack, false);
+});
+
+test("the starter room has a training dummy that blocks movement and can be defeated", () => {
+  const s = createState(room, propDefs);
+  assert.ok(s.targets.length >= 1);
+  const t = s.targets[0];
+  s.player.x = s.player.prevX = t.x - 1.5; s.player.y = s.player.prevY = t.y;
+  s.player.facing = { x: 1, y: 0 };
+  run(s, { moveX: 1, moveY: 0, attack: false }, 120); // walk into it
+  assert.ok(s.player.x < t.x - 0.4, "solid: Jack can't walk through");
+  const hp0 = t.hp;
+  for (let i = 0; i < hp0; i++) { step(s, PRESS, DT); run(s, IDLE, attackTotal(D) + 1); }
+  assert.equal(t.hp, 0);
+});

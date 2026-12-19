@@ -84,6 +84,22 @@ export function createRenderer(canvas, room, opts = {}) {
     }
   }
 
+  // Training dummies (sim "targets"): a box that flashes red when hit and flops over at 0 hp.
+  const targetMeshes = new Map();
+  for (const t of room.targets || []) {
+    const m = buildObstacle({ kind: "target", x: t.x, y: t.y, w: 0.8, h: 0.8 });
+    m.renderOrder = sortOrder(t.y + 0.4, false);
+    m.userData.base = m.material.color.getHex();
+    scene.add(m);
+    targetMeshes.set(t.id, m);
+  }
+  // Tankard swing placeholder: a gold mug that follows the sim's attack phase (art replaces it).
+  const tankard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), new THREE.MeshLambertMaterial({ color: 0xe8b630, depthTest: false }));
+  tankard.visible = false;
+  scene.add(tankard);
+  const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
+  if (hitRing) { hitRing.visible = false; hitRing.renderOrder = 200000; scene.add(hitRing); }
+
   const player = buildPlayer(0.4); // greybox box: fallback + the ?view=topdown view
   scene.add(player.group);
 
@@ -138,6 +154,28 @@ export function createRenderer(canvas, room, opts = {}) {
         overlayAdded = true;
         for (const c of snap.colliders) scene.add(buildFootprintOverlay(c, 0xff2020));
         for (const t of snap.triggers) scene.add(buildFootprintOverlay(t, 0x2060ff));
+      }
+
+      for (const t of snap.targets) {
+        const m = targetMeshes.get(t.id);
+        if (!m) continue;
+        const flash = snap.tick - t.hitTick < 12;
+        m.material.color.setHex(t.hp <= 0 ? 0x555555 : flash ? 0xd03030 : m.userData.base);
+        m.scale.y = t.hp <= 0 ? 0.25 : 1;
+        m.position.y = (1.2 * m.scale.y) / 2;
+      }
+
+      const atk = p.attack;
+      tankard.visible = !!atk;
+      if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
+      if (atk) {
+        // Windup: raised behind Jack. Active: swept through the hitbox. Recovery: lowered back.
+        const f = atk.facing, u = atk.progress;
+        const ahead = atk.phase === "windup" ? -0.35 * u : atk.phase === "active" ? -0.35 + 1.25 * u : 0.9 - 0.6 * u;
+        const height = atk.phase === "windup" ? 0.7 + 0.5 * u : atk.phase === "active" ? 1.2 - 0.5 * u : 0.7 - 0.2 * u;
+        tankard.position.set(x + f.x * ahead, height, y + f.y * ahead);
+        tankard.renderOrder = sortOrder(y + f.y * ahead, true) + 2;
+        if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }
 
       const order = sortOrder(y, true);
