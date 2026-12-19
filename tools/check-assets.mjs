@@ -284,7 +284,7 @@ export function checkAssets(root = ".") {
   // 1. file naming
   for (const f of walk(assets)) {
     const name = f.split(/[\\/]/).pop();
-    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.wav/.md/.ttf/.woff2/.txt`);
+    if (name !== "README.md" && !NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.wav/.md/.ttf/.woff2/.txt`);
   }
 
   // 2. character sheets
