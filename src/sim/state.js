@@ -2,9 +2,30 @@ import { buildColliders, buildTriggers } from "./props.js";
 import { buildNpcColliders } from "./npcs.js";
 import { buildEnemies } from "./enemies.js";
 import { PLAYER_MAX_HP } from "./damage.js";
-import { buildGates } from "./gates.js";
+import { buildGates, activeColliders } from "./gates.js";
+import { resolveWorld } from "./collision.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
+
+// Put a validated save (see save/save.js) back into a fresh state: Jack's spot and health, which
+// enemies and dummies are already beaten. Enemies that are still alive stay at their posts.
+export function restoreState(state, data) {
+  const p = state.player;
+  Object.assign(p, { x: data.player.x, y: data.player.y, prevX: data.player.x, prevY: data.player.y, hp: data.player.hp });
+  // If the room changed since the save, never start inside a wall: push out, and if that still
+  // leaves Jack stuck (wedged between solid pieces), use the room's starting spot instead.
+  const cols = activeColliders(state);
+  resolveWorld(p, state.room.bounds, cols);
+  const stuck = cols.some((b) => {
+    const dx = p.x - Math.min(Math.max(p.x, b.x - b.w / 2), b.x + b.w / 2);
+    const dy = p.y - Math.min(Math.max(p.y, b.y - b.h / 2), b.y + b.h / 2);
+    return dx * dx + dy * dy < p.radius * p.radius - 1e-9;
+  });
+  if (stuck) { p.x = state.room.playerStart.x; p.y = state.room.playerStart.y; }
+  p.prevX = p.x; p.prevY = p.y;
+  for (const e of state.enemies) if (e.id in data.enemies) { e.hp = data.enemies[e.id]; if (e.hp <= 0) e.mode = "dead"; }
+  for (const t of state.targets) if (t.id in data.targets) t.hp = data.targets[t.id];
+}
 
 // Back to the start of the room: full health, enemies and dummies reset.
 export function respawn(state) {

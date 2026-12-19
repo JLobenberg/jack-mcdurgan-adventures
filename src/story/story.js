@@ -46,6 +46,15 @@ export function createStory(initial = {}) {
     // Returns how many times `id` was opened BEFORE this call, then counts this one.
     visit(id) { const n = visits[id] || 0; visits[id] = n + 1; return n; },
     snapshot: () => ({ ...flags }),
+    // Save / load (see src/save/save.js): plain data in, plain data out.
+    toJSON: () => ({ flags: { ...flags }, visits: { ...visits } }),
+    load(data) {
+      for (const k of Object.keys(flags)) delete flags[k];
+      for (const k of Object.keys(visits)) delete visits[k];
+      Object.assign(flags, data.flags);
+      Object.assign(visits, data.visits);
+      version += 1;
+    },
     get version() { return version; }
   };
 }

@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createState, restoreState, indexDefs, PLAYER_MAX_HP } from "../src/sim/index.js";
+import { createStory } from "../src/story/story.js";
+import { makeSave, sanitizeSave, createSaveStore, SAVE_KEY } from "../src/save/save.js";
+import room from "../src/data/room01.js";
+
+const json = (p) => JSON.parse(readFileSync(p, "utf8"));
+const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
+const fakeStorage = () => { const m = new Map(); return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+
+test("round trip: story, position, health and beaten enemies come back", () => {
+  const s = createState(room, propDefs), story = createStory();
+  story.apply({ met_melvin: true, q_ledger_started: true, discoveries: { add: 2 } });
+  story.visit("melvin-greeting"); story.visit("melvin-greeting");
+  s.player.x = 12.5; s.player.y = 20.25; s.player.hp = 2;
+  s.enemies[0].hp = 0; s.targets[0].hp = 1;
+  const text = JSON.stringify(makeSave(s, story));
+
+  const s2 = createState(room, propDefs), story2 = createStory();
+  const clean = sanitizeSave(JSON.parse(text), room, PLAYER_MAX_HP);
+  assert.ok(clean);
+  story2.load(clean.story); restoreState(s2, clean);
+  assert.equal(story2.get("met_melvin"), true);
+  assert.equal(story2.get("discoveries"), 2);
+  assert.equal(story2.visit("melvin-greeting"), 2, "visit counts survive (rotating lines continue)");
+  assert.deepEqual([s2.player.x, s2.player.y, s2.player.hp], [12.5, 20.25, 2]);
+  assert.equal(s2.enemies[0].hp, 0);
+  assert.equal(s2.enemies[0].mode, "dead");
+  assert.equal(s2.enemies[1].hp, s2.enemies[1].maxHp, "unbeaten enemies are untouched");
+  assert.equal(s2.targets[0].hp, 1);
+});
+
+test("a defeated Jack is not saved", () => {
+  const s = createState(room, propDefs);
+  s.player.defeated = true;
+  assert.equal(makeSave(s, createStory()), null);
+});
+
+test("bad or foreign data is rejected, never thrown on", () => {
+  const good = makeSave(createState(room, propDefs), createStory());
+  for (const bad of [null, undefined, 5, "x", [], {}, { ...good, v: 2 }, { ...good, room: "elsewhere" },
+    { ...good, player: { x: "a", y: 1, hp: 3 } }, { ...good, player: { x: 999, y: 1, hp: 3 } }, { ...good, player: null }]) {
+    assert.equal(sanitizeSave(bad, room, PLAYER_MAX_HP), null, JSON.stringify(bad)?.slice(0, 60));
+  }
+});
+
+test("hostile values are cleaned: bad flag names, huge numbers, impossible health", () => {
+  const raw = makeSave(createState(room, propDefs), createStory());
+  raw.story = { flags: { ok_flag: true, "__proto__": true, "Bad-Name": true, big: 1e12, text: "yes", n: 4 }, visits: { "melvin-greeting": 3, "../x": 1, neg: -2 } };
+  raw.player.hp = 99;
+  raw.enemies = { "grunt-1": -5, "grunt-2": 2.5, ok: 1 };
+  const c = sanitizeSave(raw, room, PLAYER_MAX_HP);
+  assert.deepEqual(c.story.flags, { ok_flag: true, n: 4 });
+  assert.deepEqual(c.story.visits, { "melvin-greeting": 3 });
+  assert.equal(c.player.hp, PLAYER_MAX_HP);
+  assert.deepEqual(c.enemies, { ok: 1 });
+  assert.equal(({}).polluted, undefined);
+});
+
+test("a saved position that is now inside a wall is pushed out", () => {
+  const s = createState(room, propDefs);
+  const wall = s.colliders.find((c) => c.kind !== "npc" && c.w >= 1);
+  restoreState(s, { player: { x: wall.x, y: wall.y, hp: 3 }, enemies: {}, targets: {} });
+  const inside = Math.abs(s.player.x - wall.x) < wall.w / 2 && Math.abs(s.player.y - wall.y) < wall.h / 2;
+  assert.equal(inside, false);
+});
+
+test("store: writes only on change, survives corrupt JSON and blocked storage, can be cleared", () => {
+  const st = fakeStorage();
+  const store = createSaveStore({ storage: st });
+  const a = makeSave(createState(room, propDefs), createStory(), 1);
+  assert.equal(store.write(a), true);
+  assert.equal(store.write({ ...a, savedAt: 2 }), false, "only the timestamp changed");
+  const b = { ...a, player: { ...a.player, x: 5 } };
+  assert.equal(store.write(b), true);
+  assert.deepEqual(store.read().player.x, 5);
+  st.m.set(SAVE_KEY, "{not json");
+  assert.equal(store.read(), null);
+  store.clear();
+  assert.equal(st.m.has(SAVE_KEY), false);
+  const none = createSaveStore({ storage: null });
+  assert.equal(none.available, false);
+  assert.equal(none.write(a), false);
+  assert.equal(none.read(), null);
+  const throwing = createSaveStore({ storage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("full"); }, removeItem() { throw new Error("x"); } } });
+  assert.equal(throwing.read(), null);
+  assert.equal(throwing.write(a), false);
+  assert.doesNotThrow(() => throwing.clear());
+});

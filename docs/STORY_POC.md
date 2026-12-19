@@ -43,8 +43,16 @@ Extra touches: Melvin's lore line after the wall is checked (`melvin_lore`), Far
 - **Combat stays (director's decision).** The design says to defer tankard combat, but it already exists (swing, two grunts, a training dummy). The director chose to keep the grunts in the proof of concept.
 - **Jack spawns near the signpost** (20, 15), not on it. The sign is at (22.5, 13).
 - **The north is sealed with a hedgerow** (bushes at y = 2.5) so the barricade is the only way out; the stone wall alone could be walked around.
-- **Progress is not saved**: reloading the page starts the story over.
+- **Progress is saved automatically** in the browser (see below), so reloading continues where you were.
 - Both quests' paying-out and the wording are placeholders for the story side to rewrite; keep the ids and flags (or tell the engine side if they change).
 
 ## Continuity flag (log before Act 3 locks)
 The v0.2 doc frames **Mr. Farty Pants** as a banished courtier / boss at Castle Fartyshire. In `clearing_01` he is a jovial local eccentric beside the eastern cottage. For the proof of concept he plays as an early patron, and his surname is deflected as "an unfortunate acoustic legacy". Decide before Act 3 whether this is an impostor, a cousin, or a pre-banishment flashback.
+
+## Saving
+- Saved in the browser's `localStorage` (key `jack-mcdurgan.save.v1`) by `src/save/save.js`: story flags and visit counts, Jack's position and health, and which enemies / dummies are already beaten. Living enemies return to their posts; open dialogue and music position are not saved.
+- When: right after a conversation ends, every 5 seconds (only if something changed), and when the tab is hidden or closed. Not while Jack is defeated.
+- Loaded at start with every value checked first (bad flag names, impossible health, a position outside the room are dropped; a spot that is now inside a wall is pushed out). A save from a different room or version is ignored.
+- It lives in one browser on one device: clearing site data, a private window, or another browser starts fresh. Saves are not synced between devices.
+- New game: open the journal (`Q`) and press `N` twice, or open the page with `?newgame=1`.
+- If you change flag names or room layout, old saves still load (unknown flags just sit unused); bump `SAVE_VERSION` if the shape changes.

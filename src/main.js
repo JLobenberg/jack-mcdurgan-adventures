@@ -13,6 +13,9 @@ import { skinVars, isSkinned, textBox } from "./ui/skin.js";
 import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
+import { createSaveStore, makeSave, sanitizeSave } from "./save/save.js";
+import { restoreState } from "./sim/index.js";
+import { PLAYER_MAX_HP } from "./sim/index.js";
 import { createJournal } from "./ui/journal.js";
 
 const canvas = document.getElementById("game");
@@ -72,6 +75,12 @@ if (isSkinned(skin)) {
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
 // Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
 const story = createStory();
+// Progress: restore the last save (if any), then keep saving as things change.
+const saves = createSaveStore();
+const newGame = new URLSearchParams(location.search).get("newgame") === "1";
+if (newGame) saves.clear();
+const loaded = newGame ? null : sanitizeSave(saves.read(), room, PLAYER_MAX_HP);
+if (loaded) { story.load(loaded.story); restoreState(state, loaded); }
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const journal = createJournal(stageEl, quests, story);
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth });
@@ -114,6 +123,26 @@ window.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
 hint.textContent = hintText();
 
+// Autosave: right after the story changes (a conversation ended), and every few seconds for
+// position and health; also when the tab is hidden or closed. Writes only if something changed.
+let lastStoryVersion = story.version, sinceSave = 0;
+function saveNow() { saves.write(makeSave(state, story)); }
+function autosave(dt) {
+  sinceSave += dt;
+  if (story.version !== lastStoryVersion || sinceSave >= 5) { lastStoryVersion = story.version; sinceSave = 0; saveNow(); }
+}
+window.addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
+// New game: N twice (within 3 s) while the journal is open.
+let newGameArmed = 0;
+window.addEventListener("keydown", (e) => {
+  if (e.code !== "KeyN" || e.repeat || !journal.open) return;
+  const now = performance.now();
+  if (now - newGameArmed < 3000) { saves.clear(); window.removeEventListener("pagehide", saveNow); location.href = location.pathname + "?newgame=1"; return; }
+  newGameArmed = now; journal.note("Press N again to erase progress and start over");
+});
+if (loaded) { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
+
 let last = performance.now();
 function frame(now) {
   const frameSeconds = (now - last) / 1000;
@@ -130,6 +159,7 @@ function frame(now) {
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   checkZones();
   journal.update();
+  autosave(frameSeconds);
   const near = dialogue.isOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   music.update(frameSeconds);
