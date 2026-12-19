@@ -416,7 +416,16 @@ export function createRenderer(canvas, room, opts = {}) {
       });
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
-        // The mug stays exactly as it is at rest (same pose, no arc, no flip): the swing is told by the hit shape and, later, Jack's own frames.
+        if (atk.kind === "tankard") { // the smack: the SAME mug swings. Windup: back over the shoulder; active: whipped forward through the hit shape; recovery: eased back to his side
+          const f = atk.facing, u = atk.progress;
+          const ahead = atk.phase === "windup" ? -0.35 * u : atk.phase === "active" ? -0.35 + 1.25 * u : 0.9 - 0.6 * u;
+          const height = atk.phase === "windup" ? 0.7 + 0.5 * u : atk.phase === "active" ? 1.2 - 0.5 * u : 0.7 - 0.2 * u;
+          tankard.position.set(x + f.x * ahead, height, y + f.y * ahead);
+          const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
+          tankard.scale.x = f.x >= 0 ? -1 : 1;
+          tankard.rotation.z = -tilt * (f.x >= 0 ? 1 : -1);
+          setGroupOrder(tankard, sortOrder(y + f.y * ahead, true) + 2);
+        }
         if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }
 
