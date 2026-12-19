@@ -1,6 +1,6 @@
 // In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Controls / Exit to Main
 // Menu), "controls", "confirm-exit" (unsaved changes), "summary" (pilot / dungeon cleared), "defeat" (0 hp: Retry Room / Return to Main Menu).
-// pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "exit" | "save-exit" | "retry" | null.
+// pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "vibration" | "exit" | "save-exit" | "retry" | null.
 import { controlsLines } from "./controls.js";
 
 const onOff = (v) => (v ? "On" : "Off");
@@ -17,6 +17,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
       return [{ id: "resume", label: "Resume" }, { id: "save", label: "Save Game" },
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
+        { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
         { id: "controls", label: "Controls" }, { id: "exit", label: "Exit to Main Menu" }];
     })(),
     controls: [{ id: "back", label: "Back" }],

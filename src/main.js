@@ -9,6 +9,7 @@ import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
+import { createRumble } from "./input/rumble.js";
 import { createSfx, dialogueSound, COMBAT_SFX } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
@@ -59,6 +60,7 @@ const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
 const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const gamepad = createGamepad();
+const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
@@ -173,16 +175,17 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 function syncMug() {
   let hitHeard = false;
   for (const ev of state.events.splice(0)) {
-    if (ev.type === "swing") { combatSfx.play("swing"); continue; } // the tankard whoosh, also used for the spill's launch
+    if (ev.type === "swing") { combatSfx.play("swing"); rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; } // the tankard whoosh, also used for the spill's launch
     if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
-      if (!hitHeard) combatSfx.play("hit");
+      if (!hitHeard) { combatSfx.play("hit"); rumble.play(ev.kill ? "kill" : "hit"); }
       hitHeard = true; freeze = Math.max(freeze, ev.kill ? 0.085 : 0.05); // a light hitstop: the world holds still for a few frames
       if (ev.kill) renderer.shake(0.08);
       continue;
     }
-    if (ev.type === "hurt") { renderer.shake(0.16); continue; } // Jack was hit
-    if (ev.type === "block") { combatSfx.play("hit"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
+    if (ev.type === "hurt") { renderer.shake(0.16); rumble.play("hurt"); continue; } // Jack was hit
+    if (ev.type === "block") { combatSfx.play("hit"); rumble.play(ev.broke ? "broke" : "block"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
     if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "B"}) or find a refill` : "Out of drink"); continue; }
+    if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type !== "pickup") continue;
     if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
@@ -251,7 +254,7 @@ let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
-const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode }) });
+const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   const [verb, id] = String(action).split(":");
@@ -267,9 +270,10 @@ function titleAction(action) {
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
+  else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); } // a buzz to show it is on
 }
 
-const pauseMenu = createPauseMenu({ getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode }) });
+const pauseMenu = createPauseMenu({ getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
 const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i, { dirty: isDirty() })); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 const isDirty = () => !saves.isCurrent(makeSave(state, story));
 function manualSave() {
@@ -292,6 +296,7 @@ function pauseAction(action) {
   else if (action === "music") { music.toggleMute(); hint.textContent = hintText(); }
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
+  else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); }
   else if (action === "save-exit") { manualSave(); exitToTitle(); }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();

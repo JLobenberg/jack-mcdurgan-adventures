@@ -243,33 +243,33 @@ test("pause menu: resume, save, music / fullscreen / screen, controls and exit; 
   const opts = { music: true, fullscreen: false, display: "auto" };
   const m = createPauseMenu({ getOptions: () => opts });
   m.open();
-  assert.deepEqual(m.view().items, ["Resume", "Save Game", "Music: On", "Fullscreen: Off", "Screen: Auto", "Controls", "Exit to Main Menu"]);
+  assert.deepEqual(m.view().items, ["Resume", "Save Game", "Music: On", "Fullscreen: Off", "Screen: Auto", "Vibration: On", "Controls", "Exit to Main Menu"]);
   assert.equal(m.pick(0), "resume");
   m.open();
   assert.equal(m.pick(1), "save");
   m.setNotice("Game saved");
   assert.equal(m.view().heading, "Game saved");
   // the three toggles return their action and keep the menu open, with live labels
-  assert.equal(m.pick(2), "music"); assert.equal(m.pick(3), "fullscreen"); assert.equal(m.pick(4), "display");
+  assert.equal(m.pick(2), "music"); assert.equal(m.pick(3), "fullscreen"); assert.equal(m.pick(4), "display"); assert.equal(m.pick(5), "vibration");
   opts.music = false; opts.fullscreen = true; opts.display = "stretch";
   assert.deepEqual(m.view().items.slice(2, 5), ["Music: Off", "Fullscreen: On", "Screen: Stretch to fill"]);
   assert.equal(m.view().screen, "main");
-  assert.equal(m.pick(6, { dirty: false }), "exit");
+  assert.equal(m.pick(7, { dirty: false }), "exit");
   // unsaved: a confirmation with three ways out
-  assert.equal(m.pick(6, { dirty: true }), null);
+  assert.equal(m.pick(7, { dirty: true }), null);
   assert.equal(m.view().screen, "confirm-exit");
   assert.deepEqual(m.view().items, ["Save and exit", "Exit without saving", "Cancel"]);
   assert.equal(m.pick(0), "save-exit");
   assert.equal(m.pick(1), "exit");
   assert.equal(m.pick(2), null);
   assert.equal(m.view().screen, "main");
-  assert.equal(m.view().selected, 6, "Cancel returns to Exit");
+  assert.equal(m.view().selected, 7, "Cancel returns to Exit");
   // controls screen and Esc-style back
-  m.pick(5);
+  m.pick(6);
   assert.equal(m.view().screen, "controls");
   m.back();
   assert.equal(m.view().screen, "main");
-  assert.equal(m.view().selected, 5);
+  assert.equal(m.view().selected, 6);
 });
 
 test("pause menu: the pilot-complete summary offers to keep exploring or leave", () => {
