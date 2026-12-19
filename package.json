@@ -5,7 +5,7 @@
   "type": "module",
   "description": "The Adventures of Jack McDurgan - browser top-down action-adventure RPG (greybox v0.1)",
   "scripts": {
-    "test": "node --test test/sim.test.js test/assets.test.js test/render-logic.test.js test/music.test.js test/zones.test.js test/npcs.test.js test/dialogue.test.js test/ui-skin.test.js test/attack.test.js test/enemies.test.js test/story.test.js test/poc.test.js test/save.test.js test/choices.test.js test/title.test.js test/pilot.test.js test/loadout.test.js test/sfx.test.js test/gamepad.test.js test/combat-fx.test.js test/spill.test.js test/brewery.test.js",
+    "test": "node --test test/sim.test.js test/assets.test.js test/render-logic.test.js test/music.test.js test/zones.test.js test/npcs.test.js test/dialogue.test.js test/ui-skin.test.js test/attack.test.js test/enemies.test.js test/story.test.js test/poc.test.js test/save.test.js test/choices.test.js test/title.test.js test/pilot.test.js test/loadout.test.js test/sfx.test.js test/gamepad.test.js test/combat-fx.test.js test/spill.test.js test/brewery.test.js test/titleart.test.js",
     "serve": "python3 -m http.server 8080",
     "check-assets": "node tools/check-assets.mjs",
     "make-placeholder-art": "node tools/make-placeholder-art.mjs"

@@ -158,7 +158,7 @@
     /* --title-art-size = how tall the key art is drawn relative to the window (100% = whole picture visible; more crops the bottom). */
     /* Covers the whole window (not just the picture), so the title never has bars whatever the window shape. */
     #stage .menu-overlay.left { position: fixed; align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
-      background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), url("./assets/ui/title-background.png") right top / auto var(--title-art-size, 112%) no-repeat, #0f1c15; }
+      background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), var(--title-art-url, url("./assets/ui/title-background.png")) right top / auto var(--title-art-size, 112%) no-repeat, #0f1c15; }
     #stage .menu-overlay.left .logo { text-align: left; margin-bottom: calc(var(--s) * 14px); }
     #stage .menu-overlay.left .small { font-size: calc(var(--s) * 9px); }
     #stage .menu-overlay.left .big { font-size: calc(var(--s) * 19px); line-height: 1; white-space: pre; }

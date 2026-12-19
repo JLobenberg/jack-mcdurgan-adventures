@@ -8,6 +8,7 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
+import { installTitleArt } from "./ui/titleArt.js";
 import { createSfx, dialogueSound, COMBAT_SFX } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
@@ -61,6 +62,7 @@ const gamepad = createGamepad();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
+installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
   if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
   else if (musicOn && room.music) music.play(room.music);
