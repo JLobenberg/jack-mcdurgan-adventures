@@ -15,6 +15,7 @@ background, then shrink with **nearest-neighbour** scaling and clean up by hand 
 
 ## 3. Put it in the right place
 - Sprites: `assets/sprites/`, props: `assets/props/`, buildings: `assets/buildings/`, tiles: `assets/tiles/`, UI: `assets/ui/`.
+- UI: edit `assets/ui/dialogue-ui.json` (see `docs/UI_SPEC.md`).
 - Update the matching manifest entry and remove `"placeholder": true` from what you replaced.
 - Names: lowercase kebab-case.
 

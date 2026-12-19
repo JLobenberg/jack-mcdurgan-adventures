@@ -8,7 +8,8 @@ import { createMusic } from "./audio/music.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createDialogueView } from "./ui/dialogueView.js";
-import { skinVars, isSkinned } from "./ui/skin.js";
+import { skinVars, isSkinned, textBox } from "./ui/skin.js";
+import { paginate } from "./ui/paginate.js";
 import { findInteractable } from "./sim/index.js";
 
 const canvas = document.getElementById("game");
@@ -42,13 +43,25 @@ const unlockAudio = () => {
 window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 // Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
-const dialogue = createDialogue({ conversations });
 const stageEl = document.getElementById("stage");
-// Optional UI skin (assets/ui/manifest.json): 9-slice frames and icons drawn by the art side.
+// Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
-for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
-if (isSkinned(skin)) stageEl.classList.add("skinned");
-const dialogueView = createDialogueView(stageEl);
+let measure = null, paginateText = null, nameWidth = 0;
+if (isSkinned(skin)) {
+  for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
+  stageEl.classList.add("skinned");
+  const px = uiManifest.recommendedFont?.sizePx || 8;
+  try { await document.fonts.load(`${px}px "Pixelify Sans"`); } catch { /* falls back to monospace */ }
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = `${px}px "Pixelify Sans", monospace`;
+  measure = (str) => ctx.measureText(str).width;
+  const box = textBox(uiManifest);
+  paginateText = (text) => paginate(text, measure, box.width - 2, box.maxLines); // 2 px safety margin
+  nameWidth = uiManifest.nameplate ? uiManifest.nameplate.textRect[2] : 0;
+}
+// Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
+const dialogue = createDialogue({ conversations, paginate: paginateText });
+const dialogueView = createDialogueView(stageEl, { measure, nameWidth });
 let talkingTo = null; // the NPC whose conversation is open
 function interact() {
   if (dialogue.isOpen) {

@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { decodePng } from "./png.mjs";
 
-const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg)$/;
+const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json|mp3|ogg|ttf|woff2|txt)$/;
 
 // ---- pure checks on a decoded image (unit-tested) -------------------------
 
@@ -117,22 +117,44 @@ export function checkDialogue(d) {
   return errors;
 }
 
-// A 9-slice frame: size > 2 * slice on both axes (so there is a stretchable centre),
-// integer slice/padding, a valid text colour, hard alpha, and the file matches its manifest size.
-export function checkUiFrame(png, def, label) {
-  const errors = [];
-  const [w, h] = def.size || [];
-  if (png.width !== w || png.height !== h) errors.push(`${label}: image is ${png.width}x${png.height} but manifest size is ${w}x${h}`);
-  if (!Number.isInteger(def.slice) || def.slice < 1) errors.push(`${label}: slice must be a whole number of pixels, 1 or more`);
-  else if (png.width <= 2 * def.slice || png.height <= 2 * def.slice) errors.push(`${label}: ${png.width}x${png.height} is too small for slice ${def.slice} (needs a stretchable middle: more than ${2 * def.slice} px each way)`);
-  const pad = def.padding || {};
-  for (const side of ["top", "right", "bottom", "left"]) {
-    if (!Number.isInteger(pad[side]) || pad[side] < 0) errors.push(`${label}: padding.${side} must be a whole number of pixels, 0 or more`);
+// Validates dialogue-ui.json against its PNGs. `load(file)` returns { png, label } or null.
+// Returns [[message, ok], ...] so the unit tests can see every rule.
+export function checkDialogueUi(ui, load) {
+  const out = [];
+  const need = (cond, msg) => out.push([msg, !!cond]);
+  const sized = (key, def) => {
+    const l = def && load(def.file);
+    if (!l) return null;
+    need(l.png.width === def.size?.[0] && l.png.height === def.size?.[1], `${l.label}: image is ${l.png.width}x${l.png.height} but dialogue-ui.json ${key}.size is ${def.size}`);
+    need(countPartialAlpha(l.png) === 0, `${l.label}: partially transparent pixels (hard alpha only)`);
+    return l;
+  };
+  const inside = (r, w, h) => Array.isArray(r) && r.length === 4 && r[0] >= 0 && r[1] >= 0 && r[0] + r[2] <= w && r[1] + r[3] <= h;
+  const frame = ui.frame;
+  if (!frame) { need(false, "dialogue-ui.json: missing frame"); return out; }
+  sized("frame", frame);
+  need(inside(frame.textRect, ...frame.size), "dialogue-ui.json: frame.textRect must sit inside the frame");
+  for (const key of ["nameplate", "prompt", "choiceFrame", "portraitFrame"]) if (ui[key]) sized(key, ui[key]);
+  if (ui.nameplate) need(inside(ui.nameplate.textRect, ...ui.nameplate.size), "dialogue-ui.json: nameplate.textRect must sit inside the nameplate");
+  for (const key of ["prompt", "choiceFrame"]) {
+    const d = ui[key]; if (!d || !d.nineSlice) continue;
+    const [t, r, b, l] = d.nineSlice;
+    need([t, r, b, l].every((v) => Number.isInteger(v) && v >= 1), `dialogue-ui.json: ${key}.nineSlice must be whole numbers >= 1`);
+    need(d.size[0] > l + r && d.size[1] > t + b, `dialogue-ui.json: ${key} is too small for its nineSlice (needs a stretchable middle)`);
   }
-  if (!/^#[0-9a-fA-F]{6}$/.test(def.textColor || "")) errors.push(`${label}: textColor must be like "#f2f7f2"`);
-  const partial = countPartialAlpha(png);
-  if (partial) errors.push(`${label}: ${partial} partially transparent pixels`);
-  return errors;
+  if (ui.icons) {
+    const l = load(ui.icons.file);
+    if (l) {
+      const [cw, ch] = ui.icons.cell;
+      need(l.png.height === ch && l.png.width % cw === 0, `${l.label}: atlas must be ${ch} px tall and a whole number of ${cw} px cells wide`);
+      need(countPartialAlpha(l.png) === 0, `${l.label}: partially transparent pixels (hard alpha only)`);
+      const cols = Math.floor(l.png.width / cw);
+      const cells = [...(ui.icons.continue || []), ui.icons.end].filter(Boolean);
+      need(cells.every(([cx, cy]) => cy === 0 && cx >= 0 && cx < cols), "dialogue-ui.json: icon cells must point inside the atlas");
+    }
+  }
+  need(/^#[0-9a-fA-F]{6}$/.test(ui.colors?.text || "") && /^#[0-9a-fA-F]{6}$/.test(ui.colors?.speaker || ""), "dialogue-ui.json: colors.text and colors.speaker must be #rrggbb");
+  return out;
 }
 
 // ---- whole-repo check -------------------------------------------------------
@@ -162,7 +184,7 @@ export function checkAssets(root = ".") {
   // 1. file naming
   for (const f of walk(assets)) {
     const name = f.split(/[\\/]/).pop();
-    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg`);
+    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.ttf/.woff2/.txt`);
   }
 
   // 2. character sheets
@@ -244,31 +266,20 @@ export function checkAssets(root = ".") {
     }
   }
 
-  // 3d. UI skin: 9-slice frames and icons
-  const um = join(assets, "ui", "manifest.json");
-  if (existsSync(um)) {
-    const m = loadJson(um, errors, "ui/manifest.json");
-    if (m) {
-      for (const [name, def] of Object.entries(m.frames || {})) {
-        const label = `ui/${def.file || name}`;
-        const p = join(assets, "ui", def.file || "");
-        if (!def.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
+  // 3d. Dialogue UI (assets/ui/dialogue-ui.json, drawn by the art side; see docs/UI_SPEC.md)
+  const uiPath = join(assets, "ui", "dialogue-ui.json");
+  if (existsSync(uiPath)) {
+    const ui = loadJson(uiPath, errors, "ui/dialogue-ui.json");
+    if (ui) {
+      const load = (file) => {
+        const label = `ui/${file}`;
+        const p = join(assets, "ui", file || "");
+        if (!file || !existsSync(p)) { errors.push(`${label}: file is missing`); return null; }
         const png = loadPng(p, errors, label);
-        if (png) { errors.push(...checkUiFrame(png, def, label)); checked.push(label); }
-      }
-      for (const [name, def] of Object.entries(m.icons || {})) {
-        const label = `ui/${def.file || name}`;
-        const p = join(assets, "ui", def.file || "");
-        if (!def.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
-        const png = loadPng(p, errors, label);
-        if (png) {
-          if (png.width !== def.size?.[0] || png.height !== def.size?.[1]) errors.push(`${label}: image is ${png.width}x${png.height} but manifest size is ${def.size}`);
-          const partial = countPartialAlpha(png);
-          if (partial) errors.push(`${label}: ${partial} partially transparent pixels`);
-          checked.push(label);
-        }
-      }
-      if (m.placeholder) warnings.push('ui/manifest.json: placeholder UI art (replace the PNGs, keep names and sizes valid, then remove "placeholder": true)');
+        if (png) checked.push(label);
+        return png && { png, label };
+      };
+      for (const [msg, ok] of checkDialogueUi(ui, load)) if (!ok) errors.push(msg);
     }
   }
 

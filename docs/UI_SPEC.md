@@ -1,43 +1,32 @@
-# UI spec (dialogue box, prompt, icons)
+# UI spec: dialogue box, nameplate, prompt, icons
 
-The game draws its UI from images listed in `assets/ui/manifest.json`. If the manifest is
-missing, the game falls back to a plain built-in look, so UI art can be swapped in at any time.
-Current files are **placeholders** (`"placeholder": true`); replace the PNGs and remove the flag.
+The art side draws the UI; the engine reads **`assets/ui/dialogue-ui.json`** and positions everything from it.
+Change a number or swap a PNG there and the game follows, no code change. If the JSON is missing the game falls back to a
+plain built-in box.
 
 ## Big picture
-- UI is drawn on the 320x180 picture, so UI art uses the same pixel grid as everything else:
-  1 image pixel = 1 picture pixel (scaled by the whole-number window scale). No smoothing.
-- Frames are **9-slice**: the four corners are copied exactly, the four edges and the middle stretch.
-  So the art side draws one small frame and the engine fits it to any text length.
-- Hard alpha only (a pixel is fully opaque or fully transparent), same as sprites.
+- UI sits on the same pixel grid as the world: 1 image pixel = 1 picture pixel, scaled by the same whole number as the
+  picture, nearest-neighbour, hard alpha only. All lengths in the JSON are picture pixels.
+- The frame is **not** stretched: it is a fixed 304x64 picture, bottom-centred with an 8 px margin (at 320 wide that is exactly the `[8,108]` in the JSON).
+- Text is live (not baked into PNGs), so dialogue can change without redrawing art.
 
-## Frames (`frames` in the manifest)
-| key | used for | placeholder size | slice |
-|---|---|---|---|
-| `dialogue-box` | the main text box | 24x24 | 8 |
-| `name-tab` | speaker name, sits on top edge of the box | 16x16 | 5 |
-| `prompt` | the "E: talk to ..." label | 16x16 | 4 |
+## What the JSON controls (all read by `src/ui/skin.js`)
+| key | meaning |
+|---|---|
+| `frame.file/size` | dialogue box art. `textRect [x,y,w,h]` is where text goes; `indicatorPosition [x,y]` is the arrow/end icon. |
+| `nameplate` | name tab. `positionRelativeToFrame`, `textRect` (name is centred in it; a too-long name shrinks to fit, never clipped). Hidden when no speaker. |
+| `prompt` | the "E: talk to ..." label, 9-slice (`nineSlice [top,right,bottom,left]`), grows with its text, minimum `size`. |
+| `icons` | one atlas (`cell` size). `continue` = two cells swapped every `continueFrameMs`; `end` = last page; `choice` = reserved. Reduced-motion users get a static arrow. |
+| `colors.text / speaker` | text and name colours. |
+| `recommendedFont` | `sizePx`, `lineHeightPx`, `maxVisibleLines` (4 at 8/10 px in a 40 px text area). |
+| `portraitFrame`, `choiceFrame` | **reserved**, validated but not drawn yet (no portraits or choices yet). |
 
-Fields per frame:
-- `file`: PNG in `assets/ui/` (lowercase kebab-case).
-- `size`: `[w, h]` of the PNG. Any size works if it matches the file.
-- `slice`: whole pixels of corner kept unstretched, measured from each edge. The image must be
-  larger than `2 * slice` on both axes (needs a stretchable middle).
-- `padding`: `{top,right,bottom,left}` space from the **image edge** to where text may start
-  (so it must be at least `slice` for text to stay inside the border art; smaller values are treated as 0 extra).
-- `textColor`: `"#rrggbb"` text colour that reads on this frame.
-- `overlap` (`name-tab` only): pixels the tab sinks into the box's top edge.
+## Text and pages
+- Font: **Pixelify Sans** (SIL Open Font License, `assets/fonts/`). A font is a file, not a picture, so ChatGPT cannot draw it; to change the look,
+  replace the font file (keep an open licence and its licence text beside it).
+- Long lines are word-wrapped to the text width and split into pages of at most `maxVisibleLines`; each page uses the same
+  typewriter, E / Space / Enter controls and arrow. Nothing is cut off. Writers do not paginate by hand.
 
-## Icons (`icons`)
-`more` (blinking "press to continue", bottom-right of the box) and `end` (last line of a conversation).
-8x8 PNGs by default; `size` in the manifest must match the file.
-
-## Rules the checker enforces (`npm run check-assets`)
-Image size equals manifest size; whole-number `slice` >= 1 with a stretchable middle; whole-number
-padding >= 0; `textColor` is `#rrggbb`; hard alpha; files exist. Placeholders give a warning.
-
-## Not covered by art
-- **Fonts:** ChatGPT can design box art but a pixel font is a font file, not an image. Today the text uses a
-  system monospace font. A custom pixel font needs an open licence (for example SIL OFL) and can be added by the engine side.
-- **Portraits** (a face beside the text) would change the box layout. Tell the engine side before drawing them.
-- Health, inventory and menus will reuse the same frame style and palette; keep the frames consistent.
+## Checker (`npm run check-assets`)
+Every PNG exists and matches its `size`; hard alpha; `textRect`s sit inside their images; `nineSlice` whole numbers with a stretchable middle;
+icon cells inside the atlas (the atlas must include every cell named, including `choice`, so the engine can size it); colours are `#rrggbb`.

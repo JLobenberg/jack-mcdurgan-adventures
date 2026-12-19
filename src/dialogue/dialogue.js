@@ -17,7 +17,14 @@ export function normalizeLines(conversation, defaultSpeaker = "") {
   });
 }
 
-export function createDialogue({ conversations = {}, charsPerSecond = 45 } = {}) {
+// Splits every line into pages with an injected `paginate(text) -> string[]` (the text box
+// knows how wide it is; the dialogue logic does not). Each page then behaves like its own line.
+export function expandPages(lines, paginate) {
+  if (!paginate) return lines;
+  return lines.flatMap((l) => paginate(l.text).map((text) => ({ speaker: l.speaker, text })));
+}
+
+export function createDialogue({ conversations = {}, charsPerSecond = 45, paginate = null } = {}) {
   let lines = null;     // normalised lines of the open conversation
   let index = 0;
   let elapsed = 0;      // seconds since the current line started
@@ -31,7 +38,7 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45 } = {})
     open(id, speaker = "") {
       const conv = conversations[id];
       if (!conv) throw new Error(`unknown conversation "${id}"`);
-      lines = normalizeLines(conv, speaker);
+      lines = expandPages(normalizeLines(conv, speaker), paginate);
       index = 0;
       elapsed = 0;
     },

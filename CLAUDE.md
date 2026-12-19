@@ -45,7 +45,7 @@ input/keyboard.js --intent--> sim.step(state, intent, FIXED_DT) --> state
 - `src/audio/music.js` background music (fades, mute, autoplay-unlock; no Three.js). Tracks are listed in `assets/audio/music/manifest.json`; a room picks one with `music: "<track id>"`. Never delete the music files.
 - `src/sim/npcs.js` NPC placements -> colliders + validation (NPCs live in the room data under `npcs`).
 - `src/dialogue/dialogue.js` conversation state machine (pure); `src/ui/dialogueView.js` the text box; `src/sim/interact.js` who the player can talk to. Dialogue text lives in `assets/dialogue/dialogue.json`.
-- `src/ui/skin.js` turns `assets/ui/manifest.json` (9-slice frames, icons; see `docs/UI_SPEC.md`) into CSS variables; without the manifest the built-in look is used. Art workflow: `docs/ART_WORKFLOW.md`.
+- `src/ui/skin.js` turns `assets/ui/dialogue-ui.json` (art-side layout for the dialogue box, nameplate, prompt, icons; see `docs/UI_SPEC.md`) into CSS variables; `src/ui/paginate.js` word-wraps/pages text (pure; the dialogue logic only receives an injected `paginate`). Without the JSON the plain built-in box is used. Art workflow: `docs/ART_WORKFLOW.md`.
 - `src/loader.js` fetches the asset manifests (props, buildings, terrain) in the browser; `sim/props.js` turns manifest footprints into colliders.
 - `src/main.js` the only file that imports all three layers.
 - `test/sim.test.js` headless tests, including a check that sim/input never import Three.js or touch the DOM.
@@ -71,7 +71,7 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **Music:** two tracks in `assets/audio/music/` (made with Suno, ID3 tags stripped before committing): `quiet-morning-in-schnitzlefritz` (starter room default) and `winding-roads-of-fallvalley` (the open road north of the wall, via `musicZones` in the room data: rectangles that crossfade to a track, with a 1-unit hysteresis margin so boundaries don't flicker; also meant for travel between areas later). Audio starts at the first key press or click (browser rule); `M` mutes and the choice is remembered. Licensing of AI-generated music depends on the Suno plan; check before anything commercial.
 
-**UI skin:** dialogue box, name tab, prompt and icons can be replaced by art through `assets/ui/manifest.json` (placeholders now).
+**Dialogue UI art:** ChatGPT's frame, nameplate, prompt frame and animated icons are in use (`assets/ui/dialogue-ui.json`); Pixelify Sans (OFL) pixel font; long lines paginate. Portrait and choice art is supplied but not wired (no portraits/branching yet).
 
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags

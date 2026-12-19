@@ -1,40 +1,73 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { skinVars, cssPadding, isSkinned } from "../src/ui/skin.js";
-import { checkUiFrame } from "../tools/check-assets.mjs";
+import { readFileSync } from "node:fs";
+import { skinVars, isSkinned, textBox } from "../src/ui/skin.js";
+import { paginate, wrapLines } from "../src/ui/paginate.js";
+import { createDialogue } from "../src/dialogue/dialogue.js";
+import { checkDialogueUi } from "../tools/check-assets.mjs";
 
+const ui = JSON.parse(readFileSync("assets/ui/dialogue-ui.json", "utf8"));
 const url = (f) => `http://x/${f}`;
-const manifest = {
-  frames: { "dialogue-box": { file: "b.png", size: [24, 24], slice: 8, padding: { top: 6, right: 12, bottom: 6, left: 12 }, textColor: "#fff000" },
-            "name-tab": { file: "t.png", size: [16, 16], slice: 5, padding: { top: 5, right: 6, bottom: 5, left: 6 }, textColor: "#000000", overlap: 2 } },
-  icons: { more: { file: "m.png", size: [8, 8] } }
-};
+const m5 = (s) => [...s].length * 5; // fake measure: 5 px per character
 
-test("css padding subtracts the border and never goes negative", () => {
-  assert.deepEqual(cssPadding({ top: 6, right: 12, bottom: 6, left: 12 }, 8), { top: 0, right: 4, bottom: 0, left: 4 });
-});
-test("skinVars builds frame, tab and icon variables", () => {
-  const v = skinVars(manifest, url);
-  assert.equal(v["--dlg-img"], 'url("http://x/b.png")');
-  assert.equal(v["--dlg-slice"], "8");
-  assert.equal(v["--dlg-pad-r"], "4");
-  assert.equal(v["--dlg-color"], "#fff000");
-  assert.equal(v["--tab-lift"], "3"); // slice 5 - overlap 2
-  assert.equal(v["--icon-more"], 'url("http://x/m.png")');
+test("skinVars maps the art manifest to CSS variables", () => {
+  const v = skinVars(ui, url);
+  assert.equal(v["--frame-img"], 'url("http://x/dialogue-frame.png")');
+  assert.deepEqual([v["--frame-w"], v["--frame-h"], v["--tx"], v["--ty"], v["--tw"], v["--th"]], ["304", "64", "12", "12", "280", "40"]);
+  assert.deepEqual([v["--np-x"], v["--np-y"]], ["10", "-12"]);
+  assert.equal(v["--text-color"], "#fff1c7");
+  assert.equal(v["--cont-ms"], "350");
+  assert.equal(v["--end-cell"], "2");
   assert.ok(isSkinned(v));
+  assert.deepEqual(skinVars(null, url), {}, "no manifest -> plain built-in look");
 });
-test("no manifest means no skin (CSS fallback look)", () => {
-  assert.deepEqual(skinVars(null, url), {});
-  assert.equal(isSkinned(skinVars({ frames: {} }, url)), false);
+test("textBox: 280 px wide, 4 lines of 10 px fit in 40 px", () => {
+  assert.deepEqual(textBox(ui), { width: 280, maxLines: 4 });
 });
 
+test("wrapping keeps every word, breaks on width, and honours explicit newlines", () => {
+  assert.deepEqual(wrapLines("aaa bbb ccc", m5, 35), ["aaa bbb", "ccc"]);
+  assert.deepEqual(wrapLines("a\nb", m5, 100), ["a", "b"]);
+  assert.deepEqual(wrapLines("abcdefghij", m5, 20), ["abcd", "efgh", "ij"], "overlong word is split, not cut off");
+});
+test("pagination: at most maxLines per page, nothing lost, never empty", () => {
+  const words = Array.from({ length: 30 }, (_, i) => `w${i}`).join(" ");
+  const pages = paginate(words, m5, 60, 2);
+  assert.ok(pages.every((p) => p.split("\n").length <= 2));
+  assert.ok(pages.length > 1);
+  assert.equal(pages.join(" ").replace(/\n/g, " ").split(" ").join(" "), words);
+  assert.deepEqual(paginate("", m5, 60, 2), [""]);
+});
+
+test("dialogue with a paginator: long lines become pages that advance like lines", () => {
+  const long = Array.from({ length: 20 }, () => "word").join(" ");
+  const d = createDialogue({ conversations: { c: { lines: [long, "short"] } }, charsPerSecond: 1000, paginate: (t) => paginate(t, m5, 100, 2) });
+  d.open("c", "N");
+  const pages = [];
+  for (let safety = 0; safety < 50 && d.isOpen; safety++) {
+    d.update(1);
+    const v = d.view();
+    pages.push(v.text);
+    assert.equal(v.speaker, "N");
+    d.advance();
+  }
+  assert.ok(pages.length > 2 && pages.at(-1) === "short");
+  assert.ok(pages.every((p) => p.split("\n").length <= 2));
+});
+
+// ---- checker rules
 const png = (w, h, a = 255) => ({ width: w, height: h, data: new Uint8Array(w * h * 4).fill(a) });
-const def = { size: [24, 24], slice: 8, padding: { top: 6, right: 8, bottom: 6, left: 8 }, textColor: "#f2f7f2" };
-test("checkUiFrame accepts a good frame", () => assert.deepEqual(checkUiFrame(png(24, 24), def, "f"), []));
-test("checkUiFrame rejects bad frames", () => {
-  assert.ok(checkUiFrame(png(16, 16), def, "f").length, "size mismatch");
-  assert.ok(checkUiFrame(png(16, 16), { ...def, size: [16, 16] }, "f").some((e) => /too small/.test(e)), "slice too big");
-  assert.ok(checkUiFrame(png(24, 24), { ...def, padding: { ...def.padding, top: -1 } }, "f").length, "bad padding");
-  assert.ok(checkUiFrame(png(24, 24), { ...def, textColor: "red" }, "f").length, "bad colour");
-  assert.ok(checkUiFrame(png(24, 24, 128), def, "f").length, "partial alpha");
+const loadFor = (overrides = {}) => (file) => {
+  const sizes = { "dialogue-frame.png": [304, 64], "nameplate.png": [120, 18], "prompt-frame.png": [88, 18], "choice-frame.png": [144, 46], "portrait-frame.png": [42, 42], "dialogue-icons.png": [32, 8], ...overrides };
+  const s = sizes[file]; return s ? { png: png(...s), label: `ui/${file}` } : null;
+};
+test("checkDialogueUi accepts the supplied art", () => {
+  assert.deepEqual(checkDialogueUi(ui, loadFor()).filter(([, ok]) => !ok), []);
+});
+test("checkDialogueUi rejects size mismatches and bad rects", () => {
+  assert.ok(checkDialogueUi(ui, loadFor({ "dialogue-frame.png": [300, 64] })).some(([, ok]) => !ok));
+  const bad = structuredClone(ui); bad.frame.textRect = [12, 12, 400, 40];
+  assert.ok(checkDialogueUi(bad, loadFor()).some(([m, ok]) => !ok && /textRect/.test(m)));
+  const small = structuredClone(ui); small.prompt.nineSlice = [9, 9, 9, 9];
+  assert.ok(checkDialogueUi(small, loadFor()).some(([m, ok]) => !ok && /too small/.test(m)));
 });

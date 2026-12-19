@@ -1,42 +1,55 @@
-// UI skin: turns assets/ui/manifest.json into CSS custom properties (pure, no DOM).
-// Frames are 9-slice images: the corners stay pixel-exact, edges and centre stretch.
-// Manifest "padding" is measured from the IMAGE edge (what an artist sees), but the CSS
-// border already covers `slice` pixels, so the extra CSS padding is max(0, padding - slice).
+// Dialogue UI layout: turns assets/ui/dialogue-ui.json (written by the art side, see
+// docs/UI_SPEC.md) into CSS custom properties. Pure: no DOM. All lengths are plain picture
+// pixels; index.html multiplies them by --s (the integer scale), so the art stays crisp.
 
-const SIDES = ["top", "right", "bottom", "left"];
-const FRAMES = [["dlg", "dialogue-box"], ["tab", "name-tab"], ["prm", "prompt"]];
+const nine = (a) => (Array.isArray(a) && a.length === 4 ? a : [7, 7, 7, 7]);
 
-export function cssPadding(padding, slice) {
-  const p = padding || {};
-  const out = {};
-  for (const side of SIDES) out[side] = Math.max(0, (Number.isFinite(p[side]) ? p[side] : 0) - slice);
-  return out;
+export function skinVars(ui, resolveUrl) {
+  if (!ui || !ui.frame) return {};
+  const v = {};
+  const set = (k, val) => { v[`--${k}`] = String(val); };
+  const img = (k, file) => { v[`--${k}`] = `url("${resolveUrl(file)}")`; };
+  const f = ui.frame;
+  img("frame-img", f.file); set("frame-w", f.size[0]); set("frame-h", f.size[1]);
+  [["tx", 0], ["ty", 1], ["tw", 2], ["th", 3]].forEach(([k, i]) => set(k, f.textRect[i]));
+  set("ind-x", f.indicatorPosition[0]); set("ind-y", f.indicatorPosition[1]);
+  set("frame-bottom", 8); // margin under the frame, in picture px (the art places it 8 px up)
+  const n = ui.nameplate;
+  if (n) {
+    img("np-img", n.file); set("np-w", n.size[0]); set("np-h", n.size[1]);
+    set("np-x", n.positionRelativeToFrame[0]); set("np-y", n.positionRelativeToFrame[1]);
+    [["np-tx", 0], ["np-ty", 1], ["np-tw", 2], ["np-th", 3]].forEach(([k, i]) => set(k, n.textRect[i]));
+  }
+  const p = ui.prompt;
+  if (p) {
+    img("pf-img", p.file); set("pf-w", p.size[0]); set("pf-h", p.size[1]);
+    const [t, r, b, l] = nine(p.nineSlice);
+    set("pf-t", t); set("pf-r", r); set("pf-b", b); set("pf-l", l);
+  }
+  const ic = ui.icons;
+  if (ic) {
+    img("icons-img", ic.file);
+    set("icon-w", ic.cell[0]); set("icon-h", ic.cell[1]);
+    // atlas width = cells up to the right-most one the manifest names (continue, end, choice)
+    set("icons-atlas-w", ic.cell[0] * Math.max(1, ...[...(ic.continue || []), ic.end, ic.choice].filter(Boolean).map((c) => c[0] + 1)));
+    const cont = ic.continue && ic.continue.length ? ic.continue : [[0, 0]];
+    set("cont-a", cont[0][0]); set("cont-b", (cont[1] || cont[0])[0]);
+    set("cont-ms", ic.continueFrameMs || 350);
+    set("end-cell", ic.end ? ic.end[0] : 0);
+  }
+  v["--text-color"] = ui.colors?.text || "#fff1c7";
+  v["--speaker-color"] = ui.colors?.speaker || "#f1d38a";
+  v["--font-px"] = String(ui.recommendedFont?.sizePx || 8);
+  v["--line-px"] = String(ui.recommendedFont?.lineHeightPx || 10);
+  return v;
 }
 
-// manifest: parsed assets/ui/manifest.json (or null). resolveUrl(file) -> absolute URL.
-// Returns { vars, frames } where vars is a { "--name": "value" } map ({} when there is no manifest).
-export function skinVars(manifest, resolveUrl) {
-  const vars = {};
-  if (!manifest || !manifest.frames) return vars;
-  for (const [prefix, key] of FRAMES) {
-    const f = manifest.frames[key];
-    if (!f || !f.file) continue;
-    const pad = cssPadding(f.padding, f.slice);
-    vars[`--${prefix}-img`] = `url("${resolveUrl(f.file)}")`;
-    vars[`--${prefix}-slice`] = String(f.slice);
-    for (const side of SIDES) vars[`--${prefix}-pad-${side[0]}`] = String(pad[side]); // unitless, multiplied by --s in CSS
-    vars[`--${prefix}-color`] = f.textColor || "#f2f7f2";
-    if (key === "name-tab") vars["--tab-lift"] = String(f.slice - (f.overlap || 0));
-  }
-  for (const [name, ic] of Object.entries(manifest.icons || {})) {
-    if (ic && ic.file) {
-      vars[`--icon-${name}`] = `url("${resolveUrl(ic.file)}")`;
-      vars[`--icon-${name}-w`] = String(ic.size ? ic.size[0] : 8);
-      vars[`--icon-${name}-h`] = String(ic.size ? ic.size[1] : 8);
-    }
-  }
-  return vars;
-}
+export const isSkinned = (vars) => Boolean(vars["--frame-img"]);
 
-// A skin counts as usable only if the dialogue box frame is present.
-export const isSkinned = (vars) => Boolean(vars["--dlg-img"]);
+// Text-area numbers the paginator needs: width in picture px and how many lines fit.
+export function textBox(ui) {
+  const rect = ui.frame.textRect;
+  const line = ui.recommendedFont?.lineHeightPx || 10;
+  const fit = Math.max(1, Math.floor(rect[3] / line));
+  return { width: rect[2], maxLines: Math.min(ui.recommendedFont?.maxVisibleLines || fit, fit) };
+}

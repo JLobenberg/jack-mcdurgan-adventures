@@ -219,46 +219,4 @@ else {
   }, null, 2) + "\n");
   wrote.push("tiles/terrain.png", "tiles/terrain.json");
 }
-// ---------- UI skin (9-slice frames + icons) ----------
-{
-  const LIGHT = 0xcfe3cf, MID = 0x2c402c, DARK = 0x162216;
-  // A rounded 9-slice frame: light outline, darker inner line, dark fill, corner notches.
-  const frame = (w, h, fill, line, edge) => {
-    const im = new Img(w, h);
-    im.rect(0, 0, w, h, edge);
-    im.rect(1, 1, w - 2, h - 2, line);
-    im.rect(2, 2, w - 4, h - 4, fill);
-    for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]]) { im.d[(y * w + x) * 4 + 3] = 0; }
-    return im;
-  };
-  const icon = (rows) => { const im = new Img(8, 8); rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch === "#") im.set(x, y, LIGHT); })); return im; };
-  const dir = join(ROOT, "assets", "ui");
-  mkdirSync(dir, { recursive: true });
-  const mp = join(dir, "manifest.json");
-  const prev = readJson(mp);
-  if (prev && !prev.placeholder) skipped.push("ui (real art)");
-  else {
-    const files = {
-      "dialogue-box.png": frame(24, 24, DARK, MID, LIGHT),
-      "name-tab.png": frame(16, 16, LIGHT, 0xa9c4a9, DARK),
-      "prompt.png": frame(16, 16, DARK, MID, LIGHT),
-      "icon-more.png": icon(["........", ".######.", "..####..", "...##...", "........", "........", "........", "........"]),
-      "icon-end.png": icon(["........", "........", "..####..", "..####..", "..####..", "..####..", "........", "........"])
-    };
-    for (const [f, im] of Object.entries(files)) { writeFileSync(join(dir, f), im.png()); wrote.push(`ui/${f}`); }
-    writeFileSync(mp, JSON.stringify({
-      placeholder: true,
-      frames: {
-        "dialogue-box": { file: "dialogue-box.png", size: [24, 24], slice: 8, padding: { top: 6, right: 8, bottom: 6, left: 8 }, textColor: "#f2f7f2" },
-        "name-tab": { file: "name-tab.png", size: [16, 16], slice: 5, padding: { top: 5, right: 6, bottom: 5, left: 6 }, textColor: "#162216", overlap: 2 },
-        "prompt": { file: "prompt.png", size: [16, 16], slice: 4, padding: { top: 4, right: 5, bottom: 4, left: 5 }, textColor: "#f2f7f2" }
-      },
-      icons: {
-        more: { file: "icon-more.png", size: [8, 8] },
-        end: { file: "icon-end.png", size: [8, 8] }
-      }
-    }, null, 2) + "\n");
-    wrote.push("ui/manifest.json");
-  }
-}
 console.log(`wrote ${wrote.length} file(s)${skipped.length ? `, skipped: ${skipped.join(", ")}` : ""}`);

@@ -31,26 +31,41 @@
               padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
               border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
               pointer-events: none; }
-    /* Skinned look (assets/ui/manifest.json): 9-slice frames from art. Class added by main.js. */
-    #stage.skinned #dialogue { background: none; border: 0; box-shadow: none; color: var(--dlg-color);
-      border-style: solid; border-width: calc(var(--s) * var(--dlg-slice) * 1px);
-      border-image: var(--dlg-img) var(--dlg-slice) fill / calc(var(--s) * var(--dlg-slice) * 1px) stretch;
-      padding: calc(var(--s) * 1px * var(--dlg-pad-t)) calc(var(--s) * 1px * var(--dlg-pad-r))
-               calc(var(--s) * 1px * var(--dlg-pad-b)) calc(var(--s) * 1px * var(--dlg-pad-l)); image-rendering: pixelated; }
-    #stage.skinned #dialogue .name { background: none; color: var(--tab-color);
-      border-style: solid; border-width: calc(var(--s) * var(--tab-slice) * 1px);
-      border-image: var(--tab-img) var(--tab-slice) fill / calc(var(--s) * var(--tab-slice) * 1px) stretch;
-      padding: calc(var(--s) * 1px * var(--tab-pad-t)) calc(var(--s) * 1px * var(--tab-pad-r))
-               calc(var(--s) * 1px * var(--tab-pad-b)) calc(var(--s) * 1px * var(--tab-pad-l)); top: auto; bottom: calc(100% + var(--s) * var(--tab-lift) * 1px); image-rendering: pixelated; }
-    #stage.skinned #prompt { background: none; color: var(--prm-color);
-      border-style: solid; border-width: calc(var(--s) * var(--prm-slice) * 1px);
-      border-image: var(--prm-img) var(--prm-slice) fill / calc(var(--s) * var(--prm-slice) * 1px) stretch;
-      padding: calc(var(--s) * 1px * var(--prm-pad-t)) calc(var(--s) * 1px * var(--prm-pad-r))
-               calc(var(--s) * 1px * var(--prm-pad-b)) calc(var(--s) * 1px * var(--prm-pad-l)); image-rendering: pixelated; }
-    #stage.skinned #dialogue .more { font-size: 0; background: center / contain no-repeat; image-rendering: pixelated;
-      width: calc(var(--s) * var(--icon-more-w, 8) * 1px); height: calc(var(--s) * var(--icon-more-h, 8) * 1px); }
-    #stage.skinned #dialogue .more.arrow { background-image: var(--icon-more); }
-    #stage.skinned #dialogue .more.end { background-image: var(--icon-end); }
+    #prompt.show { display: block; }
+    /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
+    @font-face { font-family: "Pixelify Sans"; src: url("./assets/fonts/pixelify-sans.ttf"); font-weight: 400 700; }
+    #stage.skinned { --u: calc(var(--s) * 1px); }
+    #stage.skinned #dialogue { display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+      padding: 0; min-height: 0; left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--u) * var(--frame-bottom));
+      width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
+      font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Pixelify Sans", monospace; color: var(--text-color);
+      -webkit-font-smoothing: none; font-synthesis: none; }
+    #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
+      width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
+    #stage.skinned #dialogue .name { position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
+      width: calc(var(--u) * var(--np-w)); height: calc(var(--u) * var(--np-h)); bottom: auto;
+      background: var(--np-img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-weight: 400; }
+    #stage.skinned #dialogue .name span { position: absolute; left: calc(var(--u) * var(--np-tx)); top: calc(var(--u) * var(--np-ty));
+      width: calc(var(--u) * var(--np-tw)); height: calc(var(--u) * var(--np-th)); display: flex; align-items: center;
+      justify-content: center; white-space: nowrap; color: var(--speaker-color); line-height: 1; }
+    /* Continue arrow: two atlas cells, swapped every continueFrameMs. End diamond: one cell. */
+    #stage.skinned #dialogue .more { position: absolute; left: calc(var(--u) * var(--ind-x)); top: calc(var(--u) * var(--ind-y)); right: auto; bottom: auto;
+      width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); font-size: 0; image-rendering: pixelated;
+      background: var(--icons-img) 0 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; animation: none; }
+    #stage.skinned #dialogue .more.arrow { animation: cont calc(var(--cont-ms) * 2ms) steps(1, end) infinite; }
+    #stage.skinned #dialogue .more.end { background-position: calc(var(--u) * var(--icon-w) * var(--end-cell) * -1) 0; }
+    @keyframes cont {
+      0%   { background-position: calc(var(--u) * var(--icon-w) * var(--cont-a) * -1) 0; }
+      50%  { background-position: calc(var(--u) * var(--icon-w) * var(--cont-b) * -1) 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { #stage.skinned #dialogue .more.arrow { animation: none; } }
+    #stage.skinned #prompt { background: none; color: var(--text-color); box-sizing: border-box; padding: 0; min-width: calc(var(--u) * var(--pf-w));
+      height: calc(var(--u) * var(--pf-h)); bottom: calc(var(--u) * var(--frame-bottom)); border-style: solid; image-rendering: pixelated;
+      border-width: calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l));
+      border-image: var(--pf-img) var(--pf-t) var(--pf-r) var(--pf-b) var(--pf-l) fill / calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l)) stretch;
+      font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none;
+      white-space: nowrap; overflow: visible; }
+    #stage.skinned #prompt.show { display: flex; align-items: center; justify-content: center; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
   <script type="importmap">
