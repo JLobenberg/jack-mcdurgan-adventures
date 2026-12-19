@@ -161,3 +161,12 @@ test("the camera clamp accepts a wider view, and still centres a room smaller th
   assert.deepEqual(clampCameraTarget(0, 0, b, 26.75, 15), { x: 13.375, y: 7.5 });
   assert.equal(clampCameraTarget(5, 5, { minX: 0, minY: 0, maxX: 20, maxY: 10 }, 26.75, 15).x, 10);
 });
+
+test("stretch mode fills a 16:9 window exactly with the design view, and keeps the picture size", () => {
+  for (const [w, h] of [[2560, 1440], [1920, 1080], [3840, 2160], [2560, 1250]]) {
+    const v = computeView(w, h, 1, "stretch");
+    assert.deepEqual([v.internalW, v.internalH], [384, 216]);
+    assert.ok(v.width <= w && v.height <= h && (v.width === w || v.height === h), `${w}x${h}`);
+  }
+  assert.equal(computeView(2560, 1440, 1, "stretch").width, 2560);
+});

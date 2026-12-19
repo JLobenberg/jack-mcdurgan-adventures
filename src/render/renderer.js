@@ -208,8 +208,11 @@ export function createRenderer(canvas, room, opts = {}) {
   // world at 1440p / 720p; see computeView). The #stage wrapper is sized to match, so UI placed inside it follows the picture.
   const stage = canvas.parentElement;
   let shownW = 0, shownH = 0;
+  const DISPLAY_KEY = "jack-mcdurgan.display"; // "auto" (whole-number pixels, a little more world) or "stretch" (exact view, filled by a fractional scale)
+  let displayMode = "auto";
+  try { if (localStorage.getItem(DISPLAY_KEY) === "stretch") displayMode = "stretch"; } catch (e) { /* storage blocked: stay on auto */ }
   function fit() {
-    const { scale, width, height, internalW, internalH } = computeView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    const { scale, width, height, internalW, internalH } = computeView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, displayMode);
     if (internalW !== shownW || internalH !== shownH) {
       shownW = internalW; shownH = internalH;
       renderer.setSize(internalW, internalH, false); // the drawing surface follows the picture size
@@ -224,6 +227,13 @@ export function createRenderer(canvas, room, opts = {}) {
 
   const npcRow = new Map(); // current row per NPC (for diagonal hysteresis)
   return {
+    get displayMode() { return displayMode; },
+    toggleDisplayMode() {
+      displayMode = displayMode === "auto" ? "stretch" : "auto";
+      try { localStorage.setItem(DISPLAY_KEY, displayMode); } catch (e) { /* ignore */ }
+      fit();
+      return displayMode;
+    },
     // Turn an NPC toward a direction vector {x, y} (sim axes), or back to its placed
     // facing with null. Used while talking so the NPC looks at Jack.
     setNpcFacing(id, vector) {

@@ -45,7 +45,11 @@ const evenUp = (n) => n + (n % 2);
 // Both sizes are even so the camera's centre sits on a pixel edge (no half-pixel blur). 1080p and 4K stay exactly 384 x 216.
 // Below 1x the old fractional fit is used. `width` / `height` are CSS pixels of the stage (they may exceed the window by
 // under two picture pixels; the page clips that).
-export function computeView(windowW, windowH, dpr = 1) {
+export function computeView(windowW, windowH, dpr = 1, mode = "auto") {
+  if (mode === "stretch") { // Display option: scale 384 x 216 by whatever fraction fills the window (pixels slightly uneven, nothing extra shown)
+    const k = dpr > 0 ? dpr : 1, fit = Math.max(Math.min(windowW / INTERNAL_W, windowH / INTERNAL_H), 0.01);
+    return { scale: fit, integer: false, deviceScale: fit * k, internalW: INTERNAL_W, internalH: INTERNAL_H, width: Math.round(INTERNAL_W * fit), height: Math.round(INTERNAL_H * fit) };
+  }
   const base = computeScale(windowW, windowH, dpr);
   if (!base.integer) return { ...base, internalW: INTERNAL_W, internalH: INTERNAL_H };
   const d = base.deviceScale, k = dpr > 0 ? dpr : 1;

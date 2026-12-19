@@ -244,7 +244,7 @@ let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
-const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
+const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   const [verb, id] = String(action).split(":");
@@ -259,6 +259,7 @@ function titleAction(action) {
   }
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
+  else if (action === "display") renderer.toggleDisplayMode();
 }
 
 const pauseMenu = createPauseMenu();

@@ -1,7 +1,7 @@
 // Title screen menu logic (pure: no DOM). Screens: "main" (Continue? / one button per campaign / Options / How to Play),
 // "campaign" (a campaign that has a save: Continue / New Game), "confirm" (starting over would erase that campaign's
 // save), "controls" (How to Play) and "options". view() is plain data for the DOM (title layout: the logo on the left
-// over the art). `getOptions()` -> { music: bool, fullscreen: bool } supplies the current settings for the labels.
+// over the art). `getOptions()` -> { music: bool, fullscreen: bool, display: "auto" | "stretch" } supplies the current settings for the labels.
 import { controlsLines } from "./controls.js";
 
 const SMALL = "The Adventures of";
@@ -23,7 +23,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
     if (screen === "controls") return [{ id: "back", label: "Back" }];
     if (screen === "options") {
       const o = getOptions();
-      return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "back", label: "Back" }];
+      return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` }, { id: "back", label: "Back" }];
     }
     return [...(resume ? [{ id: "continue", label: "Continue", campaign: resume.id }] : []),
       ...campaigns.map((c) => ({ id: "campaign", label: c.label, campaign: c.id })),
