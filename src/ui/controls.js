@@ -22,10 +22,10 @@ export const CONTROLS = [
   ["Gamepad: close dialogue / back (B dodges while playing)", "B"],
   ["Gamepad: Tankard Smack", "X"],
   ["Gamepad: Beer Spill", "RB"],
-  ["Gamepad: Foam Splash", "Y"],
+  ["Gamepad: Foam Splash", "RT"],
   ["Gamepad: Dodge", "B"],
   ["Gamepad: Block (hold)", "LB"],
-  ["Gamepad: brew / switch drink", "LT / RT"],
+  ["Gamepad: brew / switch drink", "LT / Y"],
   ["Gamepad: menu / journal", "Start / View"]
 ];
 
@@ -34,13 +34,13 @@ export const PAD_CONTROLS = [
   ["Move", "Left stick or D-pad"],
   ["Tankard Smack (melee)", "X"],
   ["Beer Spill (ranged, unlimited)", "RB"],
-  ["Foam Splash (area, spends 2 drink)", "Y"],
+  ["Foam Splash (area, spends 2 drink)", "RT"],
   ["Talk / inspect / continue", "A"],
   ["Pick a dialogue choice", "Up / Down, then A"],
   ["Dodge (in play) / close a conversation, go back", "B"],
   ["Brew a top-up (1 hops + 1 water)", "LT"],
   ["Block (hold)", "LB"],
-  ["Switch drink (once unlocked)", "RT"],
+  ["Switch drink (once unlocked)", "Y"],
   ["Journal", "View"],
   ["Menu (pause, save, exit)", "Start"],
   ["Quick save", "F9 (keyboard)"]

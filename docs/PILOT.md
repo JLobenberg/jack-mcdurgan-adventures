@@ -8,7 +8,7 @@ Title screen -> **Test Campaign** -> `clearing_01` (Schnitzlefritz Fallvalley) -
 | Move | Arrow keys |
 | Tankard Smack (melee) | Q (pad: X) |
 | Beer Spill (ranged, unlimited, ~1.75 s cooldown) | W (pad: RB) |
-| Foam Splash (area, spends 2 drink; combat test) | E (pad: Y) |
+| Foam Splash (area, spends 2 drink; combat test) | E (pad: RT) |
 | Dodge (dash with i-frames) | Shift (pad: B) |
 | Block (hold; guard breaks after 5 points) | R (pad: LB) |
 | Talk / inspect / continue | Space or Enter (pad: A) |

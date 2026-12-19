@@ -3,8 +3,8 @@
 //
 //   left stick / D-pad  move (and move through menus / choices)
 //   A  talk, advance text, confirm        B  dodge in play; close dialogue / back / close journal
-//   X  tankard smack (melee)   Y  foam splash (area)   RB  beer spill (ranged)   B  dodge   LB  block (hold)   LT  brew a top-up
-//   RT  next drink        Start  game menu     View (Back)  journal
+//   X  tankard smack (melee)   RT  foam splash (area)   RB  beer spill (ranged)   B  dodge   LB  block (hold)   LT  brew a top-up
+//   Y  next drink        Start  game menu     View (Back)  journal
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
 // (one per physical press); "up" and "down" also repeat while held, for menus.
@@ -52,7 +52,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
       }
       prev = s.held;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("y"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
     },
     get connected() { return connected; }
   };
