@@ -364,7 +364,8 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       const atk = p.attack;
       const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
-      tankard.visible = (!!atk && atk.kind !== "splash") || guarding; // the foam splash is a ring, not a swing
+      const carried = !p.defeated && !p.dodge && !atk && !guarding; // resting: the same tankard hangs at his side
+      tankard.visible = (!!atk && atk.kind !== "splash") || guarding || carried; // the foam splash is a ring, not a swing
       guardArc.visible = guarding;
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
@@ -386,6 +387,12 @@ export function createRenderer(canvas, room, opts = {}) {
         tankard.position.set(x + p.facing.x * 0.45, gd.up ? 0.95 : 0.7, y + p.facing.y * 0.45);
         tankard.rotation.z = 0; tankard.scale.x = p.facing.x >= 0 ? -1 : 1; // body toward the front, handle at the hand
         setGroupOrder(tankard, sortOrder(y + p.facing.y * 0.45, true) + 2);
+      }
+      if (carried) { // held low at his hand (screen-right when he faces down/right), the grip pivot on the hand
+        const side = p.facing.x < -0.5 ? -1 : 1;
+        tankard.position.set(x + side * 0.42, 0.62, y + 0.12);
+        tankard.rotation.z = 0; tankard.scale.x = side > 0 ? -1 : 1;
+        setGroupOrder(tankard, sortOrder(y + (p.facing.y < -0.5 ? -0.2 : 0.2), true) + 2);
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
         const sp = atk && atk.kind === "splash" ? atk : null;
