@@ -32,6 +32,7 @@ Characters are upright billboard sprites. The ground is 16 px per world unit.
 ## Delivery
 - File: `assets/sprites/jack.png`, exactly 120 x 128 px at 1x.
 - Generating larger (4x, 8x or 10x) is fine for AI tools, then downscale with **nearest-neighbour** and clean up stray pixels in Piskel or Aseprite.
+- Run `npm run check-assets` before committing: it checks size, grid, hard alpha, non-empty frames and feet height. Feet must touch the bottom edge of the frame and sit at the same height in every frame (a uniform 1 px gap is tolerated with a warning).
 - Check: no blurry edges, every frame on the grid, feet at the same height in every frame, colours consistent across frames.
 
 ## Later (same style, 16 px tiles)

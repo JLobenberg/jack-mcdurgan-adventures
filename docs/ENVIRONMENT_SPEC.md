@@ -106,6 +106,8 @@ Prop / building manifest entry:
 Rooms (`src/data/*.js`) will reference props by `id` and a ground position, and the engine derives the collision AABB from the manifest footprint. **Art and collision therefore share one source of truth.**
 
 ## 7. Delivery checklist (run before committing art)
+Run `npm run check-assets` (also part of `npm test`); it enforces the sizes, grid, hard alpha, anchors, manifests and names below. A prop/building manifest is an array of entries, or `{ "props": [...] }` / `{ "buildings": [...] }`.
+
 - [ ] Exact sizes from the table; atlas on a 16 px grid, no padding.
 - [ ] Hard edges, 0 partial-alpha pixels, transparent background.
 - [ ] Base tiles tile seamlessly; every transition index renders correctly.

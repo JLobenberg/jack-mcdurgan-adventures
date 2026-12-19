@@ -1,0 +1,177 @@
+// Validates game art against docs/SPRITE_SPEC.md and docs/ENVIRONMENT_SPEC.md.
+// Usage: node tools/check-assets.mjs        (also runs inside `npm test`)
+// Exit code 1 if any ERROR is found. Warnings never fail the run.
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
+import { decodePng } from "./png.mjs";
+
+const NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*\.(png|json)$/;
+
+// ---- pure checks on a decoded image (unit-tested) -------------------------
+
+export function countPartialAlpha(png) {
+  let n = 0;
+  for (let i = 3; i < png.data.length; i += 4) if (png.data[i] > 0 && png.data[i] < 255) n++;
+  return n;
+}
+
+// Bounding box of opaque pixels in a rectangle, or null if the rectangle is empty.
+export function frameBounds(png, x0, y0, w, h) {
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (png.data[((y0 + y) * png.width + (x0 + x)) * 4 + 3] > 0) {
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+      }
+    }
+  }
+  return maxX < 0 ? null : { minX, minY, maxX: maxX + 1, maxY: maxY + 1 };
+}
+
+// Character sheet: grid of frames, feet on the bottom row of every frame.
+// Returns { errors, warnings }. Feet rule: all frames must end at the same height
+// (error otherwise) and within 1 px of the bottom edge. Exactly 1 px short is only
+// a warning, because a consistent offset keeps animation stable and is barely visible.
+export function checkSheet(png, { frameW, frameH, cols, rows }, label) {
+  const errors = [], warnings = [];
+  const wantW = frameW * cols, wantH = frameH * rows;
+  if (png.width !== wantW || png.height !== wantH) {
+    errors.push(`${label}: size is ${png.width}x${png.height}, expected ${wantW}x${wantH} (${cols}x${rows} frames of ${frameW}x${frameH})`);
+    return { errors, warnings }; // grid checks are meaningless at the wrong size
+  }
+  const partial = countPartialAlpha(png);
+  if (partial) errors.push(`${label}: ${partial} partially transparent pixels (art must use hard alpha: opaque or fully transparent)`);
+  const gaps = new Set();
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const b = frameBounds(png, c * frameW, r * frameH, frameW, frameH);
+      if (!b) errors.push(`${label}: frame (col ${c}, row ${r}) is empty`);
+      else gaps.add(frameH - b.maxY); // empty rows between the feet and the bottom edge
+    }
+  }
+  if (gaps.size > 1) errors.push(`${label}: feet height varies between frames (gaps of ${[...gaps].sort().join(", ")} px above the bottom edge); keep feet on one line`);
+  else if (gaps.size === 1) {
+    const g = [...gaps][0];
+    if (g > 1) errors.push(`${label}: feet end ${g} px above the bottom edge; they must touch it so the anchor lines up`);
+    else if (g === 1) warnings.push(`${label}: feet end 1 px above the bottom edge in every frame (spec: touch it). Consistent, so tolerated; fix next pass`);
+  }
+  return { errors, warnings };
+}
+
+// Prop / building sprite: whole-image anchor rules.
+export function checkProp(png, entry, label) {
+  const errors = [];
+  const [w, h] = entry.size || [];
+  if (png.width !== w || png.height !== h) errors.push(`${label}: image is ${png.width}x${png.height} but manifest size is ${w}x${h}`);
+  const [ax, ay] = entry.anchor || [];
+  if (ax !== w / 2 || ay !== h) errors.push(`${label}: anchor must be bottom-centre [${w / 2}, ${h}], got [${ax}, ${ay}]`);
+  const fp = entry.footprint;
+  if (!fp || !(fp.w > 0) || !(fp.d > 0)) errors.push(`${label}: footprint needs positive w and d (units)`);
+  if (typeof entry.blocks !== "boolean") errors.push(`${label}: "blocks" must be true or false`);
+  const partial = countPartialAlpha(png);
+  if (partial) errors.push(`${label}: ${partial} partially transparent pixels`);
+  const b = frameBounds(png, 0, 0, png.width, png.height);
+  if (!b) errors.push(`${label}: image is empty`);
+  else if (b.maxY !== png.height) errors.push(`${label}: nothing touches the bottom edge, so the art does not sit on its footprint`);
+  return errors;
+}
+
+// ---- whole-repo check -------------------------------------------------------
+
+function loadJson(path, errors, label) {
+  try { return JSON.parse(readFileSync(path, "utf8")); }
+  catch (e) { errors.push(`${label}: cannot read JSON (${e.message})`); return null; }
+}
+function loadPng(path, errors, label) {
+  try { return decodePng(readFileSync(path)); }
+  catch (e) { errors.push(`${label}: ${e.message}`); return null; }
+}
+function walk(dir) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) out.push(...walk(p)); else out.push(p);
+  }
+  return out;
+}
+
+export function checkAssets(root = ".") {
+  const errors = [], warnings = [], checked = [];
+  const assets = join(root, "assets");
+  if (!existsSync(assets)) return { errors, warnings: ["no assets/ folder"], checked };
+
+  // 1. file naming
+  for (const f of walk(assets)) {
+    const name = f.split(/[\\/]/).pop();
+    if (!NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json`);
+  }
+
+  // 2. character sheets
+  const sm = join(assets, "sprites", "manifest.json");
+  if (existsSync(sm)) {
+    const m = loadJson(sm, errors, "assets/sprites/manifest.json");
+    if (m) {
+      const spec = { frameW: m.frameWidth, frameH: m.frameHeight, cols: m.columns?.length, rows: m.rows?.length };
+      if (!(spec.frameW > 0 && spec.frameH > 0 && spec.cols > 0 && spec.rows > 0)) errors.push("sprites/manifest.json: needs frameWidth, frameHeight, columns[], rows[]");
+      else {
+        if (!m.anchor || m.anchor[0] !== spec.frameW / 2 || m.anchor[1] !== spec.frameH)
+          errors.push(`sprites/manifest.json: anchor must be [${spec.frameW / 2}, ${spec.frameH}]`);
+        for (const ch of m.characters || []) {
+          const p = join(assets, "sprites", ch.file || "");
+          const label = `sprites/${ch.file}`;
+          if (!ch.file || !existsSync(p)) { errors.push(`${label}: listed for "${ch.id}" but file is missing`); continue; }
+          const png = loadPng(p, errors, label);
+          if (png) { const r = checkSheet(png, spec, label); errors.push(...r.errors); warnings.push(...r.warnings); checked.push(label); }
+        }
+      }
+    }
+  }
+
+  // 3. props and buildings (manifest is an array, or { props|buildings: [...] })
+  for (const kind of ["props", "buildings"]) {
+    const mp = join(assets, kind, "manifest.json");
+    if (!existsSync(mp)) continue;
+    const m = loadJson(mp, errors, `${kind}/manifest.json`);
+    if (!m) continue;
+    const list = Array.isArray(m) ? m : m[kind];
+    if (!Array.isArray(list)) { errors.push(`${kind}/manifest.json: expected an array or { "${kind}": [...] }`); continue; }
+    const ids = new Set(), files = new Set();
+    for (const e of list) {
+      const label = `${kind}/${e.file || e.id}`;
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.id || "")) errors.push(`${label}: id must be kebab-case`);
+      if (ids.has(e.id)) errors.push(`${label}: duplicate id "${e.id}"`); ids.add(e.id);
+      const p = join(assets, kind, e.file || "");
+      if (!e.file || !existsSync(p)) { errors.push(`${label}: file is missing`); continue; }
+      files.add(e.file);
+      const png = loadPng(p, errors, label);
+      if (png) { errors.push(...checkProp(png, e, label)); checked.push(label); }
+    }
+    for (const f of readdirSync(join(assets, kind))) {
+      if (f.endsWith(".png") && !files.has(f)) warnings.push(`${kind}/${f}: PNG is not listed in the manifest`);
+    }
+  }
+
+  // 4. terrain atlas
+  const terrain = join(assets, "tiles", "terrain.png");
+  if (existsSync(terrain)) {
+    const png = loadPng(terrain, errors, "tiles/terrain.png");
+    if (png) {
+      if (png.width % 16 || png.height % 16) errors.push(`tiles/terrain.png: size ${png.width}x${png.height} is not a multiple of 16`);
+      const partial = countPartialAlpha(png);
+      if (partial) errors.push(`tiles/terrain.png: ${partial} partially transparent pixels`);
+      checked.push("tiles/terrain.png");
+    }
+    if (!existsSync(join(assets, "tiles", "terrain.json"))) warnings.push("tiles/terrain.png has no terrain.json describing its tiles");
+  }
+  return { errors, warnings, checked };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+  const { errors, warnings, checked } = checkAssets(".");
+  for (const w of warnings) console.log("warning:", w);
+  for (const e of errors) console.log("ERROR:", e);
+  console.log(`${checked.length} asset file(s) checked, ${errors.length} error(s), ${warnings.length} warning(s)`);
+  process.exit(errors.length ? 1 : 0);
+}

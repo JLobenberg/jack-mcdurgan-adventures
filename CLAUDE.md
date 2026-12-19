@@ -8,10 +8,28 @@ real-time combat later. GBA-era pixel look first, optional cartoony 3D upgrade l
 
 ## Working rules (same as Starship Patrol)
 - Work from this repo. Push tested edits straight to `main` so the live site stays current. No PRs unless asked.
-- Run `npm test` before every push. Do not push with failing tests.
+- Run `npm test` before every push (includes the asset checker). Do not push with failing tests. `npm run check-assets` runs the checker alone.
 - No build step: GitHub Pages serves the files as they are. Use relative paths only (the site lives under a sub-path).
 - Three.js is vendored in `vendor/` (r187, MIT). Do not switch to a CDN without asking.
 - Don't add combat, enemies, dialogue, inventory or quests until asked. Current scope is the greybox.
+
+## Roles and ownership
+The user is the **game director** and has final approval over everything. Three kinds of contributor work in this repo:
+
+- **Art / creative (ChatGPT, drawn and cleaned up by the user):** character design, animation frames and sprite sheets (walk, attack, dodge, abilities), terrain tilesets, buildings, props, UI art and effects, story, dialogue and worldbuilding. Commits finished art to `assets/` and creative content to the story/dialogue data.
+- **Engine / gameplay (Claude Code):** sprite loading and rendering, animation timing and selection, collision, movement, camera, depth sorting, map construction, combat mechanics and rules, technical specs (`docs/*_SPEC.md`), the asset checker, and tests.
+- **Shared source of truth:** this repo for everything the game loads (code, art, data). Google Docs is for drafting story and creative direction only; anything the game uses must be copied into the repo as data, or the doc and game will drift.
+
+Ownership of files (avoid silent edits across the line; if you need a change in the other area, say so):
+- Art side edits: `assets/`, story/dialogue content.
+- Engine side edits: `src/`, `test/`, `tools/`, `docs/*_SPEC.md`, `package.json`.
+- Anyone: pull before pushing (`git pull --rebase origin main`), keep commits small.
+
+How art and code connect:
+- Specs define the contract (`docs/SPRITE_SPEC.md`, `docs/ENVIRONMENT_SPEC.md`). Art is produced to spec; `npm run check-assets` (also part of `npm test`) enforces it: sizes, 16 px grid, hard alpha, anchors, manifests, file names. Fix errors; read warnings.
+- Collision comes from asset manifests (footprints), never from the pixels.
+- **Gameplay timing lives in the simulation, never in the animation.** An attack is defined in the sim by phases (windup, active, recovery) measured in ticks; damage is applied by the sim during the active phase. The renderer only plays the animation for the current sim state. An animation manifest maps frames to phases (for example frames 0-1 windup, 2-3 active, 4-5 recovery), and art is drawn to match those phases. Timing/feel is decided by the director with the engine side; art follows it.
+- The art side should not need to read code, and the engine side should not redraw art. Technical problems with art are reported with the checker's message; artistic judgement stays with the art side and the director.
 
 ## Architecture (the one rule that matters)
 Simulation is separate from rendering so the renderer can be swapped (2D sprites -> 3D) without touching game logic.
