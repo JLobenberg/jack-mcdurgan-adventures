@@ -58,7 +58,7 @@ test("switching tracks crossfades and stops the old one", () => {
   assert.equal(made.length, 2);
 });
 
-// ---- playlist: alternate tracks with an overlapping crossfade
+// ---- playlist: alternate tracks with a fade-out, a short silence and a fade-in between them
 function listSetup(duration = 100) {
   const made = [];
   const audioFactory = (url) => {
@@ -71,31 +71,52 @@ function listSetup(duration = 100) {
   return { made, music, tick };
 }
 
-test("playlist: the next track starts under the tail of the current one and they overlap", () => {
+test("playlist: the track fades out near its end, there is a silent gap, then the next fades in", () => {
   const { made, music, tick } = listSetup(100);
-  music.playlist(["a", "b"], { crossfadeSeconds: 10 });
+  music.playlist(["a", "b"], { fadeOutSeconds: 4, gapSeconds: 2, fadeInSeconds: 3 });
   music.unlock();
-  assert.equal(made.length, 1);
   assert.equal(made[0].loop, false, "playlist tracks do not loop");
-  tick(80);                                  // 80 s in: 20 s left, no hand-over yet
+  tick(50);
+  assert.ok(made[0].volume > 0.95, "full volume mid-track");
+  tick(47);                                  // 97 s: inside the last 4 s -> fading out
+  assert.equal(made.length, 1, "next track not started yet");
+  const mid = made[0].volume;
+  assert.ok(mid < 0.95 && mid > 0, `fading out (${mid.toFixed(2)})`);
+  tick(2);                                   // 99 s: three quarters through the fade
   assert.equal(made.length, 1);
-  tick(11);                                  // within 10 s of the end: b starts
+  assert.ok(made[0].volume < 0.45, `nearly gone (${made[0].volume.toFixed(2)})`);
+  tick(1.5);                                 // 100.5 s: the fade is over, the 2 s gap has begun
+  assert.equal(made.length, 1, "silent gap, nothing new yet");
+  assert.ok(made[0].volume < 0.05);
+  tick(1);                                   // 101.5 s: still in the gap
+  assert.equal(made.length, 1);
+  tick(1);                                   // 102.5 s: gap over
   assert.equal(made.length, 2);
   assert.equal(music.currentId, "b");
-  assert.equal(made[0].paused, false, "a is still playing while it fades out");
-  tick(5);                                   // mid-crossfade: both audible, combined level near full
-  const sum = made[0].volume ** 2 + made[1].volume ** 2;
-  assert.ok(made[0].volume > 0.1 && made[1].volume > 0.1, "both audible");
-  assert.ok(Math.abs(sum - 1) < 0.15, `equal-power: v1^2+v2^2 stays near 1 (was ${sum.toFixed(2)})`);
-  tick(8);
-  assert.equal(made[0].paused, true, "a stopped after the fade");
+  assert.ok(made[1].volume < 0.3, "b starts quiet and fades in");
+  assert.ok(made[0].volume < 0.05, "a was already silent");
+  tick(1.5); const half = made[1].volume;
+  tick(4);
+  assert.ok(half > 0.05 && half < made[1].volume, "b rises");
+  assert.ok(made[1].volume > 0.95, "b is at full volume after the fade-in");
+  assert.equal(made[0].paused, true, "a stopped");
+});
+
+test("playlist: the two tracks never play loudly at the same time", () => {
+  const { made, music, tick } = listSetup(40);
+  music.playlist(["a", "b"]);
+  music.unlock();
+  let worst = 0;
+  for (let i = 0; i < 2500; i++) { tick(0.1); const loud = made.filter((a) => !a.paused && a.volume > 0.05).length; worst = Math.max(worst, loud); }
+  assert.equal(worst, 1);
+  assert.ok(made.length >= 5);
 });
 
 test("playlist alternates a, b, a, b ... forever", () => {
   const { made, music, tick } = listSetup(30);
-  music.playlist(["a", "b"], { crossfadeSeconds: 6 });
+  music.playlist(["a", "b"]);
   music.unlock();
-  tick(200);
+  tick(250);
   const order = made.map((a) => a.url.split("/").pop());
   assert.deepEqual(order.slice(0, 5), ["a.mp3", "b.mp3", "a.mp3", "b.mp3", "a.mp3"]);
 });
@@ -107,6 +128,8 @@ test("playlist: a track that ends before its duration was known still hands over
   tick(1);
   made[0].ended = true;
   tick(1);
+  assert.equal(music.currentId, "a", "waits out the gap first");
+  tick(2);
   assert.equal(music.currentId, "b");
 });
 

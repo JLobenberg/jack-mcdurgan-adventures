@@ -57,7 +57,7 @@ const gamepad = createGamepad();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
-if (playlistMode) music.playlist(room.musicPlaylist, { crossfadeSeconds: room.musicCrossfade });
+if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
 else if (musicOn && room.music) music.play(room.music);
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.

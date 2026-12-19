@@ -18,7 +18,8 @@ export default {
   // (ids: assets/audio/music/manifest.json). Other rooms can instead use `music: "<id>"` for one
   // looping track, optionally with `musicZones` (rectangles that switch track; see audio/zones.js).
   musicPlaylist: ["quiet-morning-in-schnitzlefritz", "winding-roads-of-fallvalley"],
-  musicCrossfade: 6, // seconds of overlap
+  // Between tracks: fade out (musicFadeOut s), silence (musicGap s), fade in (musicFadeIn s). Defaults 3 / 2 / 3.
+  musicFadeOut: 3, musicGap: 2, musicFadeIn: 3,
 
   // Training dummy: a solid target the tankard swing can hit (hp 3). Placeholder until enemies exist.
   targets: [{ id: "training-dummy", x: 23.5, y: 15, radius: 0.4, hp: 3 }],

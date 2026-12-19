@@ -3,9 +3,8 @@
 // before that is remembered and starts at the first gesture (unlock()).
 // Fades are driven by update(dtSeconds) from the game loop, so there are no timers.
 // Two ways to ask for music: play(id) loops one track; playlist([ids]) alternates through the
-// tracks forever, starting the next one under the tail of the previous so they overlap and
-// blend (an "equal-power" crossfade: the volume curves are quarter sine waves, so the
-// combined loudness stays level instead of dipping in the middle).
+// tracks forever with a BREAK between them: the current track fades out near its end, there is
+// a short silence, then the next one fades in (no overlap, so two different tempos never clash).
 // `audioFactory` and `storage` are injectable so this is testable in Node with fakes.
 
 const MUTE_KEY = "jack-mcdurgan.musicMuted";
@@ -32,7 +31,8 @@ export function createMusic({
   let list = null;          // playlist ids (alternating), or null for single-track mode
   let listIndex = 0;
   let pendingList = null;   // playlist asked for before the first gesture
-  let crossfade = 6;        // seconds of overlap between playlist tracks
+  let fadeOut = 3, gap = 2, fadeIn = 3; // playlist: fade-out length, silence between tracks, fade-in length (seconds)
+  let nextIn = null;        // seconds until the next playlist track starts (set once the current one begins to fade out)
 
   const shouldRun = () => unlocked && !muted && !hiddenPaused;
 
@@ -66,11 +66,11 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
       if (!unlocked) { pendingId = id; return; }
       start(id);
     },
-    // Alternate through these tracks forever, overlapping each hand-over by `crossfadeSeconds`.
-    playlist(ids, { crossfadeSeconds = 6 } = {}) {
+    // Alternate through these tracks forever: fade out, `gapSeconds` of silence, fade in.
+    playlist(ids, { fadeOutSeconds = 3, gapSeconds = 2, fadeInSeconds = 3 } = {}) {
       for (const id of ids) if (!byId.has(id)) throw new Error(`unknown music track "${id}"`);
       if (!ids.length) return;
-      crossfade = crossfadeSeconds;
+      fadeOut = fadeOutSeconds; gap = gapSeconds; fadeIn = fadeInSeconds; nextIn = null;
       if (ids.length === 1) { api.play(ids[0]); return; } // nothing to alternate with
       list = [...ids]; listIndex = 0;
       if (!unlocked) { pendingList = list; return; }
@@ -108,16 +108,21 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
         t.gain = t.gain < t.target ? Math.min(t.target, t.gain + step) : Math.max(t.target, t.gain - step);
         applyVolume(t);
       }
-      // Playlist: when the current track is within `crossfade` seconds of its end (or has ended),
-      // bring in the next one so the two overlap.
-      if (list && current && !current.queued && shouldRun()) {
+      // Playlist: when the current track is within `fadeOut` seconds of its end (or has ended), fade it out;
+      // `gap` seconds of silence after that, start the next one with a fade-in.
+      if (list && current && shouldRun()) {
         const a = current.audio;
-        const known = Number.isFinite(a.duration) && a.duration > 0;
-        const overlap = known ? Math.min(crossfade, a.duration / 3) : crossfade; // short tracks: never overlap more than a third
-        if (a.ended || (known && a.duration - a.currentTime <= overlap)) {
-          current.queued = true;
-          listIndex = (listIndex + 1) % list.length;
-          start(list[listIndex], a.ended ? 1 : overlap, false);
+        if (!current.queued) {
+          const known = Number.isFinite(a.duration) && a.duration > 0;
+          const out = known ? Math.min(fadeOut, a.duration / 3) : fadeOut; // short tracks: never fade longer than a third
+          if (a.ended || (known && a.duration - a.currentTime <= out)) {
+            current.queued = true;
+            if (!a.ended) { current.target = 0; current.fade = out; }
+            nextIn = (a.ended ? 0 : out) + gap;
+          }
+        } else if (nextIn !== null) {
+          nextIn -= dt;
+          if (nextIn <= 0) { nextIn = null; listIndex = (listIndex + 1) % list.length; start(list[listIndex], fadeIn, false); }
         }
       }
       for (let i = fading.length - 1; i >= 0; i--) {
