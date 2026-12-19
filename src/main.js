@@ -167,11 +167,13 @@ let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
-const titleMenu = createTitleMenu({ hasSave: !!loaded });
+const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!document.fullscreenElement }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => titleAction(titleMenu.pick(i)) });
 function titleAction(action) {
   if (action === "erase") { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; }
   else if (action === "continue" || action === "new") { started = true; titleView.hide(); }
+  else if (action === "music") music.toggleMute();
+  else if (action === "fullscreen") toggleFullscreen();
 }
 
 const pauseMenu = createPauseMenu();

@@ -136,6 +136,21 @@
     #stage.skinned .menu-overlay .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 3); }
     #stage.skinned .menu-overlay .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
     #stage.skinned .menu-overlay .opt.sel i::before { content: none; }
+    /* Title layout (ChatGPT's menu mock): logo and buttons at the left, key art at the right fading into dark green. */
+    #stage .menu-overlay.left { align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
+      background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), url("./assets/ui/title-background.png") right center / auto 100% no-repeat, #0f1c15; }
+    #stage .menu-overlay.left .logo { text-align: left; margin-bottom: calc(var(--s) * 14px); }
+    #stage .menu-overlay.left .small { font-size: calc(var(--s) * 9px); }
+    #stage .menu-overlay.left .big { font-size: calc(var(--s) * 19px); line-height: 1; white-space: pre; }
+    #stage .menu-overlay.left .menu { background: none; border: 0; border-image: none; padding: 0; min-width: 0; }
+    #stage .menu-overlay.left .opt { position: relative; justify-content: center; width: calc(var(--s) * 96px); height: calc(var(--s) * 16px); margin-bottom: calc(var(--s) * 5px);
+      box-sizing: border-box; background: #1f3f37; color: #f5e9c8; border: calc(var(--s) * 1px) solid #b79a62; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #12271f; }
+    #stage .menu-overlay.left .opt.sel { background: linear-gradient(#f0cf8e, #d3a55a); color: #3a2d12; border-color: #8a6a30; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #f7e2ae; }
+    #stage .menu-overlay.left .opt i { position: absolute; left: calc(var(--s) * 5px); margin: 0; width: calc(var(--s) * 6px); height: calc(var(--s) * 8px); background: none; }
+    #stage .menu-overlay.left .opt.sel i { background: none; }
+    #stage .menu-overlay.left .opt.sel i::before { content: "\25b6"; color: #3a2d12; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
+    #stage .menu-overlay .keys { position: absolute; left: calc(var(--s) * 20px); bottom: calc(var(--s) * 8px); font-size: calc(var(--s) * 5px); color: #cfe3cf; display: none; }
+    #stage .menu-overlay.left .keys { display: block; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
   <script type="importmap">

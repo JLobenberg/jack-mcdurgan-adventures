@@ -1,6 +1,6 @@
 # Pilot campaign (Areas 1-2)
 
-Title screen -> **Play Pilot Campaign** -> `clearing_01` (Schnitzlefritz Fallvalley) -> north road -> `rotten_woods_01` (The Rotten Woods) -> the Brewery of Doom gate -> **Pilot Complete** summary. All wording and art are placeholder; the story side rewrites the words, the art side replaces the art. Nothing in this pilot needs new sprites.
+Title screen -> **Start Adventure** -> `clearing_01` (Schnitzlefritz Fallvalley) -> north road -> `rotten_woods_01` (The Rotten Woods) -> the Brewery of Doom gate -> **Pilot Complete** summary. All wording and art are placeholder; the story side rewrites the words, the art side replaces the art. Nothing in this pilot needs new sprites.
 
 ## Controls (also in-game: title "Controls", pause menu "Controls")
 | Action | Keys |
@@ -22,7 +22,7 @@ Deviations from the handoff: **M stays music mute** (it already was), so the men
 - **Esc / P** opens it in play (Esc first closes the journal if open; not available during dialogue). The world pauses; autosave pauses with it, so "unsaved" means something.
 - **Resume**, **Save Game** (also F9; "Game saved" confirmation), **Controls**, **Exit to Main Menu**. Exit asks (Save and exit / Exit without saving / Cancel) only when there is progress newer than the last save; otherwise it just returns to the title.
 - Finishing the pilot saves automatically and shows the summary (quests, discoveries, hops, water) with Keep exploring / Exit to Main Menu.
-- Title: Continue (only with a valid save), Play Pilot Campaign (asks before erasing a save), Controls. The old "New Game" is this button.
+- Title (ChatGPT's concept, now final art): Continue (only with a valid save), **Start Adventure** (the pilot campaign; asks before erasing a save), Options (music, fullscreen), How to Play (controls). Art: `assets/ui/title-background.png`; the logo, buttons and footer are drawn live.
 
 ## Rooms and transitions
 `src/data/rooms.js` lists the rooms; a save stores the room id and Continue loads that room. A room's `exits` zone can have `when` (story condition), `dialogue` (plays first), `to: { room, x, y }` (move there) and `summary: true`. A transition saves the story and Jack's health, fades out and reloads into the new room (a room is built once per page load; the cost is about half a second). Per-room world state (beaten enemies, the training dummy) resets when you return to a room; story flags persist.

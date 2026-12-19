@@ -230,8 +230,8 @@ test("every control is listed: movement, attack keys, talk, choices, menu and qu
 
 test("title: Controls opens a keys screen and Back returns to the same menu", () => {
   const m = createTitleMenu({ hasSave: true });
-  m.move(2);
-  assert.equal(m.view().items[m.view().selected], "Controls");
+  m.move(3);
+  assert.equal(m.view().items[m.view().selected], "How to Play");
   assert.equal(m.pick(), null);
   const v = m.view();
   assert.equal(v.screen, "controls");

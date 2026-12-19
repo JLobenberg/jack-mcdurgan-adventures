@@ -7,12 +7,13 @@ export function createTitleView(stage, { id = "title", onPick = () => {} } = {})
   el.id = id;
   el.className = "menu-overlay";
   el.innerHTML = '<div class="logo"><div class="small"></div><div class="big"></div></div>' +
-    '<div class="note"></div><div class="menu"></div>';
+    '<div class="note"></div><div class="menu"></div><div class="keys"></div>';
   stage.append(el);
   const menu = el.querySelector(".menu");
   const note = el.querySelector(".note");
   const small = el.querySelector(".small");
   const big = el.querySelector(".big");
+  const keys = el.querySelector(".keys");
   let last = "";
   return {
     show(view) {
@@ -23,6 +24,8 @@ export function createTitleView(stage, { id = "title", onPick = () => {} } = {})
       small.textContent = view.small || "";
       small.style.display = view.small ? "block" : "none";
       big.textContent = view.big || "";
+      el.classList.toggle("left", view.layout === "left"); // the title layout: logo and buttons on the left, art on the right
+      keys.textContent = view.footer || "";
       note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");

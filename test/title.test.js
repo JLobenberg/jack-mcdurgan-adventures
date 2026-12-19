@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
 
-test("without a save the choices are Play Pilot Campaign and Controls; the campaign starts at once", () => {
+test("without a save the choices are Start Adventure, Options and How to Play; the adventure starts at once", () => {
   const m = createTitleMenu({ hasSave: false });
-  assert.deepEqual(m.view().items, ["Play Pilot Campaign", "Controls"]);
+  assert.deepEqual(m.view().items, ["Start Adventure", "Options", "How to Play"]);
   assert.equal(m.pick(), "new");
 });
 
 test("with a save, Continue comes first and is selected", () => {
   const m = createTitleMenu({ hasSave: true });
-  assert.deepEqual(m.view().items, ["Continue", "Play Pilot Campaign", "Controls"]);
+  assert.deepEqual(m.view().items, ["Continue", "Start Adventure", "Options", "How to Play"]);
   assert.equal(m.view().selected, 0);
   assert.equal(m.pick(), "continue");
 });
@@ -18,12 +18,12 @@ test("with a save, Continue comes first and is selected", () => {
 test("selection wraps", () => {
   const m = createTitleMenu({ hasSave: true });
   m.move(-1);
-  assert.equal(m.view().selected, 2);
+  assert.equal(m.view().selected, 3);
   m.move(1);
   assert.equal(m.view().selected, 0);
 });
 
-test("New Game over a save asks first, with the safe choice selected", () => {
+test("Start Adventure over a save asks first, with the safe choice selected", () => {
   const m = createTitleMenu({ hasSave: true });
   m.move(1);
   assert.equal(m.pick(), null);
@@ -47,4 +47,21 @@ test("back() leaves the confirmation; clicking an item picks it", () => {
   assert.equal(m.pick(0), "continue");
   m.select(9);
   assert.equal(m.view().selected, 0, "out-of-range select ignored");
+});
+
+test("Options toggles music and fullscreen from live settings; the main screen uses the title layout", () => {
+  const opts = { music: true, fullscreen: false };
+  const m = createTitleMenu({ hasSave: false, getOptions: () => opts });
+  assert.equal(m.view().layout, "left");
+  assert.match(m.view().footer, /Navigate/);
+  m.move(1);
+  assert.equal(m.pick(), null);
+  assert.deepEqual(m.view().items, ["Music: On", "Fullscreen: Off", "Back"]);
+  assert.equal(m.view().layout, "center");
+  assert.equal(m.pick(0), "music");
+  opts.music = false; opts.fullscreen = true;
+  assert.deepEqual(m.view().items, ["Music: Off", "Fullscreen: On", "Back"]);
+  assert.equal(m.view().screen, "options", "toggling stays on the screen");
+  assert.equal(m.pick(2), null);
+  assert.equal(m.view().screen, "main");
 });
