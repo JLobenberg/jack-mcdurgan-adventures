@@ -58,3 +58,15 @@ test("no pad connected: neutral intent, no presses", () => {
 test("mergeIntent: keyboard movement wins, attacks combine", () => {
   assert.deepEqual(mergeIntent({ moveX: 1, moveY: 0, attack: false }, { moveX: -1, moveY: 1, attack: true }), { moveX: 1, moveY: 1, attack: true });
 });
+
+import { controlsLines, setControlsMode, talkKey } from "../src/ui/controls.js";
+test("on-screen controls name pad buttons in pad mode and keys otherwise", () => {
+  setControlsMode("keys");
+  assert.equal(talkKey(), "E");
+  assert.ok(controlsLines().some((l) => l.includes("WASD")));
+  setControlsMode("pad");
+  assert.equal(talkKey(), "A");
+  const text = controlsLines().join("\n");
+  assert.ok(text.includes("Left stick") && text.includes("Talk / inspect / continue: A") && !text.includes("WASD"));
+  setControlsMode("keys");
+});

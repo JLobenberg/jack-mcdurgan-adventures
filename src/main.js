@@ -9,6 +9,7 @@ import { loadAssetDefs } from "./loader.js";
 import { createMusic } from "./audio/music.js";
 import { createSfx, dialogueSound } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
+import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createHud } from "./ui/hud.js";
@@ -59,16 +60,23 @@ if (playlistMode) music.playlist(room.musicPlaylist, { crossfadeSeconds: room.mu
 else if (musicOn && room.music) music.play(room.music);
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
+// The game runs in a frame inside index.html; the OUTER page goes fullscreen so it survives this page reloading
+// (room changes, exit to main menu). Opened directly (game.html) it falls back to fullscreening itself.
+const fsDoc = (() => { try { return window.parent !== window ? window.parent.document : document; } catch { return document; } })();
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  if (fsDoc.fullscreenElement) fsDoc.exitFullscreen();
+  else if (fsDoc.documentElement.requestFullscreen) fsDoc.documentElement.requestFullscreen().catch(() => {});
 }
 // On-screen fullscreen button (also F). Hidden where the browser has no fullscreen API (e.g. iPhone Safari).
 const fsButton = document.getElementById("fs");
-if (!document.documentElement.requestFullscreen) fsButton.style.display = "none";
+if (!fsDoc.documentElement.requestFullscreen) fsButton.style.display = "none";
 fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); }); // blur: Space/Enter must not re-click it
-document.addEventListener("fullscreenchange", () => { fsButton.title = document.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; });
-const hintText = () => `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
+fsDoc.addEventListener("fullscreenchange", onFsChange);
+window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
+const PAD_HINT = "Stick: move \u00b7 A: talk \u00b7 X: swing \u00b7 Y: brew \u00b7 LB/RB: drink \u00b7 View: journal \u00b7 Start: menu";
+let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
+const hintText = () => padMode ? PAD_HINT : `WASD: move \u00b7 E: talk \u00b7 J / X: swing \u00b7 Q: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -125,7 +133,7 @@ function interact() {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `E: talk to ${hit.target.name}` : `E: ${hit.target.prompt || "inspect"}`) : null);
+const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 const resources = () => ({ hops: Number(story.get("hops")) || 0, water: Number(story.get("water")) || 0 });
@@ -212,7 +220,7 @@ let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
 
-const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!document.fullscreenElement }) });
+const titleMenu = createTitleMenu({ hasSave: !!loaded, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => titleAction(titleMenu.pick(i)) });
 function titleAction(action) {
   if (action === "erase") { saves.clear(); leaving = true; location.href = location.pathname + "?newgame=1"; }
@@ -303,6 +311,13 @@ window.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
 hint.textContent = hintText();
 
+// Which device the on-screen text talks about. Any key press switches to keys, any pad input to the pad.
+function setInputMode(pad) {
+  if (pad === padMode) return;
+  padMode = pad; setControlsMode(pad ? "pad" : "keys");
+  hint.textContent = hintText();
+}
+window.addEventListener("keydown", () => setInputMode(false), true);
 // ---- Gamepad: button presses become the same actions the keys trigger ---------------------------------
 const dialogueClosedBy = () => { if (talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } };
 function cycleDrink(dir) {
@@ -361,6 +376,7 @@ function frame(now) {
   // Sample input once per frame; the same intent feeds every tick this frame.
   // While a conversation or a menu is open Jack stands still (the sim just receives "no movement").
   const pad = gamepad.poll(frameSeconds);
+  if (pad.presses.length || pad.intent.moveX || pad.intent.moveY || pad.intent.attack) setInputMode(true);
   if (pad.presses.length) music.unlock(); // a pad press is a user gesture too
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
@@ -377,7 +393,7 @@ function frame(now) {
   if (started && !pauseOpen) checkZones();
   journal.update();
   if (started && !pauseOpen) autosave(frameSeconds);
-  if (!started) titleView.show(titleMenu.view());
+  if (!started) { const v = titleMenu.view(); titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) pauseView.show(pauseMenu.view());
   const near = dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));

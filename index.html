@@ -4,174 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Adventures of Jack McDurgan</title>
+  <!-- Thin shell around the game (game.html). Why: the game reloads its page to change room or exit to the
+       main menu, and a reload always leaves browser fullscreen. Fullscreen is requested on THIS page instead,
+       so it survives the game frame reloading. Query strings (?newgame=1, ?room=..., ?debug=1) pass through. -->
   <style>
     html, body { margin: 0; height: 100%; background: #101810; overflow: hidden; }
-    /* Letterbox: the 16:9 stage is centred; the rest of the window stays dark. */
-    body { display: flex; align-items: center; justify-content: center; }
-    #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
-    #game { position: absolute; inset: 0; width: 100%; height: 100%;
-            image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
-    #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;
-          display: flex; align-items: center; justify-content: center; color: #e8f3e8; background: rgba(16, 24, 16, .55); border: 1px solid rgba(207, 227, 207, .5);
-          border-radius: 6px; opacity: .55; transition: opacity .15s; }
-    #fs:hover, #fs:focus-visible { opacity: 1; }
-    /* UI lives inside the stage so it follows the picture, not the window. */
-    #hint { position: absolute; left: calc(var(--s) * 3px); bottom: calc(var(--s) * 2px);
-            color: #cfe3cf; font: calc(var(--s) * 3px) monospace; opacity: .85;
-            text-shadow: 0 1px 0 #101810; pointer-events: none; }
-    /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
-    #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
-                bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
-                padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: #162216; color: #f2f7f2;
-                border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
-                font: calc(var(--s) * 6px) / 1.35 monospace; pointer-events: none; }
-    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -8px);
-                      padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
-                      font-weight: bold; }
-    #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px);
-                      animation: blink 0.8s steps(2, start) infinite; }
-    @keyframes blink { to { visibility: hidden; } }
-    /* Choice menu: hangs above the right end of the text box. */
-    #dialogue .choices { display: none; position: absolute; right: 0; bottom: calc(100% + var(--s) * 2px); box-sizing: border-box;
-      padding: calc(var(--s) * 3px) calc(var(--s) * 4px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; white-space: nowrap; }
-    #dialogue .choices.show { display: block; }
-    #dialogue .choices .opt { display: flex; align-items: center; height: calc(var(--s) * 10px); }
-    #dialogue .choices .opt i { flex: none; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); margin-right: calc(var(--s) * 2px); }
-    #dialogue .choices .opt.sel { color: #f1d38a; }
-    #dialogue .choices .opt.sel i::before { content: "\25b6"; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
-    #prompt { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--s) * 10px);
-              padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
-              border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
-              pointer-events: none; }
-    #prompt.show { display: block; }
-    #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s linear; z-index: 40; }
-    #fade.on { opacity: 1; }
-    #fade.instant { transition: none; }
-    /* Title screen: covers the picture, world paused behind it. */
-    .menu-overlay { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center;
-      background: rgba(10, 18, 14, 0.78); color: #f2f7f2; font: calc(var(--s) * 6px) monospace; z-index: 20; pointer-events: auto; }
-    .menu-overlay.show { display: flex; }
-    .menu-overlay .logo { text-align: center; margin-bottom: calc(var(--s) * 8px); text-shadow: calc(var(--s) * 1px) calc(var(--s) * 1px) 0 #101810; }
-    .menu-overlay .small { font-size: calc(var(--s) * 8px); color: #cfe3cf; }
-    .menu-overlay .big { font-size: calc(var(--s) * 20px); color: #f1d38a; line-height: 1.15; }
-    .menu-overlay .note { min-height: calc(var(--s) * 8px); margin-bottom: calc(var(--s) * 4px); color: #f1d38a; white-space: pre-line; text-align: center; line-height: 1.3; }
-    .menu-overlay .note:empty { display: none; }
-    .menu-overlay .menu { box-sizing: border-box; min-width: calc(var(--s) * 96px); padding: calc(var(--s) * 4px) calc(var(--s) * 6px);
-      background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; }
-    .menu-overlay .opt { display: flex; align-items: center; height: calc(var(--s) * 11px); cursor: pointer; white-space: nowrap; }
-    .menu-overlay .opt i { flex: none; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); margin-right: calc(var(--s) * 3px); }
-    .menu-overlay .opt.sel { color: #f1d38a; }
-    .menu-overlay .opt.sel i::before { content: "\25b6"; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
-    /* Quest journal (Q). Plain placeholder panel, sized in picture px. */
-    #journal { display: none; position: absolute; right: calc(var(--s) * 6px); top: calc(var(--s) * 6px); width: calc(var(--s) * 150px);
-               box-sizing: border-box; padding: calc(var(--s) * 4px); background: rgba(16, 24, 16, .88); color: #f2f7f2;
-               border: calc(var(--s) * 1px) solid #cfe3cf; font: 400 calc(var(--s) * 6px) / 1.25 "Pixelify Sans", monospace; pointer-events: none; }
-    #journal.show { display: block; }
-    #journal h3 { margin: 0 0 calc(var(--s) * 3px); font-size: calc(var(--s) * 7px); color: #f1d38a; font-weight: 400; }
-    #journal .q { margin-bottom: calc(var(--s) * 3px); }
-    #journal .q b { display: block; font-weight: 400; color: #fff1c7; }
-    #journal .q span { display: block; color: #cfe3cf; }
-    #journal .q.done b, #journal .q.done span { color: #8fb08f; }
-    #journal .meta { margin-top: calc(var(--s) * 3px); color: #f1d38a; }
-    /* Health hearts (top-left) and the defeat message, sized in picture px like everything else. */
-    #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
-    #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }
-    #hearts .heart svg { width: 100%; height: 100%; display: block; }
-    /* Mug status under the hearts: fill pips, mug name, drinks (number keys), resources. */
-    #mug { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 13px); pointer-events: none; color: #f2f7f2;
-      font: calc(var(--s) * 4.5px) / 1.35 monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
-    #mug .pips { display: flex; gap: calc(var(--s) * 1px); margin-bottom: calc(var(--s) * 1px); }
-    #mug .pips i { display: block; width: calc(var(--s) * 4px); height: calc(var(--s) * 5px); background: #2a2a1e; border: calc(var(--s) * 1px) solid #101810; box-sizing: border-box; }
-    #mug .pips i.on { background: #e8b630; }
-    #mug .sel { color: #f1d38a; text-decoration: underline; }
-    #stage.skinned #mug { font-family: "Pixelify Sans", monospace; font-size: calc(var(--u) * 6); -webkit-font-smoothing: none; }
-    #defeat { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(10, 0, 0, .45);
-              color: #f2dada; font: 400 calc(var(--s) * 12px) / 1 "Pixelify Sans", monospace; pointer-events: none; }
-    #defeat.show { display: flex; }
-    /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
-    @font-face { font-family: "Pixelify Sans"; src: url("./assets/fonts/pixelify-sans.ttf"); font-weight: 400 700; }
-    #stage.skinned { --u: calc(var(--s) * 1px); }
-    /* Dialogue boxes are drawn at 80% of the normal art scale (the frame, text, nameplate, choices all follow --u). */
-    #stage.skinned #dialogue { --u: calc(var(--s) * .8px); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
-      padding: 0; min-height: 0; left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--u) * var(--frame-bottom));
-      width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
-      font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Pixelify Sans", monospace; color: var(--text-color);
-      -webkit-font-smoothing: none; font-synthesis: none; }
-    #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
-      width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
-    #stage.skinned #dialogue .name { position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
-      width: calc(var(--u) * var(--np-w)); height: calc(var(--u) * var(--np-h)); bottom: auto;
-      background: var(--np-img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-weight: 400; }
-    #stage.skinned #dialogue .name span { position: absolute; left: calc(var(--u) * var(--np-tx)); top: calc(var(--u) * var(--np-ty));
-      width: calc(var(--u) * var(--np-tw)); height: calc(var(--u) * var(--np-th)); display: flex; align-items: center;
-      justify-content: center; white-space: nowrap; color: var(--speaker-color); line-height: 1; }
-    /* Continue arrow: two atlas cells, swapped every continueFrameMs. End diamond: one cell. */
-    #stage.skinned #dialogue .more { position: absolute; left: calc(var(--u) * var(--ind-x)); top: calc(var(--u) * var(--ind-y)); right: auto; bottom: auto;
-      width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); font-size: 0; image-rendering: pixelated;
-      background: var(--icons-img) 0 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; animation: none; }
-    #stage.skinned #dialogue .more.arrow { animation: cont calc(var(--cont-ms) * 2ms) steps(1, end) infinite; }
-    #stage.skinned #dialogue .more.end { background-position: calc(var(--u) * var(--icon-w) * var(--end-cell) * -1) 0; }
-    @keyframes cont {
-      0%   { background-position: calc(var(--u) * var(--icon-w) * var(--cont-a) * -1) 0; }
-      50%  { background-position: calc(var(--u) * var(--icon-w) * var(--cont-b) * -1) 0; }
-    }
-    @media (prefers-reduced-motion: reduce) { #stage.skinned #dialogue .more.arrow { animation: none; } }
-    #stage.skinned #dialogue .choices { background: none; border-style: solid; box-sizing: border-box; padding: 0; image-rendering: pixelated;
-      border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
-      border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
-      bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace;
-      -webkit-font-smoothing: none; font-synthesis: none; color: var(--text-color); }
-    #stage.skinned #dialogue .choices .opt { height: calc(var(--u) * 10); }
-    #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
-    #stage.skinned #dialogue .choices .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
-    #stage.skinned #dialogue .choices .opt.sel i::before { content: none; }
-    #stage.skinned #prompt { background: none; color: var(--text-color); box-sizing: border-box; padding: 0; min-width: calc(var(--u) * var(--pf-w));
-      height: calc(var(--u) * var(--pf-h)); bottom: calc(var(--u) * var(--frame-bottom)); border-style: solid; image-rendering: pixelated;
-      border-width: calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l));
-      border-image: var(--pf-img) var(--pf-t) var(--pf-r) var(--pf-b) var(--pf-l) fill / calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l)) stretch;
-      font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none;
-      white-space: nowrap; overflow: visible; }
-    #stage.skinned #prompt.show { display: flex; align-items: center; justify-content: center; }
-    #stage.skinned .menu-overlay { font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none; }
-    #stage.skinned .menu-overlay .small { font-size: calc(var(--u) * 10); color: var(--text-color); }
-    #stage.skinned .menu-overlay .note { color: var(--text-color); line-height: 1.25; }
-    #stage.skinned .menu-overlay .big { font-size: calc(var(--u) * 24); color: var(--speaker-color); }
-    #stage.skinned .menu-overlay .menu { background: none; border-style: solid; padding: 0; image-rendering: pixelated; min-width: 0;
-      border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
-      border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
-      padding: 0 calc(var(--u) * 10) 0 0; }
-    #stage.skinned .menu-overlay .opt { height: calc(var(--u) * 12); color: var(--text-color); }
-    #stage.skinned .menu-overlay .opt.sel { color: var(--speaker-color); }
-    #stage.skinned .menu-overlay .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 3); }
-    #stage.skinned .menu-overlay .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
-    #stage.skinned .menu-overlay .opt.sel i::before { content: none; }
-    /* Title layout (ChatGPT's menu mock): logo and buttons at the left, key art at the right fading into dark green. */
-    #stage .menu-overlay.left { align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
-      background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), url("./assets/ui/title-background.png") right center / auto 100% no-repeat, #0f1c15; }
-    #stage .menu-overlay.left .logo { text-align: left; margin-bottom: calc(var(--s) * 14px); }
-    #stage .menu-overlay.left .small { font-size: calc(var(--s) * 9px); }
-    #stage .menu-overlay.left .big { font-size: calc(var(--s) * 19px); line-height: 1; white-space: pre; }
-    #stage .menu-overlay.left .menu { background: none; border: 0; border-image: none; padding: 0; min-width: 0; }
-    #stage .menu-overlay.left .opt { position: relative; justify-content: center; width: calc(var(--s) * 96px); height: calc(var(--s) * 16px); margin-bottom: calc(var(--s) * 5px);
-      box-sizing: border-box; background: #1f3f37; color: #f5e9c8; border: calc(var(--s) * 1px) solid #b79a62; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #12271f; }
-    #stage .menu-overlay.left .opt.sel { background: linear-gradient(#f0cf8e, #d3a55a); color: #3a2d12; border-color: #8a6a30; box-shadow: inset 0 0 0 calc(var(--s) * 1px) #f7e2ae; }
-    #stage .menu-overlay.left .opt i { position: absolute; left: calc(var(--s) * 5px); margin: 0; width: calc(var(--s) * 6px); height: calc(var(--s) * 8px); background: none; }
-    #stage .menu-overlay.left .opt.sel i { background: none; }
-    #stage .menu-overlay.left .opt.sel i::before { content: "\25b6"; color: #3a2d12; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
-    #stage .menu-overlay .keys { position: absolute; left: calc(var(--s) * 20px); bottom: calc(var(--s) * 8px); font-size: calc(var(--s) * 5px); color: #cfe3cf; display: none; }
-    #stage .menu-overlay.left .keys { display: block; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #101810; }
   </style>
-  <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
-  <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.js" } }
-  </script>
 </head>
 <body>
-  <button id="fs" type="button" title="Fullscreen (F)" aria-label="Toggle fullscreen" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-  <div id="stage">
-    <canvas id="game"></canvas>
-    <div id="hint"></div>
-  </div>
-  <script type="module" src="./src/main.js"></script>
+  <iframe id="game-frame" title="The Adventures of Jack McDurgan" allow="fullscreen; gamepad; autoplay" tabindex="-1"></iframe>
+  <script>
+    const frame = document.getElementById("game-frame");
+    frame.src = "./game.html" + location.search;
+    // Keys and gamepad go to the focused frame: keep it on the game.
+    const focusGame = () => { try { frame.contentWindow.focus(); } catch (e) { /* not ready yet */ } };
+    frame.addEventListener("load", focusGame);
+    window.addEventListener("focus", focusGame);
+    document.addEventListener("pointerdown", () => setTimeout(focusGame, 0));
+    document.addEventListener("fullscreenchange", focusGame);
+  </script>
 </body>
 </html>

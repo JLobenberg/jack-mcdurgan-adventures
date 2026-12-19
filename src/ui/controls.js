@@ -21,4 +21,25 @@ export const CONTROLS = [
   ["Gamepad: menu / journal", "Start / View"]
 ];
 
-export const controlsLines = () => CONTROLS.map(([what, keys]) => `${what}: ${keys}`);
+// The same actions on an Xbox-style pad. Shown instead of the keyboard list while a pad is the active input.
+export const PAD_CONTROLS = [
+  ["Move", "Left stick or D-pad"],
+  ["Attack (swing the tankard)", "X or RT"],
+  ["Talk / inspect / continue", "A"],
+  ["Pick a dialogue choice", "Up / Down, then A"],
+  ["Close a conversation / go back", "B"],
+  ["Brew a top-up (1 hops + 1 water)", "Y"],
+  ["Switch drink (once unlocked)", "LB / RB"],
+  ["Journal", "View"],
+  ["Menu (pause, save, exit)", "Start"],
+  ["Quick save", "F9 (keyboard)"]
+];
+
+// "keys" or "pad": which scheme the on-screen text shows. main.js flips it when the player switches device.
+let mode = "keys";
+export const setControlsMode = (m) => { mode = m === "pad" ? "pad" : "keys"; };
+export const controlsMode = () => mode;
+// The key to name in prompts: "E" with a keyboard, "A" with a pad.
+export const talkKey = () => (mode === "pad" ? "A" : "E");
+
+export const controlsLines = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS).map(([what, keys]) => `${what}: ${keys}`);
