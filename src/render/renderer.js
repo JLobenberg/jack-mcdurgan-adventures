@@ -108,9 +108,24 @@ export function createRenderer(canvas, room, opts = {}) {
   const enemyMeshes = new Map();
   const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
   // Tankard swing placeholder: a gold mug that follows the sim's attack phase (art replaces it).
-  const tankard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), new THREE.MeshLambertMaterial({ color: 0xe8b630, depthTest: false }));
+  // The Brewmaster's Bonker, placeholder: an oversized wooden tankard with two iron bands, a foam cap and a brass
+  // bell. A group so it can swing through an arc; `tankard.liquid` takes the drink colour. The sprite replaces it.
+  const tankard = new THREE.Group();
+  {
+    const mat = (color) => new THREE.MeshBasicMaterial({ color, depthTest: false });
+    const part = (geo, color, y) => { const m = new THREE.Mesh(geo, mat(color)); m.position.y = y; tankard.add(m); return m; };
+    part(new THREE.CylinderGeometry(0.2, 0.17, 0.46, 12), 0x8a5a2b, 0);                 // wooden body
+    part(new THREE.CylinderGeometry(0.215, 0.215, 0.05, 12), 0x4a4d55, -0.14);          // iron bands
+    part(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), 0x4a4d55, 0.12);
+    tankard.liquid = part(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 12), 0xe8b630, 0.235); // the beer
+    part(new THREE.SphereGeometry(0.17, 8, 6), 0xffffff, 0.3);                           // excessive foam
+    part(new THREE.SphereGeometry(0.05, 6, 5), 0xd9a520, -0.3);                         // little brass bell
+    const handle = part(new THREE.BoxGeometry(0.16, 0.05, 0.05), 0x4a4d55, 0); handle.position.set(0.28, 0, 0);
+  }
   tankard.visible = false;
+  tankard.traverse((o) => { if (o.isMesh) o.material.depthTest = false; });
   scene.add(tankard);
+  const setGroupOrder = (g, n) => g.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
   // Drink colours for the swing (placeholders): lager gold, stout dark, IPA orange, shandy pale, dry grey.
   const DRINK_COLOR = { lager: 0xe8b630, stout: 0x4a2c18, ipa: 0xf08a24, shandy: 0xf0e070, none: 0xb8b8b8 };
   // Foam splash cone (placeholder): a flat white sector in front of Jack during a wet lager swing.
@@ -281,9 +296,9 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       tankard.visible = !!atk;
       const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
-      tankard.scale.setScalar(1 + 0.12 * (tier - 1)); // better mugs look bigger
+      tankard.scale.setScalar(1.35 + 0.12 * (tier - 1)); // oversized, and better mugs look bigger
       foam.visible = !!(atk && atk.kind === "tankard" && atk.drink === "lager" && atk.phase !== "windup");
-      if (atk) tankard.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
+      if (atk) tankard.liquid.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
       if (foam.visible) {
         foam.position.set(x + atk.facing.x * 0.5, 0.06, y + atk.facing.y * 0.5);
         foam.rotation.y = -Math.atan2(atk.facing.y, atk.facing.x);
@@ -297,7 +312,11 @@ export function createRenderer(canvas, room, opts = {}) {
         const ahead = atk.phase === "windup" ? -0.35 * u : atk.phase === "active" ? -0.35 + 1.25 * u : 0.9 - 0.6 * u;
         const height = atk.phase === "windup" ? 0.7 + 0.5 * u : atk.phase === "active" ? 1.2 - 0.5 * u : 0.7 - 0.2 * u;
         tankard.position.set(x + f.x * ahead, height, y + f.y * ahead);
-        tankard.renderOrder = sortOrder(y + f.y * ahead, true) + 2;
+        // Swing arc: tipped back over the shoulder in the windup, whipped forward and down through the active
+        // phase (the smack), then eased back. The tilt axis is horizontal and perpendicular to the facing.
+        const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
+        tankard.quaternion.setFromAxisAngle(new THREE.Vector3(-f.y, 0, f.x), tilt);
+        setGroupOrder(tankard, sortOrder(y + f.y * ahead, true) + 2);
         if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }
 
@@ -316,6 +335,15 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.setFrame(frameColumn(moving, walkTime), row);
         // Anchor = bottom-centre of the frame sits on the ground at (x, y).
         sprite.mesh.position.set(x, spriteH / 2, y);
+        sprite.mesh.rotation.z = 0;
+        const a = p.attack;
+        if (a && a.kind === "tankard") { // body language until the real swing frames exist: draw back, lunge, settle
+          const f = a.facing, u = a.progress;
+          const lunge = a.phase === "windup" ? -0.1 * u : a.phase === "active" ? -0.1 + 0.3 * u : 0.2 * (1 - u);
+          sprite.mesh.position.x += f.x * lunge; sprite.mesh.position.z += f.y * lunge;
+          sprite.mesh.rotation.z = -f.x * lunge * 0.9; // lean into east/west swings
+          sprite.mesh.position.y -= Math.max(0, lunge) * 0.15; // a little crouch as the weight goes forward
+        }
         sprite.mesh.renderOrder = order;
         const blink = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0; // flicker while immune after a hit
         sprite.mesh.visible = sprite.loaded && !blink && !p.defeated;
