@@ -40,7 +40,7 @@ Extra touches: Melvin's lore line after the wall is checked (`melvin_lore`), Far
 ## Decisions and differences from the written design
 - **Branches are flag-gated lines, not player choices.** There is no choice menu yet (the choice frame art exists but is not wired).
 - **Conversation ids are kebab-case** (`melvin-greeting`), not `melvin_intro_01`: the asset checker requires it. The existing ids were kept.
-- **Combat stays.** The design says to defer tankard combat, but it already exists (swing, two grunts, a training dummy). They are left in; say if the proof of concept should be peaceful.
+- **Combat stays (director's decision).** The design says to defer tankard combat, but it already exists (swing, two grunts, a training dummy). The director chose to keep the grunts in the proof of concept.
 - **Jack spawns near the signpost** (20, 15), not on it. The sign is at (22.5, 13).
 - **The north is sealed with a hedgerow** (bushes at y = 2.5) so the barricade is the only way out; the stone wall alone could be walked around.
 - **Progress is not saved**: reloading the page starts the story over.
