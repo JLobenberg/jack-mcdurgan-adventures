@@ -1,15 +1,24 @@
 // In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Controls / Exit to Main
 // Menu), "controls", "confirm-exit" (unsaved changes), "summary" (pilot / dungeon cleared), "defeat" (0 hp: Retry Room / Return to Main Menu).
-// pick() returns an action for main.js: "resume" | "save" | "exit" | "save-exit" | "retry" | null.
+// pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "exit" | "save-exit" | "retry" | null.
 import { controlsLines } from "./controls.js";
 
-export function createPauseMenu() {
+const onOff = (v) => (v ? "On" : "Off");
+
+// `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
+export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main";
   let selected = 0;
   let notice = "";
   let summary = [], summaryTitle = "Pilot Complete";
   const items = () => ({
-    main: [{ id: "resume", label: "Resume" }, { id: "save", label: "Save Game" }, { id: "controls", label: "Controls" }, { id: "exit", label: "Exit to Main Menu" }],
+    main: (() => {
+      const o = getOptions();
+      return [{ id: "resume", label: "Resume" }, { id: "save", label: "Save Game" },
+        { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
+        { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
+        { id: "controls", label: "Controls" }, { id: "exit", label: "Exit to Main Menu" }];
+    })(),
     controls: [{ id: "back", label: "Back" }],
     "confirm-exit": [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
     summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }],
@@ -29,14 +38,14 @@ export function createPauseMenu() {
       api.select(i);
       const id = items()[selected].id;
       if (id === "controls") { go("controls"); return null; }
-      if (id === "back") { go("main", screen === "confirm-exit" ? 3 : 2); return null; }
+      if (id === "back") { const from = screen; go("main"); selected = items().findIndex((x) => x.id === (from === "confirm-exit" ? "exit" : "controls")); return null; }
       if (id === "exit") {
         if (dirty && screen === "main") { go("confirm-exit"); return null; }
         return "exit";
       }
       if (id === "exit-now") return "exit";
       if (id === "save") return "save";
-      return id; // resume | save-exit
+      return id; // resume | save-exit | music | fullscreen | display (the toggles keep the menu open)
     },
     back() { if (screen === "controls" || screen === "confirm-exit") api.pick(items().length - 1); },
     view() {

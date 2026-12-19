@@ -269,7 +269,7 @@ function titleAction(action) {
   else if (action === "display") renderer.toggleDisplayMode();
 }
 
-const pauseMenu = createPauseMenu();
+const pauseMenu = createPauseMenu({ getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode }) });
 const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i, { dirty: isDirty() })); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 const isDirty = () => !saves.isCurrent(makeSave(state, story));
 function manualSave() {
@@ -289,6 +289,9 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 function pauseAction(action) {
   if (action === "resume") closePause();
   else if (action === "save") pauseMenu.setNotice(manualSave());
+  else if (action === "music") { music.toggleMute(); hint.textContent = hintText(); }
+  else if (action === "fullscreen") toggleFullscreen();
+  else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "save-exit") { manualSave(); exitToTitle(); }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
