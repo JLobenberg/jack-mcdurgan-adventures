@@ -11,6 +11,7 @@ import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPro
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
 import { LAYER, sortOrder } from "./layers.js";
+import { MUGS } from "../data/items.js";
 
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
@@ -110,6 +111,20 @@ export function createRenderer(canvas, room, opts = {}) {
   const tankard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), new THREE.MeshLambertMaterial({ color: 0xe8b630, depthTest: false }));
   tankard.visible = false;
   scene.add(tankard);
+  // Drink colours for the swing (placeholders): lager gold, stout dark, IPA orange, shandy pale, dry grey.
+  const DRINK_COLOR = { lager: 0xe8b630, stout: 0x4a2c18, ipa: 0xf08a24, shandy: 0xf0e070, none: 0xb8b8b8 };
+  // Foam splash cone (placeholder): a flat white sector in front of Jack during a wet lager swing.
+  const foam = new THREE.Mesh(new THREE.CircleGeometry(1.5, 14, -0.6, 1.2).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthTest: false }));
+  foam.visible = false; foam.renderOrder = 100000; scene.add(foam);
+  // Stout puddles (placeholder): flat dark discs, a small pool of them.
+  const puddleMeshes = Array.from({ length: 8 }, () => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2e1a0c, transparent: true, opacity: 0.65, depthTest: false }));
+    m.visible = false; m.renderOrder = LAYER.SHADOW - 50; scene.add(m); return m;
+  });
+  // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
+  const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a };
+  const pickupMeshes = new Map();
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
   if (hitRing) { hitRing.visible = false; hitRing.renderOrder = 200000; scene.add(hitRing); }
 
@@ -198,8 +213,38 @@ export function createRenderer(canvas, room, opts = {}) {
         m.renderOrder = sortOrder(ey, true);
       }
 
+      // Pickups on the ground, stout puddles, foam: placeholder effects until the art side draws them.
+      const seen = new Set();
+      for (const k of snap.pickups) {
+        seen.add(k.id);
+        let m = pickupMeshes.get(k.id);
+        if (!m) {
+          m = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
+          scene.add(m); pickupMeshes.set(k.id, m);
+        }
+        m.position.set(k.x, 0.3 + 0.08 * Math.sin(snap.tick / 12 + k.x), k.y);
+        m.rotation.y = snap.tick / 30;
+        m.renderOrder = sortOrder(k.y, true) + 1;
+      }
+      for (const [id, m] of pickupMeshes) if (!seen.has(id)) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); pickupMeshes.delete(id); }
+      puddleMeshes.forEach((m, i) => {
+        const u = snap.puddles[i];
+        m.visible = !!u;
+        if (u) { m.position.set(u.x, 0.03, u.y); m.scale.setScalar(u.r * Math.min(1, u.ttl / 30)); }
+      });
+
       const atk = p.attack;
       tankard.visible = !!atk;
+      const tier = Math.max(1, MUGS.findIndex((m) => m.id === p.loadout.mug) + 1);
+      tankard.scale.setScalar(1 + 0.12 * (tier - 1)); // better mugs look bigger
+      foam.visible = !!(atk && atk.drink === "lager" && atk.phase !== "windup");
+      if (atk) tankard.material.color.setHex(DRINK_COLOR[atk.drink || "none"]);
+      if (foam.visible) {
+        foam.position.set(x + atk.facing.x * 0.5, 0.06, y + atk.facing.y * 0.5);
+        foam.rotation.y = -Math.atan2(atk.facing.y, atk.facing.x);
+        foam.scale.setScalar(atk.phase === "active" ? 0.6 + 0.4 * atk.progress : 1);
+        foam.material.opacity = atk.phase === "active" ? 0.55 : 0.55 * (1 - atk.progress);
+      }
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
       if (atk) {
         // Windup: raised behind Jack. Active: swept through the hitbox. Recovery: lowered back.

@@ -277,24 +277,6 @@ test("pause menu: the pilot-complete summary offers to keep exploring or leave",
   assert.equal(m.pick(1, { dirty: true }), "exit", "summary exit does not nag: autosave covers it");
 });
 
-// ---- item stubs (not wired) -----------------------------------------------------------------
-import * as items from "../src/data/items.js";
-test("the weapon / drink / resource stubs are well-formed and still unwired", () => {
-  assert.equal(items.STATUS, "stub-awaiting-approval");
-  assert.deepEqual(items.MUGS.map((m) => m.id), ["chipped_pub_glass", "wooden_tankard", "pewter_stein", "copper_brewmaster_mug", "royal_keg_mug"]);
-  assert.deepEqual(items.MUGS.map((m) => m.tier), [1, 2, 3, 4, 5]);
-  assert.equal(items.MUGS.filter((m) => m.starter).length, 1);
-  assert.deepEqual(items.DRINKS.map((d) => d.id), ["lager", "stout", "ipa", "shandy"]);
-  assert.equal(items.DRINKS.filter((d) => d.default).length, 1);
-  assert.deepEqual(items.RESOURCES.map((r) => r.id), ["hops", "water", "forgotten_pint", "tavern_tap"]);
-  assert.equal(items.RANGED.unlocked, false);
-  assert.equal(items.RANGED.flag, "has_jameson_shots");
-  const ids = [...items.MUGS, ...items.DRINKS, ...items.RESOURCES].map((x) => x.id);
-  assert.equal(new Set(ids).size, ids.length);
-  // nothing in the game imports the stub yet
-  for (const f of ["src/main.js", "src/sim/index.js", "src/render/renderer.js"]) assert.ok(!readFileSync(f, "utf8").includes("data/items.js"), `${f} imports the stub`);
-});
-
 // ---- the new enemy kinds fight ---------------------------------------------------------------
 import { step, snapshot } from "../src/sim/index.js";
 for (const kind of ["chicken", "shambler"]) {

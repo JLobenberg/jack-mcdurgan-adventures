@@ -129,6 +129,9 @@ export default {
 
   // The barricade across the north road (centre + size). Closed until the story flag
   // "exit_unlocked" is set (src/main.js syncs it). It fills the gap between the hedge ends.
+  // Forgotten pints: each tops the mug up by 3 once, ever (the flag got_<id> remembers).
+  pickups: [{ id: "pint_clearing_1", kind: "forgotten_pint", x: 5.5, y: 26.5 }],
+
   gates: [{ id: "north-barricade", x: 22, y: 2.25, w: 4, h: 0.5, openWhen: "exit_unlocked" }],
 
   // Inspect points (press E facing one). (x, y) = middle of the SOUTH edge, size w x d, like props.

@@ -2,6 +2,8 @@
 import { applyIntent } from "./movement.js";
 import { resolveWorld } from "./collision.js";
 import { tryStartAttack, tickAttack } from "./attacks.js";
+import { swingMods, onHit, onKill, stepPuddles } from "./loadout.js";
+import { spawnDrops, stepPickups } from "./pickups.js";
 import { stepEnemies, hurtEnemy } from "./enemies.js";
 import { KNOCK_TICKS, KNOCK_SPEED } from "./damage.js";
 import { respawn } from "./state.js";
@@ -18,6 +20,7 @@ export function step(state, intent, dt) {
   if (p.defeated) {
     p.vx = 0; p.vy = 0; p.attack = null;
     stepEnemies(state, dt);
+    stepPuddles(state);
     state.respawnIn -= 1;
     if (state.respawnIn <= 0) respawn(state);
     state.tick += 1;
@@ -26,7 +29,7 @@ export function step(state, intent, dt) {
 
   // Attack button: starts a swing on the press (not while held), only when free to act.
   const wantsAttack = !!intent.attack;
-  if (wantsAttack && !p.attackHeld && p.knockTicks === 0) tryStartAttack(p, "tankard");
+  if (wantsAttack && !p.attackHeld && p.knockTicks === 0) tryStartAttack(p, "tankard", swingMods(p.loadout));
   p.attackHeld = wantsAttack;
 
   // Jack stands still while swinging or staggering (movement and facing are locked).
@@ -44,12 +47,18 @@ export function step(state, intent, dt) {
 
   if (p.attack) p.attack.tickNow = state.tick;
   const living = state.enemies.filter((e) => e.hp > 0);
+  const swing = p.attack; // tickAttack clears it on the last tick, so keep a reference
   for (const hit of tickAttack(p, [...state.targets, ...living])) {
-    if (hit.kind) hurtEnemy(hit, p.x, p.y); // enemies stagger; plain dummies just take the damage
+    if (!hit.kind) continue; // plain dummies just take the damage
+    hurtEnemy(hit, p.x, p.y, onHit(state, swing.drink, hit)); // enemies stagger (the drink shapes how)
+    if (hit.hp <= 0) onKill(state, swing.drink);
   }
 
   if (p.invuln > 0) p.invuln -= 1; // before enemies act, so a fresh hit keeps its full window
   stepEnemies(state, dt);
+  spawnDrops(state);
+  stepPickups(state);
+  stepPuddles(state);
 
   state.tick += 1;
 }

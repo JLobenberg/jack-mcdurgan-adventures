@@ -4,6 +4,8 @@ import { buildEnemies } from "./enemies.js";
 import { PLAYER_MAX_HP } from "./damage.js";
 import { buildGates, activeColliders } from "./gates.js";
 import { resolveWorld } from "./collision.js";
+import { createLoadout, capacity, isDrink } from "./loadout.js";
+import { buildPickups } from "./pickups.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
 
@@ -23,7 +25,11 @@ export function restoreState(state, data) {
   });
   if (stuck) { p.x = state.room.playerStart.x; p.y = state.room.playerStart.y; }
   p.prevX = p.x; p.prevY = p.y;
-  for (const e of state.enemies) if (e.id in data.enemies) { e.hp = data.enemies[e.id]; if (e.hp <= 0) e.mode = "dead"; }
+  for (const e of state.enemies) if (e.id in data.enemies) { e.hp = data.enemies[e.id]; if (e.hp <= 0) { e.mode = "dead"; e.dropped = true; } }
+  if (data.loadout) { // the mug tier comes from the story; the drink and how full it is come from the save
+    if (isDrink(data.loadout.drink)) p.loadout.drink = data.loadout.drink;
+    p.loadout.fill = Math.min(capacity(p.loadout), Math.max(0, data.loadout.fill));
+  }
   for (const t of state.targets) if (t.id in data.targets) t.hp = data.targets[t.id];
 }
 
@@ -34,6 +40,9 @@ export function respawn(state) {
     hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
   state.enemies = buildEnemies(state.room);
+  state.pickups = buildPickups(state.room, state.collected);
+  state.puddles = [];
+  state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
 }
 
@@ -59,6 +68,11 @@ export function createState(room, propDefs = {}) {
     gates: buildGates(room),
     enemies: buildEnemies(room), // { id, kind, x, y, hp, mode, ... } see enemies.js
     respawnIn: 0,               // ticks until Jack respawns after being defeated
+    pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
+    puddles: [],                // stout puddles { x, y, r, ttl }
+    collected: new Set(),       // ids of placed pickups already taken (main.js fills this from the story)
+    dropSeq: 0,
+    events: [],                 // { type: "pickup", ... } for main.js to drain each frame
     triggers: buildTriggers(room, propDefs),
     player: {
       x, y,
@@ -67,6 +81,7 @@ export function createState(room, propDefs = {}) {
       facing: { x: 0, y: 1 },
       attack: null,       // { kind, t, facing, hit[] } while swinging (see attacks.js)
       attackHeld: false,  // for press-edge detection
+      loadout: createLoadout(), // mug tier, drink, fill (see loadout.js)
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       invuln: 0,          // ticks of immunity left after a hit
       knockTicks: 0, knockDir: { x: 0, y: 0 }, // stagger after a hit

@@ -7,6 +7,8 @@ export { indexDefs, buildColliders, buildTriggers } from "./props.js";
 export { buildNpcColliders, validateNpcs, npcBox, NPC_FOOTPRINT } from "./npcs.js";
 export { ATTACKS, phaseAt, attackTotal } from "./attacks.js";
 export { ENEMIES, buildEnemies } from "./enemies.js";
+export { createLoadout, setMugTier, setDrink, topUp, capacity, mugDef, drinkDef, isDrink } from "./loadout.js";
+export { buildPickups } from "./pickups.js";
 export { PLAYER_MAX_HP, INVULN_TICKS, RESPAWN_TICKS } from "./damage.js";
 export { buildGates, setGateOpen, activeColliders } from "./gates.js";
 export { findInteractable, inZone, objectBox } from "./interact.js";

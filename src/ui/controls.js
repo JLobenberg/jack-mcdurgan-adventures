@@ -5,6 +5,8 @@ export const CONTROLS = [
   ["Attack (swing the tankard)", "J or X"],
   ["Talk / inspect / continue", "E, Space or Enter"],
   ["Pick a dialogue choice", "Up / Down (or W / S), then E; or 1-4"],
+  ["Brew a top-up (1 hops + 1 water)", "R"],
+  ["Switch drink (once unlocked)", "1 - 4"],
   ["Journal", "Q"],
   ["Tankard check", "C"],
   ["Menu (pause, save, exit)", "Esc or P"],

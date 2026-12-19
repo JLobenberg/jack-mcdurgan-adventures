@@ -77,6 +77,14 @@
     #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
     #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }
     #hearts .heart svg { width: 100%; height: 100%; display: block; }
+    /* Mug status under the hearts: fill pips, mug name, drinks (number keys), resources. */
+    #mug { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 13px); pointer-events: none; color: #f2f7f2;
+      font: calc(var(--s) * 4.5px) / 1.35 monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
+    #mug .pips { display: flex; gap: calc(var(--s) * 1px); margin-bottom: calc(var(--s) * 1px); }
+    #mug .pips i { display: block; width: calc(var(--s) * 4px); height: calc(var(--s) * 5px); background: #2a2a1e; border: calc(var(--s) * 1px) solid #101810; box-sizing: border-box; }
+    #mug .pips i.on { background: #e8b630; }
+    #mug .sel { color: #f1d38a; text-decoration: underline; }
+    #stage.skinned #mug { font-family: "Pixelify Sans", monospace; font-size: calc(var(--u) * 6); -webkit-font-smoothing: none; }
     #defeat { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(10, 0, 0, .45);
               color: #f2dada; font: 400 calc(var(--s) * 12px) / 1 "Pixelify Sans", monospace; pointer-events: none; }
     #defeat.show { display: flex; }

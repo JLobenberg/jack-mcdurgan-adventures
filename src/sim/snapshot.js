@@ -2,6 +2,7 @@
 // Plain data copies / read-only references; no methods that mutate the sim.
 
 import { enemyPhase } from "./enemies.js";
+import { capacity } from "./loadout.js";
 import { ATTACKS, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
 
 export function snapshot(state) {
@@ -27,16 +28,19 @@ export function snapshot(state) {
       radius: p.radius,
       facing: { x: p.facing.x, y: p.facing.y },
       hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
+      loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
-        kind: p.attack.kind,
+        kind: p.attack.kind, drink: p.attack.drink,
         phase: phaseAt(ATTACKS[p.attack.kind], p.attack.t),
         t: p.attack.t,
         progress: phaseProgress(ATTACKS[p.attack.kind], p.attack.t), // 0..1 within the phase, for animation
         total: attackTotal(ATTACKS[p.attack.kind]),
         facing: { x: p.attack.facing.x, y: p.attack.facing.y },
-        hitbox: hitboxAt(ATTACKS[p.attack.kind], p.attack.t, p, p.attack.facing)
+        hitbox: hitboxAt(ATTACKS[p.attack.kind], p.attack.t, p, p.attack.facing, p.attack)
       }
-    }
+    },
+    pickups: state.pickups.map((k) => ({ id: k.id, kind: k.kind, x: k.x, y: k.y })),
+    puddles: state.puddles.map((u) => ({ x: u.x, y: u.y, r: u.r, ttl: u.ttl }))
   };
 }

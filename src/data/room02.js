@@ -50,6 +50,7 @@ export default {
     // Mushroom ring (stand-in: bushes) and a warning sign at the glade.
     { id: "bush-a", x: 24.5, y: 24.5 }, { id: "bush-a", x: 25.5, y: 25.5 }, { id: "bush-a", x: 26.5, y: 24.5 },
     { id: "sign-a", x: 15, y: 22 },
+    { id: "bush-a", x: 11.5, y: 24.5 }, // the tavern tap's barrel (stand-in)
     // The toppled cart (stand-ins: two fence planks and a rock) in the patrol clearing.
     { id: "fence-h-a", x: 17.5, y: 16 }, { id: "fence-h-a", x: 18.5, y: 16 }, { id: "rock-small-a", x: 19.8, y: 16.3 },
     // The stump alcove: walled by hedge, one opening on the south side (the thicket gate).
@@ -57,6 +58,12 @@ export default {
     { id: "tree-small-a", x: 6, y: 8.5 }, // the hollow stump
     // The brewery wall across the north: the only gap is the gate.
     ...hedge(0.5, 15.5, 2.5), ...hedge(20.5, 35.5, 2.5)
+  ],
+
+  // Forgotten pints: each tops the mug up by 3 once, ever (the flag got_<id> remembers).
+  pickups: [
+    { id: "pint_woods_1", kind: "forgotten_pint", x: 29.5, y: 21.5 },
+    { id: "pint_woods_2", kind: "forgotten_pint", x: 4.5, y: 9.5 }
   ],
 
   gates: [
@@ -67,6 +74,7 @@ export default {
   interactables: [
     { id: "warning-sign", x: 15, y: 22.2, w: 1, d: 0.6, name: "Sign", dialogue: "woods-sign", prompt: "read the sign" },
     { id: "mushroom-ring", x: 25.5, y: 25.5, w: 3, d: 1.4, dialogue: "woods-mushrooms", prompt: "look at the mushrooms" },
+    { id: "tavern-tap", x: 11.5, y: 24.75, w: 1.4, d: 0.9, name: "Tavern Tap", dialogue: "tavern-tap", prompt: "use the tap" },
     { id: "toppled-cart", x: 18.5, y: 16, w: 3.4, d: 0.8, dialogue: "woods-cart", prompt: "search the cart" },
     { id: "hollow-stump", x: 6, y: 8.5, w: 1.2, d: 0.8, dialogue: "woods-stump", prompt: "search the stump" },
     { id: "thicket", x: 10.5, y: 11.5, w: 3, d: 0.8, dialogue: "woods-thicket", prompt: "look at the thicket" },

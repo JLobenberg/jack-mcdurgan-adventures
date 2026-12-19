@@ -161,8 +161,12 @@
                 {
                   "text": "Accept the coupon gracefully.",
                   "set": {
-                    "farty_coupon_kept": true
-                  }
+                    "farty_coupon_kept": true,
+                    "drink_shandy": true
+                  },
+                  "lines": [
+                    "Mr. Farty Pants also presses a fizzy bottle on you. 'Shandy. Half lemonade, all dignity.' You can now switch to it (press 4)."
+                  ]
                 },
                 {
                   "text": "Demand real payment.",
@@ -776,10 +780,19 @@
             {
               "speaker": "Melvin",
               "text": "Try the north wall. The Brewery of Doom has been waiting for someone who can't read the warnings."
+            },
+            {
+              "speaker": "Melvin",
+              "text": "Oh, and take this recipe. An IPA, brewed from your hops. Bitter, a bit smug, and wonderful against anything cursed. Like me."
+            },
+            {
+              "speaker": "Jack",
+              "text": "Press 3 for IPA. Got it."
             }
           ],
           "set": {
-            "melvin_saw_key": true
+            "melvin_saw_key": true,
+            "drink_ipa": true
           }
         },
         {
@@ -843,9 +856,10 @@
             "The toppled cart looks surprisingly un-pecked now.",
             {
               "speaker": "Jack",
-              "text": "A sack of hops. And a water skin with only a little mould in it."
+              "text": "A sack of hops. A water skin with only a little mould in it. And... a tankard?"
             },
-            "You collected 3 hops and 2 water. Useful, once there's something to brew."
+            "Under the sacks: a battered wooden tankard, stamped 'PROPERTY OF THE BREWERY. (STOLEN FROM THE BREWERY.)'",
+            "You collected 3 hops and 2 water, and swapped your chipped glass for the Wooden Tankard. It holds more, and hits harder. (R brews a top-up from 1 hops + 1 water.)"
           ],
           "set": {
             "cart_salvaged": true,
@@ -854,7 +868,8 @@
             },
             "water": {
               "add": 2
-            }
+            },
+            "mug_tier": 2
           }
         },
         {
@@ -981,6 +996,73 @@
         {
           "lines": [
             "The Brewery of Doom waits, patient and unfinished. More soon."
+          ]
+        }
+      ]
+    },
+    "tavern-tap": {
+      "variants": [
+        {
+          "when": {
+            "drink_stout": false
+          },
+          "lines": [
+            "A rusted tavern tap juts out of a barrel by the glade, miraculously still dripping.",
+            {
+              "text": "Fill your mug?",
+              "choices": [
+                {
+                  "text": "Fill it up.",
+                  "set": {
+                    "tap_refill": {
+                      "add": 1
+                    }
+                  },
+                  "lines": [
+                    "The mug fills to the brim. Lager, mostly. Possibly lager."
+                  ]
+                },
+                {
+                  "text": "Try the dark tap.",
+                  "set": {
+                    "tap_refill": {
+                      "add": 1
+                    },
+                    "drink_stout": true
+                  },
+                  "lines": [
+                    "Stout! Thick enough to stand a spoon in. You can switch drinks with the number keys. Stout leaves a puddle that slows enemies."
+                  ]
+                },
+                {
+                  "text": "Leave it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "lines": [
+            "The tavern tap, still dripping with ambition.",
+            {
+              "text": "Fill your mug?",
+              "choices": [
+                {
+                  "text": "Fill it up.",
+                  "set": {
+                    "tap_refill": {
+                      "add": 1
+                    }
+                  },
+                  "lines": [
+                    "Full to the brim. Refilling at a tap is free, which is why it's popular."
+                  ]
+                },
+                {
+                  "text": "Leave it."
+                }
+              ]
+            }
           ]
         }
       ]

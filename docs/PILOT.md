@@ -38,5 +38,13 @@ Opening conversation (`wake-up`, once: barstool, dry tap, glass, controls hint).
 
 Flags: `woke_up`, `q_woods_started`, `woods_patrol_cleared`, `cart_salvaged`, `hops`, `water`, `q_woods_key_found`, `melvin_saw_key`, `brewery_gate_unlocked`, `pilot_complete`. Quest: `tap-key` in `assets/story/quests.json`.
 
-## Held for approval (Half 2)
-`src/data/items.js` is a data stub only (nothing imports it): five mug tiers (chipped pub glass -> royal keg mug), four drink modes (lager default, stout, IPA, shandy), resources (hops, water, forgotten pint, tavern tap), the deferred `jameson_shot` behind `has_jameson_shots: false`, and the list of art still to be drawn. Not wired: no mug swapping, drink effects, drops, HUD, VFX or art until the director approves. Today the hops/water are just counters filled by the cart.
+## Mug, drinks and resources (Half 2, integrated)
+Data lives in `src/data/items.js`; logic in `src/sim/loadout.js` and `src/sim/pickups.js`. All visuals are placeholders.
+
+- **Mug tiers** (story counter `mug_tier`, 1-5): chipped pub glass (start), wooden tankard (from the cart in the woods), pewter stein, copper brewmaster mug, royal keg mug. Higher tiers: bigger capacity, damage and reach.
+- **Fill:** each wet swing spends 1 fill. A dry mug still swings but at half damage with no drink effect. Refill: the tavern tap (E, woods), a forgotten pint (+3, placed in the rooms, collected once), or **R** to brew a top-up (1 hops + 1 water = +2).
+- **Drinks** (keys 1-4, once unlocked): Lager (always; heavy knockback and stagger), Stout (hits leave a slowing puddle; unlocked at the tap), IPA (double damage to cursed/gas enemies; from Melvin once the key is found), Shandy (reduced damage, a kill heals a heart; Farty's coupon). Unlock flags are `drink_<id>`.
+- **Drops:** chickens drop water, shamblers drop hops; walk over a drop to collect. Placed pickups set `got_<id>` so they stay collected. Hops and water are story counters.
+- **Save:** drink and fill are stored in the save and in room transitions.
+- **Deferred:** Jameson shot (`has_jameson_shots: false`, locked), Farty's "Fart Attack" sound/visual cues.
+- **Art still needed:** 5 mug sprites, 4 drink icons, hops/water/pint drops, swing arc, foam cone, stout puddle decal.

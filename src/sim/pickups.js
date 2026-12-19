@@ -1,0 +1,38 @@
+// Things lying on the ground: enemy drops (hops, water) and placed pickups (forgotten pints, from
+// the room's `pickups`). Simulation only. Walking over one collects it: it disappears and the sim
+// queues an event { type: "pickup", id, kind, drop } in state.events for main.js to turn into story
+// counters (hops, water) or a "got_<id>" flag. A forgotten pint tops the mug up right here.
+import { PINT_FILL } from "../data/items.js";
+import { ENEMIES } from "./enemies.js";
+import { topUp } from "./loadout.js";
+
+export const PICKUP_RADIUS = 0.45;
+export const DROP_LIFETIME = 1800; // ticks (30 s)
+
+// Placed pickups that have not been collected yet.
+export const buildPickups = (room, collected = new Set()) =>
+  (room.pickups || []).filter((p) => !collected.has(p.id)).map((p) => ({ ...p }));
+
+// Enemies that have just fallen leave their drops (once).
+export function spawnDrops(state) {
+  for (const e of state.enemies) {
+    if (e.hp > 0 || e.dropped) continue;
+    e.dropped = true;
+    const drops = ENEMIES[e.kind].drops || [];
+    drops.forEach((kind, i) => {
+      state.pickups.push({ id: `drop-${state.dropSeq++}`, kind, x: e.x + (i - (drops.length - 1) / 2) * 0.5, y: e.y + 0.2, ttl: DROP_LIFETIME, drop: true });
+    });
+  }
+}
+
+export function stepPickups(state) {
+  const p = state.player;
+  state.pickups = state.pickups.filter((k) => {
+    if (k.drop) { k.ttl -= 1; if (k.ttl <= 0) return false; }
+    if (p.defeated || Math.hypot(p.x - k.x, p.y - k.y) > p.radius + PICKUP_RADIUS) return true;
+    if (k.kind === "forgotten_pint") topUp(p.loadout, PINT_FILL);
+    if (!k.drop) state.collected.add(k.id);
+    state.events.push({ type: "pickup", id: k.id, kind: k.kind, drop: !!k.drop });
+    return false;
+  });
+}

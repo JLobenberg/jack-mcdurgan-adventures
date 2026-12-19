@@ -18,7 +18,8 @@ import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave } from "./save/save.js";
-import { restoreState } from "./sim/index.js";
+import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
+import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP } from "./sim/index.js";
 import { createJournal } from "./ui/journal.js";
 
@@ -90,7 +91,13 @@ if (isSkinned(skin)) {
 // Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
 const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
-if (loaded) { story.load(loaded.story); restoreState(state, loaded); }
+if (loaded) { story.load(loaded.story); }
+// The mug's tier is a story counter (mug_tier); the pickups already taken are story flags (got_<id>).
+const loadout = state.player.loadout;
+setMugTier(loadout, Number(story.get("mug_tier")) || 1);
+for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
+state.pickups = buildPickups(room, state.collected);
+if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const journal = createJournal(stageEl, quests, story);
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
@@ -113,6 +120,38 @@ function interact() {
 }
 // "E: ..." label for whatever is in reach.
 const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `E: talk to ${hit.target.name}` : `E: ${hit.target.prompt || "inspect"}`) : null);
+// ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
+const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
+const resources = () => ({ hops: Number(story.get("hops")) || 0, water: Number(story.get("water")) || 0 });
+function chooseDrink(n) {
+  const d = DRINKS[n - 1];
+  if (!d) return;
+  if (!drinkUnlocked(d.id)) { flash(`${d.name} isn't unlocked yet`); return; }
+  setDrink(loadout, d.id);
+  flash(`Drink: ${d.name} - ${d.note}`);
+}
+function brew() {
+  const r = resources();
+  if (loadout.fill >= capacity(loadout)) flash("The mug is already full");
+  else if (r.hops < 1 || r.water < 1) flash("Brewing needs 1 hops and 1 water");
+  else { story.apply({ hops: { add: -1 }, water: { add: -1 } }); topUp(loadout, BREW_FILL); flash(`Brewed a top-up (+${BREW_FILL})`); }
+}
+let lastTap = Number(story.get("tap_refill")) || 0, lastTier = Number(story.get("mug_tier")) || 1;
+const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A forgotten pint! The mug tops up" };
+// Once per frame: what the sim reports (pickups), what the story changed (a tavern tap, a better mug).
+function syncMug() {
+  for (const ev of state.events.splice(0)) {
+    if (ev.type !== "pickup") continue;
+    if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
+    if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
+    flash(PICKUP_TEXT[ev.kind] || "Picked up");
+  }
+  const tap = Number(story.get("tap_refill")) || 0;
+  if (tap !== lastTap) { lastTap = tap; loadout.fill = capacity(loadout); flash("The mug is full"); }
+  const tier = Number(story.get("mug_tier")) || 1;
+  if (tier !== lastTier) { lastTier = tier; setMugTier(loadout, tier); flash(`New mug: ${mugDef(loadout.mug).name}`); }
+}
+
 // ---- Leaving: fade to black, then reload (a room is built once per page load) -----------------------------
 // Both room changes and "exit to main menu" go through here. While `leaving` nothing is saved by the
 // page-hide hooks, so "exit without saving" really discards.
@@ -205,7 +244,7 @@ function openSummary() {
   pauseMenu.openSummary([
     `Quests completed: ${done} of ${quests.length}`,
     `Discoveries: ${Number(story.get("discoveries")) || 0} of 3`,
-    `Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`,
+    `Mug: ${mugDef(loadout.mug).name}   Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`,
     "The Brewery of Doom awaits... next update."
   ]);
   pauseOpen = true;
@@ -245,6 +284,9 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyE" || e.code === "Space" || e.code === "Enter") { e.preventDefault(); interact(); }
   if (e.code === "KeyC" && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
   if (e.code === "KeyQ") journal.toggle();
+  if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
+  const slot = /^Digit([1-4])$/.exec(e.code);
+  if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
   if (e.code === "KeyM") { music.toggleMute(); hint.textContent = hintText(); }
   if (e.code === "KeyF") toggleFullscreen();
 });
@@ -288,6 +330,7 @@ function frame(now) {
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
   if (started) evaluateTriggers(room.triggers, state.enemies, story);
+  syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !pauseOpen) checkZones();
   journal.update();
@@ -299,6 +342,8 @@ function frame(now) {
   music.update(frameSeconds);
   const snap = snapshot(state);
   hud.render(snap.player);
+  hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
+    DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, frameSeconds);
   requestAnimationFrame(frame);
 }

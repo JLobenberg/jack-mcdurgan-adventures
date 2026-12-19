@@ -9,9 +9,21 @@ export function createHud(stage) {
   const banner = document.createElement("div");
   banner.id = "defeat";
   banner.textContent = "Defeated... get back up!";
-  stage.append(hearts, banner);
-  let last = "";
+  const mug = document.createElement("div");
+  mug.id = "mug";
+  stage.append(hearts, mug, banner);
+  let last = "", lastMug = "";
   return {
+    // loadout: { name, drink, fill, capacity }; res: { hops, water }; drinks: [{ key, name, unlocked, selected }]
+    renderLoadout(loadout, res, drinks) {
+      const key = JSON.stringify([loadout, res, drinks]);
+      if (key === lastMug) return;
+      lastMug = key;
+      const pips = Array.from({ length: loadout.capacity }, (_, i) => `<i class="${i < loadout.fill ? "on" : ""}"></i>`).join("");
+      const list = drinks.filter((d) => d.unlocked).map((d) => `<span class="${d.selected ? "sel" : ""}">${d.key} ${d.name}</span>`).join(" ");
+      mug.innerHTML = `<div class="pips">${pips}</div><div class="line">${loadout.name}${loadout.fill === 0 ? " (dry!)" : ""}</div>`
+        + `<div class="line">${list}</div><div class="line">Hops ${res.hops} \u00b7 Water ${res.water}</div>`;
+    },
     render(player) {
       const key = `${player.hp}/${player.maxHp}/${player.defeated}`;
       if (key === last) return;

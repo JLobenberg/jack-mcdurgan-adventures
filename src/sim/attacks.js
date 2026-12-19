@@ -33,15 +33,23 @@ export function phaseProgress(def, t) {
 }
 
 // The hitbox for an attack that started facing `facing` (unit vector), or null outside "active".
-export function hitboxAt(def, t, player, facing) {
+// `mods` (the attack itself, optional) can carry a mug's own reach / radius.
+export function hitboxAt(def, t, player, facing, mods = null) {
   if (phaseAt(def, t) !== "active") return null;
-  return { x: player.x + facing.x * def.reach, y: player.y + facing.y * def.reach, r: def.radius };
+  const reach = (mods && mods.reach) || def.reach, r = (mods && mods.radius) || def.radius;
+  return { x: player.x + facing.x * reach, y: player.y + facing.y * reach, r };
 }
 
 // Begin a swing if the player is free to. Facing is latched so Jack can't be steered mid-swing.
-export function tryStartAttack(player, kind) {
+// `mods` (from the mug, see loadout.js): { damage, reach (multiplier), drink, vs: { tags, mul } }.
+export function tryStartAttack(player, kind, mods = {}) {
   if (player.attack || !ATTACKS[kind]) return false;
-  player.attack = { kind, t: 0, facing: { x: player.facing.x, y: player.facing.y }, hit: [] };
+  const def = ATTACKS[kind];
+  player.attack = {
+    kind, t: 0, facing: { x: player.facing.x, y: player.facing.y }, hit: [],
+    damage: mods.damage ?? def.damage, reach: def.reach * (mods.reach ?? 1), radius: def.radius,
+    drink: mods.drink || null, vs: mods.vs || null
+  };
   return true;
 }
 
@@ -52,13 +60,15 @@ export function tickAttack(player, targets) {
   if (!a) return [];
   const def = ATTACKS[a.kind];
   const hits = [];
-  const box = hitboxAt(def, a.t, player, a.facing);
+  const box = hitboxAt(def, a.t, player, a.facing, a);
   if (box) {
     for (const tg of targets) {
       if (tg.hp <= 0 || a.hit.includes(tg.id)) continue;
       if (Math.hypot(tg.x - box.x, tg.y - box.y) <= box.r + tg.radius) {
         a.hit.push(tg.id);
-        tg.hp = Math.max(0, tg.hp - def.damage);
+        let dmg = a.damage ?? def.damage;
+        if (a.vs && tg.tags && tg.tags.some((x) => a.vs.tags.includes(x))) dmg *= a.vs.mul; // e.g. IPA vs the cursed
+        tg.hp = Math.max(0, tg.hp - dmg);
         tg.hitTick = a.tickNow;
         hits.push(tg);
       }

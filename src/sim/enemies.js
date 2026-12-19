@@ -5,6 +5,7 @@ import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
 import { resolveWorld } from "./collision.js";
 import { hurtPlayer } from "./damage.js";
 import { activeColliders } from "./gates.js";
+import { slowFactor } from "./loadout.js";
 
 export const ENEMIES = {
   grunt: {
@@ -15,17 +16,20 @@ export const ENEMIES = {
     trigger: 1.15,     // starts an attack when this close (centre to centre)
     stun: 14,          // ticks staggered when hit
     knockSpeed: 7,     // units/s at the start of the stagger, fading to 0
-    attack: { windup: 20, active: 6, recovery: 34, reach: 0.75, radius: 0.5, damage: 1 }
+    attack: { windup: 20, active: 6, recovery: 34, reach: 0.75, radius: 0.5, damage: 1 },
+    tags: [], drops: []
   },
   // Rotten Woods pair (placeholder boxes until art): a fast, fragile, territorial chicken and a
   // slow, tough shambling undead with a long, readable windup.
   chicken: {
     hp: 2, radius: 0.3, speed: 3.4, sight: 5, trigger: 0.95, stun: 10, knockSpeed: 8,
-    attack: { windup: 12, active: 5, recovery: 28, reach: 0.55, radius: 0.4, damage: 1 }
+    attack: { windup: 12, active: 5, recovery: 28, reach: 0.55, radius: 0.4, damage: 1 },
+    tags: [], drops: ["water"]
   },
   shambler: {
     hp: 4, radius: 0.45, speed: 1.5, sight: 6, trigger: 1.2, stun: 8, knockSpeed: 4,
-    attack: { windup: 30, active: 8, recovery: 40, reach: 0.8, radius: 0.55, damage: 1 }
+    attack: { windup: 30, active: 8, recovery: 40, reach: 0.8, radius: 0.55, damage: 1 },
+    tags: ["cursed"], drops: ["hops", "hops"]
   }
 };
 
@@ -37,19 +41,22 @@ export function buildEnemies(room) {
       id: spec.id, kind: spec.kind, x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       radius: def.radius, hp: def.hp, maxHp: def.hp,
       facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
-      t: 0, hitPlayer: false, stun: 0, kx: 0, ky: 0, hitTick: -999
+      tags: def.tags || [], dropped: false,
+      t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
     };
   });
 }
 
 // Called when Jack's swing lands: stagger away from Jack, cancelling any attack in progress.
-export function hurtEnemy(e, fromX, fromY) {
+// `opts` (from the drink): { knockMul, stunBonus } - lager's foam shoves harder and staggers longer.
+export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.hp <= 0) { e.mode = "dead"; return; }
   const def = ENEMIES[e.kind];
   const dx = e.x - fromX, dy = e.y - fromY;
   const len = Math.hypot(dx, dy) || 1;
   e.kx = dx / len; e.ky = dy / len;
-  e.mode = "stun"; e.stun = def.stun; e.t = 0; e.hitPlayer = false;
+  e.stunMax = def.stun + (opts.stunBonus || 0); e.knockMul = opts.knockMul || 1;
+  e.mode = "stun"; e.stun = e.stunMax; e.t = 0; e.hitPlayer = false;
 }
 
 export function stepEnemies(state, dt) {
@@ -62,9 +69,9 @@ export function stepEnemies(state, dt) {
     const dist = Math.hypot(toX, toY);
 
     if (e.mode === "stun") {
-      const k = e.stun / def.stun;
-      e.x += e.kx * def.knockSpeed * k * dt;
-      e.y += e.ky * def.knockSpeed * k * dt;
+      const k = e.stun / (e.stunMax || def.stun);
+      e.x += e.kx * def.knockSpeed * e.knockMul * k * dt;
+      e.y += e.ky * def.knockSpeed * e.knockMul * k * dt;
       e.stun -= 1;
       if (e.stun <= 0) e.mode = "chase";
     } else if (e.mode === "attack") {
@@ -86,8 +93,9 @@ export function stepEnemies(state, dt) {
     } else {
       e.mode = "chase";
       e.facing = { x: toX / dist, y: toY / dist };
-      e.x += e.facing.x * def.speed * dt;
-      e.y += e.facing.y * def.speed * dt;
+      const speed = def.speed * slowFactor(state, e.x, e.y); // stout puddles slow them
+      e.x += e.facing.x * speed * dt;
+      e.y += e.facing.y * speed * dt;
     }
 
     resolveWorld(e, state.room.bounds, activeColliders(state));
