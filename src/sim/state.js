@@ -1,4 +1,5 @@
 import { buildColliders, buildTriggers } from "./props.js";
+import { buildNpcColliders } from "./npcs.js";
 
 // Simulation state. Pure data, no DOM, no rendering imports.
 // Axes: +x = east, +y = south. Facing is a unit vector and persists when idle.
@@ -11,8 +12,9 @@ export function createState(room, propDefs = {}) {
   return {
     tick: 0,
     room, // static, never mutated by the sim
-    // Everything the player collides with: raw boxes in the room + prop footprints.
-    colliders: [...(room.obstacles || []), ...buildColliders(room, propDefs)],
+    // Everything the player collides with: raw boxes, prop footprints and NPC footprints.
+    colliders: [...(room.obstacles || []), ...buildColliders(room, propDefs), ...buildNpcColliders(room)],
+    npcs: room.npcs || [], // static for now (they stand still)
     triggers: buildTriggers(room, propDefs),
     player: {
       x, y,

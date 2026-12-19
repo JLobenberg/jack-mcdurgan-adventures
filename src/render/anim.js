@@ -27,3 +27,16 @@ export function frameColumn(moving, walkTime) {
   if (!moving) return 0;
   return 1 + (Math.floor(walkTime * WALK_FPS) % 4);
 }
+
+// Turn assets/sprites/manifest.json into { sheet, characters } for the renderer.
+// Throws if the manifest's grid disagrees with the layout the renderer assumes.
+export function indexCharacters(manifest, baseUrl = "./assets/sprites") {
+  const cols = manifest.columns ? manifest.columns.length : 0;
+  const rows = manifest.rows ? manifest.rows.length : 0;
+  if (cols !== COLS || rows !== ROWS) {
+    throw new Error(`sprites manifest grid is ${cols}x${rows}, renderer expects ${COLS}x${ROWS}`);
+  }
+  const characters = {};
+  for (const c of manifest.characters || []) characters[c.id] = `${baseUrl}/${c.file}`;
+  return { sheet: { frameW: manifest.frameWidth, frameH: manifest.frameHeight }, characters };
+}

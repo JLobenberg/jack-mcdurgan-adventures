@@ -9,13 +9,13 @@ import { createZoneTracker } from "./audio/zones.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { propDefs, terrainDef, atlasUrl, musicTracks } = await loadAssetDefs();
+const { propDefs, terrainDef, atlasUrl, musicTracks, sheet, characters } = await loadAssetDefs();
 const state = createState(room, propDefs);
 const keyboard = createKeyboard();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = new URLSearchParams(location.search).get("view") || "tilted";
 const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?debug=1 shows footprints
-const renderer = createRenderer(canvas, room, { view, propDefs, terrainDef, atlasUrl, debug });
+const renderer = createRenderer(canvas, room, { view, propDefs, terrainDef, atlasUrl, debug, sheet, characters });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // Music: browsers only allow audio after a key press or click, so it starts then.

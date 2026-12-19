@@ -114,6 +114,13 @@ export default {
     { id: "house-small-a", x: 34, y: 14 }
   ],
 
+  // NPCs: standing characters. (x, y) = feet = middle of the south edge of the footprint
+  // (same anchor rule as props). `character` is a sheet id from assets/sprites/manifest.json.
+  npcs: [
+    { id: "melvin", name: "Melvin", character: "melvin", x: 18, y: 9, facing: "east" },
+    { id: "mr-farty-pants", name: "Mr. Farty Pants", character: "mr-farty-pants", x: 37, y: 15.2, facing: "west" }
+  ],
+
   // Extra raw collision boxes (centre + size) that have no art. Normally empty.
   obstacles: []
 };

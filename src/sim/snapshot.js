@@ -8,6 +8,7 @@ export function snapshot(state) {
     bounds: state.room.bounds,
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
+    npcs: state.npcs, // static, read-only
     player: {
       x: p.x,
       y: p.y,

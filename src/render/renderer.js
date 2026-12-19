@@ -12,10 +12,12 @@ import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
 import { LAYER, sortOrder } from "./layers.js";
 
-const JACK = { url: "./assets/sprites/jack.png", frameW: 24, frameH: 32 };
+const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
 export function createRenderer(canvas, room, opts = {}) {
-  const { view = "tilted", propDefs = {}, terrainDef = null, atlasUrl = null, debug = false } = opts;
+  const { view = "tilted", propDefs = {}, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
+  const frame = sheet || DEFAULT_SHEET;
+  const JACK = { url: characters.jack || "./assets/sprites/jack.png", frameW: frame.frameW, frameH: frame.frameH };
   const tilted = view !== "topdown";
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -54,6 +56,30 @@ export function createRenderer(canvas, room, opts = {}) {
     } else if (def.blocks) {
       const m = buildObstacle({ kind: def.category, x: p.x, y: p.y - def.footprint.d / 2, w: def.footprint.w, h: def.footprint.d });
       m.renderOrder = sortOrder(p.y);
+      scene.add(m);
+    }
+  }
+
+  // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
+  // with props and Jack by feet y, and get a contact shadow like Jack.
+  const npcSprites = [];
+  for (const n of room.npcs || []) {
+    if (tilted) {
+      const url = characters[n.character];
+      if (!url) throw new Error(`room "${room.id}", npc "${n.id}": unknown character "${n.character}"`);
+      const worldH = spriteWorldHeight(frame.frameH);
+      const spr = buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, worldH);
+      spr.setFrame(0, ROW[n.facing]); // standing: idle column, facing row
+      spr.mesh.position.set(n.x, worldH / 2, n.y);
+      spr.mesh.renderOrder = sortOrder(n.y, true);
+      const sh = buildShadow();
+      sh.position.set(n.x, 0.02, n.y);
+      scene.add(spr.mesh, sh);
+      npcSprites.push(spr);
+    } else {
+      const fp = n.footprint || { w: 0.7, d: 0.5 };
+      const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
+      m.renderOrder = sortOrder(n.y, true);
       scene.add(m);
     }
   }
@@ -123,6 +149,8 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.visible = sprite.loaded;
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
+
+      for (const spr of npcSprites) spr.mesh.visible = spr.loaded; // show once the image has loaded
 
       follow.update(x, y, snap.bounds, frameDt);
       renderer.render(scene, follow.camera);

@@ -1,6 +1,7 @@
 // Loads asset manifests (JSON) in the browser. Lives beside main.js because it does I/O;
 // the parsing itself is the pure indexDefs() in sim/props.js (unit-tested).
 import { indexDefs } from "./sim/props.js";
+import { indexCharacters } from "./render/anim.js";
 
 async function getJson(url, optional = false) {
   const res = await fetch(url);
@@ -17,8 +18,10 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${base}/buildings/manifest.json`, true),
     getJson(`${base}/tiles/terrain.json`, true)
   ]);
+  const sprites = await getJson(`${base}/sprites/manifest.json`, true);
   const music = await getJson(`${base}/audio/music/manifest.json`, true); // music is optional
   return {
+    ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     musicTracks: (music && music.tracks) || [],
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     terrainDef: terrain,
