@@ -1,4 +1,4 @@
-// Title screen menu logic (pure: no DOM). Screens: "main" (Continue? / Start Adventure / Options /
+// Title screen menu logic (pure: no DOM). Screens: "main" (Continue? / Test Campaign / Options /
 // How to Play), "confirm" (starting over would erase a save), "controls" (How to Play) and "options".
 // pick() returns what main.js should do: "continue" | "new" (start the pilot campaign fresh, nothing
 // to erase) | "erase" (wipe the save, then start fresh) | "music" / "fullscreen" (toggle, stay on the
@@ -21,7 +21,7 @@ export function createTitleMenu({ hasSave = false, getOptions = () => ({ music: 
       return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "back", label: "Back" }];
     }
     return [...(hasSave ? [{ id: "continue", label: "Continue" }] : []),
-      { id: "new", label: "Start Adventure" }, { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
+      { id: "new", label: "Test Campaign" }, { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
   };
   const go = (s, sel) => { screen = s; selected = sel; };
   const api = {
