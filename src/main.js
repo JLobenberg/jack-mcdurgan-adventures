@@ -482,9 +482,9 @@ function openPause() {
   pauseMenu.open(); pauseOpen = true;
 }
 function closePause() { pauseOpen = false; pauseView.hide(); }
-// ---- The backpack (I; on a pad: Start menu > Inventory) ------------------------------------------------------------------------
+// ---- The backpack (I or R3; also available from the pause menu) ------------------------------------------------------------------------
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
-let invOpen = false, invDrawn = "";
+let invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
   heal: amount => {
     const p = state.player;
@@ -689,10 +689,27 @@ function padPress(b) {
   if (leaving) return;
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
   if (journal.open) { journal.input(b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
-  if (b === "skip") { if (started && !pauseOpen && !dialogue.isOpen) skipLesson(); return; }
   if (!started && titleView.editName(b)) return;
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
+  if (b === "pack") {
+    if (invOpen) closeInventory();
+    else if (!company?.active) openInventory();
+    return;
+  }
+  if (lessons.visible && b === "b") {
+    skipLesson();
+    closeInventory();
+    return;
+  }
+  if (!invOpen && lessons.hasButtons) {
+    if (b === "a") { lessons.confirmButton(); return; }
+    if (["up", "down", "left", "right"].includes(b)) {
+      if (!practice || !gamepad.usingStick) lessons.navigate(b === "up" || b === "left" ? -1 : 1);
+      return;
+    }
+  }
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (b === "lb") { invMenu.cancel(); return; }
     if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }
     const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape" }[b];
     if (code) invInput(code); else if (b === "start" || b === "back") closeInventory();
@@ -759,12 +776,17 @@ function frame(now) {
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) { music.unlock(); stage?.unlock(); }
   const wasPaused = pausedForUI();
-  const closingJournal = journal.open && pad.presses.includes("b");
+  const closingOverlay = (journal.open || lessons.visible) && pad.presses.includes("b");
+  const selectingLesson = lessons.hasButtons && !practice;
+  // Menu selection must not steer Jack. Keep the stick free for live combat drills.
+  if (lessons.hasButtons && (!practice || !gamepad.usingStick)) {
+    pad.intent.moveX = pad.intent.moveY = 0;
+  }
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent);
   const paused = pausedForUI();
-  if (paused || wasPaused || state.player.defeated || closingJournal) clearActions();
-  else actions.samplePad(pad);
+  if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
+  else if (!selectingLesson) actions.samplePad(pad);
   if (clickBlock) held.block = true;
   // Charge only the remaining hitstop, so a partial frame is never lost.
   const stopped = paused ? 0 : Math.min(freeze, frameSeconds);
@@ -787,7 +809,6 @@ function frame(now) {
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (adventure) updateAdventure(frameSeconds);
   journal.update();
-  if (invOpen) drawInventory();
   if (started) {
     const blocked = pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
@@ -796,6 +817,10 @@ function frame(now) {
     practice = lesson?.move || null;
     if (practice !== "block") clickBlock = false;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
+    const step = invOpen && padMode && lesson?.target === "item" ? lesson.id + ":" + lesson.position : "";
+    if (step && step !== guidedStep && slot >= 0) invMenu.setCursor(slot);
+    guidedStep = step;
+    if (invOpen) drawInventory();
     lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
       slot, picked && picked !== lesson?.item && !(lesson?.id === "refill" && lesson.position === 4 && ["hops","water"].includes(picked)), DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
   }
@@ -824,7 +849,7 @@ function frame(now) {
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },
     { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
-    { key: padMode ? "B" : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
+    { key: padMode ? (lessons.visible ? (practice === "dodge" ? "A" : "–") : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),

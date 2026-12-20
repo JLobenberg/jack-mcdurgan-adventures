@@ -156,3 +156,7 @@
   width: min(96%, calc(310 * var(--unit)));
 }
 #journal.cartography svg { font-family: "Meadow Z", "Pixelify Sans", monospace; }
+#lesson button.pad-selected {
+  outline: var(--unit) solid #fff1ca;
+  outline-offset: var(--unit);
+}

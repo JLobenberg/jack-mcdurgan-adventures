@@ -61,7 +61,7 @@ test("a flawless first victory defers healing until a damaging fight ends safely
   assert.equal(countOf(inv, key), 0);
   assert.equal(guide.tick({}).target, "#hearts");
   assert.equal(countOf(inv, key), 1);
-  assert.match(guide.tick({ device: "pad" }).text, /Start/);
+  assert.match(guide.tick({ device: "pad" }).text, /R3/);
   assert.match(guide.tick({ device: "mouse" }).text, /Click/);
   assert.equal(countOf(inv, key), 1);
 });

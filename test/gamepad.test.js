@@ -43,10 +43,10 @@ test("B, Y, shoulders, triggers, Start and View are reported as presses", () => 
   assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "rt", "start", "y"]);
 });
 
-test("stick clicks check the tankard and skip a tutorial once per press", () => {
+test("stick clicks check the tankard and toggle the backpack once per press", () => {
   const { g, set } = rig();
   set(mk([10, 11]));
-  assert.deepEqual(g.poll().presses, ["check", "skip"]);
+  assert.deepEqual(g.poll().presses, ["check", "pack"]);
   assert.deepEqual(g.poll().presses, []);
 });
 
@@ -204,13 +204,14 @@ test("How to Play and pause controls switch together while open", () => {
   pause.open();
   pause.pick(pause.view().items.indexOf("Controls"));
   try {
-    for (const [mode, help, skip] of [["pad", "Y / X", "R3"], ["keys", "H / C", "K"]]) {
+    for (const [mode, help, skip] of [["pad", "Y / X", "B (also closes backpack)"], ["keys", "H / C", "K"]]) {
       setControlsMode(mode);
       const view = title.view();
       assert.deepEqual(view.lines, pause.view().lines);
       const bindings = new Map(view.lines);
       assert.equal(bindings.get("Pack help / Craft help"), help);
       assert.equal(bindings.get("Skip a lesson"), skip);
+      if (mode === "pad") assert.match(bindings.get("Open backpack"), /R3/);
       assert.ok(bindings.has("Save to this slot"));
       assert.ok(bindings.has("Quests, tutorials and maps"));
     }

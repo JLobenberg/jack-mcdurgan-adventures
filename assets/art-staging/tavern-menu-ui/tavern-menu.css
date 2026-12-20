@@ -82,7 +82,7 @@
 #stage.tavern-ui #journal button[aria-pressed="true"]::before,
 #stage.tavern-ui #inventory .choice button.cur::before,
 #stage.tavern-ui #journal button:hover::before,
-#stage.tavern-ui #lesson button:hover::before,
+#stage.tavern-ui #lesson button:is(:hover, .pad-selected)::before,
 #stage.tavern-ui #inventory .link:hover::before {
   border-image-source: var(--tav-active);
 }
@@ -203,7 +203,7 @@
 }
 #stage.tavern-ui #inventory .link { padding-left: calc(4 * var(--tu)); padding-right: calc(4 * var(--tu)); }
 #stage.tavern-ui #journal button:hover,
-#stage.tavern-ui #lesson button:hover,
+#stage.tavern-ui #lesson button:is(:hover, .pad-selected),
 #stage.tavern-ui #inventory .link:hover { color: #24190f; }
 #stage.tavern-ui #journal button:focus-visible,
 #stage.tavern-ui #lesson button:focus-visible,
@@ -238,11 +238,11 @@
 #stage.tavern-ui #journal button[aria-pressed="true"]::before,
 #stage.tavern-ui #inventory .choice button.cur::before,
 #stage.tavern-ui #journal button:hover::before,
-#stage.tavern-ui #lesson button:hover::before,
+#stage.tavern-ui #lesson button:is(:hover, .pad-selected)::before,
 #stage.tavern-ui #inventory .link:hover::before {
   border-image-source: var(--tav-compact-active);
 }
-/* Preserve the tutorial card's original useful width, including its new .below placement. */
+/* Keep the tutorial text inside the note frame. */
 #stage.tavern-ui #lesson {
   border-width: calc(6 * var(--tu));
   border-image: url("./art/note-panel.png") 6 fill stretch;

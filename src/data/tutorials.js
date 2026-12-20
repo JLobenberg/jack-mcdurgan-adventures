@@ -19,13 +19,13 @@ export const drills = [
     move: "attack", title: "Tankard Smack", target: "#abilities",
     mouse: "Click Practice when the bird comes close to swing your mug (Z). It cannot hurt you during practice.",
     keys: "Face the chicken with the arrows. When it comes close, press Z to hit it. Practice is safe.",
-    pad: "Face the chicken with the stick or D-pad. Press X to hit it up close. Practice is safe."
+    pad: "Face the chicken with the left stick. Press X to hit it up close. Practice is safe."
   },
   {
     move: "ranged", title: "Beer Blast", target: "#abilities",
     mouse: "Click Practice to shoot straight at the bird (X). No beer spent. Let the Blast bar refill between shots.",
     keys: "Aim with the arrows and shoot with X. Shots cost no beer. Let the Blast bar refill between shots.",
-    pad: "Aim with the stick or D-pad and shoot with RB. Shots cost no beer. Let the Blast bar refill."
+    pad: "Aim with the left stick and shoot with RB. Shots cost no beer. Let the Blast bar refill."
   },
   {
     move: "block", title: "Block a peck", target: "#abilities",
@@ -37,7 +37,7 @@ export const drills = [
     move: "dodge", title: "Dodge", target: "#abilities",
     mouse: "An empty guard breaks. Click Practice when the bird turns yellow again to dodge (Space).",
     keys: "Release Shift. Your guard breaks at zero. Dodge with Space + an arrow when the bird turns yellow again.",
-    pad: "Release LB. Your guard breaks at zero. Dodge with B + stick when the bird turns yellow again."
+    pad: "Release LB. Press A on Practice to dodge when the bird turns yellow. In normal combat, use B + stick."
   },
   {
     move: "splash", title: "Foam Splash", target: "#mug",
@@ -62,7 +62,7 @@ export const tutorials = [
         target: "#hearts",
         done: (c) => c.pack,
         keys: "Consumables like pretzels restore hearts. Press I to open your backpack.",
-        pad: "Consumables like pretzels restore hearts. Press Start and choose Inventory with A.",
+        pad: "Consumables like pretzels restore hearts. Press A on Backpack or click the right stick (R3).",
         mouse: "Consumables like pretzels restore hearts. Click Backpack below."
       },
       {
@@ -117,7 +117,7 @@ export const tutorials = [
     steps: [
       {
         keys: "Press I. Move with the arrows and press Enter to pick an item. Confirm again to use it. Esc backs out.",
-        pad: "Choose Inventory from Start. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
+        pad: "Press R3 to open the backpack. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
         mouse: "Click Backpack. Click an item to pick it, then click it again to use it. Click × to close."
       }
     ]
@@ -180,7 +180,7 @@ export const tutorials = [
         item: "hops",
         done: (c) => c.pack,
         keys: "Press I to open the backpack. Combine Hops and Water to make a Fresh Foam Refill.",
-        pad: "Press Start, then choose Inventory with A. Combine Hops and Water to make a Fresh Foam Refill.",
+        pad: "Press A on Backpack or press R3. Combine Hops and Water to make a Fresh Foam Refill.",
         mouse: "Click Backpack. Combine Hops and Water to make a Fresh Foam Refill."
       },
       {
