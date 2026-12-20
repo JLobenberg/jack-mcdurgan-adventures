@@ -86,6 +86,7 @@ export function step(state, intent, dt) {
     addFx(state, "impact", hit.x, hit.y);
     addFx(state, "decal", hit.x, hit.y);
     splashAt(state, hit.x, hit.y, 5);
+    if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
     if (!hit.kind) continue; // plain dummies just take the damage
     const shove = swing.kind === "splash" ? { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
     hurtEnemy(hit, p.x, p.y, shove); // enemies stagger (the drink shapes how)

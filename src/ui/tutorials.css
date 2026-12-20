@@ -83,6 +83,10 @@
   width: calc(158 * var(--unit));
   z-index: 9;
 }
+#lesson.below {
+  top: auto;
+  bottom: 3%;
+}
 #lesson.beside {
   left: 2%;
   top: 50%;

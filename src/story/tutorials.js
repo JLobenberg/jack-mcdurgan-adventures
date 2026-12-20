@@ -1,6 +1,6 @@
 import { capacity } from "../sim/loadout.js";
 import { ATTACKS } from "../sim/attacks.js";
-import { tutorials, textFor, categories } from "../data/tutorials.js";
+import { tutorials, textFor, categories, drills } from "../data/tutorials.js";
 import { addItem, countOf } from "../sim/inventory.js";
 
 // The slot's ordinary story flags survive travel, reloads and legacy saves.
@@ -34,9 +34,10 @@ export function createTutorials(story, definitions = tutorials) {
         const step = t.steps[index];
         return {
           id: t.id,
-          title: t.title,
+          title: step.title || t.title,
           item: step.item === "water" && c.picked === "water" ? "hops" : step.item || t.item,
-          practice: step.practice,
+          move: step.move,
+          below: step.move && c.below,
           position: index + 1,
           total: t.steps.length,
           target: step.target,
@@ -72,7 +73,7 @@ export function createTutorials(story, definitions = tutorials) {
           category: t.category,
           item: t.item,
           status: status(t) === -2 ? "Skipped" : status(t) === -1 ? "Completed" : "In progress",
-          lines: t.steps.map((s) => textFor(s, device))
+          lines: t.steps.map((s) => (s.title && t.steps.length > 1 ? s.title + " · " : "") + textFor(s, device))
         }));
     }
   };
@@ -84,21 +85,44 @@ export function createFieldGuide(state, story) {
   const lessons = createTutorials(story);
   const p = state.player;
   const ongoing = () => !story.get("lesson_heal") || story.get("lesson_heal") > 0;
+  const drill = () => Number(story.get("lesson_round"));
+  const partner = () => state.room.id === "dry_arrival" && story.get("co_chicken") &&
+    !story.get("co_first") && story.get("lesson_sparring") >= 0 &&
+    state.enemies.find(e => e.id === "poultry" && e.hp > 0);
+  // Retire unfinished air swings from older saves without replaying them.
+  for (const name of ["smack", "blast", "foam"]) {
+    if (story.get(key(name)) > 0) story.apply({ [key(name)]: -2 });
+  }
+  function train() {
+    const bird = partner();
+    if (bird) bird.drill = drills[drill()]?.move;
+    return bird;
+  }
+  train();
   return {
     ...lessons,
+    skip() {
+      const bird = partner();
+      if (!lessons.skip()) return false;
+      if (bird && story.get("lesson_sparring") === -2) {
+        delete bird.drill;
+        bird.hitPlayer = false;
+        bird.mode = "idle";
+        bird.t = 0;
+      }
+      return true;
+    },
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
-      const strike =
-        ev.type === "splash"
-          ? "splash"
-          : ev.type === "spill"
-            ? "ranged"
-            : ev.type === "swing" && !ev.ranged && !ev.splash
-              ? "attack"
-              : null;
-      if (strike) {
-        lessons.discover({ foam: strike === "splash", blast: strike === "ranged" });
-        lessons.action({ strike });
+      const move = ev.type === "hit" && ev.id === "poultry"
+        ? ev.splash ? "splash" : ev.ranged ? "ranged" : "attack"
+        : ev.type === "block" ? "block" : ev.type === "evadePeck" ? "dodge" : null;
+      // The final hit can remove the bird before the frame's events are drained.
+      if (move && state.room.id === "dry_arrival" && story.get("lesson_sparring") > 0 && drills[drill()]?.move === move) {
+        const next = drill() + 1;
+        story.apply({ lesson_round: next });
+        lessons.action({ drill: next });
+        train();
       }
       if (!ongoing()) return;
       if (ev.type === "hurt") {
@@ -119,24 +143,20 @@ export function createFieldGuide(state, story) {
       const meadow = state.room.id === "dry_arrival";
       const has = (id) => countOf(p.inventory, id) > 0;
       const available = (id) => has(id) || state.pickups.some((k) => k.kind === id);
+      const bird = train();
       const context = {
         meadow,
-        awake: story.get("co_wake"),
-        chicken: story.get("co_chicken"),
-        gravy: meadow && story.get("co_gravy") && !story.get("co_walk"),
-        canShoot: !p.cooldowns.spill,
-        company: meadow && story.get("co_affliction"),
-        canSplash: p.loadout.fill >= ATTACKS.splash.cost && !p.cooldowns.splash,
-        brewLesson:
-          meadow &&
-          story.get("co_affliction") &&
-          (story.get("lesson_foam") === -1 || p.loadout.fill < ATTACKS.splash.cost),
+        training: !!bird,
+        below: bird && bird.y < p.y,
+        drill: drill(),
+        brewLesson: meadow && story.get("co_affliction") &&
+          (story.get("lesson_sparring") === -1 || story.get("lesson_foam") === -1 || p.loadout.fill < ATTACKS.splash.cost),
         needsDrink: p.loadout.fill < capacity(p.loadout),
         materials: has("hops") && has("water"),
         hasRefill: has("fresh_foam_refill"),
         supplies: meadow && !ui.pack && available("hops") && available("water"),
         ...ui,
-        safe,
+        safe: safe || !!bird,
         injured,
         wounded: story.get("lesson_wound"),
         victory: story.get("lesson_victory"),

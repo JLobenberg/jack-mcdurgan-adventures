@@ -71,16 +71,17 @@ export function createTutorialView(root, { skip, practice, openPack, openJournal
       card.hidden = !lesson;
       if (!lesson) return;
       card.classList.toggle("beside", inventory);
+      card.classList.toggle("below", !!lesson.below);
       const cancel = device === "pad" ? "B" : device === "mouse" ? "Clear pick" : "Esc";
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
       const key = device === "pad" ? "R3 · " : device === "mouse" ? "" : "K · ";
-      const button = lesson.practice
+      const button = lesson.move
         ? "<button data-practice>Practice</button>"
         : inventory || (lesson.id === "refill" && lesson.position === 1)
           ? ""
           : "<button data-pack>Backpack</button>";
-      card.innerHTML = `<strong>${lesson.title} · ${lesson.practice ? "Paused" : lesson.position + "/" + lesson.total}</strong>
+      card.innerHTML = `<strong>${lesson.title} · ${lesson.position + "/" + lesson.total}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
         ${button} <button data-skip>${key}Skip</button>`;
     }

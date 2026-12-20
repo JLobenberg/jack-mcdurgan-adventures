@@ -37,7 +37,7 @@ export function companyObjective(story, room, padMode = false) {
     if (room === "dry_crossing") text = "Continue north across the bridge.";
     if (room === "dry_village" && goal === "dry_fields") text = "Follow the east road to the farms.";
   }
-  if (beat === "co_first") text = textFor(defense, padMode ? "pad" : "keys");
+  if (beat === "co_first") text = story.get("lesson_sparring") > 0 ? "Practice with the chicken." : textFor(defense, padMode ? "pad" : "keys");
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
   if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
   if (room === "dry_fields") text = "Investigate the aggressive livestock.";

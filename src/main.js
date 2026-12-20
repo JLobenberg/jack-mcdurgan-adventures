@@ -14,7 +14,7 @@ import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
 import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
-import { createActionInput, padActions } from "./input/actions.js";
+import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
@@ -176,17 +176,24 @@ if (adventure && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, adventure ? state : null);
-// Practice pauses the world, but the requested press still enters the
-// ordinary combat input buffer. Only a simulation event completes the lesson.
-let practice = null, practicePress = false;
+let practice = null, clickBlock = false;
 function skipLesson() {
   if (!fieldGuide.skip()) return false;
   practice = null;
-  practicePress = false;
+  clickBlock = false;
   return true;
 }
+function practiceMove() {
+  const bird = state.enemies.find(e => e.drill);
+  if (!bird || !practice || pausedForUI()) return;
+  const p = state.player;
+  const dx = bird.x - p.x, dy = bird.y - p.y, length = Math.hypot(dx, dy) || 1;
+  p.facing = { x: dx / length, y: dy / length };
+  if (practice === "block") clickBlock = true;
+  else actions.press(practice, { moveX: 0, moveY: 0 });
+}
 const lessons = createTutorialView(stageEl, {
-  skip: skipLesson, practice: () => { if (practice) practicePress = true; }, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
+  skip: skipLesson, practice: practiceMove, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
 });
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -195,7 +202,7 @@ const chapter = document.getElementById("chapter");
 let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
 function updateAdventure(dt) {
-  chapter.hidden = pausedForUI() || journal.open;
+  chapter.hidden = pausedForUI() || journal.open || !!practice;
   if (chapterVersion !== story.version || chapterPad !== padMode) {
     chapterPad = padMode;
     chapterVersion = story.version;
@@ -591,7 +598,6 @@ function clearActions() {
 }
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
-  if (practice) { if (action === practice) practicePress = true; return; }
   actions.press(action, direction);
 }, direction => {
   if (!pausedForUI() && !state.player.defeated) actions.move(direction);
@@ -616,7 +622,6 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyI" && !dialogue.isOpen && !state.player.defeated) { e.preventDefault(); openInventory(); return; }
   if (e.code === "KeyM") { e.preventDefault(); openPause(); return; }
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
-  if (practice && !["Tab","KeyO","KeyF"].includes(e.code)) return;
   if (dialogue.choosing) { // a choice menu is showing: arrows move, 1-4 pick, E / Space / Enter confirm
     if (e.code === "ArrowUp") { e.preventDefault(); dialogue.moveChoice(-1); sfx.play("move"); return; }
     if (e.code === "ArrowDown") { e.preventDefault(); dialogue.moveChoice(1); sfx.play("move"); return; }
@@ -673,10 +678,6 @@ function padPress(b) {
   }
   if (b === "start") { openPause(); return; }
   if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
-  if (practice) {
-    if (padActions[b] === practice) practicePress = true;
-    return;
-  }
   if (b === "check") { checkTankard(); return; }
   if (dialogue.choosing) {
     if (b === "up") { dialogue.moveChoice(-1); sfx.play("move"); }
@@ -739,19 +740,15 @@ function frame(now) {
   const closingJournal = journal.open && pad.presses.includes("b");
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent);
-  const trying = practice && practicePress && !pausedForUI() && !wasPaused;
-  const paused = pausedForUI() || !!practice && !trying;
+  const paused = pausedForUI();
   if (paused || wasPaused || state.player.defeated || closingJournal) clearActions();
-  else if (trying) {
-    actions.press(practice, held);
-    held.block = false;
-  } else actions.samplePad(pad);
+  else actions.samplePad(pad);
+  if (clickBlock) held.block = true;
   // Charge only the remaining hitstop, so a partial frame is never lost.
   const stopped = paused ? 0 : Math.min(freeze, frameSeconds);
   freeze -= stopped;
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => {
-    if (trying) practicePress = false;
     step(state, actions.consume(held), dt);
   });
 
@@ -761,7 +758,7 @@ function frame(now) {
   if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
     restoreVictories(state, story);
   }
-  if (started && company) company.update(frameSeconds, !!practice || pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
+  if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!journal.open) syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
@@ -774,8 +771,8 @@ function frame(now) {
     const bag = state.player.inventory.backpack;
     const picked = invOpen ? bag[invMenu.picked]?.itemId : null;
     const lesson = fieldGuide.tick({ blocked, pack: invOpen, picked, device, modes: loadout.drink !== "lager" });
-    practice = lesson?.practice || null;
-    if (!practice) practicePress = false;
+    practice = lesson?.move || null;
+    if (practice !== "block") clickBlock = false;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
       slot, picked && picked !== lesson?.item && !(lesson?.id === "refill" && lesson.position === 4 && ["hops","water"].includes(picked)), DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));

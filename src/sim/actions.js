@@ -46,7 +46,9 @@ export function stepActions(state, intent) {
     state.events.push({ type: "dodge" });
     return;
   }
-  if (kind === "splash" && p.loadout.fill < ATTACKS.splash.cost) {
+  // Charge practice foam on contact only. A miss or a dry save can't strand Jack.
+  const practicing = kind === "splash" && state.enemies.some(e => e.drill && e.hp > 0);
+  if (!practicing && kind === "splash" && p.loadout.fill < ATTACKS.splash.cost) {
     state.events.push({ type: "dry", what: "splash" });
     return;
   }
@@ -55,7 +57,7 @@ export function stepActions(state, intent) {
   const mods = kind === "tankard" ? swingMods(p.loadout) :
     { damage: mugDef(p.loadout.mug).damage * ATTACKS[kind].damageMul };
   if (!tryStartAttack(p, kind, mods)) return;
-  if (kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
+  if (!practicing && kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
   const details = kind === "tankard" ? { drink: p.attack.drink } :
     kind === "spill" ? { ranged: true } : { splash: true };
   state.events.push({ type: "swing", ...details });

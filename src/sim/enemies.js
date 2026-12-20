@@ -3,7 +3,7 @@
 // a fair, readable telegraph and damage only happens in the active ticks.
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
 import { resolveWorld } from "./collision.js";
-import { hurtPlayer } from "./damage.js";
+import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
 import { addHazard } from "./hazards.js";
@@ -92,6 +92,47 @@ export function hurtEnemy(e, fromX, fromY, opts = {}) {
   e.mode = "stun"; e.stun = e.stunMax; e.t = 0; e.hitPlayer = false;
 }
 
+// The opening bird waits at striking distance. Hold the windup until the
+// player answers it, then play the ordinary impact and recovery animation.
+function spar(state, e, def, dist, dx, dy, dt) {
+  const p = state.player;
+  const a = def.attack;
+  // Test the dodge against the committed peck before following Jack's dash.
+  if (e.drill === "dodge" && e.mode === "attack" && !e.hitPlayer && p.dodge?.t === 1) {
+    state.events.push({ type: "evadePeck" });
+    e.hitPlayer = true;
+    e.t = a.windup + 1;
+    return;
+  }
+  if (e.mode === "attack" && e.hitPlayer) {
+    if (++e.t >= attackTotal(a)) {
+      e.mode = "idle";
+      e.hitPlayer = false;
+      e.t = 0;
+    }
+    return;
+  }
+  e.facing = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
+  const defend = e.drill === "block" || e.drill === "dodge";
+  const range = defend ? def.trigger - 0.05 : e.drill === "ranged" ? 3 : 1.15;
+  if (dist > range + 0.01 || (e.drill === "ranged" && dist < 2.8)) {
+    const stride = Math.min(dist - range, def.speed * dt);
+    e.mode = "chase";
+    e.t = 0;
+    e.x += e.facing.x * Math.max(-def.speed * dt, stride);
+    e.y += e.facing.y * Math.max(-def.speed * dt, stride);
+    return;
+  }
+  if (!defend) { e.mode = "idle"; return; }
+  e.mode = "attack";
+  if (e.t < a.windup) e.t++;
+  if (e.drill === "block" && e.t === a.windup && guardUp(p) && guardFacing(p, e.x, e.y)) {
+    hurtPlayer(state, a.damage, e.x, e.y);
+  } else return;
+  e.t = a.windup + 1;
+  e.hitPlayer = true;
+}
+
 export function stepEnemies(state, dt) {
   const p = state.player;
   for (const e of state.enemies) {
@@ -115,6 +156,8 @@ export function stepEnemies(state, dt) {
       e.y += e.ky * def.knockSpeed * e.knockMul * k * dt;
       e.stun -= 1;
       if (e.stun <= 0) e.mode = "chase";
+    } else if (e.drill) {
+      spar(state, e, def, dist, toX, toY, dt);
     } else if (e.mode === "attack") {
       const a = def.attack;
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts

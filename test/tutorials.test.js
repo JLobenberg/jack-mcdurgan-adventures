@@ -1,3 +1,5 @@
+import { step } from "../src/sim/step.js";
+import { buildEnemy } from "../src/sim/enemies.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
@@ -187,24 +189,61 @@ test("each production clip has a distinct event, with no launch during windup", 
   assert.equal(combatSound({ type: "hit", splash: true }), null);
 });
 
-test("meadow practice waits for successful combat actions, then walks through a backpack refill", () => {
-  const { guide, story, p, inv } = setup();
+function practiceFight(raw) {
+  const game = setup(raw);
+  const { state, story, guide, p } = game;
+  story.apply({ co_wake: true, co_chicken: true });
+  const bird = buildEnemy({ kind: "chicken", id: "poultry", x: 5, y: 2 });
+  state.enemies.push(bird);
   const tick = (ui = {}) => guide.tick({ device: "pad", ...ui });
-  story.apply({ co_wake: true });
+  const run = (frames, intent = {}) => {
+    for (let i = 0; i < frames; i++) {
+      step(state, { moveX: 0, moveY: 0, ...intent }, 1 / 60);
+      for (const ev of state.events.splice(0)) guide.event(ev);
+      tick();
+    }
+  };
+  p.facing = { x: 0, y: -1 };
+  tick();
+  return { ...game, bird, tick, run };
+}
+
+test("the first chicken waits for contact, a real guard and a dodge, then falls to foam", () => {
+  const { bird, story, p, inv, run, tick, guide } = practiceFight();
+  const fill = p.loadout.fill;
   assert.equal(tick({ blocked: true }), null);
-  assert.equal(tick().practice, "attack");
-  guide.event({ type: "swing", ranged: true });
-  assert.equal(tick().practice, "attack");
-  guide.event({ type: "swing" });
-  assert.equal(tick(), null);
-  story.apply({ co_chicken: true, co_gravy: true });
-  assert.equal(tick().practice, "ranged");
-  guide.event({ type: "spill" });
-  story.apply({ co_affliction: true });
-  assert.equal(tick().practice, "splash");
+  assert.equal(tick().move, "attack");
+  run(200);
+  assert.equal(p.hp, p.maxHp);
+  run(160, { splash: true });
+  assert.equal(p.loadout.fill, fill);
+  assert.equal(bird.hp, bird.maxHp);
+  p.facing.y = 1;
+  run(40, { attack: true });
+  assert.equal(tick().move, "attack");
+  run(1);
+  p.facing.y = -1;
+  run(80, { attack: true });
+  assert.equal(tick().move, "ranged");
+  assert.ok(p.y - bird.y > 2);
+  run(130, { ranged: true });
+  assert.equal(tick().move, "block");
+  p.facing.y = 1;
+  run(100, { block: true });
+  assert.equal(tick().move, "block");
+  run(1);
+  p.facing.y = -1;
+  run(120, { block: true });
+  assert.equal(tick().move, "dodge");
+  assert.ok(p.guard < 5);
+  run(90, { dodge: true });
+  assert.equal(tick().move, "splash");
   assert.match(tick().text, /RT/);
-  guide.event({ type: "splash" });
-  p.loadout.fill -= 2;
+  run(40, { splash: true });
+  assert.equal(bird.hp, 0);
+  assert.equal(p.hp, p.maxHp);
+  assert.equal(p.loadout.fill, fill - 2);
+  story.apply({ co_first: true, co_affliction: true });
   addItem(inv, "hops");
   addItem(inv, "water");
   assert.equal(tick().position, 2);
@@ -215,5 +254,38 @@ test("meadow practice waits for successful combat actions, then walks through a 
   assert.equal(tick({ pack: true }).position, 5);
   assert.equal(tick({ pack: true, picked: refill }).position, 6);
   guide.action({ pack: true, picked: refill, used: refill, hasRefill: true });
-  for (const name of ["smack", "blast", "foam", "refill"]) assert.equal(story.get("lesson_" + name), -1);
+  for (const name of ["sparring", "refill"]) assert.equal(story.get("lesson_" + name), -1);
+});
+
+test("a saved drill resumes, skipping releases the bird and journal review stays read-only", () => {
+  const first = practiceFight();
+  first.run(90);
+  first.run(45, { attack: true });
+  const { state, story, guide, tick, bird, run, p } = practiceFight(makeSave(first.state, first.story, 1));
+  assert.equal(tick().move, "ranged");
+  assert.equal(guide.skip(), true);
+  assert.equal(bird.drill, undefined);
+  run(100);
+  assert.ok(p.hp < p.maxHp);
+  const before = makeSave(state, story, 1);
+  const page = guide.pages("keys").find(t => t.id === "sparring");
+  assert.equal(page.status, "Skipped");
+  assert.equal(page.lines.length, 5);
+  assert.deepEqual(makeSave(state, story, 1), before);
+});
+
+test("a dry mug and a missed splash cannot strand the final drill", () => {
+  const { story, state, p, run, bird, tick } = practiceFight();
+  story.apply({ lesson_round: 4 });
+  p.loadout.fill = 0;
+  assert.equal(tick().move, "splash");
+  bird.y = bird.prevY = 0.75;
+  run(160, { splash: true });
+  assert.equal(tick().move, "splash");
+  assert.equal(bird.hp, bird.maxHp);
+  run(1);
+  run(35, { splash: true });
+  assert.equal(p.loadout.fill, 0);
+  assert.equal(state.enemies[0].hp, 0);
+  assert.equal(story.get("lesson_sparring"), -1);
 });

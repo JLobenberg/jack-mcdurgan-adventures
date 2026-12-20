@@ -13,6 +13,40 @@ export const defense = {
   pad: "Defend yourself! X · Smack    B · Dodge"
 };
 
+// Each demonstration needs a confirmed contact or evasion in the opening encounter.
+export const drills = [
+  {
+    move: "attack", title: "Tankard Smack", target: "#abilities",
+    mouse: "Click Practice when the bird comes close to swing your mug (Z). It cannot hurt you during practice.",
+    keys: "Face the chicken with the arrows. When it comes close, press Z to hit it. Practice is safe.",
+    pad: "Face the chicken with the stick or D-pad. Press X to hit it up close. Practice is safe."
+  },
+  {
+    move: "ranged", title: "Beer Blast", target: "#abilities",
+    mouse: "Click Practice to shoot straight at the bird (X). No beer spent. Let the Blast bar refill between shots.",
+    keys: "Aim with the arrows and shoot with X. Shots cost no beer. Let the Blast bar refill between shots.",
+    pad: "Aim with the stick or D-pad and shoot with RB. Shots cost no beer. Let the Blast bar refill."
+  },
+  {
+    move: "block", title: "Block a peck", target: "#abilities",
+    mouse: "Click Practice to face the bird and raise your mug (hold Shift). Lower it to recover guard.",
+    keys: "Face the bird, then hold Shift to raise your mug. It blocks frontal hits. Release to recover guard.",
+    pad: "Face the bird, then hold LB to raise your mug. It blocks frontal hits. Release to recover guard."
+  },
+  {
+    move: "dodge", title: "Dodge", target: "#abilities",
+    mouse: "An empty guard breaks. Click Practice when the bird turns yellow again to dodge (Space).",
+    keys: "Release Shift. Your guard breaks at zero. Dodge with Space + an arrow when the bird turns yellow again.",
+    pad: "Release LB. Your guard breaks at zero. Dodge with B + stick when the bird turns yellow again."
+  },
+  {
+    move: "splash", title: "Foam Splash", target: "#mug",
+    mouse: "Click Practice up close to splash all around you (C). Two charges. Hops and water make a refill.",
+    keys: "Let it come close. Press C to shove enemies on all sides. Costs two charges. Brew more with hops and water.",
+    pad: "Let it come close. Press RT to shove enemies on all sides. Costs two charges. Brew more with hops and water."
+  }
+].map((step, index) => ({ ...step, done: c => c.drill > index }));
+
 // Reference entries record a mechanic already demonstrated in play.
 // Guided entries remain queued until their conditions are satisfied.
 export const tutorials = [
@@ -117,56 +151,18 @@ export const tutorials = [
     ]
   },
   {
-    id: "smack",
-    title: "Tankard Smack",
+    id: "sparring",
+    title: "Chicken practice",
     category: "combat",
-    trigger: (c) => c.meadow && c.awake && !c.chicken,
-    available: (c) => !c.pack,
-    steps: [
-      {
-        practice: "attack",
-        target: "#abilities",
-        done: (c) => c.strike === "attack",
-        keys: "Face the chicken with the arrows. When it gets close, swing with Z. Try a practice swing now.",
-        pad: "Aim with the stick or D-pad. Press X to swing at close range. Try it now.",
-        mouse: "Swing when the chicken gets close. Click Practice or press Z to try it now."
-      }
-    ]
+    trigger: c => c.training,
+    available: c => c.training && !c.pack,
+    steps: drills
   },
-  {
-    id: "blast",
-    title: "Beer Blast",
-    category: "drinks",
-    trigger: (c) => c.gravy || c.blast,
-    available: (c) => !c.pack && c.canShoot,
-    steps: [
-      {
-        practice: "ranged",
-        target: "#abilities",
-        done: (c) => c.strike === "ranged",
-        keys: "Aim with the arrows and press X to shoot. Beer Blast uses no drink charges. Take a practice shot.",
-        pad: "Aim with the stick or D-pad and press RB to shoot. Beer Blast uses no drink charges.",
-        mouse: "Click Practice or press X to shoot straight ahead. Beer Blast uses no drink charges."
-      }
-    ]
-  },
-  {
-    id: "foam",
-    title: "Foam Splash",
-    category: "drinks",
-    trigger: (c) => c.company || c.foam,
-    available: (c) => !c.pack && c.canSplash,
-    steps: [
-      {
-        practice: "splash",
-        target: "#mug",
-        done: (c) => c.strike === "splash",
-        keys: "Press C to splash enemies all around you. It costs two drink charges. Pick up hops and water to brew a refill.",
-        pad: "Press RT to splash nearby enemies for two drink charges. Pick up hops and water to brew a refill.",
-        mouse: "Click Practice or press C to splash nearby enemies for two drink charges. Hops and water make a refill."
-      }
-    ]
-  },
+  // Keep previously discovered pages readable in older saves.
+  ...[["smack", 0], ["blast", 1], ["foam", 4]].map(([id, index]) => ({
+    id, title: drills[index].title, category: index ? "drinks" : "combat",
+    reference: true, trigger: () => false, steps: [drills[index]]
+  })),
   {
     id: "refill",
     title: "Brew a foam refill",
