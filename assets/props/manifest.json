@@ -179,6 +179,44 @@
       "overhead": false,
       "doors": [],
       "placeholder": true
+    },
+    {
+      "id": "barstool-waypost",
+      "file": "barstool-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "village-waypost",
+      "file": "village-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
     }
   ]
 }

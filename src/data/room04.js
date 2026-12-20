@@ -17,6 +17,8 @@ const rows = grid.map((r) => r.join(""));
 // A straight run of one prop (trees, hedges, fences) from (x0, y) to (x1, y), one every `step` tiles.
 const run = (id, x0, x1, y, step = 1) => Array.from({ length: Math.floor((x1 - x0) / step) + 1 }, (_, i) => ({ id, x: x0 + i * step, y }));
 
+const westSign = prop("barstool-waypost", 5.5, 18);
+
 export default {
   id: "schnitzelfritz_01",
   bounds: { minX: 0, minY: 0, maxX: W, maxY: H },
@@ -35,6 +37,9 @@ export default {
   terrain: { legend: { g: "grass", d: "dirt", s: "stone", p: "path" }, rows },
 
   props: [
+    westSign, prop("bush-a", 3.6, 17.6),
+    ...run("fence-h-a", 0.5, 2.5, 17.5), ...run("fence-h-a", 0.5, 3.5, 21.8),
+    prop("bush-a", 4.5, 22),
     prop("house-small-a", 34, 14), prop("house-small-a", 38, 26),
     prop("rock-small-a", 12, 15, "barrel-pair"), prop("sign-a", 32, 16),
     { id: "house-small-a", x: 14, y: 14 },                       // The village pub (door on its south side)
@@ -54,6 +59,7 @@ export default {
     actor("dry-wizard", "Flushmore", "grandmaster-flushmore", 34, 16)
   ],
   interactables: [
+    { id: "west-sign", x: westSign.x, y: westSign.y, w: 1.5, d: 0.25, dialogue: "dry-west-sign", prompt: "read the sign" },
     { id: "pub", x: 14, y: 14, w: 4, d: 3, dialogue: "dry-pub", prompt: "knock at the pub" },
     { id: "roads", x: 17, y: 20.5, w: 1, d: 0.5, dialogue: "dry-roads", prompt: "read directions" },
     { id: "pipes", x: 32, y: 16, w: 1, d: 0.5, dialogue: "dry-pipes", prompt: "read the notice" }

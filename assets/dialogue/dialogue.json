@@ -1554,6 +1554,17 @@
         }
       ]
     },
+    "dry-east-sign": {
+      "lines": [
+        "Schnitzelfritz Village, east. The name used to fit on the board before the goats got at it."
+      ]
+    },
+    "dry-west-sign": {
+      "lines": [
+        "Barstool Meadow, west through the gap in the fences.",
+        "Someone has scratched a note underneath. 'Melvin, if you can read this, turn round. You're nearly home.'"
+      ]
+    },
     "dry-roads": {
       "variants": [
         {
