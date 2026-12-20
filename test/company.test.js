@@ -30,6 +30,7 @@ function visit(id, story, save, paginate) {
   restoreVictories(state, story);
   const dialogue = createDialogue({ conversations, story, paginate });
   const stage = {
+    memory(t) { return t >= 5.8; },
     sound() {},
     pose() {},
     cue() {},
@@ -38,8 +39,8 @@ function visit(id, story, save, paginate) {
   const director = createCompany({ state, story, dialogue, conversations, stage, paginate, notify() {} });
   function advance() {
     dialogue.update(60);
-    dialogue.advance();
-    director.update(0.05);
+    director.advance();
+    director.update(director.remembering ? 6 : 0.05);
   }
   function move(x, y) {
     Object.assign(state.player, { x, y });
@@ -413,4 +414,35 @@ test("company pickups have a full player footprint clear of props and barriers",
       }
     }
   }
+});
+
+test("Bridge Road holds the last page of Jack's question through the memory and waits for Melvin's reply", () => {
+  const story = createStory({ co_affliction: true, line_walk: 6 });
+  const split = text => text.startsWith("How did") ? ["How did", "you die, anyway?"] : [text];
+  const { state, director, dialogue, advance } = visit("dry_crossing", story, null, split);
+  director.update(0.1);
+  advance();
+  assert.equal(director.remembering, false);
+  dialogue.update(1);
+  assert.equal(dialogue.view().text, "you die, anyway?");
+  assert.equal(director.advance(), "memory");
+  director.update(3);
+  assert.equal(director.advance(), "idle");
+  director.update(8, true);
+  assert.equal(director.remembering, true);
+  assert.equal(state.enemies.length, 0);
+  const replay = visit("dry_crossing", createStory(), makeSave(state, story));
+  replay.director.update(0.1);
+  replay.dialogue.update(1);
+  assert.equal(replay.dialogue.view().text, "How did you die, anyway?");
+  director.update(3);
+  assert.equal(director.remembering, false);
+  assert.equal(dialogue.view().text, "");
+  dialogue.update(1);
+  assert.equal(dialogue.view().speaker, "Melvin");
+  assert.equal(dialogue.view().text, "I'd rather not talk about it.");
+  assert.equal(state.enemies.length, 0);
+  advance();
+  assert.equal(story.get("co_walk"), true);
+  assert.equal(state.enemies.length, 2);
 });

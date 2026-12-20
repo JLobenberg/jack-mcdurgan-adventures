@@ -44,7 +44,7 @@ export function createFollowCamera(view = "tilted") {
       camera.updateProjectionMatrix();
     },
     // Sim (x, y) maps to three (x, 0, z=y). `frameDt` is REAL elapsed seconds.
-    update(targetX, targetY, bounds, frameDt) {
+    update(targetX, targetY, bounds, frameDt, focus) {
       // Keep the view inside the room so the void never shows.
       const { x: tx, y: tz } = clampCameraTarget(targetX, targetY, bounds, viewW, viewH);
 
@@ -56,9 +56,17 @@ export function createFollowCamera(view = "tilted") {
         cz += (tz - cz) * k;
       }
 
+      // Frame the speaker without disturbing the normal follow position.
+      const zoom = 1 + 3.5 * (focus?.amount || 0);
+      if (camera.zoom !== zoom) {
+        camera.zoom = zoom;
+        camera.updateProjectionMatrix();
+      }
+      const center = focus ? clampCameraTarget(cx + (focus.x - cx) * focus.amount,
+        cz + (focus.y - cz) * focus.amount, bounds, viewW / zoom, viewH / zoom) : { x: cx, y: cz };
       // Snap to the pixel grid so pixel art doesn't shimmer while scrolling.
-      const sx = Math.round(cx * PIXELS_PER_UNIT) / PIXELS_PER_UNIT;
-      const sz = Math.round(cz * PIXELS_PER_UNIT) / PIXELS_PER_UNIT;
+      const sx = Math.round(center.x * PIXELS_PER_UNIT * zoom) / (PIXELS_PER_UNIT * zoom);
+      const sz = Math.round(center.y * PIXELS_PER_UNIT * zoom) / (PIXELS_PER_UNIT * zoom);
       // Tilted: sit south of the target, looking north and down.
       camera.position.set(sx, HEIGHT * Math.sin(pitch), sz + HEIGHT * Math.cos(pitch));
       camera.lookAt(sx, 0, sz);

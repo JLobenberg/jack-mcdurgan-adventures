@@ -649,7 +649,7 @@ export function createRenderer(canvas, room, opts = {}) {
         if (spr === alt) spr.setFrame(punch ?? c.frame, punch === null ? row : actor.punchRow);
         else spr.setFrame(c.moving ? 1 + Math.floor(c.walk / 0.31) % 4 : 0, row);
       }
-      follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt);
+      follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt, pose.focus);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;
         const k = Math.max(0, shakeLeft / 0.25) * shakeMag, px = 1 / PIXELS_PER_UNIT;

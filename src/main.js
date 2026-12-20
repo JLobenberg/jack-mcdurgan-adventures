@@ -239,7 +239,7 @@ const company = stage && createCompany({ state, story, conversations, dialogue, 
 let talkingTo = null; // the NPC whose conversation is open
 function interact(choice) {
   if (dialogue.isOpen) {
-    const r = choice === undefined ? dialogue.advance() : dialogue.chooseIndex(choice);
+    const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
     if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
     return;
@@ -833,7 +833,7 @@ function frame(now) {
     pauseView.show(menu);
   }
   const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
-  const page = dialogue.view();
+  const page = company?.remembering ? { open: false } : dialogue.view();
   dialogueView.render(page, promptFor(near));
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }

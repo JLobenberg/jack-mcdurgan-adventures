@@ -81,7 +81,9 @@ export const lines = {
     ["Jack", "Anything come to mind?"],
     ["Melvin", "I remember being rather good at something."],
     ["Jack", "Splendid. We'll narrow it down eventually."],
-    ["Melvin", "Thank you, Jack."]
+    ["Melvin", "Thank you, Jack."],
+    ["Jack", "How did you die, anyway?", { memory: true }],
+    ["Melvin", "I'd rather not talk about it."]
   ],
   tap: [
     ["Jack", "Civilization at last!"],

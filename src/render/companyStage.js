@@ -2,6 +2,7 @@ import { wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
+import { createMemory } from "./melvinMemory.js";
 import { paintInterior } from "./interior.js";
 
 const knocks = [0, 0.2, 0.72];
@@ -97,6 +98,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     isMuted: () => music.muted,
     isHidden: () => document.hidden
   });
+  const recall = state.room.id === "dry_crossing" && !story.get("co_walk") && createMemory(canvas, sound);
   let gag = null;
   let audio;
   function unlock() {
@@ -109,6 +111,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     if (music.muted || !audio) return;
     const tones = {
       join: [392, 494, 587],
+      thought: [523, 659, 784],
+      clink: [1175],
       creak: [233, 254, 208],
       crash: [95, 64, 41],
       slam: [68],
@@ -134,6 +138,17 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     visual: {},
     sound,
     unlock,
+    memory(t) {
+      const melvin = this.visual.actors.find(c => c.id === "melvin");
+      if (!melvin || !recall) return true;
+      const amount = recall(t);
+      canvas.hidden = amount === null;
+      root.classList.toggle("remembering", !canvas.hidden);
+      if (canvas.hidden) return true;
+      this.visual.focus = { x: melvin.x, y: melvin.y - 1.25, amount };
+      melvin.facing = amount > 0.25 ? south : { x: 1, y: 0 };
+      return false;
+    },
     cue(key, i) {
       if (key === "knocking" && (i === 3 || i === 12)) sound("knock");
       if (key === "knocking" && i === 11) sound("answer");
@@ -272,19 +287,26 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
           v.mug = -0.12 - 0.28 * Math.max(...knocks.map(at => Math.max(0, 1 - Math.abs(t - at) * 9)));
         }
       }
+      // The arrival point sits behind the dialogue panel at the south edge.
+      // Stage both speakers above it without moving the simulation.
+      if (key === "walk") {
+        v.dx = 0.75;
+        v.dy = Math.min(0, 15.75 - p.y);
+        v.facing = { x: -1, y: 0 };
+      }
       if (key === "assist") v.facing = { x: -1, y: 0 };
       if (key === "tap") v.facing = toward(p, { x: 14, y: 14 });
       if (key)
         for (const [index, c] of v.actors.slice(0, party.length).entries()) {
           // Fan out for dialogue so all three faces remain readable at the bar and desk.
-          if (room.indoor || meal || key === "assist" || key === "knocking") {
+          if (room.indoor || meal || key === "walk" || key === "assist" || key === "knocking") {
             c.x = p.x + (index ? 1.8 : -1.8);
-            c.y = p.y + 0.24;
+            c.y = p.y + (key === "walk" ? v.dy : 0) + 0.24;
             if (meal) c.x = p.x + (p.x < 38 ? -1.65 : 1.65);
           }
           c.moving = false;
           c.swing = 0;
-          c.facing = room.indoor ? north : toward(c, p);
+          c.facing = room.indoor ? north : key === "walk" ? { x: 1, y: 0 } : toward(c, p);
           if (key === "publican" && i === 7) c.height = 1 + 0.12 * bob;
         }
       if (key === "leaf" || meal || key === "business") {

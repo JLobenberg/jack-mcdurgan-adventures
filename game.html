@@ -13,6 +13,7 @@
     #stage .player-name:focus { outline: calc(var(--s) * 1px) solid #fff2cb; }
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
     .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
+    #stage.remembering > :is(#upper-hud, #abilities, #mug, #hearts, #say, #chapter, #hint) { visibility: hidden; }
     #dialogue { z-index:6; }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }

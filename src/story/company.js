@@ -114,6 +114,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     if (story.get("co_friends")) return "talked_trio";
     return story.get("co_publican") ? "talked_pub" : "talked_village";
   }
+  let memoryTime = null;
   let scene = null,
     pageMap = [],
     lastBeat = -1,
@@ -192,6 +193,19 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     return choices[0];
   }
   return {
+    get remembering() { return memoryTime !== null; },
+    advance() {
+      if (memoryTime !== null) return "idle";
+      const page = dialogue.view();
+      const line = pageMap[page.index];
+      // Hold the question on its last page. A save mid-memory can replay
+      // from the question, and the reply won't start typing offscreen.
+      if (scene && page.complete && pageMap[page.index + 1] !== line && scripts[scene][line]?.[2]?.memory) {
+        memoryTime = 0;
+        return "memory";
+      }
+      return dialogue.advance();
+    },
     get active() {
       return !!scene;
     },
@@ -200,6 +214,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       if (state.player.defeated) {
         stage.pose(null, 0, 0);
         return;
+      }
+      if (memoryTime !== null) {
+        memoryTime += dt;
+        if (!stage.memory(memoryTime)) return;
+        memoryTime = null;
+        dialogue.advance();
       }
       if (scene && !dialogue.isOpen) finish();
       if (!scene && !dialogue.isOpen) {
