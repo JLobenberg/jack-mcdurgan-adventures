@@ -2,7 +2,8 @@ import { test } from "node:test";
 import { createSession } from "../src/save/session.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createState, restoreState, indexDefs, PLAYER_MAX_HP } from "../src/sim/index.js";
+import { createState, restoreState, indexDefs, PLAYER_MAX_HP, setMugTier, step } from "../src/sim/index.js";
+import { companyRooms } from "../src/data/company.js";
 import { createStory } from "../src/story/story.js";
 import { makeSave, sanitizeSave, createSaveStore, SAVE_KEY, saveKey, listSaves, lastCampaign } from "../src/save/save.js";
 import room from "../src/data/room01.js";
@@ -33,6 +34,26 @@ test("round trip: story, position, health and beaten enemies come back", () => {
   assert.equal(s2.targets[0].hp, 1);
 });
 
+test("a wooden tankard hit leaves the same fractional health after loading", () => {
+  const bridge = companyRooms.dry_crossing;
+  const state = createState(bridge, propDefs);
+  const hen = state.enemies[0];
+  Object.assign(state.player, { x: hen.x, y: hen.y + 1, facing: { x: 0, y: -1 } });
+  setMugTier(state.player.loadout, 2);
+  for (let i = 0; i < 10; i++) step(state, { moveX: 0, moveY: 0, attack: i === 0 }, 1 / 60);
+  assert.equal(hen.hp, 0.5);
+  const save = makeSave(state, createStory({ co_walk: true, mug_tier: 2 }));
+  const restored = createState(bridge, propDefs);
+  restoreState(restored, sanitizeSave(JSON.parse(JSON.stringify(save)), bridge, PLAYER_MAX_HP));
+  assert.equal(restored.enemies[0].hp, hen.hp);
+
+  const practice = createState(room, propDefs);
+  practice.targets[0].hp = 1.875;
+  const loaded = createState(room, propDefs);
+  restoreState(loaded, sanitizeSave(makeSave(practice, createStory()), room, PLAYER_MAX_HP));
+  assert.equal(loaded.targets[0].hp, 1.875);
+});
+
 test("a defeated Jack is not saved", () => {
   const s = createState(room, propDefs);
   s.player.defeated = true;
@@ -51,12 +72,12 @@ test("hostile values are cleaned: bad flag names, huge numbers, impossible healt
   const raw = makeSave(createState(room, propDefs), createStory());
   raw.story = { flags: { ok_flag: true, "__proto__": true, "Bad-Name": true, big: 1e12, text: "yes", n: 4 }, visits: { "melvin-greeting": 3, "../x": 1, neg: -2 } };
   raw.player.hp = 99;
-  raw.enemies = { "grunt-1": -5, "grunt-2": 2.5, ok: 1 };
+  raw.enemies = { "grunt-1": -5, "grunt-2": 2.5, ok: 1, huge: 100, invalid: NaN, text: "2" };
   const c = sanitizeSave(raw, room, PLAYER_MAX_HP);
   assert.deepEqual(c.story.flags, { ok_flag: true, n: 4 });
   assert.deepEqual(c.story.visits, { "melvin-greeting": 3 });
   assert.equal(c.player.hp, PLAYER_MAX_HP);
-  assert.deepEqual(c.enemies, { ok: 1 });
+  assert.deepEqual(c.enemies, { "grunt-2": 2.5, ok: 1 });
   assert.equal(({}).polluted, undefined);
 });
 
@@ -169,10 +190,99 @@ test("three independent Adventure slots preserve the previous save and reject st
   assert.equal(open(2).read().room, "dry_garden");
 });
 
+test("unreadable slot data requires explicit deletion and cannot erase a replacement", () => {
+  const storage = fakeStorage();
+  const key = saveKey("adventure");
+  const save = makeSave(createState(room, propDefs), createStory());
+  storage.setItem(key, '{"v":2,');
+  assert.equal(adventureSlot(1, storage).create("New", save), false);
+  const menu = createSlotMenu({ storage });
+  assert.match(menu.view().items[0], /unreadable/i);
+  menu.pick(0);
+  assert.deepEqual(menu.view().items, ["Delete", "Back"]);
+  menu.pick(0);
+  assert.equal(menu.view().items[menu.view().selected], "Keep save");
+  menu.pick();
+  assert.equal(storage.getItem(key), '{"v":2,');
+  menu.pick(0);
+  storage.setItem(key, JSON.stringify(save));
+  menu.pick(1);
+  assert.deepEqual(adventureSlot(1, storage).read(), save);
+  storage.setItem(key, "null");
+  const retry = createSlotMenu({ storage });
+  retry.pick(0);
+  retry.pick(0);
+  retry.pick(1);
+  assert.equal(storage.getItem(key), null);
+});
+
+test("storage read failures never authorize creation or show a free slot", () => {
+  let writes = 0;
+  const storage = {
+    getItem() { throw new Error("blocked"); },
+    setItem() { writes += 1; }
+  };
+  const menu = createSlotMenu({ storage });
+  assert.match(menu.view().items[0], /unavailable/i);
+  menu.pick(0);
+  assert.equal(menu.view().screen, "slots");
+  assert.match(menu.view().heading, /storage/i);
+  const save = makeSave(createState(room, propDefs), createStory());
+  assert.equal(adventureSlot(1, storage).create("Jack", save), false);
+  assert.equal(writes, 0);
+});
+
+test("Continue explains invalid positions without leaving the menu or rewriting the save", () => {
+  const storage = fakeStorage();
+  const save = makeSave(createState(companyRooms.dry_arrival, propDefs), createStory());
+  save.player.x = -100;
+  const key = saveKey("adventure");
+  storage.setItem(key, JSON.stringify(save));
+  const picker = createSlotMenu({ storage });
+  picker.pick(0);
+  assert.equal(picker.pick(0), undefined);
+  assert.match(picker.view().heading, /cannot be loaded/i);
+  assert.equal(storage.getItem(key), JSON.stringify(save));
+});
+
+test("Continue accepts the original unnamed version one Adventure slot", () => {
+  const storage = fakeStorage();
+  const legacy = { v: 1, room: "dry_meadow", player: { x: 16, y: 12, hp: 3 } };
+  storage.setItem(saveKey("adventure"), JSON.stringify(legacy));
+  const menu = createSlotMenu({ storage });
+  menu.pick(0);
+  assert.equal(menu.pick(0), "slot:1");
+  assert.deepEqual(adventureSlot(1, storage).read(), legacy);
+});
+
+test("a stale Continue cannot start another player's replacement run", () => {
+  const storage = fakeStorage();
+  const save = makeSave(createState(room, propDefs), createStory());
+  const open = () => adventureSlot(1, storage);
+  assert.ok(open().create("First", save));
+  const menu = createSlotMenu({ storage });
+  menu.pick(0);
+  assert.ok(open().remove());
+  assert.ok(open().create("Second", save));
+  assert.equal(menu.pick(0), undefined);
+  assert.match(menu.view().heading, /reopen/i);
+  assert.equal(open().name, "Second");
+});
+
+test("renaming back to the original name checks the latest stored name", () => {
+  const storage = fakeStorage();
+  const open = () => adventureSlot(1, storage);
+  assert.ok(open().create("Jack", makeSave(createState(room, propDefs), createStory())));
+  const slot = open();
+  assert.ok(open().rename("Melvin"));
+  assert.ok(slot.rename("Jack"));
+  assert.equal(open().name, "Jack");
+});
+
 test("slot picker requires a name, defaults deletion to keep and deletes only after confirmation", () => {
   const storage = fakeStorage();
   let name = " ";
-  const menu = createSlotMenu({ storage, input: () => name, freshSave: () => ({ v: 2, room: "dry_meadow" }) });
+  const menu = createSlotMenu({ storage, input: () => name, freshSave: () => makeSave(createState(companyRooms.dry_arrival, propDefs), createStory()) });
   menu.pick(1); menu.pick();
   assert.equal(menu.view().screen, "create");
   name = "Mel";

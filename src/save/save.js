@@ -77,7 +77,8 @@ export function sanitizeSave(raw, room, maxHp) {
     const b = room.bounds;
     if (!isNum(pl.x) || !isNum(pl.y) || pl.x < b.minX || pl.x > b.maxX || pl.y < b.minY || pl.y > b.maxY) return null;
     const hp = Number.isInteger(pl.hp) ? Math.min(maxHp, Math.max(1, pl.hp)) : maxHp;
-    const hpMap = (m) => Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => ID_RE.test(k) && Number.isInteger(v) && v >= 0 && v <= 99));
+    // Tankard and splash damage can leave enemies and dummies with fractional HP.
+    const hpMap = (m) => Object.fromEntries(Object.entries(m || {}).filter(([k, v]) => ID_RE.test(k) && isNum(v) && v >= 0 && v <= 99));
     const lo = raw.loadout && typeof raw.loadout === "object" ? raw.loadout : null;
     const loadout = lo && typeof lo.drink === "string" && DRINK_IDS.includes(lo.drink) && Number.isInteger(lo.fill) && lo.fill >= 0 && lo.fill <= 99
       ? { drink: lo.drink, fill: lo.fill } : null;
@@ -91,6 +92,10 @@ export function lastCampaign(storage = browserStorage()) {
   try { return storage ? storage.getItem(LAST_CAMPAIGN_KEY) || null : null; } catch { return null; }
 }
 
+export function hasSaveHeader(raw) {
+  return !!raw && READABLE_VERSIONS.includes(raw.v) && typeof raw.room === "string";
+}
+
 // Peek at each campaign's save file for the title screen: [{ id, label, hasSave, savedAt, room }]. Never throws.
 export function listSaves(campaigns, storage = browserStorage()) {
   return campaigns.map((c) => {
@@ -99,7 +104,7 @@ export function listSaves(campaigns, storage = browserStorage()) {
       const text = storage && (storage.getItem(saveKey(c.id)) || (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
       raw = text ? JSON.parse(text) : null;
     } catch { raw = null; }
-    const ok = !!raw && typeof raw === "object" && READABLE_VERSIONS.includes(raw.v) && typeof raw.room === "string";
+    const ok = hasSaveHeader(raw);
     return { id: c.id, label: c.label, hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
   });
 }
@@ -122,18 +127,24 @@ export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_
     if (!old) return;
     storage.setItem(key, old); storage.removeItem(SAVE_KEY);
   };
+  // Only null means an empty slot. A failed read must never authorize a new game.
+  function readRaw() {
+    try {
+      migrateLegacy();
+      return storage.getItem(key);
+    } catch { return undefined; }
+  }
+  function inspect() {
+    const raw = readRaw();
+    try { return { raw, save: raw ? JSON.parse(raw) : null }; }
+    catch { return { raw, save: null }; }
+  }
   return {
     get available() { return storage !== null; },
     get campaign() { return campaign; },
-    // Returns the parsed JSON (still untrusted: pass it to sanitizeSave) or null.
-    read() {
-      if (!storage) return null;
-      try {
-        migrateLegacy();
-        const text = storage.getItem(key);
-        return text ? JSON.parse(text) : null;
-      } catch { return null; }
-    },
+    readRaw,
+    inspect,
+    read() { return inspect().save; },
     // Writes only when something besides the timestamp changed. Returns true if it wrote.
     write(save) {
       if (!storage || !save) return false;
