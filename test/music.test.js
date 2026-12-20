@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createMusic } from "../src/audio/music.js";
-import room from "../src/data/room01.js";
+import { ROOMS } from "../src/data/rooms.js";
+import { TITLE_MUSIC } from "../src/data/music.js";
 
 const TRACKS = [
   { id: "a", file: "a.mp3", volume: 0.5, loop: true },
@@ -182,11 +183,50 @@ test("unknown track ids are rejected clearly", () => {
   assert.throws(() => music.play("nope"), /unknown music track "nope"/);
 });
 
-test("the starter room's playlist ids exist in the music manifest and alternate both tracks", () => {
-  const m = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
-  assert.ok(room.musicPlaylist.length >= 2);
-  for (const id of room.musicPlaylist) assert.ok(m.tracks.some((t) => t.id === id), `playlist track "${id}" not in manifest`);
-  assert.equal(new Set(room.musicPlaylist).size, m.tracks.length, "every track is in the playlist");
-  assert.ok(m.tracks.some((t) => t.id === room.musicTitle), "title track is in the manifest");
-  assert.notEqual(room.musicTitle, room.musicPlaylist[0], "the game starts on the other track");
+test("every room has a gameplay rotation, with no adjacent takes or title theme", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  const theme = tracks.find(t => t.id === TITLE_MUSIC);
+  assert.equal(theme.file, "quiet-morning-in-schnitzlefritz.mp3");
+  assert.equal(theme.loop, true);
+  const used = new Set();
+  const song = id => id.replace(/-take-\d+$/, "");
+  for (const { musicPlaylist: ids } of Object.values(ROOMS)) {
+    assert.ok(ids.length >= 2);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const [i, id] of ids.entries()) {
+      assert.notEqual(id, TITLE_MUSIC);
+      assert.notEqual(song(id), song(ids[(i + 1) % ids.length]));
+      used.add(id);
+    }
+  }
+  assert.deepEqual(used, new Set(tracks.filter(t => t !== theme).map(t => t.id)));
+});
+
+test("starting gameplay before the audio gesture discards the pending title loop", () => {
+  const { music, made } = listSetup();
+  music.play("a");
+  music.playlist(["b", "a"]);
+  music.unlock();
+  music.unlock();
+  assert.equal(music.currentId, "b");
+  assert.equal(made.length, 1);
+  assert.equal(made[0].loop, false);
+});
+
+test("controller input and mute toggles cannot restart an ended track in the silent gap", () => {
+  const { music, made, tick } = listSetup(NaN);
+  music.playlist(["a", "b"]);
+  music.unlock();
+  tick(2);
+  made[0].ended = true;
+  made[0].play = () => assert.fail("replayed the previous track");
+  music.unlock();
+  tick(0.1);
+  music.unlock();
+  music.setMuted(true);
+  music.setMuted(false);
+  tick(1.9);
+  assert.equal(made.length, 1);
+  tick(0.2);
+  assert.equal(music.currentId, "b");
 });

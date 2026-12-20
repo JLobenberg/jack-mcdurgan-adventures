@@ -1,3 +1,4 @@
+import { playlists } from "./music.js";
 // Starter clearing (v2: terrain map + props). Plain data, no logic.
 // World units: 1 unit = 1 tile = 16 px. Axes: +x east, +y south. Map is 40 x 30 tiles.
 //
@@ -21,13 +22,7 @@ export default {
     east: { x: 39.4, y: 15, w: 1.2, h: 8 },
     west: { x: 0.6, y: 15, w: 1.2, h: 8 }
   },
-  // Music: these tracks alternate forever, each one starting under the tail of the last
-  // (ids: assets/audio/music/manifest.json). Other rooms can instead use `music: "<id>"` for one
-  // looping track, optionally with `musicZones` (rectangles that switch track; see audio/zones.js).
-  musicTitle: "quiet-morning-in-schnitzlefritz", // loops on the title screen only
-  musicPlaylist: ["winding-roads-of-fallvalley", "quiet-morning-in-schnitzlefritz"], // in game: starts with the OTHER track, then they alternate
-  // Between tracks: fade out (musicFadeOut s), silence (musicGap s), fade in (musicFadeIn s). Defaults 3 / 2 / 3.
-  musicFadeOut: 3, musicGap: 2, musicFadeIn: 3,
+  musicPlaylist: playlists.clearing,
 
   // Training dummy: a solid target the tankard swing can hit (hp 3). Placeholder until enemies exist.
   targets: [{ id: "training-dummy", x: 23.5, y: 15, radius: 0.4, hp: 3 }],

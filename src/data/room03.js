@@ -1,3 +1,4 @@
+import { playlists } from "./music.js";
 // The Brewery of Doom, entry cellar (`brewery_dungeon_01`): a dungeon-clearing COMBAT TESTBED beyond the
 // north gate of the Rotten Woods. Everything tunable is data here or in
 // src/sim/enemies.js and src/sim/attacks.js.
@@ -23,7 +24,7 @@ export default {
   playerStart: { x: 20, y: 29.5 },
   spawns: { from_woods_south: { x: 20, y: 29.5 } },
   portalZones: { south: { id: "back-to-woods", x: 20, y: 31.25, w: 10, h: 1.5 } }, // the north way on (the marshes) is not built yet; the cleared-exit summary stands in
-  music: "winding-roads-of-fallvalley", // placeholder: no brewery track yet
+  musicPlaylist: playlists.brewery,
   // A defeat here shows Retry Room / Exit to Main Menu instead of respawning by itself.
   retryOnDefeat: true,
   // Story flag the room's trigger sets when everything is beaten (and the exit gate waits for).

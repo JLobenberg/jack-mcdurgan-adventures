@@ -9,6 +9,7 @@ import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
+import { TITLE_MUSIC } from "./data/music.js";
 import { createMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
@@ -81,8 +82,8 @@ function startGameMusic() {
   if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
   else if (musicOn && room.music) music.play(room.music);
 }
-// The title screen has its own looping track (room.musicTitle); the room's music takes over, with a crossfade, once play begins.
-if (musicOn && room.musicTitle && !(newGame || params.get("skiptitle") === "1")) music.play(room.musicTitle);
+// The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
+if (musicOn && !(newGame || params.get("skiptitle") === "1")) music.play(TITLE_MUSIC);
 else startGameMusic();
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
@@ -603,7 +604,7 @@ function frame(now) {
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => step(state, actions.consume(held), dt));
 
-  if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
+  if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
   if (started) evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state));

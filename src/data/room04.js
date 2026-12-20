@@ -1,3 +1,4 @@
+import { playlists } from "./music.js";
 // THE REAL CAMPAIGN, room 1: Jack's corner of Schnitzelfritz Valley. BOILERPLATE: a calm, empty starting
 // area to build the world from. Everything here is placeholder scenery (the same props as the test rooms)
 // and is meant to be rewritten room by room as the story and art arrive.
@@ -32,10 +33,7 @@ export default {
     west: { x: 0.6, y: 18.5, w: 1.2, h: 4 }
   },
 
-  // Music: the title screen loops musicTitle; in game the playlist alternates (ids: assets/audio/music/manifest.json).
-  musicTitle: "quiet-morning-in-schnitzlefritz",
-  musicPlaylist: ["winding-roads-of-fallvalley", "quiet-morning-in-schnitzlefritz"],
-  musicFadeOut: 3, musicGap: 2, musicFadeIn: 3,
+  musicPlaylist: playlists.valley,
 
   terrain: { legend: { g: "grass", d: "dirt", s: "stone", p: "path" }, rows },
 

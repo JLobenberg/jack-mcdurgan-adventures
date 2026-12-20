@@ -1,3 +1,4 @@
+import { playlists } from "./music.js";
 // The Rotten Woods (pilot area 2): a cramped, foggy borderland south of the Brewery of Doom.
 // 36 x 28 tiles, same conventions as room01.js. Bushes still stand in for mushrooms.
 //
@@ -26,7 +27,7 @@ export default {
     north: { id: "brewery-road", x: 18, y: 1, w: 4, h: 1.8 }, // down into the Brewery cellar once the gate is open
     west: { x: 0.6, y: 25.5, w: 1.2, h: 4 }
   },
-  music: "winding-roads-of-fallvalley", // placeholder: no woods track yet
+  musicPlaylist: playlists.woods,
 
   targets: [],
   enemies: [

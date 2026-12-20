@@ -53,6 +53,7 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
   }
 
   function run(t) {
+    if (t.audio.ended) return; // repeated gamepad gestures must not restart a finished song during the gap
     const p = t.audio.play();
     if (p && p.catch) p.catch(() => { unlocked = false; }); // blocked: wait for the next gesture
   }
@@ -72,6 +73,7 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
       if (!ids.length) return;
       fadeOut = fadeOutSeconds; gap = gapSeconds; fadeIn = fadeInSeconds; nextIn = null;
       if (ids.length === 1) { api.play(ids[0]); return; } // nothing to alternate with
+      pendingId = null;
       list = [...ids]; listIndex = 0;
       if (!unlocked) { pendingList = list; return; }
       start(list[0], fadeSeconds, false);
@@ -117,7 +119,8 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
           const out = known ? Math.min(fadeOut, a.duration / 3) : fadeOut; // short tracks: never fade longer than a third
           if (a.ended || (known && a.duration - a.currentTime <= out)) {
             current.queued = true;
-            if (!a.ended) { current.target = 0; current.fade = out; }
+            current.target = 0; current.fade = out;
+            if (a.ended) { current.gain = 0; applyVolume(current); }
             nextIn = (a.ended ? 0 : out) + gap;
           }
         } else if (nextIn !== null) {
