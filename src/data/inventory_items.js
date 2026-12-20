@@ -12,7 +12,22 @@ export const ITEMS = [
   { id: "water", name: "Water", maxStack: 10, color: "#4a90d9", mark: "W", tip: "Clean enough. Combine with hops to brew." },
   { id: "fresh_brew", name: "Fresh Brew", maxStack: 5, color: "#e8b630", mark: "B", tip: "A quick brew. Use it to top up the mug (+2).", use: { topUp: 2 } },
   { id: "bitter_brew", name: "Bitter Brew", maxStack: 5, color: "#c9772a", mark: "I", tip: "Strong and smug. Use it to top up the mug (+4).", use: { topUp: 4 } },
-  { id: "master_tap_key", name: "Master Tap Key", keyItem: true, maxStack: 1, color: "#d8c24a", mark: "K", tip: "Unlocks every barrel in the valley and one very dramatic gate." }
+  { id: "master_tap_key", name: "Master Tap Key", keyItem: true, maxStack: 1, color: "#d8c24a", mark: "K", tip: "Unlocks every barrel in the valley and one very dramatic gate." },
+  // ---- Batch 1.5 items (icons exist; most have no source in the world yet, so they cannot be found until content places them) ----
+  { id: "yeast_clump", name: "Yeast Clump", maxStack: 10, color: "#e8dcc0", mark: "Y", tip: "Lively. Brewers adore it, everyone else just sneezes." },
+  { id: "spiced_peat", name: "Spiced Peat", maxStack: 10, color: "#6a4a2a", mark: "P", tip: "Smoulders gently. Smells like a very old pub." },
+  { id: "iron_band", name: "Iron Band", maxStack: 5, color: "#8a8f96", mark: "I", tip: "A weapon part. Strong enough to hold a mug together." },
+  { id: "brass_tap", name: "Brass Tap", maxStack: 5, color: "#d8a83a", mark: "T", tip: "A weapon part. Surprisingly shiny for a tap." },
+  { id: "oak_stave", name: "Oak Stave", maxStack: 5, color: "#9a6a3a", mark: "O", tip: "A weapon part. Good wood from a good barrel." },
+  { id: "pub_pretzel", name: "Pub Pretzel", maxStack: 5, color: "#c98a3a", mark: "Z", tip: "Salty and slightly stale. Nothing uses it yet." },
+  { id: "chamomile_flask", name: "Chamomile Flask", maxStack: 5, color: "#e8e0a0", mark: "C", tip: "Calming tea in a flask. Nothing uses it yet." },
+  { id: "jameson_shot", name: "Jameson Shot", maxStack: 3, color: "#3a6a3a", mark: "J", tip: "Locked for now. Not obtainable until the shot is unlocked." },
+  { id: "mismatched_sock", name: "Mismatched Sock", maxStack: 1, color: "#c05a4a", mark: "S", tip: "A curio. Its partner is somewhere in the valley." },
+  { id: "painted_pebble", name: "Painted Pebble", maxStack: 1, color: "#9a9a8a", mark: "R", tip: "A curio. Someone painted a tiny map on it." },
+  { id: "corkscrew_token", name: "Corkscrew Token", maxStack: 1, color: "#d8c24a", mark: "X", tip: "A curio. Good for exactly one bad pun." },
+  { id: "cellar_deed", name: "Cellar Deed", keyItem: true, maxStack: 1, color: "#e8d8a8", mark: "D", tip: "The deed to the cellar. Melvin was right that it exists." },
+  { id: "mason_ledger", name: "Mason's Ledger", keyItem: true, maxStack: 1, color: "#8a5a2a", mark: "L", tip: "The mason's missing ledger. Take it back to Melvin." },
+  { id: "melvins_underwear", name: "Melvin's Underwear", keyItem: true, maxStack: 1, color: "#b8c8e0", mark: "U", tip: "Do not ask. Do not return it either." }
 ];
 export const itemDef = (id) => ITEMS.find((i) => i.id === id) || null;
 
@@ -25,4 +40,6 @@ export const PICKUP_ITEMS = { hops: "hops", water: "water" };
 export const COUNTER_ITEMS = { hops: "hops", water: "water" };
 
 // A story flag that hands over a key item (it appears in keyItems with a toast the first time the flag is true).
-export const KEY_ITEM_FLAGS = { q_woods_key_found: "master_tap_key" };
+export const KEY_ITEM_FLAGS = { q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };
+// A key item handed back leaves the pocket when this flag turns on (and is not granted again): the ledger goes back to Melvin.
+export const KEY_ITEM_RETIRE_FLAGS = { mason_ledger: "q_ledger_done" };

@@ -268,3 +268,10 @@ test("icons: every inventory item has art, and unknown ids give no icon (letter-
   assert.equal(iconCell(ICON_FOR, "nope"), null);
   for (const m of ALL_MUGS) if (m.id !== "pewter_stein") assert.ok(iconCell(MUG_ICON_FOR, m.id), m.id);
 });
+
+test("key item flags: grants and retirements point at real key items; the ledger is granted on found, retired on done", async () => {
+  const { KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } = await import("../src/data/inventory_items.js");
+  for (const id of [...Object.values(KEY_ITEM_FLAGS), ...Object.keys(KEY_ITEM_RETIRE_FLAGS)]) assert.ok(itemDef(id) && itemDef(id).keyItem, id);
+  assert.equal(KEY_ITEM_FLAGS.q_ledger_found, "mason_ledger");
+  assert.equal(KEY_ITEM_RETIRE_FLAGS.mason_ledger, "q_ledger_done");
+});

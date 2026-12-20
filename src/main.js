@@ -32,7 +32,7 @@ import { createJournal } from "./ui/journal.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
 import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
-import { COUNTER_ITEMS, KEY_ITEM_FLAGS, itemDef } from "./data/inventory_items.js";
+import { COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } from "./data/inventory_items.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
@@ -215,8 +215,12 @@ function syncInventory() {
     if (n > 0 && addItem(inv, itemId, n).ok) story.apply({ [counter]: { add: -n } });
     if (n < want && performance.now() - fullToldAt > 4000) { fullToldAt = performance.now(); hud.say(BACKPACK_FULL_MESSAGE, 2600); }
   }
+  for (const [itemId, flag] of Object.entries(KEY_ITEM_RETIRE_FLAGS)) {
+    if (story.get(flag) && hasKeyItem(inv, itemId)) inv.keyItems = inv.keyItems.filter((id) => id !== itemId);
+  }
   for (const [flag, itemId] of Object.entries(KEY_ITEM_FLAGS)) {
-    if (story.get(flag) && !hasKeyItem(inv, itemId) && addItem(inv, itemId).ok) hud.say(`Key item: ${itemDef(itemId).name}`, 2600);
+    const retired = KEY_ITEM_RETIRE_FLAGS[itemId] && story.get(KEY_ITEM_RETIRE_FLAGS[itemId]);
+    if (story.get(flag) && !retired && !hasKeyItem(inv, itemId) && addItem(inv, itemId).ok) hud.say(`Key item: ${itemDef(itemId).name}`, 2600);
   }
 }
 

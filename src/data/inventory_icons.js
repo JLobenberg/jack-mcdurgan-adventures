@@ -38,7 +38,11 @@ export const ICON_FOR = {
   water: "water",
   fresh_brew: "fresh_foam_refill",        // placeholder pairing: the closest top-up art
   bitter_brew: "stout_charge_flask",      // placeholder pairing: the closest strong top-up art
-  master_tap_key: "master_tap_key"
+  master_tap_key: "master_tap_key",
+  yeast_clump: "yeast_clump", spiced_peat: "spiced_peat", iron_band: "iron_band", brass_tap: "brass_tap", oak_stave: "oak_stave",
+  pub_pretzel: "pub_pretzel", chamomile_flask: "chamomile_flask", jameson_shot: "jameson_shot",
+  mismatched_sock: "mismatched_sock", painted_pebble: "painted_pebble", corkscrew_token: "corkscrew_token",
+  cellar_deed: "cellar_deed", mason_ledger: "mason_ledger", melvins_underwear: "melvins_underwear"
 };
 // Mugs: the art has four weapon icons for our five tiers; the Pewter Stein has none yet (letter chip / no icon until art arrives).
 export const MUG_ICON_FOR = {
