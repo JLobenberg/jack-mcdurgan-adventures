@@ -241,7 +241,7 @@ test("controller input and mute toggles cannot restart an ended track in the sil
   assert.equal(music.currentId, "b");
 });
 
-test("an opening reload resumes the song until it finishes or the scene ends", () => {
+test("an opening reload resumes the song until it finishes in full", () => {
   const { made, music, tick } = listSetup(40);
   music.playlist(["a", "b"], { intro: "b", offset: 12, gapSeconds: 2 });
   assert.equal(music.introTime, 12);
@@ -315,20 +315,24 @@ test("an old opening offset cannot leak into exploration, returns or pub visits"
   }
 });
 
-test("the trapdoor stops the pub song immediately even if muted or awaiting input", () => {
-  for (const mode of ["playing", "muted", "pending"]) {
-    const { made, music } = listSetup();
-    music.playlist(["a", "b"], { intro: "b" });
-    if (mode !== "pending") music.unlock();
-    if (mode === "muted") music.setMuted(true);
-    music.endIntro();
-    music.setMuted(false);
-    music.unlock();
-    music.endIntro();
-    assert.equal(music.currentId, "a");
-    assert.equal(music.introTime, null);
-    assert.equal(made.length, mode === "pending" ? 1 : 2);
-    assert.equal(made.at(-1).paused, false);
-    if (mode !== "pending") assert.equal(made[0].paused, true);
+test("the pub intro plays once through the fall and never enters the meadow rotation", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  const made = [];
+  const music = createMusic({ tracks, storage: null, audioFactory(url) {
+    const audio = { url, play() {}, pause() {} };
+    made.push(audio);
+    return audio;
+  } });
+  const room = companyRooms.dry_arrival;
+  startRegionMusic(music, room, openingMusic(room));
+  assert.equal(music.currentId, PUB_MUSIC);
+  assert.equal(made[0].loop, false);
+  assert.deepEqual(openingMusic(room, { co_pint: true }), {});
+  for (const id of [...room.musicPlaylist, room.musicPlaylist[0]]) {
+    made.at(-1).ended = true;
+    music.update(0.1);
+    music.update(10);
+    assert.equal(music.currentId, id);
+    assert.notEqual(id, PUB_MUSIC);
   }
 });

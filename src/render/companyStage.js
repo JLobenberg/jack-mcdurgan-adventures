@@ -148,7 +148,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     end(key) {
       gag = null;
       if (key === "pint") {
-        music.endIntro();
+        // The opening song finishes naturally in the meadow under the crash.
         sound("crash");
         renderer.shake(0.42);
       }
