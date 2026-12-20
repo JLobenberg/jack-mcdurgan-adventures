@@ -159,3 +159,8 @@
 #journal article p {
   margin: 0.65em 0;
 }
+
+#stage #journal.cartography {
+  width: min(96%, calc(310 * var(--unit)));
+}
+#journal.cartography svg { font-family: "Pixelify Sans", monospace; }

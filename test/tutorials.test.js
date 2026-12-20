@@ -170,7 +170,7 @@ test("each production clip has a distinct event, with no launch during windup", 
   const events = [
     { type: "swing" },
     { type: "hit" },
-    { type: "hit", kill: true },
+    { type: "hit", heavy: true },
     { type: "spill" },
     { type: "hit", ranged: true },
     { type: "splash" },

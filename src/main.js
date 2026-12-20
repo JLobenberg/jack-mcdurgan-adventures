@@ -1,3 +1,4 @@
+import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
 import { createTutorialView } from "./ui/tutorialView.js";
 import { adventureSlot, SLOT_IDS } from "./save/slots.js";
@@ -20,7 +21,7 @@ import { TITLE_MUSIC } from "./data/music.js";
 import { createMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
-import { createSfx, dialogueSound, COMBAT_SFX, combatSound } from "./audio/sfx.js";
+import { createSfx, dialogueSound, COMBAT_SFX, combatCues } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -158,9 +159,10 @@ const dialogue = createDialogue({ conversations, paginate: paginateText, story }
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (adventure) restoreVictories(state, story);
 const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
+if (adventure && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device);
+const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, adventure ? state : null);
 const lessons = createTutorialView(stageEl, {
   skip: () => fieldGuide.skip(), openPack: openInventory, openJournal: () => journal.toggle()
 });
@@ -248,12 +250,10 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 // Once per frame: what the sim reports (pickups), what the story changed (a tavern tap, a better mug).
 function syncMug() {
   let hitHeard = false;
-  const heard = new Set();
-  for (const ev of state.events.splice(0)) {
+  const events = state.events.splice(0);
+  if (events.length) for (const cue of combatCues(events)) combatSfx.play(cue);
+  for (const ev of events) {
     fieldGuide.event(ev);
-    const sound = combatSound(ev);
-    const channel = COMBAT_SFX[sound]?.group;
-    if (sound && !heard.has(channel)) { combatSfx.play(sound); heard.add(channel); }
     if (ev.type === "swing") { rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; }
     if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
       if (!hitHeard) { rumble.play(ev.kill ? "kill" : "hit"); }
@@ -329,6 +329,7 @@ function goToRoom(to) {
   const nextStory = createStory();
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
+  if (adventure) recordVisit(nextStory, to.room);
   const save = makeTransitionSave(state, nextStory, to);
   if (!saves.write(save) && !saves.isCurrent(save)) {
     flash("Could not save. Check browser storage and try entering again.");
@@ -403,6 +404,7 @@ function titleAction(action) {
     sfx.play("campaignstart");
     if (verb !== "erase" && id === campaign.id) {
       started = true;
+      if (adventure) recordVisit(story, room.id);
       titleView.hide();
       startGameMusic();
     } else {

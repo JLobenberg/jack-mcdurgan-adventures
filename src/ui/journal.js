@@ -1,3 +1,4 @@
+import { renderMap } from "./maps.js";
 import { categories } from "../data/tutorials.js";
 import { lessonIcon } from "./tutorialView.js";
 // Quest journal: a small panel (toggle with Tab) showing each quest, its current objective, the
@@ -11,7 +12,8 @@ export function createJournal(
   resources = () => ({ hops: 0, water: 0 }),
   objective = null,
   guide,
-  device = () => "keys"
+  device = () => "keys",
+  mapState = null
 ) {
   const panel = document.createElement("div"),
     el = document.createElement("section");
@@ -21,7 +23,9 @@ export function createJournal(
   shade.hidden = true;
   stage.append(shade, panel);
   shade.onclick = close;
-  let library = false,
+  const tabs = mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
+  const labels = { quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  let tab = "quests",
     filter = null,
     selected = 0;
   const entries = () => guide.pages(device(), filter);
@@ -37,11 +41,13 @@ export function createJournal(
   }
   function render() {
     drawn = key();
-    panel.innerHTML = `<nav><button data-tab="quests" aria-pressed="${!library}">Quests</button>
-      <button data-tab="library" aria-pressed="${library}">Tutorials</button>
+    const map = tab === "world" || tab === "town";
+    panel.classList.toggle("cartography", map);
+    panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
     panel.append(el);
-    if (!library) draw();
+    if (map) el.innerHTML = renderMap(tab, story, mapState);
+    else if (tab === "quests") draw();
     else {
       const pages = entries(),
         page = pages[selected];
@@ -69,11 +75,20 @@ export function createJournal(
         : device() === "mouse"
           ? "Choose a tab or lesson to read it."
           : "← → Tabs   ↑ ↓ Lessons   Esc Back";
+    if (map)
+      footer.textContent =
+        (tab === "world" ? "Visited places" : "Village plan") +
+        "   ·   " +
+        (device() === "pad"
+          ? "D-pad ← → Tabs   B Back"
+          : device() === "mouse"
+            ? "Click a tab to switch maps"
+            : "← → Tabs   Esc Back");
     panel.append(footer);
     panel.querySelector("[data-index][aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
   }
-  function show(tab = false, subset = null) {
-    library = tab;
+  function show(next = "quests", subset = null) {
+    tab = next;
     filter = subset;
     selected = 0;
     shown = true;
@@ -85,7 +100,7 @@ export function createJournal(
     const data = e.target.closest("button")?.dataset;
     if (!data) return;
     if (data.close !== undefined) close();
-    else if (data.tab) show(data.tab === "library");
+    else if (data.tab) show(data.tab);
     else select(Number(data.index));
   };
   let shown = false,
@@ -149,13 +164,15 @@ export function createJournal(
       else show();
     },
     help(subset = null) {
-      show(true, subset);
+      show("library", subset);
     },
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
-      else if (code === "ArrowRight" || code === "KeyH" || (filter && code === "Enter")) show(true);
-      else if (code === "ArrowLeft") show();
-      else if (library && (code === "ArrowUp" || code === "ArrowDown"))
+      else if (code === "KeyH" || (filter && code === "Enter")) show("library");
+      else if (code === "ArrowRight" || code === "ArrowLeft") {
+        const delta = code === "ArrowRight" ? 1 : -1;
+        show(tabs[(tabs.indexOf(tab) + delta + tabs.length) % tabs.length]);
+      } else if (tab === "library" && (code === "ArrowUp" || code === "ArrowDown"))
         select(selected + (code === "ArrowUp" ? -1 : 1));
     },
     update() {

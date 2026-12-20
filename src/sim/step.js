@@ -3,7 +3,7 @@ import { stepParty } from "./party.js";
 import { applyIntent } from "./movement.js";
 import { resolveWorld } from "./collision.js";
 import { stepActions } from "./actions.js";
-import { tickAttack, ATTACKS, DODGE, GUARD, phaseAt } from "./attacks.js";
+import { hitMultiplier, tickAttack, ATTACKS, DODGE, GUARD, phaseAt } from "./attacks.js";
 import { onHit, onKill, stepPuddles } from "./loadout.js";
 import { spawnDrops, stepPickups } from "./pickups.js";
 import { stepEnemies, hurtEnemy } from "./enemies.js";
@@ -82,7 +82,7 @@ export function step(state, intent, dt) {
   }
   for (const hit of tickAttack(p, [...state.targets, ...living])) {
     // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
-    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, dummy: !hit.kind, splash: swing.kind === "splash" });
+    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
     addFx(state, "impact", hit.x, hit.y);
     addFx(state, "decal", hit.x, hit.y);
     splashAt(state, hit.x, hit.y, 5);

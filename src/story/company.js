@@ -4,7 +4,7 @@ import { places } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
 
-export const exchanges = ["ambition", "home", "shoulder", "company", "blue"];
+export const exchanges = ["ambition", "home", "last_words", "shoulder", "company", "blue"];
 const route = [
   ["chicken", "dry_arrival", "Find civilization."],
   ["co_first", "dry_arrival", "Defend yourself! Smack or dodge the chicken."],
@@ -87,7 +87,7 @@ export function nextScene(state, story) {
 // Story state is serialized by the existing slot store. Save the source line
 // rather than its page so switching screen sizes never skips part of a scene.
 export function createCompany({ state, story, conversations, dialogue, paginate, notify, stage }) {
-  conversations["company-road"] = { lines: ["East to Barstool Meadow."] };
+  conversations["company-road"] = { lines: ["East to Barstool Meadow. If the milestone follows you home, please return it."] };
   conversations["company-lane"] = {
     lines: ["Eastern Lane. Follow the washing round the bend to the cottage of Mr. Farty Pants."]
   };

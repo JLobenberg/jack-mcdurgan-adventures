@@ -1,0 +1,184 @@
+// Both generations of Adventure saves use the same journal. Keep town interiors
+// on the village node, and draw roads only between discovered destinations.
+import { companyRooms, places } from "../data/company.js";
+import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
+
+const oldTown = "schnitzelfritz_01";
+const outdoors = (id) => (companyRooms[id]?.indoor ? "dry_village" : id);
+const company = {
+  dry_arrival: [150, 109],
+  dry_orchard: [54, 109],
+  dry_crossing: [150, 67],
+  dry_village: [150, 25],
+  dry_fields: [247, 25]
+};
+const legacy = {
+  dry_meadow: [150, 109],
+  dry_garden: [54, 109],
+  dry_graves: [54, 67],
+  [oldTown]: [150, 67],
+  dry_farm: [247, 67],
+  dry_woods: [150, 25],
+  dry_hollow: [247, 25]
+};
+
+export function recordVisit(story, id) {
+  const here = outdoors(id);
+  if (!(company[here] || legacy[here])) return;
+  const seen = new Set([here]);
+  // Older slots predate map flags. Recover only locations proven by their
+  // route or completed story beats. Optional detours need a recorded visit.
+  if (company[here]) {
+    seen.add("dry_arrival");
+    if (story.get("co_walk")) seen.add("dry_crossing");
+    if (here === "dry_fields" || story.get("co_tap") || story.get("co_pies") || story.get("co_business"))
+      seen.add("dry_village");
+    if (seen.has("dry_village")) seen.add("dry_crossing");
+    if (story.get("co_fields_clear")) seen.add("dry_fields");
+  } else {
+    seen.add("dry_meadow");
+    if (story.get("dry_brief") || ["dry_farm", "dry_woods", "dry_hollow"].includes(here)) seen.add(oldTown);
+    if (story.get("dry_sample") || story.get("dry_flock")) seen.add("dry_farm");
+    if (story.get("dry_rest")) seen.add("dry_graves");
+    if (here === "dry_hollow" || story.get("dry_trail") || story.get("dry_supplies")) seen.add("dry_woods");
+    if (story.get("dry_guardian")) seen.add("dry_hollow");
+  }
+  const flags = {};
+  for (const key of seen) if (!story.get("visited_" + key)) flags["visited_" + key] = true;
+  if (Object.keys(flags).length) story.apply(flags);
+}
+
+export function worldMap(story, id) {
+  const here = outdoors(id),
+    modern = !!company[here];
+  const rooms = modern ? companyRooms : ROOMS;
+  const nodes = Object.entries(modern ? company : legacy)
+    .filter(([key]) => key === here || story.get("visited_" + key))
+    .map(([key, [x, y]]) => ({
+      key,
+      x,
+      y,
+      name: places[key] || WORLD_GRAPHS.adventure.regions[key].name,
+      current: key === here
+    }));
+  const roads = [];
+  for (const node of nodes)
+    for (const exit of rooms[node.key].exits) {
+      const dest = nodes.find((n) => n.key === exit.to?.room);
+      if (dest && node.key < dest.key) roads.push([node, dest]);
+    }
+  return { nodes, roads };
+}
+
+export function townMap(story, { room, player }) {
+  const modern = !!companyRooms[room.id];
+  const town = modern ? companyRooms.dry_village : ROOMS[oldTown];
+  const door = town.interactables.find((i) => i.door?.room === room.id);
+  const pin = door || (room.id === town.id ? player : null);
+  const marks = modern
+    ? [
+        ["Village Office", 15, 7],
+        ["The Dry Tap", 14, 14],
+        ["Eastern Cottage", 38, 26]
+      ]
+    : [
+        ["Mayor & pub", 14, 14],
+        ["Flushmore", 34, 14],
+        ["Eastern Cottage", 38, 26]
+      ];
+  marks.push(["Southern Bridge", town.bridge.x, town.bridge.y + town.bridge.depth / 2]);
+  const closed = town.exits.filter((z) => z.blocked || !story.matches(z.when));
+  return { town, marks, closed, pin };
+}
+
+const at = (x, y, body) => `<g transform="translate(${x} ${y})">${body}</g>`;
+const tree =
+  '<path fill="#60482b" d="M-1 -4h2v4h-2z"/><path fill="#405f3b" d="M0 -11l5 9h-10z"/><path fill="#77934c" d="M0 -11v7h-4z"/>';
+const house =
+  '<path fill="#624125" d="M-5 -7h10v7h-10z"/><path fill="#ffe2a1" d="M-4 -6h8v5h-8z"/><path fill="#994525" stroke="#61391e" d="M-6 -6l3 -5h6l3 5z"/><path fill="#502e20" d="M-1 -4h2v4h-2z"/>';
+const pin = '<circle r="4.7" fill="#fff5bf" stroke="#572b1e"/><path fill="#b12d1c" d="M0 -4l3.5 4 -3.5 4 -3.5 -4z"/>';
+const compass =
+  '<text y="-10" text-anchor="middle">N</text><circle r="7" fill="none" stroke="#84643a"/><path d="M0 -9l3 11 -3 -2 -3 2z" fill="#923619"/><path d="M0 9l-3 -8 3 1 3 -1z"/>';
+const paper = `<defs><pattern id="grain" width="37" height="27" patternUnits="userSpaceOnUse">
+<rect width="37" height="27" fill="#efd598"/><path d="M1 4h3m11 14h2m5 -10h4m-1 14h1" stroke="#c59a5d" opacity=".35"/></pattern></defs>
+<rect width="300" height="138" fill="url(#grain)"/><rect x="2" y="2" width="296" height="134" fill="none" stroke="#856039"/> `;
+function world(story, state) {
+  const { nodes, roads } = worldMap(story, state.room.id);
+  const path = roads.map(([a, b]) => `M${a.x} ${a.y}L${b.x} ${b.y}`).join(" ");
+  const groves = [
+    [19, 110],
+    [263, 114],
+    [99, 50],
+    [29, 44],
+    [201, 92]
+  ]
+    .map(([x, y]) => at(x, y, tree + at(7, 4, tree) + at(13, -2, tree)))
+    .join("");
+  return `${paper}${groves}${at(280, 23, compass)}
+    <path fill="none" stroke="#957043" stroke-width="1" d="M12 21l9 -10 7 8 5 -5 7 7M211 68l9 -12 8 8 6 -7 10 12M80 84l8 -10 8 10"/>
+    <path d="${path}" stroke="#855328" stroke-width="2" stroke-dasharray="3 2"/>
+    ${nodes
+      .map((n) =>
+        at(
+          n.x,
+          n.y,
+          `
+      <rect x="-43" y="5" rx="2" width="86" height="12" fill="${n.current ? "#254231" : "#f7e4b2"}" stroke="#86582b"/>
+      <text y="13.4" text-anchor="middle" fill="${n.current ? "#fff2bd" : "#442c18"}">${n.name}</text>
+      ${n.current ? pin : '<circle r="3.4" fill="#fff0ba" stroke="#624221" stroke-width="1.5"/>'}`
+        )
+      )
+      .join("")}
+    ${at(14, 61, pin)}<text x="22" y="63">Jack</text>`;
+}
+
+function town(story, state) {
+  const { town, marks, closed, pin: jack } = townMap(story, state);
+  const { bridge: b } = town;
+  // Four chart units per ground tile. Jack and the signs use the same axes.
+  const tile = (x, y, body) => at(x * 4, y * 4, body);
+  const roads = town.terrain.rows
+    .map((row, y) =>
+      [...row.matchAll(/p+|d+/g)]
+        .map(
+          (m) =>
+            `<rect x="${4 * m.index}" y="${4 * y}" width="${4 * m[0].length}" height="4" fill="${m[0][0] === "p" ? "#ffe6a9" : "#d6ad70"}"/>`
+        )
+        .join("")
+    )
+    .join("");
+  const props = town.props
+    .map((p) => {
+      const icon =
+        p.id === "house-small-a"
+          ? house
+          : /^tree-|^valley-/.test(p.id)
+            ? tree
+            : p.id.startsWith("fence-h")
+              ? '<path stroke="#836137" stroke-width="1.6" d="M-2 0h4"/>'
+              : "";
+      return icon ? tile(p.x, p.y, icon) : "";
+    })
+    .join("");
+  const number = (i) =>
+    `<circle r="4.6" fill="#273d2b" stroke="#ffe8af"/><text y="2.3" text-anchor="middle" fill="#fff3c8">${i + 1}</text>`;
+  const shut = '<path stroke="#993923" stroke-width="2" d="M-3 -3l6 6m0 -6l-6 6"/>';
+  return `${paper}<g transform="translate(5 5)">
+    <rect width="192" height="128" fill="#aab16a"/>${roads}
+    <rect y="${4 * b.y}" width="192" height="${4 * b.depth}" fill="#589396"/>
+    ${tile(b.x, b.y, '<path fill="#955528" stroke="#613c23" d="M-8 -2h16v12h-16z"/><path stroke="#efbf76" d="M-7 1h14m-14 3h14m-14 3h14"/>')}
+    ${props}${at(14, 20, compass)}
+    ${closed.map((z) => tile(z.x, z.y, shut)).join("")}
+    ${marks.map(([, x, y], i) => tile(x + 2.3, y - 1, number(i))).join("")}
+    ${jack ? tile(jack.x, jack.y, pin) : ""}</g>
+    <text x="205" y="17" font-size="10">Schnitzelfritz</text>
+    <path stroke="#ac7b40" d="M205 22h84m-84 69h84"/>
+    ${marks.map(([label], i) => at(211, 33 + i * 15, number(i) + `<text x="9" y="2.5">${label}</text>`)).join("")}
+    ${jack ? at(211, 103, pin) + '<text x="220" y="105">Jack</text>' : '<text x="205" y="105">Jack is out of town</text>'}
+    ${closed.length ? at(211, 117, shut) + '<text x="220" y="119">Closed road</text>' : ""}`;
+}
+export function renderMap(tab, story, state) {
+  const region = places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
+  return `<svg viewBox="0 0 300 138" role="img" aria-label="${tab} map. Jack is in ${region}." fill="#452d19" style="display:block;width:100%;font-size:7px">
+    ${tab === "town" ? town(story, state) : world(story, state)}</svg>`;
+}

@@ -8,7 +8,7 @@ Each file is mono 16-bit PCM WAV at 22.05 kHz, matching current SFX assets. Sele
 | --- | --- |
 | `tankard-swing.wav` | Tankard Smack starts; once per swing |
 | `tankard-light-hit.wav` | Confirmed normal melee damage |
-| `tankard-heavy-hit.wav` | Finishing melee blow |
+| `tankard-heavy-hit.wav` | Bonus melee damage from IPA against cursed or gas targets |
 | `beer-blast-launch.wav` | Beer Blast projectile spawned |
 | `beer-blast-impact.wav` | Beer Blast hits a target or wall, or splashes down at maximum range |
 | `foam-splash.wav` | Foam Splash activates successfully |

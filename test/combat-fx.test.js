@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createState, step, snapshot } from "../src/sim/index.js";
-import { createSfx, COMBAT_SFX } from "../src/audio/sfx.js";
+import { createSfx, combatCues, COMBAT_SFX } from "../src/audio/sfx.js";
 import { FX } from "../src/sim/fx.js";
 
 const arena = (enemies = [], targets = []) => ({ id: "arena", bounds: { minX: 0, minY: 0, maxX: 30, maxY: 30 }, playerStart: { x: 15, y: 15 }, props: [], enemies, targets });
@@ -106,4 +106,23 @@ test("combat sounds are silent when muted", () => {
   const { made, sfx } = sfxRig({ isMuted: () => true });
   assert.equal(sfx.play("swing"), false);
   assert.equal(made[0].plays, 0);
+});
+
+test("real swings play one light impact on a normal kill and one heavy on an IPA bonus", () => {
+  const strike = tags => {
+    const state = createState(arena([{kind:"grunt",id:"foe",x:16,y:15}]), {});
+    state.enemies[0].tags = tags;
+    state.enemies[0].hp = 1;
+    state.player.loadout.drink = "ipa";
+    return combatCues(run(state, 15));
+  };
+  assert.deepEqual(strike([]), ["swing","hit"]);
+  assert.deepEqual(strike(["cursed"]), ["swing","heavy"]);
+  assert.deepEqual(strike(["gas"]), ["swing","heavy"]);
+});
+
+test("multiple targets share a melee cue without silencing a simultaneous projectile or guard break", () => {
+  const hits = [{type:"hit"}, {type:"hit",heavy:true}, {type:"hit"}, {type:"hit",ranged:true}];
+  assert.deepEqual(combatCues([...hits,{type:"block"},{type:"block",broke:true}]), ["heavy","impact","broke"]);
+  assert.deepEqual(combatCues([]), []);
 });

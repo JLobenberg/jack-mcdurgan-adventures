@@ -36,12 +36,25 @@ export function combatSound(ev) {
   switch (ev.type) {
     case "swing": return ev.ranged || ev.splash ? null : "swing";
     case "spill": return "launch";
-    case "hit": return ev.ranged ? "impact" : ev.splash ? null : ev.kill ? "heavy" : "hit";
+    case "hit": return ev.ranged ? "impact" : ev.splash ? null : ev.heavy ? "heavy" : "hit";
     case "block": return ev.broke ? "broke" : "block";
     case "hurt": return ev.fatal ? "defeat" : "hurt";
     case "impact": case "splash": case "heal": case "dodge": return ev.type;
     default: return null;
   }
+}
+
+// Pick a single cue per voice even when one swing hits several targets.
+// A bonus hit wins over a light hit regardless of target order.
+export function combatCues(events) {
+  const voices = new Map();
+  for (const ev of events) {
+    const name = combatSound(ev);
+    if (!name) continue;
+    const group = COMBAT_SFX[name].group;
+    if (!voices.has(group) || name === "heavy" || name === "defeat" || name === "broke") voices.set(group, name);
+  }
+  return [...voices.values()];
 }
 
 // Edge detector for the dialogue box: which sound (if any) goes with this frame's state change.

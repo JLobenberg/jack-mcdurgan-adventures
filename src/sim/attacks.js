@@ -95,6 +95,11 @@ export function tryStartAttack(player, kind, mods = {}) {
   return true;
 }
 
+// The same tag bonus drives damage and the heavy impact sound.
+export function hitMultiplier(attack, target) {
+  return attack.vs && target.tags?.some(tag => attack.vs.tags.includes(tag)) ? attack.vs.mul : 1;
+}
+
 // Advance the swing by one tick; on "active" ticks, damage every target the hitbox overlaps
 // (once per target per swing). Returns the targets hit this tick.
 export function tickAttack(player, targets) {
@@ -108,8 +113,7 @@ export function tickAttack(player, targets) {
       if (tg.hp <= 0 || a.hit.includes(tg.id)) continue;
       if (Math.hypot(tg.x - box.x, tg.y - box.y) <= box.r + tg.radius) {
         a.hit.push(tg.id);
-        let dmg = a.damage ?? def.damage;
-        if (a.vs && tg.tags && tg.tags.some((x) => a.vs.tags.includes(x))) dmg *= a.vs.mul; // e.g. IPA vs the cursed
+        const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
         tg.hp = Math.max(0, tg.hp - dmg);
         tg.hitTick = a.tickNow;
         hits.push(tg);

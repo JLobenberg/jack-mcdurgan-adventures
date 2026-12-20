@@ -39,7 +39,7 @@
                 padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: #162216; color: #f2f7f2;
                 border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
                 font: calc(var(--s) * 6px) / 1.35 monospace; pointer-events: none; }
-    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -8px);
+    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -12px); font-size: calc(var(--s) * 9px);
                       padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
                       font-weight: bold; }
     /* Keep the dialogue advance marker steady; a blinking marker was distracting. */
@@ -161,7 +161,7 @@
       -webkit-font-smoothing: none; font-synthesis: none; }
     #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
       width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
-    #stage.skinned #dialogue .name { position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
+    #stage.skinned #dialogue .name { transform: scale(1.45); transform-origin: left bottom; font-size: calc(var(--u) * var(--font-px)); position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
       width: calc(var(--u) * var(--np-w)); height: calc(var(--u) * var(--np-h)); bottom: auto;
       background: var(--np-img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-weight: 400; }
     #stage.skinned #dialogue .name span { position: absolute; left: calc(var(--u) * var(--np-tx)); top: calc(var(--u) * var(--np-ty));

@@ -110,6 +110,10 @@ export const lines = {
     ["Mr. Farty Pants", "Ho ho ho! An entrepreneur!"],
     ["Melvin", "That seems unnecessarily complicated."]
   ],
+  last_words: [
+    ["Jack", "Do you remember your last words, Melvin?"],
+    ["Melvin", "Apparently they were ‘That’ll hold.’"]
+  ],
   home: [
     ["Melvin", "Have either of you ever forgotten where you live?"],
     ["Jack", "Only after an exceptionally good evening."],
@@ -158,6 +162,8 @@ export const lines = {
     ["Jack", "And now you're telling me there's not a drop of beer in the entire establishment?"],
     ["Publican", "That's correct."],
     ["Jack", "Right. Who's responsible?"],
-    ["Publican", "Nobody knows. Something happened at the brewery. You'll want to speak with Mayor McWuzzle."]
+    ["Publican", "Nobody knows. Something happened at the brewery. You'll want to speak with Mayor McWuzzle."],
+    ["Publican", "Mind the step on your way out."],
+    ["Jack", "Is it attached?"]
   ]
 };
