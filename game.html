@@ -134,7 +134,7 @@
     #party:not([hidden]) {
       --unit: calc(var(--s) * 1px);
       position: absolute; top: calc(4 * var(--unit)); right: max(48px, calc(4 * var(--unit)));
-      display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; pointer-events: none;
+      display: flex; flex-direction: column; gap: var(--unit); margin: 0; padding: var(--unit); list-style: none; pointer-events: none;
       border: calc(3.5 * var(--unit)) solid #a66b39;
       border-image: var(--cf-img) 7 fill / 1 stretch; image-rendering: pixelated;
       color: #fff1c7; text-shadow: 0 1px #120e09;
@@ -142,10 +142,11 @@
     }
     #party li:not([hidden]) {
       display: flex; flex-direction: column; align-items: center; gap: var(--unit);
-      min-width: calc(24 * var(--unit)); padding: 0 calc(2 * var(--unit)); text-align: center;
+      min-width: calc(24 * var(--unit)); padding: var(--unit) calc(2 * var(--unit)); text-align: center;
+      background: #142d27; border: max(1px, calc(.5 * var(--unit))) solid #b0864e;
+      box-shadow: inset 0 0 0 max(1px, calc(.5 * var(--unit))) #0d1916;
     }
     #party span { max-width: 4.75em; text-wrap: balance; }
-    #party li + li:not([hidden]) { margin-top: var(--unit); padding-top: calc(2 * var(--unit)); border-top: max(1px, calc(.5 * var(--unit))) solid #b0864e; }
     #party img {
       width: calc(16 * var(--unit)); height: calc(16 * var(--unit)); image-rendering: pixelated;
       padding: calc(2.5 * var(--unit)); background: var(--portrait-img) center / contain no-repeat;
