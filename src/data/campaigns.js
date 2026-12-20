@@ -1,4 +1,4 @@
-// Campaigns: each has its own save file (one slot per campaign, see save/save.js). The real campaign is "adventure".
+// Adventure has three named slots. Each test campaign has its own save.
 import { START_ROOM } from "./rooms.js";
 
 export const CAMPAIGNS = [

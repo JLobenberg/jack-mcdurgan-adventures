@@ -139,3 +139,48 @@ test("restoring a save inside an unlocked gate keeps Jack in place", () => {
   assert.equal(state.player.y, gate.y);
   assert.equal(gate.open, true);
 });
+
+import { adventureSlot } from "../src/save/slots.js";
+import { createSlotMenu } from "../src/ui/slotMenu.js";
+
+test("three independent Adventure slots preserve the previous save and reject stale writes", () => {
+  const storage = fakeStorage();
+  const save = { v: 2, room: "schnitzelfritz_01", player: { x: 15, y: 21, hp: 4 }, story: { flags: { dry_job: true } } };
+  storage.setItem(saveKey("adventure"), JSON.stringify(save));
+  const open = id => adventureSlot(id, storage);
+  assert.throws(() => open(4), RangeError);
+  const oldTab = open(1);
+  assert.equal(oldTab.name, "Player 1");
+  assert.equal(oldTab.rename("Nell"), true);
+  assert.equal(open(1).read().story.flags.dry_job, true);
+  assert.ok(open(2).create("  Zeke X  ", save));
+  assert.ok(open(3).create("Jack", save));
+  assert.equal(open(2).name, "Zeke X");
+  assert.equal(open(2).create("Overwrite", save), false);
+  assert.ok(open(2).write({ ...save, room: "dry_garden" }));
+  assert.equal(open(3).read().room, save.room);
+  assert.ok(open(1).remove());
+  assert.equal(oldTab.write(save), false);
+  assert.ok(open(1).create("Fran", save));
+  assert.equal(oldTab.write(save), false);
+  assert.equal(oldTab.remove(), false);
+  assert.equal(open(1).name, "Fran");
+  assert.equal(open(2).read().room, "dry_garden");
+});
+
+test("slot picker requires a name, defaults deletion to keep and deletes only after confirmation", () => {
+  const storage = fakeStorage();
+  let name = " ";
+  const menu = createSlotMenu({ storage, input: () => name, freshSave: () => ({ v: 2, room: "dry_meadow" }) });
+  menu.pick(1); menu.pick();
+  assert.equal(menu.view().screen, "create");
+  name = "Mel";
+  assert.equal(menu.pick(), "slot:2");
+  const picker = createSlotMenu({ storage });
+  picker.pick(1); picker.pick(2);
+  assert.match(picker.view().heading, /sure.*Mel/);
+  picker.pick();
+  assert.equal(picker.pick(0), "slot:2");
+  picker.pick(2); picker.pick(1);
+  assert.equal(adventureSlot(2, storage).occupied, false);
+});

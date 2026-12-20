@@ -81,3 +81,11 @@ test("Continue identifies which campaign will resume", () => {
     assert.equal(menu.pick(), "continue:" + lastId);
   }
 });
+
+test("a named Adventure always opens its slot list, even when another campaign was played last", () => {
+  const campaigns = [{ id: "adventure", label: "Start the Adventure", hasSave: true }, ...C(true)];
+  const menu = createTitleMenu({ campaigns, slotCampaign: "adventure", lastId: "test" });
+  assert.equal(menu.pick(), "slots");
+  menu.pick(1);
+  assert.equal(menu.view().screen, "campaign");
+});

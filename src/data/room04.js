@@ -12,19 +12,21 @@ paint("p", 0, 18, W - 1, 19); // the valley road, west to east
 paint("p", 14, 17, 15, 17);   // a short track from the yard down to the road
 paint("p", 23, 0, 24, H-1);
 paint("d", 29, 12, 39, 17);
+paint("d", 37, 20, 39, 27); // Eastern Lane
 const rows = grid.map((r) => r.join(""));
 
 // A straight run of one prop (trees, hedges, fences) from (x0, y) to (x1, y), one every `step` tiles.
 const run = (id, x0, x1, y, step = 1) => Array.from({ length: Math.floor((x1 - x0) / step) + 1 }, (_, i) => ({ id, x: x0 + i * step, y }));
 
-const westSign = prop("barstool-waypost", 5.5, 18);
+const westSign = prop("grave-waypost", 5.5, 18);
+const bridgeSign = prop("barstool-waypost", 21, 27);
 
 export default {
   id: "schnitzelfritz_01",
   bounds: { minX: 0, minY: 0, maxX: W, maxY: H },
   playerStart: { x: 15, y: 21 },
   // Named arrival points and doorways (the world graph, src/data/world/adventure_graph.js, decides where each portal leads).
-  spawns: { west: { x: 3, y: 19 }, east: { x: 45, y: 19 }, north: { x: 24, y: 4 }, south: { x: 24, y: 28 } },
+  spawns: { west: { x: 3, y: 19 }, east: { x: 45, y: 19 }, north: { x: 24, y: 4 }, south: { x: 24, y: 26.5 } },
   portalZones: {
     north: { x: 24, y: 0.6, w: 4, h: 1.2 },
     south: { x: 24, y: 31.4, w: 4, h: 1.2 },
@@ -32,33 +34,37 @@ export default {
     west: { x: 0.6, y: 18.5, w: 1.2, h: 4 }
   },
 
+  bridge: { x: 24, y: 28, width: 4, depth: 2 },
   musicPlaylist: playlists.valley,
 
   terrain: { legend: { g: "grass", d: "dirt", s: "stone", p: "path" }, rows },
 
   props: [
+    bridgeSign, prop("sign-a", 26.5, 5),
+    ...[21.5,26.5].map(x => prop("rock-small-a", x, 3.5, "celtic-pillar")),
+    ...run("fence-h-a", 17.5, 20.5, 3.5), ...run("fence-h-a", 27.5, 30.5, 3.5),
     westSign, prop("bush-a", 3.6, 17.6),
-    ...run("fence-h-a", 0.5, 2.5, 17.5), ...run("fence-h-a", 0.5, 3.5, 21.8),
+    ...run("fence-h-a", 1.5, 2.5, 17.5), ...run("fence-h-a", 1.5, 3.5, 21.8),
     prop("bush-a", 4.5, 22),
     prop("house-small-a", 34, 14), prop("house-small-a", 38, 26),
     prop("rock-small-a", 12, 15, "barrel-pair"), prop("sign-a", 32, 16),
     { id: "house-small-a", x: 14, y: 14 },                       // The village pub (door on its south side)
     { id: "sign-a", x: 17, y: 20.5 },                             // by the road
     ...run("fence-h-a", 9.5, 12.5, 17.5), ...run("fence-h-a", 16.5, 18.5, 17.5),
-    ...run("tree-large-a", 2, 46, 2.5, 4).filter(p => Math.abs(p.x-24)>2),                        // a tree line along the northern edge
-    ...run("tree-small-a", 3, 45, 30.5, 6).filter(p => Math.abs(p.x-24)>3),                       // and a few along the south
     { id: "tree-large-a", x: 3, y: 12.5 }, { id: "tree-large-a", x: 44, y: 11.5 },
-    { id: "rock-large-a", x: 30.5, y: 10.5 }, { id: "rock-small-a", x: 24.5, y: 25.5 }, { id: "rock-small-a", x: 36.5, y: 22.5 },
+    { id: "rock-large-a", x: 30.5, y: 10.5 }, { id: "rock-small-a", x: 28.5, y: 25.5 }, { id: "rock-small-a", x: 36.5, y: 22.5 },
     { id: "bush-a", x: 7.5, y: 14.5 }, { id: "bush-a", x: 21.5, y: 12.5 }, { id: "bush-a", x: 26.5, y: 6.5 }
   ],
 
   enemies: [], targets: [], gates: [], obstacles: [],
   npcs: [
     actor("dry-mayor", "Mayor McWuzzle", "mayor-mcwuzzle", 15, 16),
-    actor("dry-adviser", "Mr. Farty Pants", "mr-farty-pants", 19, 17),
+    actor("dry-adviser", "Mr. Farty Pants", "mr-farty-pants", 38, 27),
     actor("dry-wizard", "Flushmore", "grandmaster-flushmore", 34, 16)
   ],
   interactables: [
+    { id: "bridge-sign", x: bridgeSign.x, y: bridgeSign.y, w: 1.5, d: 0.25, dialogue: "dry-bridge", prompt: "read the sign" },
+    { id: "gate-sign", x: 26.5, y: 5, w: 1, d: 0.25, dialogue: "dry-gate", prompt: "read the notice" },
     { id: "west-sign", x: westSign.x, y: westSign.y, w: 1.5, d: 0.25, dialogue: "dry-west-sign", prompt: "read the sign" },
     { id: "pub", x: 14, y: 14, w: 4, d: 3, dialogue: "dry-pub", prompt: "knock at the pub" },
     { id: "roads", x: 17, y: 20.5, w: 1, d: 0.5, dialogue: "dry-roads", prompt: "read directions" },

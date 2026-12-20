@@ -217,6 +217,25 @@
       "blocks": true,
       "overhead": false,
       "doors": []
+    },
+    {
+      "id": "grave-waypost",
+      "file": "grave-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
     }
   ]
 }

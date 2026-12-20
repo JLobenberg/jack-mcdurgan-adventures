@@ -57,6 +57,8 @@
     /* Title screen: covers the picture, world paused behind it. */
     .menu-overlay { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center;
       background: rgba(10, 18, 14, 0.78); color: #f2f7f2; font: calc(var(--s) * 6px) monospace; z-index: 20; pointer-events: auto; }
+    .player-name { width: calc(var(--s) * 120px); padding: calc(var(--s) * 4px); margin-bottom: calc(var(--s) * 6px);
+      font: inherit; text-align: center; color: #fff2cb; background: #142b22; border: calc(var(--s) * 1px) solid #d5a756; }
     .menu-overlay.show { display: flex; }
     .menu-overlay .logo { text-align: center; margin-bottom: calc(var(--s) * 8px); text-shadow: calc(var(--s) * 1px) calc(var(--s) * 1px) 0 #101810; }
     .menu-overlay .small { font-size: calc(var(--s) * 8px); color: #cfe3cf; }

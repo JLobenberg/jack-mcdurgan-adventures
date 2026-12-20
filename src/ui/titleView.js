@@ -14,13 +14,30 @@ export function createTitleView(stage, { id = "title", onPick = () => {}, onHove
   const small = el.querySelector(".small");
   const big = el.querySelector(".big");
   const keys = el.querySelector(".keys");
+  const input = document.createElement("input");
+  input.className = "player-name";
+  input.setAttribute("aria-label", "Player name");
+  input.maxLength = 16;
+  input.autocomplete = "off";
+  input.hidden = true;
+  input.addEventListener("keydown", e => {
+    if (e.isComposing || !["Enter", "Escape", "ArrowUp", "ArrowDown"].includes(e.code)) e.stopPropagation();
+  });
+  note.after(input);
   let last = "";
   return {
+    get playerName() { return input.value; },
     show(view) {
       const key = JSON.stringify(view);
       el.classList.add("show");
       if (key === last) return;
       last = key;
+      if (view.nameInput !== undefined && input.hidden) {
+        input.hidden = false;
+        input.value = view.nameInput;
+        input.focus();
+        input.select();
+      } else if (view.nameInput === undefined) input.hidden = true;
       small.textContent = view.small || "";
       small.style.display = view.small ? "block" : "none";
       big.textContent = view.big || "";

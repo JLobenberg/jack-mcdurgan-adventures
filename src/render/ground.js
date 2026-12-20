@@ -1,3 +1,4 @@
+import { paintEdges } from "./valleyEdges.js";
 // Ground: the whole room's terrain is painted once onto a canvas (16 px per tile),
 // then shown as one textured plane. Falls back to flat green if no atlas is available.
 import * as THREE from "three";
@@ -34,6 +35,7 @@ export function createGround(room, terrainDef, atlasUrl) {
           ctx.drawImage(img, col * TILE, row * TILE, TILE, TILE, x * TILE, y * TILE, TILE, TILE);
         }
       }
+      paintEdges(ctx, room);
       texture.needsUpdate = true;
     };
     img.src = atlasUrl;

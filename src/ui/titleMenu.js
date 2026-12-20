@@ -10,13 +10,13 @@ const FOOTER = "Up / Down  Navigate   \u2022   Enter  Select";
 // campaigns: [{ id, label, hasSave }] (each campaign has its own save file); lastId: the campaign played last, which
 // the top "Continue" resumes. pick() returns "continue:<id>" | "new:<id>" (no save to lose) | "erase:<id>" (start over, save wiped)
 // | "music" / "fullscreen" | null.
-export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campaign", hasSave: false }], lastId = null, getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
+export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campaign", hasSave: false }], lastId = null, slotCampaign = null, getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
   let screen = "main";
   let selected = 0;
   let target = null; // the campaign a confirm / campaign screen is about
   const onOff = (v) => (v ? "On" : "Off");
   const byId = (id) => campaigns.find((c) => c.id === id);
-  const resume = byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
+  const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
     if (screen === "campaign") return [{ id: "continue", label: "Continue" }, { id: "ask-erase", label: "New Game" }, { id: "back", label: "Back" }];
@@ -39,6 +39,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const item = items()[selected], id = item.id;
       if (id === "campaign") {
         const c = byId(item.campaign);
+        if (c.id === slotCampaign) return "slots";
         if (!c.hasSave) return `new:${c.id}`;
         target = c.id;
         go(resume && resume.id === c.id ? "confirm" : "campaign", 0); // the resumed campaign: Continue is already on top, so go straight to the question

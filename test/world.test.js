@@ -136,13 +136,44 @@ test("Melvin is fully visible at spawn and reachable from the center of the road
   const room = ROOMS.dry_meadow, s = createState(room, propDefs);
   const guide = room.npcs.find(n => n.id === "dry-guide");
   assert.ok(guide.x > 1 && guide.x < VIEW_W - 1);
-  assert.ok(Math.abs(guide.y - room.playerStart.y) + 3 < VIEW_H / 2);
-  s.player.x = guide.x;
+  assert.ok(Math.abs(guide.y - Math.min(room.bounds.maxY - VIEW_H / 2, room.playerStart.y)) + 2.5 < VIEW_H / 2);
+  s.player.x = guide.x; s.player.y = 12;
   s.player.facing = { x: 0, y: -1 };
   assert.equal(findInteractable(s)?.target.id, guide.id);
   const story = createStory({ dry_hens: true });
   assert.match(dryObjective(story, room.id).text, /Melvin/);
-  assert.match(dryObjective(story, "schnitzelfritz_01").text, /left.*Melvin/);
+  assert.match(dryObjective(story, "schnitzelfritz_01").text, /south bridge.*Melvin/);
   story.apply({ dry_guide: true });
   assert.equal(dryObjective(story, room.id).number, 2);
+});
+
+test("forest edges close every boundary except the active map's designated roads", () => {
+  for (const id of Object.keys(WORLD_GRAPHS.adventure.regions)) {
+    const room = ROOMS[id], { maxX, maxY } = room.bounds;
+    for (const side of ["north", "south", "east", "west"]) {
+      const horizontal = side === "north" || side === "south";
+      const door = room.exits.find(e => e.id === "portal-" + side);
+      for (let i = 0.25; i < (horizontal ? maxX : maxY); i += 0.5) {
+        const point = { x: horizontal ? i : side === "west" ? 0.5 : maxX-0.5,
+          y: horizontal ? side === "north" ? 0.5 : maxY-0.5 : i };
+        const blocked = room.barriers.some(c => resolveCircleAabb({ ...point }, 0.1, c));
+        assert.equal(blocked, !(door && inZone(point, door)), id + " " + side + " " + i);
+      }
+    }
+  }
+});
+
+test("the garden loop cannot bypass the farm, and the bridge and gate face the right roads", () => {
+  const { regions } = WORLD_GRAPHS.adventure;
+  const village = regions.schnitzelfritz_01.portals;
+  assert.equal(village.south.target, "dry_meadow");
+  assert.equal(village.north.target, "dry_woods");
+  assert.equal(village.west.target, "dry_graves");
+  assert.equal(regions.dry_meadow.portals.west.target, "dry_garden");
+  const garden = regions.dry_garden.portals;
+  assert.equal(garden.north.target, "dry_graves");
+  assert.equal(garden.north.unlockFlag, "dry_sample");
+  assert.equal(village.west.unlockFlag, "dry_sample");
+  const story = createStory({ dry_hens: true, dry_guide: true });
+  assert.match(dryObjective(story, "dry_garden").text, /east.*Meadow/);
 });

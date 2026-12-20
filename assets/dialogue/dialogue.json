@@ -1105,7 +1105,7 @@
             "dry_guide": true
           },
           "lines": [
-            "East. If you reach yesterday, you've gone too far."
+            "North. If you reach yesterday, you've gone too far."
           ]
         },
         {
@@ -1139,7 +1139,7 @@
                 }
               ]
             },
-            "East, then. Follow the road. Ask McWuzzle about the pub."
+            "North, then. Cross the bridge. Ask McWuzzle about the pub."
           ],
           "set": {
             "dry_guide": true
@@ -1193,7 +1193,7 @@
             "dry_guide": false
           },
           "lines": [
-            "Our guide is missing on the western road. Green fellow. Answers to Melvin."
+            "Our guide is missing across the southern bridge. Green fellow. Answers to Melvin."
           ]
         },
         {
@@ -1201,7 +1201,7 @@
             "dry_brief": true
           },
           "lines": [
-            "Talk to the chap in the fine trousers just east of me. He keeps a better census than I do."
+            "Talk to the chap in the fine trousers at the southeast cottage. He keeps a better census than I do."
           ]
         },
         {
@@ -1231,7 +1231,7 @@
                 }
               ]
             },
-            "My self-appointed adviser is just east of me. Ask him why the grain carts stopped."
+            "My self-appointed adviser is at the southeast cottage. Ask him why the grain carts stopped."
           ],
           "set": {
             "dry_brief": true
@@ -1309,7 +1309,7 @@
             "A grain cart rolls west. A scrap tied to its axle bears Melvin's handwriting.",
             {
               "speaker": "Melvin",
-              "text": "They're digging up the cemetery. Please come. I think one of the holes is mine. North road from the village."
+              "text": "They're digging up the cemetery. Please come. I think one of the holes is mine. West road from the village."
             }
           ],
           "set": {
@@ -1350,7 +1350,7 @@
             "dry_seal": false
           },
           "lines": [
-            "Read the broken stone just east of me. I can't bring myself to look."
+            "Read the broken stone at the southeast cottage. I can't bring myself to look."
           ]
         },
         {
@@ -1390,7 +1390,7 @@
                 }
               ]
             },
-            "Take the pipe to Grandmaster Flushmore. South to the village, then east of the pub."
+            "Take the pipe to Grandmaster Flushmore. East to the village, then east of the pub."
           ],
           "set": {
             "dry_memory": true
@@ -1422,7 +1422,7 @@
             "dry_map": true
           },
           "lines": [
-            "South road. Search the overturned cart, then the sign to the east. And bring my apprentice back."
+            "Northern gate. Search the overturned cart, then the sign to the east. And bring my apprentice back."
           ]
         },
         {
@@ -1435,7 +1435,7 @@
             },
             "The valve's behind a sealed brewery door. My old apprentice has its key. These days they call him Brewmaster.",
             "I told him he was a fool to take the job. I'd like a chance to tell him I was wrong.",
-            "South into the Rotten Woods. Find his cart, then check the east sign. Take this stein and my stout recipe."
+            "North into the Rotten Woods. Find his cart, then check the east sign. Take this stein and my stout recipe."
           ],
           "set": {
             "dry_map": true,
@@ -1516,7 +1516,7 @@
             "dry_key": true
           },
           "lines": [
-            "West through the woods, then north. Tell Flushmore I kept his wrench."
+            "West through the woods, then south. Tell Flushmore I kept his wrench."
           ]
         },
         {
@@ -1546,7 +1546,7 @@
                 }
               ]
             },
-            "Here's the Master Tap Key. We need the village behind us before we open that door. West, then north to the mayor."
+            "Here's the Master Tap Key. We need the village behind us before we open that door. West, then south to the mayor."
           ],
           "set": {
             "dry_key": true
@@ -1554,14 +1554,23 @@
         }
       ]
     },
-    "dry-east-sign": {
+    "dry-north-sign": {
       "lines": [
-        "Schnitzelfritz Village, east. The name used to fit on the board before the goats got at it."
+        "Schnitzelfritz Village, north. The name used to fit on the board before the goats got at it."
       ]
+    },
+    "dry-bridge": {
+      "lines": ["Southern Bridge. Barstool Meadow across the water. One cart at a time, however urgent the thirst."]
+    },
+    "dry-gate": {
+      "lines": ["Northern Gate. Rotten Woods beyond. If the trees start counting, come back."]
+    },
+    "dry-garden": {
+      "lines": ["Parish Garden. The Old Graveyard lies north. Barstool Meadow lies east.", "A row of tiny watering cans hangs from the fence. Each has a name. The last says MELVIN, in very careful handwriting."]
     },
     "dry-west-sign": {
       "lines": [
-        "Barstool Meadow, west through the gap in the fences.",
+        "Old Graveyard, west through the gap in the fences.",
         "Someone has scratched a note underneath. 'Melvin, if you can read this, turn round. You're nearly home.'"
       ]
     },
@@ -1569,7 +1578,7 @@
       "variants": [
         {
           "lines": [
-            "West to Barstool Meadow. East to the farms. North to the cemetery. South to the Rotten Woods. The pub is behind you."
+            "West to the Old Graveyard. Eastern Lane to the farms. North to the Rotten Woods. South across the bridge to Barstool Meadow. The pub is behind you."
           ]
         }
       ]

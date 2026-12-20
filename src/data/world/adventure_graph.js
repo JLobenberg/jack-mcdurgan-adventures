@@ -1,23 +1,27 @@
-// The Dry Valley, a playable story draft. Only Adventure owns these regions.
 const hub = "schnitzelfritz_01";
 const link = (target, spawnId, unlockFlag, lockedMessage) => ({ target, spawnId, unlockFlag, lockedMessage });
 const region = (name, portals) => ({ name, status: "active", portals });
+const graves = from => link("dry_graves", from, "dry_sample", "The parish is closed. Follow the leak at the farm first.");
 export default {
-  startingRegion: "dry_meadow", startingSpawn: "west",
+  startingRegion: "dry_meadow", startingSpawn: "south",
   regions: {
     dry_meadow: region("Barstool Meadow", {
-      east: link(hub, "west", "dry_guide", "Go left to Melvin, just above the road.")
+      north: link(hub, "south", "dry_guide", "Speak to Melvin at the bend first."),
+      west: link("dry_garden", "east")
+    }),
+    dry_garden: region("Abandoned Garden", {
+      east: link("dry_meadow", "west"), north: graves("south")
     }),
     [hub]: region("Schnitzelfritz Village", {
-      west: link("dry_meadow", "east"),
-      east: link("dry_farm", "west", "dry_job", "Talk to the mayor and his new adviser outside the pub."),
-      north: link("dry_graves", "south", "dry_sample", "Follow the leak at the farm first."),
-      south: link("dry_woods", "north", "dry_map", "Flushmore knows the way through the woods.")
+      south: link("dry_meadow", "north"),
+      east: link("dry_farm", "west", "dry_job", "Speak to the mayor and the adviser at the eastern cottage."),
+      west: graves("east"),
+      north: link("dry_woods", "south", "dry_map", "Flushmore knows the way through the woods.")
     }),
     dry_farm: region("The Common Fields", { west: link(hub, "east") }),
-    dry_graves: region("Old Parish Cemetery", { south: link(hub, "north") }),
+    dry_graves: region("Old Graveyard", { east: link(hub, "west"), south: link("dry_garden","north") }),
     dry_woods: region("Rotten Woods", {
-      north: link(hub, "south"),
+      south: link(hub, "north"),
       east: link("dry_hollow", "west", "dry_trail", "Examine the overturned cart and the eastern trail sign.")
     }),
     dry_hollow: region("The Root Cellar", { west: link("dry_woods", "east") })

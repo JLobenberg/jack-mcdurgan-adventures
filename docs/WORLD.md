@@ -1,26 +1,36 @@
 # Act I · The Dry Valley
 
 **Start the Adventure** launches a playable story draft. All new story beats are provisional.
-The adventure save slot remains `jack-mcdurgan.save.v1.adventure`. Earlier village saves can
-take the west road to start the story. Test Campaign and Combat Test have separate saves.
+Choose one of three browser-local slots and enter a name. Each occupied slot offers Continue,
+Rename and Delete. Deletion requires confirmation. The original Adventure key
+`jack-mcdurgan.save.v1.adventure` is slot one. Slots two and three append `.2` and `.3`.
+The test campaigns remain separate. An older village save can reach Melvin across the southern bridge.
+
+## Roads
+
+The Arrival Clearing is the southern end of Barstool Meadow. The village includes the
+Southern Bridge, Northern Gate and Eastern Lane. Follow the lane south to the adviser’s cottage
+or east to the farm. The Abandoned Garden connects the west meadow road to the graveyard
+once the contaminated trough has been investigated. Forest boundaries and their collision
+boxes use the same portal spans in `src/data/valleyEdges.js`.
 
 ## Playtest route
 
 Use E to talk or inspect, the arrow keys and Enter to pick a response, and Tab to review evidence.
 
-1. **An Unexpected Departure** — Follow the pub cold open, fend off the chickens and meet Melvin on the east road.
-2. **A Pub Without Beer** — Enter the village. Look for the barrel pair outside the pub. Talk to McWuzzle and then Mr. Farty Pants.
+1. **An Unexpected Departure** — Follow the pub cold open, fend off the chickens and meet Melvin at the bend and head north.
+2. **A Pub Without Beer** — Enter the village. Look for the barrel pair outside the pub. Talk to McWuzzle and then Mr. Farty Pants outside the southeast cottage.
 3. **Trouble on the Farms** — Go east. Dodge sideways when the rooster winds up. Clear the pen and sample the trough.
-4. **The Dead Won't Rest** — Go west to the crossroads, then north. After the fight inspect the broken stone. Decide with Melvin whether to share his past.
-5. **The Toilet Wizard** — Return south. Meet Flushmore east of the crossroads.
-6. **Into the Rotten Woods** — Leave by the south road. Salvage the cart, subdue the workers and inspect the eastern sign.
+4. **The Dead Won't Rest** — Go west through the village to the Old Graveyard. After the fight inspect the broken stone. Decide with Melvin whether to share his past.
+5. **The Toilet Wizard** — Return east. Meet Flushmore east of the crossroads.
+6. **Into the Rotten Woods** — Leave by the Northern Gate. Salvage the cart, subdue the workers and inspect the eastern sign.
 7. **The Guardian of the Rotten Woods** — Go east. Move off the marked ground. Rescue the Brewmaster and recover the Master Tap Key.
-8. **The First Pint** — Go west, then north. Collect the mayor's reward and knock at the pub. Check the toast reflects Melvin's decision. The game saves here and allows further exploration.
+8. **The First Pint** — Go west, then south. Collect the mayor's reward and knock at the pub. Check the toast reflects Melvin's decision. The game saves here and allows further exploration.
 
 The pub scenes use dialogue. The bosses borrow chicken and shambler art and the Brewmaster uses
 Wimblydumf's pose pending dedicated art. Act II is a hook only.
 
-The village lives in `src/data/room04.js`, the other five rooms in `src/data/dryValley.js`.
+The village lives in `src/data/room04.js`, the other six rooms in `src/data/dryValley.js`.
 The chapter tracker in `src/story/dryValley.js` reads story flags and routes through the Adventure graph.
 
 ## Growing it, step by step

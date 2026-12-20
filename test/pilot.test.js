@@ -22,9 +22,9 @@ const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./
 const woods = ROOMS.rotten_woods_01;
 
 // ---- rooms --------------------------------------------------------------------------------
-test("the registry holds the pilot rooms, the brewery cellar and the six Act I rooms, keyed by their own ids", () => {
+test("the registry holds the pilot rooms, the brewery cellar and the seven Act I rooms, keyed by their own ids", () => {
   assert.equal(START_ROOM, "clearing_01");
-  assert.deepEqual(Object.keys(ROOMS).sort(), ["brewery_dungeon_01", "clearing_01", "dry_farm", "dry_graves", "dry_hollow", "dry_meadow", "dry_woods", "rotten_woods_01", "schnitzelfritz_01"]);
+  assert.deepEqual(Object.keys(ROOMS).sort(), ["brewery_dungeon_01", "clearing_01", "dry_farm", "dry_garden", "dry_graves", "dry_hollow", "dry_meadow", "dry_woods", "rotten_woods_01", "schnitzelfritz_01"]);
   for (const [id, r] of Object.entries(ROOMS)) assert.equal(r.id, id);
 });
 

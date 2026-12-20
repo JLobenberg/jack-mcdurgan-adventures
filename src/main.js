@@ -1,3 +1,5 @@
+import { adventureSlot, SLOT_IDS } from "./save/slots.js";
+import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { ROOMS } from "./data/rooms.js";
@@ -43,11 +45,14 @@ const canvas = document.getElementById("game");
 const { propDefs, scenery, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
-const newGame = params.get("newgame") === "1";
+
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
-const saves = createSaveStore({ campaign: campaign.id });
-const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${extra ? "&" + extra : ""}`;
+const slotId = Number(params.get("slot"));
+const adventure = campaign.id === "adventure";
+const newGame = !adventure && params.get("newgame") === "1";
+const saves = adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
@@ -59,6 +64,7 @@ const rawSave = newGame ? null : saves.read();
 const debugRoom = ROOMS[params.get("room")];
 const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
+let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = loaded || debugRoom ? candidate : ROOMS[campaign.start];
 const state = createState(room, propDefs);
 
@@ -85,7 +91,7 @@ function startGameMusic() {
   else if (musicOn && room.music) music.play(room.music);
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
-if (musicOn && !(newGame || params.get("skiptitle") === "1")) music.play(TITLE_MUSIC);
+if (musicOn && !started) music.play(TITLE_MUSIC);
 else startGameMusic();
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
@@ -145,7 +151,6 @@ if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fil
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
-const adventure = campaign.id === "adventure";
 if (adventure) restoreVictories(state, story);
 const objective = adventure ? () => dryObjective(story, room.id) : null;
 const journal = createJournal(stageEl, quests, story, resources, objective);
@@ -333,7 +338,6 @@ function checkZones() {
 // ---- Menus: the title screen (before play) and the in-game menu (M) ---------------------
 // Until something is chosen on the title the world is paused and nothing is saved (a stray close
 // must not wipe a save). Both menus share one view style and one key handler.
-let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
 let hintTimer;
 function flash(text, ms = 2500) {
@@ -342,11 +346,26 @@ function flash(text, ms = 2500) {
   hintTimer = setTimeout(() => { hint.textContent = hintText(); }, ms);
 }
 
-const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
+const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
+let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (leaving) return;
+  if (action === "title") { titleMenu = mainMenu; return; }
+  if (action === "slots") {
+    titleMenu = createSlotMenu({
+      freshSave: () => makeSave(createState(ROOMS[campaignById("adventure").start], propDefs), createStory()),
+      defaultName: id => padMode ? "Player " + id : "",
+      input: () => titleView.playerName
+    });
+    return;
+  }
   const [verb, id] = String(action).split(":");
+  if (verb === "slot") {
+    sfx.play("campaignstart");
+    leave(location.pathname + "?campaign=adventure&slot=" + id + "&skiptitle=1", true);
+    return;
+  }
   if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
     if (verb !== "erase" && id === campaign.id) {
@@ -473,7 +492,7 @@ function menuInput(code) {
     const menu = started ? pauseMenu : titleMenu, v = menu.view();
     if (v.scroll) { (started ? pauseView : titleView).scrollText(dir); return true; }
   }
-  if (!started) return menuKey(code, titleMenu, () => titleAction(titleMenu.pick()), () => titleMenu.back());
+  if (!started) return menuKey(code, titleMenu, () => titleAction(titleMenu.pick()), () => titleAction(titleMenu.back()));
   if (pauseOpen) {
     const screen = pauseMenu.view().screen, screenIsMain = screen === "main" || screen === "summary";
     const defeated = screen === "defeat"; // Retry or Exit has to be chosen: Esc / M do nothing here
@@ -585,12 +604,6 @@ function autosave(dt) {
 }
 window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
-// New game from the journal: N twice (within 3 s) while the journal is open.
-window.addEventListener("keydown", (e) => {
-  if (e.code !== "KeyN" || e.repeat || leaving || pauseOpen || !journal.confirmReset(performance.now())) return;
-  leaving = true;
-  location.href = campaignUrl("newgame=1");
-});
 if (loaded && started && params.get("skiptitle") !== "1") flash("Progress restored", 3500);
 
 // Room feedback: on-screen cues, the "cleared" banner, and the Retry / Return menu after a defeat (rooms with `retryOnDefeat`).
@@ -651,7 +664,11 @@ function frame(now) {
   if (invOpen) drawInventory();
   if (started && !pauseOpen) autosave(frameSeconds);
   if (!started) { const v = titleMenu.view(); titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
-  if (pauseOpen) pauseView.show(pauseMenu.view());
+  if (pauseOpen) {
+    const menu = pauseMenu.view();
+    if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
+    pauseView.show(menu);
+  }
   const near = dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
