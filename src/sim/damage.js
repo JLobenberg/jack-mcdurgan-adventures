@@ -21,7 +21,7 @@ export const guardUp = (p) => p.blocking && p.guardT >= GUARD.raise && p.guardBr
 // opts: { blockable: false } for things a shield can't stop (ground hazards); { guardCost } for heavy attacks.
 export function hurtPlayer(state, damage, fromX, fromY, opts = {}) {
   const p = state.player;
-  if (p.defeated || p.invuln > 0 || p.dodgeI > 0) return false; // grace period, or mid-dodge (i-frames)
+  if (p.invulnerable || p.defeated || p.invuln > 0 || p.dodgeI > 0) return false; // grace period, or mid-dodge (i-frames)
   if (opts.blockable !== false && guardUp(p) && guardFacing(p, fromX, fromY)) {
     const cost = opts.guardCost ?? damage;
     const dx = p.x - fromX, dy = p.y - fromY, len = Math.hypot(dx, dy) || 1;

@@ -55,6 +55,7 @@ export function createRenderer(canvas, room, opts = {}) {
     mesh.position.set(x, height / 2, feet);
     mesh.renderOrder = def.overhead ? LAYER.OVERHEAD : sortOrder(feet);
     scene.add(mesh);
+    return mesh;
   }
   for (const o of room.obstacles || []) {
     const art = scenery[sceneryFor[o.kind]];
@@ -151,10 +152,17 @@ export function createRenderer(canvas, room, opts = {}) {
   // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
   const gateMeshes = new Map();
   for (const g of room.gates || []) {
+    if (cellar && g.concealed) {
+      const wall = [];
+      for (let x=g.x-g.w/2+.5;x<g.x+g.w/2;x++)
+        wall.push(placeArt(cellar["cellar-wall-a"],x,g.y));
+      gateMeshes.set(g.id,wall);
+      continue;
+    }
     const m = buildObstacle({ kind: "gate", x: g.x, y: g.y, w: g.w, h: g.h });
     m.renderOrder = sortOrder(g.y + g.h / 2, false);
     scene.add(m);
-    gateMeshes.set(g.id, m);
+    gateMeshes.set(g.id, [m]);
   }
   // Enemies (placeholder boxes, created on first sight in a snapshot). The colour shows what
   // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
@@ -293,7 +301,30 @@ export function createRenderer(canvas, room, opts = {}) {
   const shadow = buildShadow();
   scene.add(shadow);
 
-  let overlayAdded = false;
+  const overlays = [];
+  const blockArt = (room.blocks || []).map(b => cellar ? placeArt(cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
+  // Opaque floor inlays sort below boots and casks, unlike debug overlays.
+  function inlay(x,y,w,h,color,layer) {
+    const m=buildFootprintOverlay({x,y,w,h},color);
+    m.material.transparent=false;
+    m.renderOrder=LAYER.GROUND+layer;
+    scene.add(m);
+    return m;
+  }
+  for (const rail of room.blocks || []) {
+    for (let i=0;i<=rail.steps;i++) {
+      const x=rail.x+i*rail.dx,y=rail.y+i*rail.dy;
+      inlay(x,y,.88,.88,0x382818,1);
+      inlay(x,y,.75,.6,0x946638,2);
+    }
+  }
+  const plates = (room.plates || []).map(({x,y}) => {
+    inlay(x,y,1.75,1.75,0x31271f,3);
+    inlay(x,y,1.6,1.6,0xbc9147,4);
+    inlay(x,y,1.4,1.4,0x393734,5);
+    inlay(x,y,.55,.55,0x47382a,7);
+    return inlay(x,y,1.18,1.18,0xffffff,6);
+  });
   let row = ROW.south;
   const playerStride = createStride(0.5);
 
@@ -356,11 +387,27 @@ export function createRenderer(canvas, room, opts = {}) {
       const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);
       const y = p.prevY + (p.y - p.prevY) * alpha + (pose.dy || 0);
 
-      if (debug && !overlayAdded) { // ?debug=1: show collision footprints (red) and door triggers (blue)
-        overlayAdded = true;
-        for (const c of snap.colliders) scene.add(buildFootprintOverlay(c, 0xff2020));
-        for (const t of snap.triggers) scene.add(buildFootprintOverlay(t, 0x2060ff));
+      for (const [i,b] of (snap.blocks || []).entries()) {
+        const m=blockArt[i];
+        if (m) { m.position.x=b.x; m.position.z=b.y+.5; m.renderOrder=sortOrder(b.y+.5); }
       }
+      for (const [i,plate] of (snap.plates || []).entries())
+        plates[i].material.color.setHex(plate.lit ? 0x4cfa81 : plate.requires==="block" ? 0x43bbff : 0xffc640);
+      if (debug || snap.showBounds) {
+        const boxes=[...snap.colliders,...snap.gates.filter(g=>!g.open),...snap.triggers];
+        boxes.forEach((box,i)=>{
+          if (!overlays[i]) {
+            overlays[i]=buildFootprintOverlay({x:0,y:0,w:1,h:1},0xff2020);
+            scene.add(overlays[i]);
+          }
+          const m=overlays[i];
+          m.visible=true;
+          m.material.color.setHex(i>=boxes.length-snap.triggers.length ? 0x2060ff : 0xff2020);
+          m.position.set(box.x,.03,box.y);
+          m.scale.set(box.w,box.h,1);
+        });
+        for (let i=boxes.length;i<overlays.length;i++) overlays[i].visible=false;
+      } else for (const m of overlays) m.visible=false;
 
       for (const t of snap.targets) {
         const m = targetMeshes.get(t.id);
@@ -371,7 +418,7 @@ export function createRenderer(canvas, room, opts = {}) {
         m.position.y = (1.2 * m.scale.y) / 2;
       }
 
-      for (const g of snap.gates) { const m = gateMeshes.get(g.id); if (m) m.visible = !g.open; }
+      for (const g of snap.gates) { for (const m of gateMeshes.get(g.id)) m.visible = !g.open; }
       // Retry removes later waves. Hide cached meshes until their ids return.
       for (const m of enemyMeshes.values()) {
         m.current.visible = m.shadow.visible = m.bar.group.visible = false;
@@ -541,8 +588,8 @@ export function createRenderer(canvas, room, opts = {}) {
         }
         if (!h) return;
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
-        g.ring.material.color.setHex(h.active ? 0xff8a1e : 0xff2a2a);
-        g.disc.material.color.setHex(h.active ? 0xff8a1e : 0xff2a2a);
+        g.ring.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
+        g.disc.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
         g.disc.material.opacity = h.active ? 0.7 : 0.25 + 0.3 * h.t;    // fills in as it nears landing
         g.ring.material.opacity = h.active ? 1 : 0.75 + 0.25 * Math.abs(Math.sin(h.t * 16)); // pulses while telegraphing
         g.edge.material.opacity = 0.85;

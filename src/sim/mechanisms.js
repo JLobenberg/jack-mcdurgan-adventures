@@ -1,0 +1,85 @@
+import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
+import { itemDef } from "../data/inventory_items.js";
+import { activeColliders } from "./gates.js";
+import { addHazard } from "./hazards.js";
+
+// Install before restoreState so saved positions resolve against moved crates.
+export function installMechanisms(state, story) {
+  state.plates = (state.room.plates || []).map(p=>({...p, lit:!!story.get(p.flag)}));
+  state.blocks = (state.room.blocks || []).map(spec=>{
+    const n = Math.max(0,Math.min(spec.steps,Math.floor(Number(story.get(spec.id))||0)));
+    return { ...spec, n, x:spec.x+spec.dx*n, y:spec.y+spec.dy*n, w:1, h:1, kind:"block" };
+  });
+  state.colliders.push(...state.blocks);
+  state.interactables = [...state.interactables, ...state.blocks.map(b=>({
+    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:"push the cask along its rail", device:{block:b}
+  }))];
+}
+
+export function useDevice(state, story, target) {
+  const a = target.device;
+  if (!story.matches(a.when)) return "Still locked";
+  if (a.flag && story.get(a.flag)) return a.item ? "Already collected" : "Already activated";
+  if (a.block) {
+    const b = a.block, x=b.x+b.dx, y=b.y+b.dy;
+    if (b.n>=b.steps) return "The cask is seated";
+    if (activeColliders(state).some(c=>c!==b && Math.abs(c.x-x)<(c.w+1)/2 && Math.abs(c.y-y)<(c.h+1)/2)
+      || [state.player,...state.enemies.filter(e=>e.hp>0)].some(p=>Math.hypot(p.x-x,p.y-y)<.7+p.radius))
+      return "Stand clear of the rail";
+    b.x=target.x=x; b.y=y; target.y=y+.5;
+    story.apply({[b.id]:++b.n});
+    return b.n===b.steps ? "Cask seated" : "Cask moved";
+  }
+  if (a.item && !addItem(state.player.inventory,a.item).ok) return BACKPACK_FULL_MESSAGE;
+  if (a.flag) story.apply({[a.flag]:true,...a.set});
+  return a.message || (a.item ? "Found "+itemDef(a.item).name : "Activated");
+}
+
+export function tickMechanisms(state, story) {
+  for (const p of state.plates) {
+    const on = o=>Math.hypot(o.x-p.x,o.y-p.y)<.65;
+    if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {
+      p.lit = true;
+      story.apply({[p.flag]:true});
+      state.events.push({type:"mechanism",message:"Plate latched"});
+    }
+  }
+  for (const rule of state.room.rules || []) {
+    if (!story.get(rule.flag) && story.matches(rule.when)) {
+      story.apply({[rule.flag]:true});
+      state.events.push({type:"mechanism",message:rule.message});
+    }
+  }
+  for (const source of state.room.emitters || []) {
+    if (story.get(source.off) || (source.remote && story.get(source.remote))) {
+      state.hazards = state.hazards.filter(h=>h.source!==source);
+      continue;
+    }
+    if (source.period && (state.tick+(source.offset||0))%source.period) continue;
+    if (!state.hazards.some(h=>h.source===source)) {
+      addHazard(state,source.x,source.y,{delay:0,life:3600,...source});
+      state.hazards.at(-1).source=source;
+    }
+  }
+}
+
+// Rooms opt in to retaining unfinished battles across a retreat. The normal
+// enemy HP map remains authoritative for save/load inside the current room.
+const hpFlag = (r,e) => "hp_"+r.id+"_"+e.id.replaceAll("-","_");
+export function checkpointBattle(state, story, destination) {
+  if (state.room.keepEncounter && state.room.id !== destination.id) {
+    const hp = Object.fromEntries(state.enemies.map(e=>[hpFlag(state.room,e),Math.max(0,e.hp)]));
+    story.apply(hp);
+  }
+  if (!destination?.keepEncounter) return {};
+  const roster = [...destination.enemies,...destination.waves.flatMap(w=>w.enemies)];
+  return Object.fromEntries(roster.flatMap(e=>{
+    const hp = story.get(hpFlag(destination,e));
+    return typeof hp==="number" ? [[e.id,hp]] : [];
+  }));
+}
+export function chamberReset(room) {
+  const set=Object.fromEntries(room.resetFlags.map(k=>[k,false]));
+  for (const e of [...room.enemies,...room.waves.flatMap(w=>w.enemies)]) set[hpFlag(room,e)]=false;
+  return {room:room.id,...room.playerStart,set};
+}

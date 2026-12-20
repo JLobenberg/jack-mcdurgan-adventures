@@ -30,6 +30,8 @@ for (const x of [5,19]) for (const y of [5,12]) prep.obstacles.push({kind:"vat",
 const hub = chamber("hub","The Crossroads","West combat · North puzzles · East vents\nLeft sign exploration · Right sign finale · South prep",
   {south:12,north:12,west:9,east:9},"south");
 join(prep,"north",hub,"south");
+for (const x of [5,19]) for (const y of [5,13]) hub.obstacles.push({kind:"pillar",x,y,w:1,h:1});
+for (const x of [8,16]) hub.obstacles.push({kind:"barrel",x,y:13,w:1.25,h:1});
 const fight = chamber("combat","The Brawl","East to hub · Win both waves for the west boss door",{east:9,west:9},"east");
 join(hub,"west",fight,"east");
 battle(fight,"lab_brawl",[foe("brewhand",14,9)],[foe("swarmer",10,7),foe("lobber",6,9),foe("shambler",11,12)]);
@@ -53,9 +55,9 @@ gate(puzzle,"north","lab_lock");
 station(store,12,8,"open the supply chest",{flag:"lab_supplies",item:"iron_band"},"barrel-pair");
 const vents = chamber("vents","The Scalding Room","West to hub · Skirt the pools along the south wall\nShut the east valve to drain the room",{west:9},"west");
 join(hub,"east",vents,"west");
-for (const y of [5,9,13]) vents.emitters.push(steam(10,y,(y-5)*15,"lab_lever"));
+for (const y of [5,9,13]) vents.emitters.push({...steam(10,y,(y-5)*15,"lab_drain"),remote:"lab_lever"});
 for (const y of [7,11]) vents.emitters.push({kind:"pool",x:15,y,r:1.7,damage:1,off:"lab_drain"});
-station(vents,20,9,"close the pressure valve",{flag:"lab_drain",set:{lab_lever:true},message:"Vents quiet · Pools drained"},"jammed-fence-latch");
+station(vents,20,9,"close the pressure valve",{flag:"lab_drain",message:"Vents quiet · Pools drained"},"jammed-fence-latch");
 const explore = chamber("explore","Smugglers’ Walk","South to hub · Check the broken stonework",{south:12,north:6,east:9},"south");
 door(hub,7,7,"enter Smugglers’ Walk",explore);
 link(explore,"south",hub,"south");
@@ -65,6 +67,7 @@ explore.pickups.push({id:"lab_stave",kind:"oak_stave",x:5,y:12});
 const secret = chamber("secret","Smugglers’ Cache","Unbolt the west shortcut · South to the passage",{south:12,west:9},"south");
 join(explore,"north",secret,"south","lab_hidden","The wall is sealed.");
 gate(explore,"north","lab_hidden");
+explore.gates[0].concealed = true;
 link(explore,"east",secret,"west","lab_cut","Bolted on the far side.");
 link(secret,"west",explore,"east","lab_cut","Unbolt the shortcut.");
 for (const [r,side] of [[secret,"west"],[explore,"east"]]) gate(r,side,"lab_cut");
@@ -80,8 +83,14 @@ final.clearMessage="The reward chest is unlocked";
 final.emitters.push(steam(8,10,0,"lab_done"),steam(16,10,90,"lab_done"));
 station(final,12,4,"claim the reward chest",{when:{lab_final:true},flag:dungeon.completion,item:"corkscrew_token",message:"Dungeon complete · East shortcut open"},"barrel-pair");
 
+for (const x of [5,19]) for (const y of [4,14]) {
+  fight.obstacles.push({kind:"barrel",x,y,w:1.25,h:1});
+  final.obstacles.push({kind:"pillar",x,y,w:1,h:1});
+}
+for (const x of [6,18]) for (const y of [6,12])
+  store.obstacles.push({kind:"barrel",x,y,w:1.25,h:1});
 for (const r of Object.values(sandboxRooms)) {
   r.resetFlags.push(...r.blocks.map(b=>b.id), ...r.plates.map(p=>p.flag), ...r.rules.map(rule=>rule.flag),
     ...r.pickups.map(p=>"got_"+p.id));
-  if (r.clearFlag) r.resetFlags.push(r.clearFlag);
+  if (r.clearFlag) { r.keepEncounter=true; r.resetFlags.push(r.clearFlag); }
 }

@@ -48,7 +48,7 @@ export function restoreState(state, data) {
 
 // Completed Act I encounters stay cleared across travel and retries.
 export function restoreVictories(state, story) {
-  if (!state.room.id.startsWith("dry_")) return;
+  if (!state.room.dungeon && !state.room.id.startsWith("dry_")) return;
   if (story && state.room.clearFlag) state.cleared = !!story.get(state.room.clearFlag);
   if (state.cleared) {
     state.enemies = [];

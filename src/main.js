@@ -1,3 +1,6 @@
+import { sandboxRooms } from "./data/world/sandbox.js";
+import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
+import { labPanel, supply } from "./ui/labPanel.js";
 import { createSession } from "./save/session.js";
 import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
@@ -57,6 +60,8 @@ const params = new URLSearchParams(location.search);
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
+const sandbox = campaign.id === "sandbox";
+const registry = sandbox ? sandboxRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -79,11 +84,11 @@ function beginSession() {
   url.searchParams.set("playing", "1");
   history.replaceState(null, "", url);
 }
-const debugRoom = ROOMS[params.get("room")];
-const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || ROOMS[rawSave && rawSave.room];
+const debugRoom = registry[params.get("room")];
+const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || registry[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = loaded || debugRoom ? candidate : ROOMS[campaign.start];
+const room = loaded || debugRoom ? candidate : registry[campaign.start];
 const state = createState(room, propDefs);
 if (started) beginSession();
 
@@ -179,12 +184,17 @@ const loadout = state.player.loadout;
 setMugTier(loadout, Number(story.get("mug_tier")) || 1);
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
+if (sandbox) {
+  state.player.invulnerable = !!story.get("lab_immune");
+  if (!loaded) supply(state.player.inventory);
+}
+if (room.dungeon) installMechanisms(state,story);
 if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
-if (adventure) restoreVictories(state, story);
+if (adventure || room.dungeon) restoreVictories(state, story);
 const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
 if (adventure && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
@@ -259,6 +269,14 @@ function interact(choice) {
   if (company && journal.open) return;
   if (company?.active) return;
   const hit = findInteractable(state);
+  if (hit?.target.device) {
+    const device = hit.target.device;
+    if (device.panel && sandbox) { openPause(); pauseMenu.openPanel(); return; }
+    if (device.to && story.matches(device.when)) return goToRoom(device.to);
+    hud.say(useDevice(state,story,hit.target),2300);
+    sfx.play("select");
+    return;
+  }
   if (hit?.target.door) {
     if (hit.target.id === "dry_office" && !story.get("co_friends")) {
       hud.say(story.get("co_publican") ? "Follow Eastern Lane to the cottage first." : "Check the tavern south of here first.", 2700);
@@ -275,7 +293,7 @@ function interact(choice) {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
+const promptFor = (hit) => (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 function chooseDrink(n) {
@@ -300,6 +318,7 @@ function syncMug() {
   const events = state.events.splice(0);
   if (events.length) for (const cue of combatCues(events)) combatSfx.play(cue);
   for (const ev of events) {
+    if (ev.type === "mechanism") { hud.say(ev.message,2200); sfx.play("select"); continue; }
     fieldGuide.event(ev);
     if (ev.type === "swing") { rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; }
     if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
@@ -377,7 +396,9 @@ function goToRoom(to) {
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
   if (adventure) recordVisit(nextStory, to.room);
+  const enemies = checkpointBattle(state,nextStory,registry[to.room] || companyRooms[to.room]);
   const save = makeTransitionSave(state, nextStory, to);
+  save.enemies = enemies;
   if (!session.write(save, null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
@@ -472,7 +493,7 @@ function titleAction(action) {
   else toggleOption(action);
 }
 
-const pauseMenu = createPauseMenu({ getOptions });
+const pauseMenu = createPauseMenu({ getOptions, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   const save = makeSave(state, story) || session.read()?.save;
@@ -547,7 +568,12 @@ function drawInventory() {
   if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
 }
 function pauseAction(action) {
-  if (action === "resume") closePause();
+  if (sandbox && action === "erase-lab") {
+    session.clear();
+    leave(campaignUrl("newgame=1"),true);
+  } else if (sandbox && action === "reset") {
+    goToRoom(chamberReset(room));
+  } else if (action === "resume") closePause();
   else if (action === "tutorials") journal.help();
   else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
@@ -803,13 +829,14 @@ function frame(now) {
   freeze -= stopped;
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => {
+    if (room.dungeon && !state.player.defeated) tickMechanisms(state,story);
     step(state, actions.consume(held), dt);
   });
 
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
+  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (adventure || room.dungeon)) {
     restoreVictories(state, story);
   }
   if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
@@ -818,6 +845,12 @@ function frame(now) {
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (adventure) updateAdventure(frameSeconds);
+  if (sandbox && started) {
+    chapter.hidden = pausedForUI();
+    chapter.classList.toggle("above",state.player.y>12);
+    const hint = room.name+"\n"+room.hint;
+    if (chapter.textContent !== hint) chapter.textContent = hint;
+  }
   journal.update();
   if (started) {
     const blocked = pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
@@ -851,6 +884,7 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   renderParty?.(state.party, started && !pauseOpen && !invOpen && !journal.open && !leaving);

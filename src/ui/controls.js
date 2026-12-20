@@ -2,7 +2,7 @@
 // C casts in the field but opens recipe help inside the backpack.
 const bindings = [
   // Action, keyboard, standard controller, optional section heading
-  ["Move and aim", "Arrow keys", "Left stick or D-pad", "Exploration"],
+  ["Move · four-way combat aim", "Arrow keys", "Left stick or D-pad", "Exploration"],
   ["Talk / inspect / continue", "E or Enter", "A"],
   ["Advance dialogue", "Space", null],
   ["Leave optional dialogue", null, "B"],
