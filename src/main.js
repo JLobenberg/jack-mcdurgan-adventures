@@ -18,7 +18,7 @@ import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
-import { TITLE_MUSIC, PUB_MUSIC } from "./data/music.js";
+import { TITLE_MUSIC, openingMusic } from "./data/music.js";
 import { createMusic, startRegionMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
@@ -107,8 +107,7 @@ const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
 installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
-  const pub = resume?.introTime != null || (!resume && room.id === "dry_arrival" && !loaded?.story.flags.co_pint);
-  if (musicOn) startRegionMusic(music, room, { intro: pub ? PUB_MUSIC : null, offset: resume?.introTime });
+  if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags, resume));
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
 if (musicOn && !started) {
@@ -374,7 +373,7 @@ function goToRoom(to) {
   if (to.set) nextStory.apply(to.set);
   if (adventure) recordVisit(nextStory, to.room);
   const save = makeTransitionSave(state, nextStory, to);
-  if (!session.write(save, music.introTime)) {
+  if (!session.write(save, null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }

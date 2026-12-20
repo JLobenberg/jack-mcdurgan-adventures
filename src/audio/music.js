@@ -152,8 +152,18 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
         if (fading[i].gain <= 0) { fading[i].audio.pause(); fading.splice(i, 1); }
       }
     },
-    // The one-shot lead-in never joins the region rotation. Carry its playhead
-    // through travel until the song ends.
+    // Cut the pub music with the trapdoor. Never restart a rotation already underway.
+    endIntro() {
+      if (!list || listIndex !== -1) return;
+      listIndex = 0;
+      introId = null;
+      nextIn = null;
+      if (pendingList) return;
+      current.audio.pause();
+      current = null;
+      start(list[0], fadeIn, false);
+    },
+    // Only a reload within the opening scene can resume its playhead.
     get introTime() {
       if (listIndex !== -1 || current?.queued) return null;
       return pendingList ? introOffset : current?.audio.currentTime ?? 0;

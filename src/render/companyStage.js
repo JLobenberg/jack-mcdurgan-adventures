@@ -148,6 +148,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     end(key) {
       gag = null;
       if (key === "pint") {
+        music.endIntro();
         sound("crash");
         renderer.shake(0.42);
       }

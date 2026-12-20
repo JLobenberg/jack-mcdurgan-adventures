@@ -8,14 +8,19 @@ const woods = "a-shortcut-through-the-sillywood-take-1";
 const woods2 = "a-shortcut-through-the-sillywood-take-2";
 const hills = "beyond-the-burping-hills-take-1";
 const hills2 = "beyond-the-burping-hills-take-2";
-const entrance = "mr-farty-pants-magnificent-entrance-take-1";
 export const PUB_MUSIC = "mr-farty-pants-magnificent-entrance-take-2";
 
 // Separate takes across the wraparound too. The pub theme is reserved for the opening and taverns.
 export const playlists = {
   tavern: [PUB_MUSIC],
-  clearing: [roads, entrance, valley2, woods, hills2, valley, hills, woods2],
-  valley: [valley, roads, hills, woods2, valley2, woods, hills2, entrance],
+  clearing: [roads, valley2, woods, hills2, valley, hills, woods2],
+  valley: [valley, roads, hills, woods2, valley2, woods, hills2],
   woods: [woods, roads, woods2, hills],
-  brewery: [hills2, entrance, hills, roads]
+  brewery: [hills2, woods2, hills, roads]
 };
+
+// Old sessions may have carried an opening playhead into an unrelated room.
+export function openingMusic(room, flags, resume) {
+  if (room.id !== "dry_arrival" || flags?.co_pint || (resume && resume.introTime == null)) return {};
+  return { intro: PUB_MUSIC, offset: resume?.introTime ?? 0 };
+}

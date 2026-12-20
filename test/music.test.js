@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createMusic, startRegionMusic } from "../src/audio/music.js";
 import { ROOMS } from "../src/data/rooms.js";
-import { TITLE_MUSIC, PUB_MUSIC } from "../src/data/music.js";
+import { TITLE_MUSIC, PUB_MUSIC, openingMusic } from "../src/data/music.js";
 
 const TRACKS = [
   { id: "a", file: "a.mp3", volume: 0.5, loop: true },
@@ -200,7 +200,7 @@ test("regional rotations avoid adjacent takes and reserve the title and tavern t
       used.add(PUB_MUSIC);
       continue;
     }
-    assert.ok(!ids.includes(PUB_MUSIC));
+    assert.ok(ids.every(id => song(id) !== song(PUB_MUSIC)));
     assert.ok(ids.length >= 2);
     assert.equal(new Set(ids).size, ids.length);
     for (const [i, id] of ids.entries()) {
@@ -209,7 +209,7 @@ test("regional rotations avoid adjacent takes and reserve the title and tavern t
       used.add(id);
     }
   }
-  assert.deepEqual(used, new Set(tracks.filter(t => t !== theme).map(t => t.id)));
+  assert.deepEqual(used, new Set(tracks.filter(t => t !== theme && t.id !== "mr-farty-pants-magnificent-entrance-take-1").map(t => t.id)));
 });
 
 test("starting gameplay before the audio gesture discards the pending title loop", () => {
@@ -241,7 +241,7 @@ test("controller input and mute toggles cannot restart an ended track in the sil
   assert.equal(music.currentId, "b");
 });
 
-test("the pub song carries across travel, finishes in full, then yields to the regional opener", () => {
+test("an opening reload resumes the song until it finishes or the scene ends", () => {
   const { made, music, tick } = listSetup(40);
   music.playlist(["a", "b"], { intro: "b", offset: 12, gapSeconds: 2 });
   assert.equal(music.introTime, 12);
@@ -302,4 +302,33 @@ test("taverns loop the opening song while the opening itself plays once", () => 
   assert.equal(music.introTime, null);
   startRegionMusic(music, companyRooms.dry_village);
   assert.equal(music.currentId, companyRooms.dry_village.musicPlaylist[0]);
+});
+
+test("an old opening offset cannot leak into exploration, returns or pub visits", () => {
+  const resume = { introTime: 17 };
+  const arrival = companyRooms.dry_arrival;
+  assert.deepEqual(openingMusic(arrival), { intro: PUB_MUSIC, offset: 0 });
+  assert.deepEqual(openingMusic(arrival, {}, resume), { intro: PUB_MUSIC, offset: 17 });
+  for (const room of Object.values({ ...ROOMS, ...companyRooms })) {
+    assert.deepEqual(openingMusic(room, { co_pint: true }, resume), {});
+    if (room !== arrival) assert.deepEqual(openingMusic(room, {}, resume), {});
+  }
+});
+
+test("the trapdoor stops the pub song immediately even if muted or awaiting input", () => {
+  for (const mode of ["playing", "muted", "pending"]) {
+    const { made, music } = listSetup();
+    music.playlist(["a", "b"], { intro: "b" });
+    if (mode !== "pending") music.unlock();
+    if (mode === "muted") music.setMuted(true);
+    music.endIntro();
+    music.setMuted(false);
+    music.unlock();
+    music.endIntro();
+    assert.equal(music.currentId, "a");
+    assert.equal(music.introTime, null);
+    assert.equal(made.length, mode === "pending" ? 1 : 2);
+    assert.equal(made.at(-1).paused, false);
+    if (mode !== "pending") assert.equal(made[0].paused, true);
+  }
 });
