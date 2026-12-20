@@ -1,3 +1,5 @@
+import { setPortrait } from "./portraits.js";
+
 // Hearts (health) and the "defeated" message. Pure DOM, redraws only when something changes.
 // Placeholder look: the art side can replace the heart with real art later.
 
@@ -13,11 +15,11 @@ export function createPartyHud(stage, cast, portraits) {
   panel.hidden = true;
   const cards = [{ id: "jack", name: "Jack" }, ...cast].map(({ id, name }) => {
     const card = doc.createElement("li");
-    const src = portraits.get(name);
-    if (src) {
+    const portrait = portraits.get(name);
+    if (portrait) {
       const image = doc.createElement("img");
       image.alt = "";
-      image.src = src;
+      setPortrait(image, portrait);
       card.append(image);
     }
     const label = doc.createElement("span");

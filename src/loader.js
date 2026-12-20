@@ -1,7 +1,7 @@
 // Loads asset manifests (JSON) in the browser. Lives beside main.js because it does I/O;
 // the parsing itself is the pure indexDefs() in sim/props.js (unit-tested).
 import { indexDefs } from "./sim/props.js";
-import { indexPortraits } from "./ui/portraits.js";
+import { loadPortraits } from "./ui/portraits.js";
 import { indexCharacters } from "./render/anim.js";
 
 async function getJson(url, optional = false) {
@@ -42,7 +42,7 @@ export async function loadAssetDefs(base = "./assets") {
       [actions, actionRoot], [supplement, actionRoot + "-fart"]
     ].flatMap(([manifest, root]) => (manifest?.sheets || []).map(s => [s.id, { ...s, url: `${root}/${s.file}` }]))),
     uiManifest: ui,
-    portraits: indexPortraits(portraits, portraitRoot),
+    portraits: await loadPortraits(portraits, portraitRoot),
     quests: (quests && quests.quests) || [],
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},

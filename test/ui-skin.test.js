@@ -74,7 +74,17 @@ test("checkDialogueUi rejects size mismatches and bad rects", () => {
 });
 
 const root = "assets/art-staging/dialogue-portraits";
-const portraits = indexPortraits(JSON.parse(readFileSync(root + "/manifest.json", "utf8")), root);
+const manifest = JSON.parse(readFileSync(root + "/manifest.json", "utf8"));
+const portraits = indexPortraits(manifest, root);
+
+test("the high-resolution sheet keeps all three portraits distinct across speaker aliases", () => {
+  const sheet = indexPortraits(manifest, root, "faces.jpg");
+  for (const [name, position] of [["Jack", "0%"], ["Melvin", "50%"], ["Mr. Farty Pants", "100%"]]) {
+    assert.deepEqual(sheet.get(name), { src: "faces.jpg", position });
+  }
+  assert.equal(sheet.get("Melvin the Zombie"), sheet.get("Melvin"));
+  assert.equal(sheet.get("Publican"), undefined);
+});
 
 test("only manifest speakers get portraits, with the supplied frame and text inset", () => {
   for (const [id, names] of [
@@ -82,7 +92,7 @@ test("only manifest speakers get portraits, with the supplied frame and text ins
     ["melvin", ["Melvin", "Melvin the Zombie"]],
     ["mr-farty-pants", ["Mr. Farty Pants", "Mr Farty Pants"]]
   ]) {
-    for (const name of names) assert.equal(portraits.get(name), root + "/portraits/" + id + ".png");
+    for (const name of names) assert.equal(portraits.get(name).src, root + "/portraits/" + id + ".png");
   }
   for (const name of ["", "Narrator", "Mayor McWuzzle", "Unknown"]) assert.ok(!portraits.has(name));
   assert.equal(indexPortraits(null, root).size, 0);
@@ -120,7 +130,7 @@ test("party HUD follows recruitment and restored membership without rebuilding p
   const { cast } = await import("../src/data/company.js");
   const ownerDocument = {
     createElement() {
-      return { children: [], append(el) { this.children.push(el); }, setAttribute() {} };
+      return { style: {}, children: [], append(el) { this.children.push(el); }, setAttribute() {} };
     }
   };
   const stage = { ...ownerDocument.createElement(), ownerDocument };
@@ -136,7 +146,7 @@ test("party HUD follows recruitment and restored membership without rebuilding p
   assert.ok(panel.hidden);
   render([{ id: "pants" }, { id: "melvin" }], true);
   assert.deepEqual(labels(), ["Jack", "Melvin", "Mr. Farty Pants"]);
-  assert.deepEqual(panel.children.map(card => card.children[0].src), labels().map(name => portraits.get(name)));
+  assert.deepEqual(panel.children.map(card => card.children[0].src), labels().map(name => portraits.get(name).src));
   render([], true);
   assert.deepEqual(labels(), ["Jack"]);
 });

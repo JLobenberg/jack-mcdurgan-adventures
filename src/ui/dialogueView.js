@@ -1,3 +1,5 @@
+import { setPortrait } from "./portraits.js";
+
 // DOM for the dialogue box and the "E: talk" prompt. Lives inside #stage so it sits on
 // the 16:9 picture and scales with it (sizes are multiples of --s, see index.html).
 // Only touches the DOM when something actually changed.
@@ -37,7 +39,7 @@ export function createDialogueView(stage, { onAdvance, portraitFor, measure = nu
       if (portrait !== currentPortrait) {
         currentPortrait = portrait;
         box.classList.toggle("illustrated", !!portrait);
-        if (portrait) image.src = portrait;
+        if (portrait) setPortrait(image, portrait);
         else image.removeAttribute("src");
       }
       if (view.open) {

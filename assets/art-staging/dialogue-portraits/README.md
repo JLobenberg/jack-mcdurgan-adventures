@@ -2,7 +2,7 @@
 
 Original head-and-shoulders mugshots for the three Act I protagonists. The already-approved `assets/ui/title-background.png` is the facial and costume reference, and the current movement sheets are scale/style references. The title art and live movement sprites differ in some clothing colors: these portraits intentionally use the title artwork's olive cap/russet waistcoat for Jack, sage-grey zombie face and ragged brown vest for Melvin, and ginger beard/green vest for Mr. Farty Pants. Existing sprites and title art are untouched.
 
-The three production portraits are hand-refined at native 32×32 pixel resolution, using limited character-specific palettes, opaque or transparent pixels only, and square nearest-neighbor display. The source concept is shown in the reference preview, not loaded by the game. No labels, background or frame are baked into the production portraits.
+The three production portraits are hand-refined at native 32×32 pixel resolution, using limited character-specific palettes, opaque or transparent pixels only, and square nearest-neighbor display. The dialogue and Party HUD now use the 1086×362 source concept as three square portraits in manifest order. The 32×32 PNGs remain available if the sheet cannot load. No labels, background or frame are baked into the production portraits.
 
 | Character | Native PNG |
 |---|---|
@@ -14,7 +14,7 @@ The three production portraits are hand-refined at native 32×32 pixel resolutio
 
 ## Codex handoff
 
-The existing `assets/ui/dialogue-ui.json` already reserves a 42×42 portrait frame with a 32×32 portrait rectangle. The existing frame art fits the three native portrait files with no resizing needed. Add portrait support to the existing dialogue renderer instead of redesigning it. Use the manifest's explicit speaker-name aliases and canonical asset paths. Show only the portrait belonging to the current speaker, including when a line continues to its next page. No portrait for narrator, unknown speaker, or unskinned dialogue; hide old portrait when speaker changes or dialogue closes. Use `pointer-events: none` on the portrait so the current click/tap advance and choice input handlers keep working.
+The existing `assets/ui/dialogue-ui.json` already reserves a 42×42 portrait frame with a 32×32 portrait rectangle. The existing frame art fits the three native portrait files with no resizing needed. The higher-resolution portraits use the same frame geometry. Use the manifest's explicit speaker-name aliases and canonical asset paths. Show only the portrait belonging to the current speaker, including when a line continues to its next page. No portrait for narrator, unknown speaker, or unskinned dialogue; hide old portrait when speaker changes or dialogue closes. Use `pointer-events: none` on the portrait so the current click/tap advance and choice input handlers keep working.
 
 ### Layout and pagination
 

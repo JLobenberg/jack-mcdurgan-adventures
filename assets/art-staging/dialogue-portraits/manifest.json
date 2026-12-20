@@ -44,6 +44,10 @@
   ],
   "alpha": "binary",
   "filter": "nearest",
+  "highResolution": {
+    "file": "previews/concept-reference.jpg",
+    "columns": ["jack", "melvin", "mr-farty-pants"]
+  },
   "portraits": [
     {
       "id": "jack",
