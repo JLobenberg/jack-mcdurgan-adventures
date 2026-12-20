@@ -171,7 +171,7 @@ test("stretch mode fills a 16:9 window exactly with the design view, and keeps t
   assert.equal(computeView(2560, 1440, 1, "stretch").width, 2560);
 });
 
-import { createStride, gripPose } from "../src/render/anim.js";
+import { createStride, gripPose, gripLayers, ROW, facingToRow } from "../src/render/anim.js";
 
 test("walk frames track distance regardless of frame count and pause on frozen positions", () => {
   for (const rate of [30, 60, 120, 144]) {
@@ -298,4 +298,17 @@ test("cloud moves away from the back, with the correct depth on all four facings
   assert.ok(south.order < 0 && north.order > 0 && south.height > north.height);
   assert.ok(west.x > 0 && east.x < 0);
   assert.ok(cloudPose(gag, 2, 3).x > west.x && cloudPose(gag, 3, 3).x < east.x);
+});
+
+test("Jack occludes the entire grip only when his back is visible", () => {
+  const body = sortOrder(10, true);
+  const diagonal = { x: 1, y: -1 };
+  for (const row of [ROW.north, facingToRow(diagonal, ROW.north)]) {
+    const { outline, arm, mug, fist } = gripLayers(body, row);
+    assert.ok(sortOrder(10) < outline && outline < arm && arm < mug && mug < fist && fist < body);
+  }
+  for (const row of [ROW.south, ROW.west, ROW.east, facingToRow(diagonal, ROW.east)]) {
+    const { outline, arm, mug, fist } = gripLayers(body, row);
+    assert.ok(body < outline && outline < arm && arm < mug && mug < fist);
+  }
 });

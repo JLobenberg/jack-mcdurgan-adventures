@@ -95,3 +95,11 @@ export function gripPose(p, stride) {
   for (const key of ["x", "y", "height", "angle"]) rest[key] = mix(rest[key], target[key], weight);
   return rest;
 }
+
+// Use the displayed row, including diagonal ties and dialogue overrides.
+// Facing away, keep the entire grip between same-foot props and Jack's silhouette.
+export function gripLayers(order, row) {
+  return row === ROW.north
+    ? { outline: order - 0.8, arm: order - 0.6, mug: order - 0.4, fist: order - 0.2 }
+    : { outline: order + 1, arm: order + 2, mug: order + 3, fist: order + 4 };
+}

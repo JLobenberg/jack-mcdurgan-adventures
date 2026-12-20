@@ -13,7 +13,7 @@ import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPro
 import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
-import { COLS, ROWS, ROW, facingToRow, createStride, gripPose } from "./anim.js";
+import { COLS, ROWS, ROW, facingToRow, createStride, gripPose, gripLayers } from "./anim.js";
 import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
@@ -519,9 +519,6 @@ export function createRenderer(canvas, room, opts = {}) {
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         tankard.scale.x = -grip.side;
-        const layer = sortOrder(y, true);
-        setGroupOrder(tankard, layer + 3);
-        fist.renderOrder = layer + 4; // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
         const sp = atk && atk.kind === "splash" ? atk : null;
@@ -591,8 +588,11 @@ export function createRenderer(canvas, room, opts = {}) {
           arm.position.set(sleeve.x + dx / 2, sleeve.y + dy / 2, y);
           arm.rotation.z = Math.atan2(dy, dx);
           arm.scale.x = Math.hypot(dx, dy);
-          arm.children[0].renderOrder = order + 1;
-          arm.children[1].renderOrder = order + 2;
+          const layers = gripLayers(order, row);
+          arm.children[0].renderOrder = layers.outline;
+          arm.children[1].renderOrder = layers.arm;
+          setGroupOrder(tankard, layers.mug);
+          fist.renderOrder = layers.fist;
         }
         // Keep the silhouette readable throughout the post-hit grace period.
         const flash = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0;
