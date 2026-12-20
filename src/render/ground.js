@@ -1,13 +1,31 @@
+import { grassRow, isCellar, cellarTile, wooded, surfaceGrid } from "./environment.js";
 import { paintInterior } from "./interior.js";
-import { paintEdges, paintTreeline, paintUnderstory } from "./valleyEdges.js";
+import { paintEdges, paintTreeline } from "./valleyEdges.js";
 // Ground: the whole room's terrain is painted once onto a canvas (16 px per tile),
 // then shown as one textured plane. Falls back to flat green if no atlas is available.
 import * as THREE from "three";
-import { buildTileGrid, tileFor } from "./terrain.js";
+import { neighbourMask, tileFor, cellHash } from "./terrain.js";
 
 const TILE = 16;
 
-export function createGround(room, terrainDef, atlasUrl, propDefs) {
+// The woodland and meadow edges differ. Lift only the road pixels from
+// the supplied transition masks, keeping the native woodland underneath.
+function woodlandRoads(atlas) {
+  const sheet = document.createElement("canvas");
+  sheet.width = atlas.width;
+  sheet.height = atlas.height;
+  const ctx = sheet.getContext("2d");
+  ctx.drawImage(atlas, 0, 0);
+  const pixels = ctx.getImageData(0, 0, sheet.width, sheet.height);
+  const rgba = new Uint32Array(pixels.data.buffer);
+  const grass = new Set();
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE * 4; x++) grass.add(rgba[y * sheet.width + x]);
+  for (let i = TILE * sheet.width; i < rgba.length; i++) if (grass.has(rgba[i])) rgba[i] = 0;
+  ctx.putImageData(pixels, 0, 0);
+  return sheet;
+}
+
+export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
   const { bounds } = room;
   const w = bounds.maxX - bounds.minX;
   const h = bounds.maxY - bounds.minY;
@@ -30,37 +48,72 @@ export function createGround(room, terrainDef, atlasUrl, propDefs) {
     paintInterior(ctx, room.indoor);
     texture.needsUpdate = true;
   } else if (room.terrain && terrainDef && atlasUrl) {
-    const grid = buildTileGrid(room.terrain);
-    const img = new Image();
-    img.onload = () => {
+    const grid = surfaceGrid(room);
+    const cellar = isCellar(room);
+    const load = (url) => {
+      const image = new Image();
+      image.src = url;
+      return image.decode().then(() => image);
+    };
+    const forest = wooded(room.id);
+    const decals = cellar ? env.spills : forest ? [] : env.blooms;
+    const extras = [cellar ? null : env.grass, room.bridge ? env.paving : null, ...decals];
+    Promise.all([
+      load(cellar ? env.floorUrl : atlasUrl),
+      ...extras.map((url) => url && load(url).catch(() => null))
+    ]).then(([img, grass, paving, ...marks]) => {
+      const roads = forest && grass && woodlandRoads(img);
       for (let y = 0; y < grid.h; y++) {
         for (let x = 0; x < grid.w; x++) {
+          const stamp = (source, col, row) =>
+            ctx.drawImage(source, col * TILE, row * TILE, TILE, TILE, x * TILE, y * TILE, TILE, TILE);
+          const seed = cellHash(x, y);
+          if (cellar) {
+            stamp(img, ...cellarTile(env.floor, x, y));
+            if (y > 5 && y < 22 && seed % 53 === 0) {
+              const mark = marks[2];
+              if (mark) stamp(mark, 0, 0);
+            }
+            // Place spilled beer by equipment, outside the pickup trail.
+            if (y === 11 && (x === 9 || x === 31) && marks[0]) stamp(marks[0], 0, 0);
+            if (y === 14 && x === 20 && marks[1]) stamp(marks[1], 0, 0);
+            continue;
+          }
+          const name = grid.cells[y][x];
+          const mask = paving && name === "dirt" && neighbourMask(grid, x, y, "stone");
           const { col, row } = tileFor(grid, x, y, terrainDef);
-          ctx.drawImage(img, col * TILE, row * TILE, TILE, TILE, x * TILE, y * TILE, TILE, TILE);
+          if (mask) stamp(paving, mask % 4, Math.floor(mask / 4));
+          else if (name === "grass" && grass && (!row || roads)) {
+            const family = grassRow(room.id, x, y);
+            stamp(grass, seed % 4, family);
+            if (row) stamp(roads, col, row);
+            else if (!forest && seed % 17 === 0) {
+              const mark = marks[seed % marks.length];
+              if (mark) stamp(mark, 0, 0);
+            }
+          } else stamp(img, col, row);
         }
       }
-      if (room.edges) paintUnderstory(ctx, grid, room.id === "dry_garden");
       paintEdges(ctx, room);
       texture.needsUpdate = true;
       if (room.edges) {
-        const trees = ["valley-oak", "valley-alder"].map(id => {
+        const trees = ["valley-oak", "valley-alder"].map((id) => {
           const tree = new Image();
           tree.src = propDefs[id].url;
-          return tree.decode().then(() => tree, () => null);
+          return tree.decode().then(
+            () => tree,
+            () => null
+          );
         });
-        Promise.all(trees).then(images => {
+        Promise.all(trees).then((images) => {
           paintTreeline(ctx, room, images);
           texture.needsUpdate = true;
         });
       }
-    };
-    img.src = atlasUrl;
+    });
   }
 
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: texture })
-  );
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texture }));
   mesh.rotation.x = -Math.PI / 2; // lay flat; image top = north
   mesh.position.set(bounds.minX + w / 2, 0, bounds.minY + h / 2);
   mesh.renderOrder = 0;

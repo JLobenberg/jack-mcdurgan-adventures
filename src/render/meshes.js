@@ -46,7 +46,7 @@ export function buildPlayer(radius) {
 // Billboarded character sprite from a 5 x 4 sheet (see anim.js). Unlit so the
 // art keeps its own colours. Uses alphaTest (hard alpha) so it depth-sorts
 // correctly against the 3D greybox obstacles.
-export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH, prepare) {
+export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH) {
   let onLoaded = () => {};
   const texture = new THREE.TextureLoader().load(url, () => onLoaded());
   texture.magFilter = THREE.NearestFilter;
@@ -68,7 +68,6 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
   };
   // Show only after load; if the image is missing the caller keeps its fallback.
   onLoaded = () => {
-    if (prepare) texture.image = prepare(texture.image);
     api.loaded = true;
   };
   return api;
@@ -78,7 +77,7 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
 // transparent once, in a canvas, and every quad made from the strip shares that one texture. `make()` returns
 // { mesh, setFrame(i) }; each quad has its own geometry so it can pick its own frame by moving its UVs.
 // `flat: true` lays the quad on the ground (rings, puddles); otherwise it stands upright like a character.
-export function createEffectStrip(url, frames, worldW, worldH, { flat = false, key = true, smooth = false } = {}) {
+export function createEffectStrip(url, frames, worldW, worldH, { flat = false, key = true, smooth = false, fallback = null } = {}) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
   const texture = new THREE.CanvasTexture(canvas);
@@ -88,12 +87,18 @@ export function createEffectStrip(url, frames, worldW, worldH, { flat = false, k
   texture.colorSpace = THREE.SRGBColorSpace;
   const strip = { loaded: false };
   const img = new Image();
+  let repeat = 1;
+  if (fallback) img.onerror = () => {
+    img.onerror = null;
+    repeat = frames;
+    img.src = fallback;
+  };
   img.onload = () => {
     // A GPU texture keeps the size it was first uploaded at, so a late-arriving image must go in a fresh canvas and the old GPU copy must be dropped.
     const big = document.createElement("canvas");
-    big.width = img.width; big.height = img.height;
+    big.width = img.width * repeat; big.height = img.height;
     const ctx = big.getContext("2d", { willReadFrequently: true });
-    ctx.drawImage(img, 0, 0);
+    for (let i = 0; i < repeat; i++) ctx.drawImage(img, i * img.width, 0);
     if (key) {
       const d = ctx.getImageData(0, 0, img.width, img.height), a = d.data;
       for (let i = 0; i < a.length; i += 4) if (a[i] > 240 && a[i + 1] < 16 && a[i + 2] > 240) a[i + 3] = 0;

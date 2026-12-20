@@ -19,7 +19,12 @@ const imgs=new Map(), results=[];
 for(const e of manifest.props) {
   const {category,label,connects,...entry}=e;
   assert.deepEqual(def.get(e.id),entry);
-  assert(!liveDef.has(e.id),'Live ID collision: '+e.id);
+  // A promoted prop may share its ID only with its exact live copy.
+  if (liveDef.has(e.id)) {
+    const liveEntry = liveDef.get(e.id);
+    assert.deepEqual(liveEntry, entry, 'Live metadata mismatch: '+e.id);
+    assert.deepEqual(readFileSync(resolve(root,'../../props',liveEntry.file)),readFileSync(resolve(root,'props',e.file)));
+  }
   const buf=readFileSync(resolve(root,'props',e.file)), im=decodePng(buf); imgs.set(e.id,im);
   assert.deepEqual(checkProp(im,e,e.id),[]);
   const expected={'tree-large':[48,64],'tree-small':[32,48],bush:[16,16],hedge:[16,16],understory:[16,16],stump:[16,16],log:[32,24],'rock-small':[16,16],'rock-large':[32,24]}[category];

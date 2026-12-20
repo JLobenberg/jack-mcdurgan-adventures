@@ -1,4 +1,4 @@
-import { drawFist, emptyHandSheet, handle, pubGrip } from "./tankard.js";
+import { drawFist, handle, pubGrip } from "./tankard.js";
 import { paintInterior } from "./interior.js";
 
 const north = { x: 0, y: -1 },
@@ -15,8 +15,6 @@ function pub(canvas) {
   paintInterior(back.getContext("2d"), "opening");
   const jack = new Image(),
     mug = new Image();
-  let sheet;
-  jack.onload = () => { sheet = emptyHandSheet(jack); };
   jack.src = "assets/sprites/jack.png";
   mug.src = "assets/sprites/combat/beer-tankard-game.png";
   return (beat, t) => {
@@ -45,8 +43,8 @@ function pub(canvas) {
     }
     ctx.fillStyle = "#c47b39";
     ctx.fillRect(-20, 116, 40, 4);
-    if (sheet) ctx.drawImage(sheet, 0, 0, 24, 32, -30, 51, 60, 80);
-    if (sheet && mug.naturalWidth) {
+    if (jack.naturalWidth) ctx.drawImage(jack, 0, 0, 24, 32, -30, 51, 60, 80);
+    if (jack.naturalWidth && mug.naturalWidth) {
       const grip = pubGrip(beat, t);
       // Bend from the sleeve to the shared hand/handle pivot.
       for (const [width, color] of [[11, "#28232a"], [7, "#e7a574"]]) {

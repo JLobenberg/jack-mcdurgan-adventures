@@ -1,5 +1,5 @@
-import { drawFist, emptyHandSheet, handle } from "./tankard.js";
-// The only module (with camera.js / meshes.js / ground.js) that imports Three.js.
+import { drawFist, handle } from "./tankard.js";
+// The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
 //
 // Layering (docs/ENVIRONMENT_SPEC.md section 4): ground first, then contact shadows,
@@ -9,6 +9,8 @@ import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight } from "./camera.js";
 import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
+import { createAmbient } from "./ambient.js";
+import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, createStride, gripPose } from "./anim.js";
 import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, pickupArt } from "./enemyArt.js";
@@ -19,7 +21,7 @@ import { PICKUP_ITEMS } from "../data/inventory_items.js";
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
 export function createRenderer(canvas, room, opts = {}) {
-  const { view = "tilted", propDefs = {}, scenery = {}, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
+  const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
   const frame = sheet || DEFAULT_SHEET;
   const JACK = { url: characters.jack || "./assets/sprites/jack.png", frameW: frame.frameW, frameH: frame.frameH };
   const tilted = view !== "topdown";
@@ -37,7 +39,9 @@ export function createRenderer(canvas, room, opts = {}) {
   sun.position.set(-0.4, 1, 0.6);
   scene.add(sun);
 
-  scene.add(createGround(room, terrainDef, atlasUrl, propDefs));
+  scene.add(createGround(room, terrainDef, atlasUrl, propDefs, environment));
+  const ambient = tilted && createAmbient(scene, room, environment.loops);
+  const cellar = isCellar(room) && environment.cellar;
 
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
   const textures = new Map();
@@ -54,7 +58,10 @@ export function createRenderer(canvas, room, opts = {}) {
   for (const o of room.obstacles || []) {
     const art = scenery[sceneryFor[o.kind]];
     const feet = o.y + o.h / 2;
-    if (tilted && art) placeArt(art, o.x, feet, o.kind === "barrel" ? 0.5 : 1);
+    if (tilted && cellar && o.kind === "vat") ambient.add("vat-bubbles-a", o.x, feet);
+    else if (tilted && cellar && o.kind === "pillar") placeArt(cellar["cellar-pillar-knot-a"], o.x, feet);
+    else if (tilted && cellar && o.kind === "barrel") placeArt(cellar["brewery-barrel-a"], o.x, feet);
+    else if (tilted && art) placeArt(art, o.x, feet, o.kind === "barrel" ? 0.5 : 1);
     else {
       const m = buildObstacle(o);
       m.renderOrder = sortOrder(feet);
@@ -66,7 +73,24 @@ export function createRenderer(canvas, room, opts = {}) {
     const def = propDefs[p.id];
     if (!def) throw new Error(`room "${room.id}": unknown prop id "${p.id}"`);
     if (tilted) {
-      if (!p.collisionOnly) placeArt(scenery[p.art || sceneryFor[p.id]] || def, p.x, p.y);
+      if (p.collisionOnly) continue;
+      // Keep explicit quest art, the original ID, footprint and door destinations.
+      const staged = def.placeholder && environment.replacements[p.id];
+      const hedge = def.placeholder && hedgeArt(room, p);
+      const art = scenery[p.art || sceneryFor[p.id]] || environment.woodland[hedge] || propDefs[staged] || def;
+      if (room.id === "clearing_01" && !p.art && p.id === "rock-small-a" && p.x === 11.5) {
+        // The standing stone and this placeholder have identical blocking footprints.
+        ambient.add("celtic-stone-pulse-a", p.x, p.y);
+      } else if (cellar && p.id === "wall-stone-a") {
+        const column = Math.floor(p.x);
+        const wall = column % 7 === 0 ? "cellar-wall-knot-a" : column % 3 ? "cellar-wall-a" : "cellar-wall-moss-a";
+        placeArt(cellar[wall], p.x, p.y);
+      } else if (art.id === "bush-woodland-a" || art.id === "bush-woodland-b") {
+        ambient.add("foliage-sway-" + art.id.slice(-1), p.x, p.y);
+      } else {
+        placeArt(art, p.x, p.y);
+        if (art.id === "irish-cottage") ambient.add("chimney-smoke-a", p.x + 1, p.y - 58 / 16);
+      }
     } else if (def.blocks) {
       const m = buildObstacle({ kind: def.category, x: p.x, y: p.y - def.footprint.d / 2, w: def.footprint.w, h: def.footprint.d });
       m.renderOrder = sortOrder(p.y);
@@ -249,7 +273,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const sprite = tilted
     ? buildSpriteSheetMesh(
         JACK.url, JACK.frameW, JACK.frameH, COLS, ROWS,
-        JACK.frameW / PIXELS_PER_UNIT, spriteWorldHeight(JACK.frameH), emptyHandSheet)
+        JACK.frameW / PIXELS_PER_UNIT, spriteWorldHeight(JACK.frameH))
     : null;
   const spriteH = spriteWorldHeight(JACK.frameH);
   if (sprite) scene.add(sprite.mesh);
@@ -313,6 +337,7 @@ export function createRenderer(canvas, room, opts = {}) {
     // alpha in [0,1] interpolates between the previous and current tick.
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
+      if (ambient) ambient.update(frameDt);
       const pose = snap.company || {};
       const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;
       const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);

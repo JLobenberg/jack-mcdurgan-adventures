@@ -1,17 +1,19 @@
 // Bake into the room texture once, keeping the canopy clear of Jack and the HUD.
 import { cellHash } from "./terrain.js";
 
-function paintBridge(ctx, { x, y, width, depth }) {
+export function paintBridge(ctx, { x, y, width, depth }, water = true) {
   const left = (x-width/2)*16, top = y*16, span = 16*width, height = depth*16;
   const rect = (x,y,w,h,color) => { ctx.fillStyle = color; ctx.fillRect(x,y,w,h); };
-  rect(0,top-2,ctx.canvas.width,height+4,"#34452c");
-  rect(0,top,ctx.canvas.width,height,"#28665e");
-  rect(0,top+4,ctx.canvas.width,height-7,"#388685");
-  for (let i=0; i<ctx.canvas.width; i++) {
-    const n = cellHash(i, top);
-    rect(i,top+n%height,2+n%7,1,n%3 ? "#479994" : "#80b8a0");
-    rect(i,top-3,1,n%6,"#537238");
-    rect(i,top+height-3,1,n%5,"#70933f");
+  if (water) {
+    rect(0,top-2,ctx.canvas.width,height+4,"#34452c");
+    rect(0,top,ctx.canvas.width,height,"#28665e");
+    rect(0,top+4,ctx.canvas.width,height-7,"#388685");
+    for (let i=0; i<ctx.canvas.width; i++) {
+      const n = cellHash(i, top);
+      rect(i,top+n%height,2+n%7,1,n%3 ? "#479994" : "#80b8a0");
+      rect(i,top-3,1,n%6,"#537238");
+      rect(i,top+height-3,1,n%5,"#70933f");
+    }
   }
   rect(left,top-3,span,height+6,"#392b21");
   for (let i=top-2; i<top+height+2; i+=6) {
@@ -86,39 +88,5 @@ export function paintTreeline(ctx, room, trees) {
       i += 19 + seed%12;
     }
     ctx.restore();
-  }
-}
-
-// Keep the walking surface clear. On the abandoned beds, let flowers reclaim
-// the turned earth. Use map coordinates so the clusters survive a return trip.
-export function paintUnderstory(ctx, grid, garden) {
-  const pixel = (x, y, w, h, color) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x,y,w,h);
-  };
-  for (let y = 2; y < grid.h-2; y++) {
-    for (let x = 2; x < grid.w-2; x++) {
-      const type = grid.cells[y][x];
-      const bed = garden && type === "dirt";
-      const seed = cellHash(x, y);
-      if (!bed && (type !== "grass" || seed%9 !== 0)) continue;
-      const count = bed ? 5 : 2 + seed%4;
-      for (let i = 0; i < count; i++) {
-        const n = cellHash(seed, i);
-        const u = x*16 + 3 + n%11;
-        const v = y*16 + 5 + (n >>> 7)%10;
-        const height = 2 + (n >>> 15)%4;
-        pixel(u-2,v,5,1,bed ? "#70492a" : "#498a47");
-        pixel(u,v-height,1,height,"#2f683a");
-        pixel(u-2,v-2,2,1,"#416d31");
-        pixel(u+1,v-3,2,1,"#94b94a");
-        if (bed ? n%3 === 0 : n%6 === 0) {
-          const petal = (seed & 1) ? "#fae9b5" : "#ed99a0";
-          pixel(u-1,v-height,3,1,petal);
-          pixel(u,v-height-1,1,3,petal);
-          pixel(u,v-height,1,1,"#dc8c31");
-        }
-      }
-    }
   }
 }

@@ -14,11 +14,17 @@ async function getJson(url, optional = false) {
 
 export async function loadAssetDefs(base = "./assets") {
   const valley = `${base}/art-staging/valley-batches-1-2`;
-  const [props, buildings, terrain, art] = await Promise.all([
+  const batch = (n) => `${base}/art-staging/environmental-batch-${n}`;
+  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops] = await Promise.all([
     getJson(`${base}/props/manifest.json`),
     getJson(`${base}/buildings/manifest.json`, true),
-    getJson(`${base}/tiles/terrain.json`, true),
-    getJson(`${valley}/manifest.json`)
+    getJson(`${batch(3)}/integration/terrain.json`),
+    getJson(`${valley}/manifest.json`),
+    getJson(`${batch(4)}/integration-map.json`),
+    getJson(`${batch(4)}/props/manifest.json`),
+    getJson(`${batch(5)}/props/manifest.json`),
+    getJson(`${batch(5)}/tiles/cellar-atlas.json`),
+    getJson(`${batch(6)}/manifest.json`)
   ]);
   const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
@@ -31,9 +37,30 @@ export async function loadAssetDefs(base = "./assets") {
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},
     musicTracks: (music && music.tracks) || [],
-    scenery: Object.fromEntries([...art.props, ...art.characters].map(p => [p.id, { ...p, url: `${valley}/${p.file}` }])),
+    scenery: Object.fromEntries(
+      [...art.props, ...art.characters].map((p) => [p.id, { ...p, url: `${valley}/${p.file}` }])
+    ),
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
+    environment: {
+      grass: `${batch(1)}/grass-meadows.png`,
+      blooms: ["wildflowers-a", "wildflowers-c", "clover-b"].map((id) => `${batch(1)}/decals/${id}.png`),
+      paving: `${batch(3)}/dirt-to-stone.png`,
+      spills: ["ale-spill-a", "beer-foam-b", "cellar-moisture-b"].map((id) => `${batch(5)}/decals/${id}.png`),
+      floor,
+      floorUrl: `${batch(5)}/tiles/${floor.image}`,
+      woodland: indexDefs(woodland, "props", batch(4)),
+      cellar: indexDefs(cellar, "props", batch(5)),
+      replacements: Object.fromEntries(
+        replacements.suggestedPlaceholderReplacements.map((p) => [p.liveId, p.stagedId])
+      ),
+      loops: Object.fromEntries(
+        loops.animations.map((a) => [
+          a.id,
+          { ...a, url: `${batch(6)}/${a.file}`, fallback: `${batch(6)}/${a.frameZeroFallback}` }
+        ])
+      )
+    },
     terrainDef: terrain,
-    atlasUrl: `${base}/tiles/${(terrain && terrain.image) || "terrain.png"}`
+    atlasUrl: `${batch(3)}/integration/${terrain.image}`
   };
 }
