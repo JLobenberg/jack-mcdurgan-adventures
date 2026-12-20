@@ -33,11 +33,11 @@ export function normalizeLines(conversation, defaultSpeaker = "") {
   });
 }
 
-// Splits every line into pages with an injected `paginate(text) -> string[]` (the text box
+// Splits every line into pages with an injected `paginate(text, speaker) -> string[]` (the text box
 // knows how wide it is; the dialogue logic does not). Each page then behaves like its own line.
 export function expandPages(lines, paginate) {
   if (!paginate) return lines;
-  return lines.flatMap((l) => paginate(l.text).map((text) => ({ speaker: l.speaker, text })));
+  return lines.flatMap((l) => paginate(l.text, l.speaker).map((text) => ({ speaker: l.speaker, text })));
 }
 
 // Picks what to play for a conversation: { lines (raw), set } or null if no variant applies.
@@ -71,7 +71,7 @@ export function normalizeNodes(rawLines, defaultSpeaker = "") {
 export function expandNodes(nodes, paginate) {
   if (!paginate) return nodes;
   return nodes.flatMap((n) => {
-    const pages = paginate(n.text).map((text) => ({ speaker: n.speaker, text }));
+    const pages = paginate(n.text, n.speaker).map((text) => ({ speaker: n.speaker, text }));
     if (n.options) pages[pages.length - 1].options = n.options;
     return pages;
   });

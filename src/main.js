@@ -49,7 +49,7 @@ import { PICKUP_ITEMS, COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, ite
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
+const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, portraits, quests } = await loadAssetDefs();
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
 
@@ -145,6 +145,7 @@ window.addEventListener("pointerdown", unlockAudio);
 const stageEl = document.getElementById("stage");
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
+const portraitFor = speaker => skin["--portrait-img"] && portraits.get(speaker);
 let measure = null, paginateText = null, nameWidth = 0;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -155,7 +156,11 @@ if (isSkinned(skin)) {
   ctx.font = `${px}px "Meadow Z", "Pixelify Sans", monospace`;
   measure = (str) => ctx.measureText(str).width;
   const box = textBox(uiManifest);
-  paginateText = (text) => paginate(text, measure, box.width - 2, box.maxLines); // 2 px safety margin
+  const inset = textBox(uiManifest, true);
+  paginateText = (text, speaker) => {
+    const rect = portraitFor(speaker) ? inset : box;
+    return paginate(text, measure, rect.width - 2, rect.maxLines);
+  };
   nameWidth = uiManifest.nameplate ? uiManifest.nameplate.textRect[2] : 0;
 }
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
@@ -227,7 +232,7 @@ function updateAdventure(dt) {
   }
 }
 const dialogueView = createDialogueView(stageEl, {
-  measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
+  portraitFor, measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
   onAdvance(index) {
     if (started && !pauseOpen && !journal.open && !invOpen && dialogue.isOpen &&
         (!dialogue.choosing || index !== undefined)) interact(index);

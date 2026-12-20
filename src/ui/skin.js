@@ -14,6 +14,18 @@ export function skinVars(ui, resolveUrl) {
   [["tx", 0], ["ty", 1], ["tw", 2], ["th", 3]].forEach(([k, i]) => set(k, f.textRect[i]));
   set("ind-x", f.indicatorPosition[0]); set("ind-y", f.indicatorPosition[1]);
   set("frame-bottom", 8); // margin under the frame, in picture px (the art places it 8 px up)
+  const portrait = ui.portraitFrame;
+  if (portrait && f.textRectWithPortrait) {
+    img("portrait-img", portrait.file);
+    const [x, y] = portrait.positionRelativeToFrame;
+    const [w, h] = portrait.size;
+    const [left, top, width, height] = portrait.portraitRect;
+    set("portrait-x", x); set("portrait-y", y);
+    set("portrait-w", w); set("portrait-h", h);
+    set("face-x", left); set("face-y", top);
+    set("face-w", width); set("face-h", height);
+    ["tx", "ty", "tw", "th"].forEach((key, i) => set("portrait-" + key, f.textRectWithPortrait[i]));
+  }
   const n = ui.nameplate;
   if (n) {
     img("np-img", n.file); set("np-w", n.size[0]); set("np-h", n.size[1]);
@@ -54,8 +66,8 @@ export function skinVars(ui, resolveUrl) {
 export const isSkinned = (vars) => Boolean(vars["--frame-img"]);
 
 // Text-area numbers the paginator needs: width in picture px and how many lines fit.
-export function textBox(ui) {
-  const rect = ui.frame.textRect;
+export function textBox(ui, withPortrait = false) {
+  const rect = (withPortrait && ui.frame.textRectWithPortrait) || ui.frame.textRect;
   const line = ui.recommendedFont?.lineHeightPx || 10;
   const fit = Math.max(1, Math.floor(rect[3] / line));
   return { width: rect[2], maxLines: Math.min(ui.recommendedFont?.maxVisibleLines || fit, fit) };

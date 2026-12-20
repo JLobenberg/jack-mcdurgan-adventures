@@ -140,7 +140,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     scene = key;
     const start = savedLine(key);
     const script = scripts[key].map(([speaker, text]) => ({ speaker, text }));
-    pageMap = script.flatMap(({ text }, i) => Array(paginate ? paginate(text).length : 1).fill(i));
+    pageMap = script.flatMap(({ text, speaker }, i) => Array(paginate ? paginate(text, speaker).length : 1).fill(i));
     conversations["company-" + key] = { lines: script, set: { [flag(key)]: true } };
     dialogue.open("company-" + key);
     while (pageMap[dialogue.view().index] < start && dialogue.isOpen) {

@@ -287,6 +287,8 @@ export function checkAssets(root = ".") {
     const name = f.split(/[\\/]/).pop();
     // The staged tavern skin includes a standalone menu review page.
     if (/^art-staging\/tavern-menu-ui\/(review\.(html|js)|tavern-menu\.css|previews\/title-layout\.jpg)$/.test(relative(assets, f).replaceAll("\\", "/"))) continue;
+    // The portrait concept is a staging reference. The game loads only the PNGs.
+    if (f === join(assets, "art-staging/dialogue-portraits/previews/concept-reference.jpg")) continue;
     // Animated reference sheets belong in staging previews only.
     if (/^art-staging\/[^/]+\/previews\/[a-z0-9]+(-[a-z0-9]+)*\.gif$/.test(relative(assets, f).replaceAll("\\", "/"))) continue;
     if (name === "verify.mjs" && relative(assets, f).split(/[\\/]/)[0] === "art-staging") continue; // per-batch validation scripts

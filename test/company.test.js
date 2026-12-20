@@ -19,7 +19,7 @@ import { restoreVictories, restoreState } from "../src/sim/state.js";
 import { makeSave, sanitizeSave } from "../src/save/save.js";
 import { findInteractable, inZone } from "../src/sim/index.js";
 
-function visit(id, story, save) {
+function visit(id, story, save, paginate) {
   const state = createState(companyRooms[id], propDefs),
     conversations = {};
   if (save) {
@@ -28,14 +28,14 @@ function visit(id, story, save) {
     restoreState(state, data);
   }
   restoreVictories(state, story);
-  const dialogue = createDialogue({ conversations, story });
+  const dialogue = createDialogue({ conversations, story, paginate });
   const stage = {
     sound() {},
     pose() {},
     cue() {},
     end() {}
   };
-  const director = createCompany({ state, story, dialogue, conversations, stage, notify() {} });
+  const director = createCompany({ state, story, dialogue, conversations, stage, paginate, notify() {} });
   function advance() {
     dialogue.update(60);
     dialogue.advance();
@@ -343,4 +343,24 @@ test("an older save at the tavern exit retains the step joke", () => {
   run.move(12, 8);
   run.dialogue.update(30);
   assert.match(run.dialogue.view().text, /Mind the step/);
+});
+
+test("portrait page breaks keep the same cue and resume at the saved source line", () => {
+  const split = (text, speaker) => speaker === "Jack" && text.startsWith("Now THAT")
+    ? [text.slice(0, 8), text.slice(8)] : [text];
+  const story = createStory();
+  const run = visit(START, story, null, split);
+  const cues = [];
+  run.stage.cue = (scene, beat) => cues.push([scene, beat]);
+  run.director.update(0.1);
+  run.advance();
+  assert.equal(story.get("line_pint"), 0);
+  assert.deepEqual(cues, [["pint", 0]]);
+  run.advance();
+  assert.equal(story.get("line_pint"), 1);
+  const resumed = visit(START, createStory(), makeSave(run.state, story), split);
+  resumed.director.update(0.1);
+  resumed.dialogue.update(60);
+  assert.equal(resumed.dialogue.view().index, 2);
+  assert.match(resumed.dialogue.view().text, /^Another evening/);
 });

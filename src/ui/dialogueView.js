@@ -5,10 +5,10 @@
 // options.measure(string) -> width in picture px (only when the art skin is on). It lets long
 // speaker names shrink to fit the nameplate instead of being clipped. options.nameWidth is
 // the room inside the nameplate in picture px.
-export function createDialogueView(stage, { onAdvance, measure = null, nameWidth = 0, optionPad = 0 } = {}) {
+export function createDialogueView(stage, { onAdvance, portraitFor, measure = null, nameWidth = 0, optionPad = 0 } = {}) {
   const box = document.createElement("div");
   box.id = "dialogue";
-  box.innerHTML = '<div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
+  box.innerHTML = '<div class="portrait" aria-hidden="true"><img alt=""></div><div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
   const prompt = document.createElement("div");
   prompt.id = "prompt";
   stage.append(box, prompt);
@@ -22,6 +22,8 @@ export function createDialogueView(stage, { onAdvance, measure = null, nameWidth
   const textEl = box.querySelector(".text");
   const moreEl = box.querySelector(".more");
   const choicesEl = box.querySelector(".choices");
+  const image = box.querySelector(".portrait img");
+  let currentPortrait;
   let last = "";
 
   return {
@@ -31,6 +33,13 @@ export function createDialogueView(stage, { onAdvance, measure = null, nameWidth
       if (key === last) return;
       last = key;
       box.style.display = view.open ? "block" : "none";
+      const portrait = view.open ? portraitFor?.(view.speaker) : undefined;
+      if (portrait !== currentPortrait) {
+        currentPortrait = portrait;
+        box.classList.toggle("illustrated", !!portrait);
+        if (portrait) image.src = portrait;
+        else image.removeAttribute("src");
+      }
       if (view.open) {
         box.dataset.voice = view.speaker === "Jack" || view.speaker === "Jack McDurgan" ? "jack" : "other";
         nameText.textContent = view.speaker || "";

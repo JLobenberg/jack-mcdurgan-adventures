@@ -1,6 +1,7 @@
 // Loads asset manifests (JSON) in the browser. Lives beside main.js because it does I/O;
 // the parsing itself is the pure indexDefs() in sim/props.js (unit-tested).
 import { indexDefs } from "./sim/props.js";
+import { indexPortraits } from "./ui/portraits.js";
 import { indexCharacters } from "./render/anim.js";
 
 async function getJson(url, optional = false) {
@@ -16,7 +17,8 @@ export async function loadAssetDefs(base = "./assets") {
   const valley = `${base}/art-staging/valley-batches-1-2`;
   const batch = (n) => `${base}/art-staging/environmental-batch-${n}`;
   const actionRoot = `${base}/art-staging/character-animation-batch-7`;
-  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops, actions, supplement] = await Promise.all([
+  const portraitRoot = `${base}/art-staging/dialogue-portraits`;
+  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops, actions, supplement, portraits] = await Promise.all([
     getJson(`${base}/props/manifest.json`),
     getJson(`${base}/buildings/manifest.json`, true),
     getJson(`${batch(3)}/integration/terrain.json`),
@@ -27,7 +29,8 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${batch(5)}/tiles/cellar-atlas.json`),
     getJson(`${batch(6)}/manifest.json`),
     getJson(`${actionRoot}/manifest.json`, true),
-    getJson(`${actionRoot}-fart/manifest.json`, true)
+    getJson(`${actionRoot}-fart/manifest.json`, true),
+    getJson(`${portraitRoot}/manifest.json`, true)
   ]);
   const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
@@ -39,6 +42,7 @@ export async function loadAssetDefs(base = "./assets") {
       [actions, actionRoot], [supplement, actionRoot + "-fart"]
     ].flatMap(([manifest, root]) => (manifest?.sheets || []).map(s => [s.id, { ...s, url: `${root}/${s.file}` }]))),
     uiManifest: ui,
+    portraits: indexPortraits(portraits, portraitRoot),
     quests: (quests && quests.quests) || [],
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},

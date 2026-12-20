@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { skinVars, isSkinned, textBox } from "../src/ui/skin.js";
 import { paginate, wrapLines } from "../src/ui/paginate.js";
-import { createDialogue } from "../src/dialogue/dialogue.js";
+import { indexPortraits } from "../src/ui/portraits.js";
+import { createDialogue, expandPages } from "../src/dialogue/dialogue.js";
 import { checkDialogueUi } from "../tools/check-assets.mjs";
 
 const ui = JSON.parse(readFileSync("assets/ui/dialogue-ui.json", "utf8"));
@@ -70,4 +71,46 @@ test("checkDialogueUi rejects size mismatches and bad rects", () => {
   assert.ok(checkDialogueUi(bad, loadFor()).some(([m, ok]) => !ok && /textRect/.test(m)));
   const small = structuredClone(ui); small.prompt.nineSlice = [9, 9, 9, 9];
   assert.ok(checkDialogueUi(small, loadFor()).some(([m, ok]) => !ok && /too small/.test(m)));
+});
+
+const root = "assets/art-staging/dialogue-portraits";
+const portraits = indexPortraits(JSON.parse(readFileSync(root + "/manifest.json", "utf8")), root);
+
+test("only manifest speakers get portraits, with the supplied frame and text inset", () => {
+  for (const [id, names] of [
+    ["jack", ["Jack", "Jack McDurgan"]],
+    ["melvin", ["Melvin", "Melvin the Zombie"]],
+    ["mr-farty-pants", ["Mr. Farty Pants", "Mr Farty Pants"]]
+  ]) {
+    for (const name of names) assert.equal(portraits.get(name), root + "/portraits/" + id + ".png");
+  }
+  for (const name of ["", "Narrator", "Mayor McWuzzle", "Unknown"]) assert.ok(!portraits.has(name));
+  assert.equal(indexPortraits(null, root).size, 0);
+  const vars = skinVars(ui, url);
+  assert.equal(vars["--portrait-img"], 'url("http://x/portrait-frame.png")');
+  assert.equal(vars["--pf-img"], 'url("http://x/prompt-frame.png")');
+  assert.deepEqual(textBox(ui, true), { width: 236, maxLines: 4 });
+});
+
+test("portrait pages keep the speaker and defer choices to the last page", () => {
+  const text = "A".repeat(200);
+  const layout = (t, speaker) => {
+    const rect = textBox(ui, portraits.has(speaker));
+    return paginate(t, m5, rect.width - 2, rect.maxLines);
+  };
+  assert.equal(expandPages([{ speaker: "Publican", text }], layout).length, 1);
+  const pages = expandPages([{ speaker: "Melvin", text }], layout);
+  assert.equal(pages.length, 2);
+  const d = createDialogue({ conversations: { c: { lines: [
+    { speaker: "Melvin", text, choices: [{ text: "Yes" }, { text: "No" }] }
+  ] } }, paginate: layout });
+  d.open("c");
+  for (const [index, page] of pages.entries()) {
+    d.update(60);
+    assert.equal(d.view().speaker, page.speaker);
+    assert.equal(d.view().text, page.text);
+    assert.equal(!!d.view().choices, index === 1);
+    assert.equal(d.view().hasMore, index === 0);
+    d.advance();
+  }
 });
