@@ -128,3 +128,21 @@ test("Jack can walk from each Act I room start to every conversation, clue and e
     assert.deepEqual([...missing, ...pending], [], id);
   }
 });
+
+import { VIEW_W, VIEW_H } from "../src/render/viewport.js";
+import { dryObjective } from "../src/story/dryValley.js";
+
+test("Melvin is fully visible at spawn and reachable from the center of the road", () => {
+  const room = ROOMS.dry_meadow, s = createState(room, propDefs);
+  const guide = room.npcs.find(n => n.id === "dry-guide");
+  assert.ok(guide.x > 1 && guide.x < VIEW_W - 1);
+  assert.ok(Math.abs(guide.y - room.playerStart.y) + 3 < VIEW_H / 2);
+  s.player.x = guide.x;
+  s.player.facing = { x: 0, y: -1 };
+  assert.equal(findInteractable(s)?.target.id, guide.id);
+  const story = createStory({ dry_hens: true });
+  assert.match(dryObjective(story, room.id).text, /Melvin/);
+  assert.match(dryObjective(story, "schnitzelfritz_01").text, /left.*Melvin/);
+  story.apply({ dry_guide: true });
+  assert.equal(dryObjective(story, room.id).number, 2);
+});

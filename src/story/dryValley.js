@@ -7,7 +7,7 @@ const chapters = [
 ];
 const steps = [
   [1, "dry_hens", "dry_meadow", "Drive off the three chickens on the road."],
-  [1, "dry_guide", "dry_meadow", "Talk to Melvin along the east road."],
+  [1, "dry_guide", "dry_meadow", "Face Melvin just above the road and talk."],
   [2, "dry_brief", village, "Meet McWuzzle outside the pub on the west road."],
   [2, "dry_job", village, "Find Mr. Farty Pants just east of the mayor."],
   [3, "dry_flock", "dry_farm", "Free the farm. Sidestep the rooster's charge."],
@@ -40,6 +40,10 @@ function direction(from, to) {
 export function dryObjective(story, room) {
   const [number, , target, task] = steps.find(([, flag]) => !story.get(flag)) ||
     [8, null, room, "Act I complete · The Master Tap Key is yours."];
+  // Older Adventure saves start in the village, east of the opening encounter.
+  if (number === 1 && room === village) {
+    return { number, title: chapters[0], text: "Go left to Barstool Meadow to find Melvin.", task };
+  }
   const way = room !== target && direction(room, target);
   const text = way ? `Go ${way} to ${graph.regions[graph.regions[room].portals[way].target].name}.` : task;
   return { number, title: chapters[number - 1], text, task };

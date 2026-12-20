@@ -72,3 +72,12 @@ test("Options toggles music and fullscreen from live settings; the main screen u
   assert.equal(m.pick(4), null);
   assert.equal(m.view().screen, "main");
 });
+
+test("Continue identifies which campaign will resume", () => {
+  const campaigns = [...C(true), { id: "adventure", label: "Start the Adventure", hasSave: true }];
+  for (const [lastId, name] of [["test", "Test Campaign"], ["adventure", "Adventure"]]) {
+    const menu = createTitleMenu({ campaigns, lastId });
+    assert.equal(menu.view().items[0], "Continue · " + name);
+    assert.equal(menu.pick(), "continue:" + lastId);
+  }
+});

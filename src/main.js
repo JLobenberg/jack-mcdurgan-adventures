@@ -149,6 +149,9 @@ const adventure = campaign.id === "adventure";
 if (adventure) restoreVictories(state, story);
 const objective = adventure ? () => dryObjective(story, room.id) : null;
 const journal = createJournal(stageEl, quests, story, resources, objective);
+const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
+const guideLabel = document.getElementById("guide-label");
+if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 let chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
@@ -665,6 +668,14 @@ function frame(now) {
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, paused ? 0 : frameSeconds);
+  if (guide) {
+    guideLabel.hidden = chapter.hidden || story.get("dry_guide");
+    if (!guideLabel.hidden) {
+      const { left, top } = renderer.npcLabelPosition(guide);
+      guideLabel.style.left = left + "%";
+      guideLabel.style.top = top + "%";
+    }
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

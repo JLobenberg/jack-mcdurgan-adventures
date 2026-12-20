@@ -6,7 +6,7 @@ export default {
   startingRegion: "dry_meadow", startingSpawn: "west",
   regions: {
     dry_meadow: region("Barstool Meadow", {
-      east: link(hub, "west", "dry_guide", "Speak to Melvin by the east road first.")
+      east: link(hub, "west", "dry_guide", "Go left to Melvin, just above the road.")
     }),
     [hub]: region("Schnitzelfritz Village", {
       west: link("dry_meadow", "east"),

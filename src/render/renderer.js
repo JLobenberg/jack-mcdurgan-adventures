@@ -267,8 +267,15 @@ export function createRenderer(canvas, room, opts = {}) {
   fit();
   window.addEventListener("resize", fit);
 
+  const projected = new THREE.Vector3();
   const npcRow = new Map(); // current row per NPC (for diagonal hysteresis)
   return {
+    // Normalized screen position just above the character, after camera follow and shake.
+    npcLabelPosition(npc) {
+      const height = tilted ? spriteWorldHeight(frame.frameH + 2) : 0;
+      projected.set(npc.x, height, npc.y - (tilted ? 0 : 1)).project(follow.camera);
+      return { left: (1 + projected.x) * 50, top: (1 - projected.y) * 50 };
+    },
     get displayMode() { return displayMode; },
     toggleDisplayMode() {
       displayMode = displayMode === "auto" ? "stretch" : "auto";

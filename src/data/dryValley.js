@@ -31,7 +31,7 @@ const meadow = area("dry_meadow", playlists.valley, "west", road,
   [foe("chicken", 9, 10, "hen-1"), foe("chicken", 13, 12, "hen-2"), foe("chicken", 17, 10, "hen-3")],
   [prop("house-small-a", 6, 7), prop("bush-a", 12, 15), prop("rock-large-a", 22, 6),
     ...line(8, i => prop("fence-h-a", 15+i, 15))],
-  [melvin("dry-guide", 24, 10)], [], "dry_hens");
+  [melvin("dry-guide", 21, 10.25)], [], "dry_hens");
 meadow.exits.push({ id: "fall", x: 16, y: 11, w: 32, h: 22, dialogue: "dry-fall", when: { dry_fell: false } });
 
 const farm = area("dry_farm", playlists.clearing, "west",

@@ -25,7 +25,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const o = getOptions();
       return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` }, { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` }, { id: "back", label: "Back" }];
     }
-    return [...(resume ? [{ id: "continue", label: "Continue", campaign: resume.id }] : []),
+    return [...(resume ? [{ id: "continue", label: campaigns.length > 1 ? "Continue · " + (resume.id === "adventure" ? "Adventure" : resume.label) : "Continue", campaign: resume.id }] : []),
       ...campaigns.map((c) => ({ id: "campaign", label: c.label, campaign: c.id })),
       { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
   };
