@@ -22,7 +22,7 @@ import { TITLE_MUSIC, openingMusic } from "./data/music.js";
 import { createMusic, startRegionMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
-import { createSfx, dialogueSound, COMBAT_SFX, combatCues } from "./audio/sfx.js";
+import { createSfx, createWritingCue, dialogueSound, COMBAT_SFX, combatCues } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -102,6 +102,7 @@ const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () =>
 const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const gamepad = createGamepad();
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
+const writingCue = createWritingCue();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
@@ -426,7 +427,7 @@ function flash(text, ms = 2500) {
 
 const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
 let titleMenu = mainMenu;
-const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
+const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (leaving) return;
   if (action === "title") { titleMenu = mainMenu; return; }
@@ -465,7 +466,7 @@ function titleAction(action) {
 }
 
 const pauseMenu = createPauseMenu({ getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
-const pauseView = createTitleView(stageEl, { id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
+const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   const save = makeSave(state, story) || session.read()?.save;
   if (!save) return "Can't save while defeated";
@@ -810,7 +811,9 @@ function frame(now) {
     pauseView.show(menu);
   }
   const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
-  dialogueView.render(dialogue.view(), promptFor(near));
+  const page = dialogue.view();
+  dialogueView.render(page, promptFor(near));
+  if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);

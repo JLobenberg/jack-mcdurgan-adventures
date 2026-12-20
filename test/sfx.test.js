@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createSfx, dialogueSound, DIALOGUE_SFX } from "../src/audio/sfx.js";
+import { createSfx, createWritingCue, dialogueSound, DIALOGUE_SFX } from "../src/audio/sfx.js";
 
 function setup(opts = {}) {
   const made = [];
@@ -16,11 +16,11 @@ function setup(opts = {}) {
 
 test("all dialogue sounds are created and preloaded up front at 40% volume", () => {
   const { made } = setup();
-  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav", "campaign-start.wav"]);
+  assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav", "dialogue-write.wav", "campaign-start.wav"]);
   for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
 });
 
-test("the sound files named in the code exist and are untouched originals", () => {
+test("the sound files named in the code exist and are nonempty", () => {
   for (const d of Object.values(DIALOGUE_SFX)) { const f = typeof d === "string" ? d : d.file; assert.ok(readFileSync(new URL(`../assets/audio/sfx/${f}`, import.meta.url)).length > 1000, f); }
 });
 
@@ -94,4 +94,20 @@ test("menu sounds exist, are separate voices, and preload with the rest", () => 
   sfx.play("menumove"); sfx.play("menuselect");
   assert.equal(made.filter((a) => !a.paused).length, 2, "a press doesn't cut the move tick");
   assert.notEqual(DIALOGUE_SFX.menuselect.file, DIALOGUE_SFX.menumove.file);
+});
+
+test("writing ticks follow new letters, with no burst on skip, redraw or page change", () => {
+  const cue = createWritingCue();
+  const page = (text, index = 0, complete = false) => ({ open: true, index, complete, text });
+  assert.equal(cue({ open: false }, 0), false);
+  assert.equal(cue(page("H"), 10), false);
+  assert.equal(cue(page("Hello"), 135), true);
+  assert.equal(cue(page("Hello!"), 150), false);
+  assert.equal(cue(page("Hello! "), 300), false);
+  assert.equal(cue(page("Hello! Jack"), 330), true);
+  assert.equal(cue(page("Hello! Jack"), 600), false);
+  assert.equal(cue(page("Hello! Jack and Melvin", 0, true), 700), false);
+  assert.equal(cue(page("Next", 1), 900), false);
+  assert.equal(cue(page("Next line", 1), 1050), true);
+  assert.equal(cue({ open: false }, 1100), false);
 });

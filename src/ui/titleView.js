@@ -2,7 +2,7 @@
 // #stage so it scales with the picture (see index.html). view = { small, big, heading, lines, items,
 // selected } from titleMenu / pauseMenu. onPick(i) is called when a row is clicked. Redraws only
 // when the view data changes.
-export function createTitleView(stage, { id = "title", onPick = () => {}, onHover = () => {} } = {}) {
+export function createTitleView(stage, { id = "title", onScroll, onPick = () => {}, onHover = () => {} } = {}) {
   const el = document.createElement("div");
   el.id = id;
   el.className = "menu-overlay";
@@ -11,6 +11,14 @@ export function createTitleView(stage, { id = "title", onPick = () => {}, onHove
   stage.append(el);
   const menu = el.querySelector(".menu");
   const note = el.querySelector(".note");
+  // A smooth scroll emits many events. Sound only the start of the gesture.
+  let lastScroll = -Infinity;
+  note.addEventListener("scroll", () => {
+    if (!note.classList.contains("scroll") || !el.classList.contains("show")) return;
+    const now = performance.now();
+    if (now - lastScroll > 160) onScroll?.();
+    lastScroll = now;
+  });
   const small = el.querySelector(".small");
   const big = el.querySelector(".big");
   const keys = el.querySelector(".keys");

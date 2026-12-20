@@ -17,6 +17,7 @@ export const DIALOGUE_SFX = {
   // title / pause menus: a light tick when the highlight moves, a fuller click when a button is pressed
   menumove: { file: "menu-move.wav", group: "move" },
   menuselect: { file: "menu-select.wav", group: "menuselect" },
+  write: { file: "dialogue-write.wav", group: "tick" },
   campaignstart: { file: "campaign-start.wav", group: "campaignstart" } // Continue / Test Campaign: the "off we go" whoosh
 };
 // Combat sounds: the swing whoosh and the hit splash sit in separate voice groups, so a hit landing
@@ -55,6 +56,25 @@ export function combatCues(events) {
     if (!voices.has(group) || name === "heavy" || name === "defeat" || name === "broke") voices.set(group, name);
   }
   return [...voices.values()];
+}
+
+// At most one soft tick per 120 ms of newly revealed text. A skip reveals
+// a complete page in one frame, so it never plays a backlog of ticks.
+export function createWritingCue() {
+  let index, length = 0, next = 0;
+  return (view, now) => {
+    if (index !== view.index || !view.open || view.text.length < length) {
+      index = view.index;
+      length = 0;
+      next = now + 120;
+    }
+    if (!view.open) return false;
+    const added = view.text.slice(length);
+    length = view.text.length;
+    if (view.complete || now < next || !/[\p{L}\p{N}]/u.test(added)) return false;
+    next = now + 120;
+    return true;
+  };
 }
 
 // Edge detector for the dialogue box: which sound (if any) goes with this frame's state change.
