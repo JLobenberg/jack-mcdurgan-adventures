@@ -54,7 +54,7 @@ export function createInventoryMenu(inv, ctx) {
         const r = useItem(inv, first, ctx);
         message = r.message; if (!slot(picked)) picked = null; else if (!r.ok) picked = null;
         if (r.ok) picked = null;
-        return { sound: r.ok ? "use" : "no", changed: r.ok };
+        return { sound: r.ok ? "use" : "no", changed: r.ok, used: r.ok ? first : null, restored: r.restored };
       }
       if (!here) { message = "Pick something to combine with."; return { sound: "no" }; }
       const r = craft(inv, first, here.itemId, ctx);

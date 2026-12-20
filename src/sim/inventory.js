@@ -124,6 +124,12 @@ export function upgradeMug(inv, partId, ctx) {
 export function useItem(inv, itemId, ctx) {
   const def = itemDef(itemId);
   if (!def || !def.use || countOf(inv, itemId) < 1) return { ok: false, message: "Nothing happens." };
+  if (def.use.heal) {
+    const restored = ctx.heal?.(def.use.heal) || 0;
+    if (!restored) return { ok: false, message: "Your hearts are full." };
+    removeItem(inv, itemId, 1);
+    return { ok: true, message: `Restored ${restored} heart${restored === 1 ? "" : "s"}.`, restored };
+  }
   if (def.use.topUp) {
     if (ctx.mugFull && ctx.mugFull()) return { ok: false, message: "The mug is already full." };
     const n = ctx.topUp(def.use.topUp);

@@ -1,3 +1,4 @@
+import { defense, textFor } from "../data/tutorials.js";
 import { lines } from "../data/companyLines.js";
 import { places } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
@@ -36,7 +37,7 @@ export function companyObjective(story, room, padMode = false) {
     if (room === "dry_crossing") text = "Continue north across the bridge.";
     if (room === "dry_village" && goal === "dry_fields") text = "Follow the east road to the farms.";
   }
-  if (beat === "co_first") text = padMode ? "Defend yourself! X · Smack    B · Dodge" : "Defend yourself! Z · Smack    Space · Dodge";
+  if (beat === "co_first") text = textFor(defense, padMode ? "pad" : "keys");
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
   if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
   if (room === "dry_fields") text = "Investigate the aggressive livestock.";
@@ -168,7 +169,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     skipLine() {
       remaining = 0.001;
     },
-    update(dt, blocked) {
+    update(dt, blocked, holdBanter = false) {
       stage.caption();
       if (blocked) return;
       if (state.player.defeated) {
@@ -199,6 +200,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         return;
       }
       stage.pose(null, 0, 0);
+      if (holdBanter) return;
       const p = state.player;
       if (
         !story.get("co_friends") ||

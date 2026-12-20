@@ -63,7 +63,10 @@ export function onHit(state, drinkId, e) {
 
 // The swing killed an enemy.
 export function onKill(state, drinkId) {
-  if (drinkId === "shandy") state.player.hp = Math.min(state.player.maxHp, state.player.hp + DRINK_TUNING.shandy.healOnKill);
+  if (drinkId === "shandy" && state.player.hp < state.player.maxHp) {
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + DRINK_TUNING.shandy.healOnKill);
+    state.events?.push({type:"heal"});
+  }
 }
 
 // Enemy speed factor from puddles (1 = unaffected).

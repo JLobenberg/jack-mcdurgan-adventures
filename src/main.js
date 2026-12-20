@@ -1,3 +1,5 @@
+import { createFieldGuide } from "./story/tutorials.js";
+import { createTutorialView } from "./ui/tutorialView.js";
 import { adventureSlot, SLOT_IDS } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
@@ -18,7 +20,7 @@ import { TITLE_MUSIC } from "./data/music.js";
 import { createMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
-import { createSfx, dialogueSound, COMBAT_SFX } from "./audio/sfx.js";
+import { createSfx, dialogueSound, COMBAT_SFX, combatSound } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -156,7 +158,12 @@ const dialogue = createDialogue({ conversations, paginate: paginateText, story }
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (adventure) restoreVictories(state, story);
 const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
-const journal = createJournal(stageEl, quests, story, resources, objective);
+const fieldGuide = createFieldGuide(state, story);
+let device = "keys";
+const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device);
+const lessons = createTutorialView(stageEl, {
+  skip: () => fieldGuide.skip(), openPack: openInventory, openJournal: () => journal.toggle()
+});
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
@@ -241,16 +248,21 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 // Once per frame: what the sim reports (pickups), what the story changed (a tavern tap, a better mug).
 function syncMug() {
   let hitHeard = false;
+  const heard = new Set();
   for (const ev of state.events.splice(0)) {
-    if (ev.type === "swing") { combatSfx.play("swing"); rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; } // the tankard whoosh, also used for the spill's launch
+    fieldGuide.event(ev);
+    const sound = combatSound(ev);
+    const channel = COMBAT_SFX[sound]?.group;
+    if (sound && !heard.has(channel)) { combatSfx.play(sound); heard.add(channel); }
+    if (ev.type === "swing") { rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; }
     if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
-      if (!hitHeard) { combatSfx.play("hit"); rumble.play(ev.kill ? "kill" : "hit"); }
+      if (!hitHeard) { rumble.play(ev.kill ? "kill" : "hit"); }
       hitHeard = true; freeze = Math.max(freeze, ev.kill ? 0.085 : 0.05); // a light hitstop: the world holds still for a few frames
       if (ev.kill) renderer.shake(0.08);
       continue;
     }
     if (ev.type === "hurt") { renderer.shake(0.16); rumble.play("hurt"); continue; } // Jack was hit
-    if (ev.type === "block") { combatSfx.play("hit"); rumble.play(ev.broke ? "broke" : "block"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
+    if (ev.type === "block") { rumble.play(ev.broke ? "broke" : "block"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
     if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "R"}) or find a refill` : "Out of drink"); continue; }
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
@@ -425,6 +437,12 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
 let invOpen = false, invDrawn = "";
 const invCtx = {
+  heal: amount => {
+    const p = state.player;
+    const restored = Math.min(amount, p.maxHp - p.hp);
+    p.hp += restored;
+    return restored;
+  },
   flagOn: (f) => !!story.get(f), level: () => Number(story.get("level")) || 0, // no level system yet: recipes that need a level stay locked
   mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n),
   equippedMug: () => loadout.mug, mugName: (id) => mugDef(id).name,
@@ -432,16 +450,28 @@ const invCtx = {
   equipMug: (id) => { const tier = mugDef(id).tier; story.apply({ mug_tier: tier }); lastTier = tier; setMugTier(loadout, tier); }
 };
 const invMenu = createInventoryMenu(state.player.inventory, invCtx);
-const invSound = (r) => { if (r && (r.sound === "select" || r.sound === "craft" || r.sound === "use")) sfx.play("select"); };
-const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onClose: () => closeInventory() });
+function invSound(r) {
+  if (r?.restored) {
+    fieldGuide.action({pack:invOpen, picked:r.used, used:r.used});
+    combatSfx.play("heal");
+    lessons.confirm(r.restored);
+  } else if (["select", "craft", "use"].includes(r?.sound)) sfx.play("select");
+  if (r?.changed) saveNow();
+}
+function packHelp(kind) {
+  journal.help(kind === "craft" ? ["craft"] : ["health", "pack"]);
+}
+const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: () => closeInventory() });
 function openInventory() {
   if (!started || pauseOpen || leaving || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
+  fieldGuide.discover({ pack: true });
   invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
 }
 function closeInventory() { if (!invOpen) return; invOpen = false; invView.hide(); sfx.play("move"); }
 // Keys while the backpack is open. True if the key was used.
 function invInput(code) {
+  if (code === "KeyH" || code === "KeyC") { packHelp(code === "KeyH" ? "pack" : "craft"); return true; }
   if (code === "ArrowLeft") invMenu.move(-1, 0); else if (code === "ArrowRight") invMenu.move(1, 0);
   else if (code === "ArrowUp") invMenu.move(0, -1); else if (code === "ArrowDown") invMenu.move(0, 1);
   else if (code === "Enter" || code === "KeyE" || code === "Space") invSound(invMenu.confirm());
@@ -452,12 +482,13 @@ function invInput(code) {
 function drawInventory() {
   const v = invMenu.view();
   const header = { weapon: mugDef(loadout.mug).name, drink: (DRINKS.find((d) => d.id === loadout.drink) || DRINKS[0]).name, fill: `Drink ${loadout.fill}/${capacity(loadout)}`, weaponIcon: iconCell(MUG_ICON_FOR, loadout.mug), drinkIcon: iconCell(DRINK_ICON_FOR, loadout.drink) };
-  const keys = padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows: move  \u00b7  Enter: pick / combine / use  \u00b7  Esc or I: close";
+  const keys = device === "mouse" ? "Click to pick · Click again to use · Click a blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows: move  \u00b7  Enter: pick / combine / use  \u00b7  Esc or I: close";
   const sig = JSON.stringify([v, header, keys]);
-  if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys); }
+  if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
 }
 function pauseAction(action) {
   if (action === "resume") closePause();
+  else if (action === "tutorials") journal.help();
   else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
   else if (action === "music") { music.toggleMute(); hint.textContent = hintText(); }
@@ -523,7 +554,7 @@ function menuInput(code) {
   return false;
 }
 const actions = createActionInput();
-const pausedForUI = () => document.hidden || (company && journal.open) || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+const pausedForUI = () => document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
 function clearActions() {
   actions.clear();
   state.player.queuedAction = null;
@@ -537,6 +568,8 @@ window.addEventListener("blur", clearActions);
 
 window.addEventListener("keydown", (e) => {
   if (e.repeat && !e.code.startsWith("Arrow")) return;
+  if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
+  if (started && !pauseOpen && e.code === "KeyK" && fieldGuide.skip()) { e.titleHandled = true; e.preventDefault(); return; }
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
 });
 
@@ -573,12 +606,15 @@ document.addEventListener("visibilitychange", () => music.setHidden(document.hid
 hint.textContent = hintText();
 
 // Which device the on-screen text talks about. Any key press switches to keys, any pad input to the pad.
-function setInputMode(pad) {
+function setInputMode(pad, mouse = false) {
+  device = pad ? "pad" : mouse ? "mouse" : "keys";
   if (pad === padMode) return;
   padMode = pad; setControlsMode(pad ? "pad" : "keys");
   hint.textContent = hintText();
 }
 window.addEventListener("keydown", () => setInputMode(false), true);
+window.addEventListener("pointermove", () => setInputMode(false, true), true);
+window.addEventListener("click", () => setInputMode(false, true), true);
 // ---- Gamepad: button presses become the same actions the keys trigger ---------------------------------
 const dialogueClosedBy = () => { if (talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } };
 function cycleDrink(dir) {
@@ -591,9 +627,12 @@ function cycleDrink(dir) {
 }
 function padPress(b) {
   if (leaving) return;
-  const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyM" }[b];
+  const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
+  if (journal.open) { journal.input(code); return; }
+  if (b === "skip") { if (started && !pauseOpen) fieldGuide.skip(); return; }
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }
     const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape" }[b];
     if (code) invInput(code); else if (b === "start" || b === "back") closeInventory();
     return;
@@ -656,7 +695,7 @@ function frame(now) {
   last = now;
 
   const pad = gamepad.poll(frameSeconds);
-  if (pad.presses.length || pad.intent.moveX || pad.intent.moveY || pad.intent.attack) setInputMode(true);
+  if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) { music.unlock(); stage?.unlock(); }
   const wasPaused = pausedForUI();
   const closingJournal = journal.open && pad.presses.includes("b");
@@ -674,25 +713,34 @@ function frame(now) {
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
+  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
     restoreVictories(state, story);
   }
-  if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving);
+  if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
-  syncMug();
+  if (!journal.open) syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (started && !pauseOpen && !invOpen && !leaving && !company?.active && !(company && journal.open)) checkZones();
+  if (started && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (adventure) updateAdventure(frameSeconds);
   journal.update();
   if (invOpen) drawInventory();
-  if (started && !pauseOpen) autosave(frameSeconds);
+  if (started) {
+    const blocked = pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
+    const bag = state.player.inventory.backpack;
+    const picked = invOpen ? bag[invMenu.picked]?.itemId : null;
+    const lesson = fieldGuide.tick({ blocked, pack: invOpen, picked, device, modes: loadout.drink !== "lager" });
+    const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
+    lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
+      slot, picked && picked !== lesson?.item);
+  }
+  if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) { const v = titleMenu.view(); titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) {
     const menu = pauseMenu.view();
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
     pauseView.show(menu);
   }
-  const near = company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
+  const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);

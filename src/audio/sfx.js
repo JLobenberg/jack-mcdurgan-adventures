@@ -21,7 +21,28 @@ export const DIALOGUE_SFX = {
 };
 // Combat sounds: the swing whoosh and the hit splash sit in separate voice groups, so a hit landing
 // 0.1 s into a swing does not cut the whoosh off.
-export const COMBAT_SFX = { swing: { file: "beer-swing.wav", group: "swing" }, hit: { file: "beer-hit.wav", group: "hit" } };
+// Slightly lift the quiet launch and light strike and leave room for layered splash/impact sounds.
+const combat = (name, group = name, gain = 1) => ({ file: "combat/" + name + ".wav", group, gain });
+export const COMBAT_SFX = {
+  swing: combat("tankard-swing"), hit: combat("tankard-light-hit", "melee", 1.1),
+  heavy: combat("tankard-heavy-hit", "melee"), launch: combat("beer-blast-launch", "launch", 1.2),
+  impact: combat("beer-blast-impact", "impact", 0.9), splash: combat("foam-splash", "splash", 0.9),
+  dodge: combat("dodge"), block: combat("block", "guard"), broke: combat("guard-break", "guard"),
+  hurt: combat("player-hurt", "health"), defeat: combat("player-defeat", "health"), heal: combat("player-heal")
+};
+
+// Sounds follow successful simulation events. An interrupted windup never launches a projectile.
+export function combatSound(ev) {
+  switch (ev.type) {
+    case "swing": return ev.ranged || ev.splash ? null : "swing";
+    case "spill": return "launch";
+    case "hit": return ev.ranged ? "impact" : ev.splash ? null : ev.kill ? "heavy" : "hit";
+    case "block": return ev.broke ? "broke" : "block";
+    case "hurt": return ev.fatal ? "defeat" : "hurt";
+    case "impact": case "splash": case "heal": case "dodge": return ev.type;
+    default: return null;
+  }
+}
 
 // Edge detector for the dialogue box: which sound (if any) goes with this frame's state change.
 export function dialogueSound(wasOpen, isOpen) {
@@ -40,12 +61,13 @@ export function createSfx({
   const clips = new Map(), groups = new Map(); // groups: name -> clip name
   const playingIn = new Map();
   let vol = Math.min(1, Math.max(0, volume));
+  const level = name => Math.min(1, vol * (sounds[name].gain ?? 1));
   for (const [name, def] of Object.entries(sounds)) {
     const file = typeof def === "string" ? def : def.file;
     groups.set(name, typeof def === "string" ? "default" : def.group || "default");
     const a = audioFactory(`${baseUrl}/${file}`);
     a.preload = "auto";
-    a.volume = vol;
+    a.volume = level(name);
     if (typeof a.load === "function") a.load();
     clips.set(name, a);
   }
@@ -57,13 +79,13 @@ export function createSfx({
       if (!a || isMuted() || isHidden()) return false;
       const g = groups.get(name), prev = playingIn.get(g);
       if (prev && prev !== a) { prev.pause(); prev.currentTime = 0; }
-      a.pause(); a.currentTime = 0; a.volume = vol;
+      a.pause(); a.currentTime = 0; a.volume = level(name);
       playingIn.set(g, a);
       const p = a.play();
       if (p && p.catch) p.catch(() => {}); // blocked before the first gesture: skip silently
       return true;
     },
-    setVolume(v) { vol = Math.min(1, Math.max(0, v)); for (const a of clips.values()) a.volume = vol; },
+    setVolume(v) { vol = Math.min(1, Math.max(0, v)); for (const [name, a] of clips) a.volume = level(name); },
     get volume() { return vol; },
     has: (name) => clips.has(name)
   };

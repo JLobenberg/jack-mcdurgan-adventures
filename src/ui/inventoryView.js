@@ -6,12 +6,15 @@ function iconHtml(icon, color, mark) {
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }
 export { iconHtml };
-export function createInventoryView(stage, { onClickSlot, onClickChoice = () => {}, onClose }) {
+export function createInventoryView(stage, { onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
   const el = document.createElement("div");
   el.id = "inventory";
   stage.append(el);
   let shown = false;
   el.addEventListener("click", (e) => {
+    const help=e.target.closest("[data-help]");
+    if(help){onHelp(help.dataset.help); return;}
+    if(e.target.closest("[data-cancel]")){onCancel();return;}
     const ch = e.target.closest("[data-choice]");
     if (ch) { onClickChoice(Number(ch.dataset.choice)); return; }
     const slot = e.target.closest("[data-slot]");
@@ -21,18 +24,20 @@ export function createInventoryView(stage, { onClickSlot, onClickChoice = () => 
   const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
   return {
     get open() { return shown; },
-    show(v, header, keys) {
+    show(v, header, keys, device) {
       shown = true; el.classList.add("show");
       const cells = v.slots.map((s) => `<button class="slot${s.cursor ? " cur" : ""}${s.picked ? " picked" : ""}${s.partner ? " partner" : ""}${s.itemId ? "" : " empty"}" data-slot="${s.i}" title="${esc(s.name)}">`
         + (s.itemId ? `${iconHtml(s.icon, s.color, esc(s.mark))}${s.qty > 1 ? `<b>${s.qty}</b>` : ""}` : "") + `</button>`).join("");
       const kitems = v.keyItems.length ? v.keyItems.map((k) => `<span class="key" title="${esc(k.tip)}">${iconHtml(k.icon, k.color, esc(k.mark))} ${esc(k.name)}</span>`).join("") : '<span class="none">none yet</span>';
       const tip = v.tooltip ? `<b>${esc(v.tooltip.name)}</b>${v.tooltip.qty > 1 ? ` \u00d7${v.tooltip.qty}` : ""} \u2014 ${esc(v.tooltip.text)}` : "&nbsp;";
-      el.innerHTML = `<div class="panel"><h3>Backpack <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
+      el.innerHTML = `<div class="panel"><h3>Backpack <button class="link" data-help="pack">${device==="pad"?"Y · ":device==="mouse"?"":"H · "}Help</button>
+        <button class="link" data-help="craft">${device==="pad"?"X · ":device==="mouse"?"":"C · "}Craft Help</button>
+        <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
         + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} \u00b7 ${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}</div>`
         + `<div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${cells}</div>`
         + `<div class="keys"><em>Key items</em> ${kitems}</div>`
         + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`
-        + `<div class="tip">${tip}</div><div class="msg">${v.message ? esc(v.message) : "&nbsp;"}</div>`
+        + `<div class="tip">${tip}</div><div class="msg">${v.slots.some(s=>s.picked)?'<button class="link" data-cancel>Clear pick</button> ':""}${v.message ? esc(v.message) : "&nbsp;"}</div>`
         + `<div class="hint">${esc(keys)}</div></div>`;
     },
     hide() { shown = false; el.classList.remove("show"); }

@@ -1,0 +1,161 @@
+#stage {
+  --unit: calc(var(--s) * 1px);
+}
+#stage #journal,
+#lesson {
+  background: #13271f;
+  color: #fff2cb;
+  border: var(--unit) solid #d5a756;
+  box-shadow: 0 0 0 var(--unit) #221912;
+  pointer-events: auto;
+  font:
+    calc(6 * var(--unit)) / 1.4 "Pixelify Sans",
+    monospace;
+  padding: calc(5 * var(--unit));
+  box-sizing: border-box;
+}
+#stage #journal {
+  z-index: 30;
+  width: calc(268 * var(--unit));
+  max-height: 94%;
+  overflow: auto;
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+}
+#journal nav {
+  display: flex;
+  gap: 0.5em;
+  margin-bottom: 0.8em;
+}
+#journal nav button:last-child {
+  margin-left: auto;
+}
+#journal footer {
+  color: #add2bb;
+  margin-top: 1em;
+  text-align: center;
+}
+#journal .library {
+  display: grid;
+  grid-template-columns: 46% auto;
+  gap: 1.2em;
+}
+#journal article {
+  border-left: var(--unit) solid #51634e;
+  padding-left: 1.1em;
+}
+#journal .group {
+  color: #f1d38a;
+  margin: 0.24em 0 0.1em;
+}
+#journal .library button {
+  display: block;
+  margin: 0.1em 0;
+}
+#journal button,
+#lesson button,
+#shortcuts button,
+#inventory .link {
+  color: #e8f3e8;
+  border: var(--unit) solid #647b62;
+  background: #0e1a14;
+  padding: 0.2em 0.55em;
+  font: inherit;
+  cursor: pointer;
+}
+#inventory .link {
+  font-size: calc(5.5 * var(--unit));
+  padding: 0.08em 0.35em;
+}
+#journal button[aria-pressed="true"],
+#journal button:hover,
+#lesson button:hover,
+#shortcuts button:hover,
+#inventory .link:hover {
+  color: #251912;
+  background: #f1d38a;
+  border-color: #fff1c7;
+}
+#shortcuts {
+  position: absolute;
+  right: 1.5%;
+  top: 13%;
+  font: calc(5.5 * var(--unit)) monospace;
+}
+#lesson {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(158 * var(--unit));
+  z-index: 9;
+}
+#lesson.beside {
+  left: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(87 * var(--unit));
+}
+#lesson strong {
+  color: #f1d38a;
+  font-weight: 400;
+  font-size: 1.1em;
+}
+#lesson div {
+  margin: 0.45em 0;
+  display: flow-root;
+}
+#lesson .ic,
+#journal .ic {
+  float: right;
+  margin-left: 0.5em;
+}
+#stage .guided,
+#hearts[data-restore] {
+  outline: var(--unit) solid #ffd373;
+  outline-offset: var(--unit);
+  box-shadow: 0 0 calc(5 * var(--unit)) #f6b150;
+}
+#stage #hearts.guided,
+#hearts[data-restore] {
+  z-index: 10;
+  background: #251912;
+}
+#hearts[data-restore]::after {
+  content: attr(data-restore);
+  position: absolute;
+  left: 113%;
+  white-space: nowrap;
+  background: #13271f;
+  color: #adffae;
+  padding: 0.16em 0.5em;
+  font: calc(6 * var(--unit)) monospace;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #hearts[data-restore] .heart {
+    animation: restore 0.45s ease-out;
+  }
+  @keyframes restore {
+    50% {
+      transform: translateY(-20%) scale(1.22);
+    }
+  }
+}
+#journal-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 29;
+  background: #09140f99;
+}
+#journal .library > div {
+  max-height: 19em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#journal .library > div button {
+  font-size: 0.95em;
+}
+#journal article p {
+  margin: 0.65em 0;
+}

@@ -18,7 +18,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
-        { id: "controls", label: "Controls" }, { id: "exit", label: "Exit to Main Menu" }];
+        { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }];
     })(),
     controls: [{ id: "back", label: "Back" }],
     "confirm-exit": [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],

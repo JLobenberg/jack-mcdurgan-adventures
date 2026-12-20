@@ -20,7 +20,7 @@ export const ITEMS = [
   { id: "iron_band", name: "Iron Band", maxStack: 5, color: "#8a8f96", mark: "I", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
   { id: "brass_tap", name: "Brass Tap", maxStack: 5, color: "#d8a83a", mark: "T", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
   { id: "oak_stave", name: "Oak Stave", maxStack: 5, color: "#9a6a3a", mark: "O", tip: "A weapon part. Use it to upgrade your mug (the Royal Keg Mug needs two).", use: { upgrade: true } },
-  { id: "pub_pretzel", name: "Pub Pretzel", maxStack: 5, color: "#c98a3a", mark: "Z", tip: "Salty and slightly stale. Nothing uses it yet." },
+  { id: "pub_pretzel", name: "Pub Pretzel", maxStack: 5, color: "#c98a3a", mark: "Z", tip: "Restores up to two missing hearts.", use: { heal: 2 } },
   { id: "chamomile_flask", name: "Chamomile Flask", maxStack: 5, color: "#e8e0a0", mark: "C", tip: "Calming tea in a flask. Nothing uses it yet." },
   { id: "jameson_shot", name: "Jameson Shot", maxStack: 3, color: "#3a6a3a", mark: "J", tip: "Locked for now. Not obtainable until the shot is unlocked." },
   { id: "mismatched_sock", name: "Mismatched Sock", maxStack: 1, color: "#c05a4a", mark: "S", tip: "A curio. Its partner is somewhere in the valley." },

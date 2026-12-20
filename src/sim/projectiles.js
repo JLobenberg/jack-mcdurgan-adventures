@@ -39,14 +39,14 @@ export function stepProjectiles(state, dt) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
       tg.hp = Math.max(0, tg.hp - pr.damage);
       tg.hitTick = state.tick;
-      state.events.push({ type: "hit", id: tg.id, x: tg.x, y: tg.y, kill: tg.hp <= 0, ranged: true });
+      state.events.push({ type: "hit", id: tg.id, x: tg.x, y: tg.y, kill: tg.hp <= 0, dummy: !tg.kind, ranged: true });
       if (tg.kind) hurtEnemy(tg, pr.x - pr.dx, pr.y - pr.dy, { knockMul: 0.7 }); // a lighter shove than the tankard's
       addFx(state, "impact", tg.x, tg.y); addFx(state, "decal", tg.x, tg.y); splashAt(state, pr.x, pr.y);
       return false;
     }
     const hitWall = walls.some((w) => overlapsBox(pr.x, pr.y, pr.radius, w)) || pr.x < b.minX || pr.x > b.maxX || pr.y < b.minY || pr.y > b.maxY;
-    if (hitWall) { splashAt(state, pr.x - pr.dx * 0.2, pr.y - pr.dy * 0.2, 5); return false; }
-    if (pr.travelled >= pr.range) { splashAt(state, pr.x, pr.y, 4); return false; } // spent: falls as a small splash
+    if (hitWall) { state.events.push({type:"impact"}); splashAt(state, pr.x - pr.dx * 0.2, pr.y - pr.dy * 0.2, 5); return false; }
+    if (pr.travelled >= pr.range) { state.events.push({type:"impact"}); splashAt(state, pr.x, pr.y, 4); return false; } // spent: falls as a small splash
     return true;
   });
 }

@@ -82,7 +82,7 @@ export function step(state, intent, dt) {
   }
   for (const hit of tickAttack(p, [...state.targets, ...living])) {
     // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
-    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0 });
+    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, dummy: !hit.kind, splash: swing.kind === "splash" });
     addFx(state, "impact", hit.x, hit.y);
     addFx(state, "decal", hit.x, hit.y);
     splashAt(state, hit.x, hit.y, 5);
@@ -93,6 +93,7 @@ export function step(state, intent, dt) {
   }
 
   if (swing && swing.kind === "splash" && swingT === ATTACKS.splash.windup) { // the ring bursts out of Jack
+    state.events.push({type:"splash"});
     splashAt(state, p.x, p.y, 14);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; addFx(state, "foam", p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, Math.cos(a) * 0.09, Math.sin(a) * 0.09); }
   }

@@ -39,7 +39,7 @@ export function hurtPlayer(state, damage, fromX, fromY, opts = {}) {
     }
     return false;
   }
-  state.events.push({ type: "hurt", x: p.x, y: p.y });
+  state.events.push({ type: "hurt", fatal: p.hp <= damage, x: p.x, y: p.y });
   p.hp = Math.max(0, p.hp - damage);
   p.invuln = INVULN_TICKS;
   p.attack = null; // being hit interrupts a swing

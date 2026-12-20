@@ -12,7 +12,8 @@ export const CONTROLS = [
   ["Brew a top-up (1 hops + 1 water)", "R"],
   ["Switch drink (once unlocked)", "Q for next, or 1 - 4"],
   ["Backpack (combine items, use a brew)", "I"],
-  ["Journal", "Tab"],
+  ["Journal / Tutorials", "Tab / Right arrow"],
+  ["Backpack Help / Craft Help / Skip lesson", "H / C / K"],
   ["Tankard check", "T"],
   ["Menu (pause, save, exit)", "M (Esc also backs out of menus)"],
   ["Quick save", "F9"],
@@ -43,7 +44,8 @@ export const PAD_CONTROLS = [
   ["Block (hold)", "LB"],
   ["Switch drink (once unlocked)", "Y"],
   ["Backpack (combine items, use a brew)", "Start menu > Inventory"],
-  ["Journal", "View"],
+  ["Journal / Tutorials", "View / D-pad right"],
+  ["Backpack Help / Craft Help / Skip lesson", "Y / X / R3"],
   ["Menu (pause, save, exit)", "Start"],
   ["Quick save", "F9 (keyboard)"]
 ];

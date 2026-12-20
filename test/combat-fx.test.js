@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 // Brewmaster's Bonker: swing / hit events for the sounds, impact bursts and beer puddles, and the combat sound group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -85,8 +86,11 @@ function sfxRig(opts = {}) {
 
 test("combat sounds preload at moderate volume and use the beer files", () => {
   const { made } = sfxRig();
-  assert.deepEqual(made.map((a) => a.url), ["./assets/audio/sfx/beer-swing.wav", "./assets/audio/sfx/beer-hit.wav"]);
-  assert.ok(made.every((a) => a.preload === "auto" && a.volume === 0.5));
+  assert.equal(made.length,12);
+  assert.equal(made[0].url,"./assets/audio/sfx/combat/tankard-swing.wav");
+  assert.equal(made[1].url,"./assets/audio/sfx/combat/tankard-light-hit.wav");
+  for (const clip of made) assert.ok(existsSync(clip.url),clip.url);
+  assert.ok(made.every((a) => a.preload === "auto" && a.volume >= 0.45 && a.volume <= 0.6));
 });
 
 test("the hit sound doesn't cut off the swing whoosh; the same sound restarts instead of stacking", () => {
