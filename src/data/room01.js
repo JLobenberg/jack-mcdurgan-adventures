@@ -14,6 +14,13 @@ export default {
   id: "clearing_01",
   bounds: { minX: 0, minY: 0, maxX: 40, maxY: 30 },
   playerStart: { x: 20, y: 15 },
+  // Named arrival points (the world graph says which one a portal lands on) and where each doorway sits on the room's edge.
+  spawns: { spawn_signpost: { x: 22, y: 14.5 }, from_woods_north: { x: 22, y: 3.8 } },
+  portalZones: {
+    north: { id: "north-road", x: 22, y: 1, w: 4, h: 1.8 },
+    east: { x: 39.4, y: 15, w: 1.2, h: 8 },
+    west: { x: 0.6, y: 15, w: 1.2, h: 8 }
+  },
   // Music: these tracks alternate forever, each one starting under the tail of the last
   // (ids: assets/audio/music/manifest.json). Other rooms can instead use `music: "<id>"` for one
   // looping track, optionally with `musicZones` (rectangles that switch track; see audio/zones.js).
@@ -156,9 +163,8 @@ export default {
   // Walk-in zones (centre + size). Stepping into one starts its conversation and/or moves Jack:
   //   dialogue  conversation id, played first       when  story condition that must hold (see story.js)
   //   to        { room, x, y }: go to another room (after the dialogue, if any)
-  exits: [
+  exits: [ // the doorways to other regions are generated from the world graph (portalZones below, src/data/world/valley_graph.js)
     { id: "wake-up", x: 20, y: 15, w: 40, h: 30, dialogue: "wake-up", when: { woke_up: false } }, // the opening, once
-    { id: "north-road", x: 22, y: 1, w: 4, h: 1.8, to: { room: "rotten_woods_01", x: 18, y: 25.2 } }
   ],
 
   // NPCs: standing characters. (x, y) = feet = middle of the south edge of the footprint

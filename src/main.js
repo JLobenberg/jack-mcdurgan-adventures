@@ -238,7 +238,11 @@ function checkZones() {
   for (const z of room.exits || []) {
     if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
     if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
-    if (z.when && !story.matches(z.when)) continue;
+    const shut = z.blocked || (z.when && !story.matches(z.when));
+    if (shut) { // a doorway that is not open: say why, once per visit to it (world graph: lockedMessage)
+      if (z.lockedMessage) { inside.add(z.id); hud.say(z.lockedMessage, 3800); }
+      continue;
+    }
     if (z.dialogue) {
       if (!dialogue.open(z.dialogue)) continue;
       inside.add(z.id);

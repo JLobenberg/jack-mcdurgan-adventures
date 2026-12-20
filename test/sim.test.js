@@ -170,8 +170,8 @@ test("keyboard intent: opposing keys cancel, normal keys map", () => {
 
 test("separation of concerns: sim and input never import three/render/DOM", () => {
   const files = [];
-  for (const dir of ["src/sim", "src/data"]) {
-    for (const f of readdirSync(dir)) files.push(join(dir, f));
+  for (const dir of ["src/sim", "src/data", "src/data/world", "src/world"]) {
+    for (const f of readdirSync(dir)) if (f.endsWith(".js")) files.push(join(dir, f));
   }
   for (const f of files) {
     const src = readFileSync(f, "utf8");

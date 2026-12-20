@@ -22,6 +22,8 @@ export default {
   id: "brewery_dungeon_01",
   bounds: { minX: 0, minY: 0, maxX: W, maxY: H },
   playerStart: { x: 20, y: 29.5 },
+  spawns: { from_woods_south: { x: 20, y: 29.5 } },
+  portalZones: { south: { id: "back-to-woods", x: 20, y: 31.25, w: 10, h: 1.5 } }, // the north way on (the marshes) is not built yet; the cleared-exit summary stands in
   music: "winding-roads-of-fallvalley", // placeholder: no brewery track yet
   // A defeat here shows Retry Room / Exit to Main Menu instead of respawning by itself.
   retryOnDefeat: true,
@@ -77,7 +79,6 @@ export default {
 
   interactables: [],
   exits: [
-    { id: "back-to-woods", x: 20, y: 31.25, w: 10, h: 1.5, to: { room: "rotten_woods_01", x: 18, y: 3.8 } },
     { id: "cleared-exit", x: 20, y: 1.5, w: 4, h: 2.5, when: { brewery_test_cleared: true }, summary: "combat" }
   ],
   npcs: []

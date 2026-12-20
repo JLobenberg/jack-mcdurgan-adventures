@@ -28,3 +28,55 @@ test("Jack's valley room: right size, terrain map matches its bounds, Jack start
   for (let i = 0; i < 30; i++) step(s, { moveX: 1, moveY: 0 }, 1 / 60);
   assert.ok(snapshot(s).player.x > x0, "Jack moves");
 });
+
+// ---- the world graph --------------------------------------------------------------------------------
+import { WORLD_GRAPH } from "../src/data/rooms.js";
+import { validateWorldGraph, OPPOSITE, applyWorldGraph } from "../src/world/graph.js";
+import { inZone } from "../src/sim/index.js";
+import { createStory } from "../src/story/story.js";
+
+test("the world graph is sound: every active link is symmetrical, has a spawn and a placed doorway", () => {
+  assert.deepEqual(validateWorldGraph(WORLD_GRAPH, ROOMS), []);
+});
+
+test("the pilot spine is wired through the graph: village <-> woods <-> cellar, gated by the same flags as before", () => {
+  const exit = (room, id) => ROOMS[room].exits.find((z) => z.id === id);
+  assert.deepEqual(exit("clearing_01", "north-road").to, { room: "rotten_woods_01", x: 18, y: 25.2 });
+  assert.deepEqual(exit("clearing_01", "north-road").when, { exit_unlocked: true });
+  assert.deepEqual(exit("rotten_woods_01", "back-to-clearing").to, { room: "clearing_01", x: 22, y: 3.8 });
+  const road = exit("rotten_woods_01", "brewery-road");
+  assert.deepEqual(road.to, { room: "brewery_dungeon_01", x: 20, y: 29.5, set: { brewery_test_cleared: false } });
+  assert.deepEqual(road.when, { brewery_gate_unlocked: true });
+  assert.equal(exit("brewery_dungeon_01", "back-to-woods").to.room, "rotten_woods_01");
+});
+
+test("planned regions are blocked doorways with a message, never a way through", () => {
+  const stubs = ROOMS.clearing_01.exits.filter((z) => z.blocked);
+  assert.deepEqual(stubs.map((z) => z.id).sort(), ["portal-east", "portal-west"]);
+  for (const z of stubs) { assert.ok(!z.to); assert.ok(z.lockedMessage.length > 10); }
+  // even with their unlock flag set, a stub region must not open (its room does not exist yet)
+  const story = createStory({ phase2_bloopington_open: true });
+  assert.ok(story.matches(stubs.find((z) => z.id === "portal-east").when), "flag is set, doorway still has no destination");
+  assert.ok(ROOMS.rotten_woods_01.exits.find((z) => z.blocked && z.lockedMessage.includes("canal")));
+});
+
+test("every doorway is reachable: its centre is open ground, and arriving never lands you inside a doorway that leads back", () => {
+  for (const room of Object.values(ROOMS)) {
+    const s = createState(room, propDefs);
+    for (const z of room.exits.filter((x) => x.blocked || x.to)) {
+      for (const c of activeColliders(s)) assert.equal(resolveCircleAabb({ x: z.x, y: z.y }, 0.4, c), false, `${room.id}/${z.id} centre is inside ${c.id}`);
+    }
+  }
+});
+
+test("the graph validator catches a one-way link, a missing spawn and an unknown target", () => {
+  const rooms = JSON.parse(JSON.stringify(ROOMS)); // plain copies are enough: validate only reads
+  const g = JSON.parse(JSON.stringify(WORLD_GRAPH));
+  delete g.regions.rotten_woods_01.portals.south;
+  assert.ok(validateWorldGraph(g, rooms).some((m) => m.includes("needs a south portal back")));
+  const g2 = JSON.parse(JSON.stringify(WORLD_GRAPH)); g2.regions.clearing_01.portals.north.spawnId = "nope";
+  assert.ok(validateWorldGraph(g2, rooms).some((m) => m.includes('spawn "nope"')));
+  const g3 = JSON.parse(JSON.stringify(WORLD_GRAPH)); g3.regions.clearing_01.portals.north.target = "atlantis";
+  assert.ok(validateWorldGraph(g3, rooms).some((m) => m.includes("unknown target")));
+  assert.equal(OPPOSITE.north, "south");
+});

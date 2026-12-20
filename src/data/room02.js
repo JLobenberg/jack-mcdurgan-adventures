@@ -21,6 +21,12 @@ export default {
   id: "rotten_woods_01",
   bounds: { minX: 0, minY: 0, maxX: W, maxY: H },
   playerStart: { x: 18, y: 25.2 },
+  spawns: { from_village_south: { x: 18, y: 25.2 }, from_brewery_north: { x: 18, y: 3.8 } },
+  portalZones: { // doorways, generated into exits by the world graph
+    south: { id: "back-to-clearing", x: 18, y: 27.25, w: 8, h: 1.5 },
+    north: { id: "brewery-road", x: 18, y: 1, w: 4, h: 1.8 }, // down into the Brewery cellar once the gate is open
+    west: { x: 0.6, y: 25.5, w: 1.2, h: 4 }
+  },
   music: "winding-roads-of-fallvalley", // placeholder: no woods track yet
 
   targets: [],
@@ -85,9 +91,6 @@ export default {
   // `dialogue` plays first (a `to` happens when it ends); `summary` shows the pilot summary after it.
   exits: [
     { id: "woods-entry", x: 18, y: 24, w: 8, h: 3, dialogue: "woods-entry", when: { q_woods_started: false } },
-    { id: "back-to-clearing", x: 18, y: 27.25, w: 8, h: 1.5, to: { room: "clearing_01", x: 22, y: 3.8 } },
-    // Through the open gate: down into the Brewery cellar (the combat test). `set` resets its "cleared" flag for a fresh run.
-    { id: "brewery-road", x: 18, y: 1, w: 4, h: 1.8, when: { brewery_gate_unlocked: true }, to: { room: "brewery_dungeon_01", x: 20, y: 29.5, set: { brewery_test_cleared: false } } }
   ],
 
   npcs: [
