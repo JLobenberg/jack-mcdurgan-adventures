@@ -1,5 +1,5 @@
 import { step } from "../src/sim/step.js";
-import { buildEnemy } from "../src/sim/enemies.js";
+import { buildEnemy, ENEMIES } from "../src/sim/enemies.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
@@ -61,7 +61,7 @@ test("a flawless first victory defers healing until a damaging fight ends safely
   assert.equal(countOf(inv, key), 0);
   assert.equal(guide.tick({}).target, "#hearts");
   assert.equal(countOf(inv, key), 1);
-  assert.match(guide.tick({ device: "pad" }).text, /R3/);
+  assert.match(guide.tick({ device: "pad" }).text, /RS/);
   assert.match(guide.tick({ device: "mouse" }).text, /Click/);
   assert.equal(countOf(inv, key), 1);
 });
@@ -223,8 +223,11 @@ test("the first chicken waits for contact, a real guard and a dodge, then falls 
   assert.equal(tick().move, "attack");
   run(1);
   p.facing.y = -1;
-  run(80, { attack: true });
+  run(10, { attack: true });
+  assert.match(tick().text, /finish his swing/);
+  run(70);
   assert.equal(tick().move, "ranged");
+  assert.match(tick().text, /RB/);
   assert.ok(p.y - bird.y > 2);
   run(130, { ranged: true });
   assert.equal(tick().move, "block");
@@ -288,4 +291,18 @@ test("a dry mug and a missed splash cannot strand the final drill", () => {
   assert.equal(p.loadout.fill, 0);
   assert.equal(state.enemies[0].hp, 0);
   assert.equal(story.get("lesson_sparring"), -1);
+});
+
+test("an early dodge does not count and the yellow peck waits for a fresh dodge", () => {
+  const { story, bird, run, tick } = practiceFight();
+  story.apply({ lesson_round: 3 });
+  assert.match(tick().text, /press B/);
+  assert.match(tick({ device: "mouse" }).text, /Space/);
+  run(1, { dodge: true });
+  run(180);
+  assert.equal(tick().move, "dodge");
+  assert.equal(bird.mode, "attack");
+  assert.equal(bird.t, ENEMIES.chicken.attack.windup - 1);
+  run(1, { dodge: true });
+  assert.equal(tick().move, "splash");
 });

@@ -3,7 +3,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
 export const lessonIcon = (id) => (id ? iconHtml(iconCell(ICON_FOR, id)) : "");
 
-export function createTutorialView(root, { upperHud, skip, practice, openPack, openJournal, openMenu, brew, drink }) {
+export function createTutorialView(root, { upperHud, skip, openPack, openJournal, openMenu, brew, drink }) {
   const card = document.createElement("aside"),
     shortcuts = document.createElement("nav");
   card.id = "lesson";
@@ -11,7 +11,7 @@ export function createTutorialView(root, { upperHud, skip, practice, openPack, o
   shortcuts.id = "shortcuts";
   const actions = [
     ["M", "Start", "Menu", openMenu],
-    ["I", "R3", "Backpack", openPack],
+    ["I", "RS", "Backpack", openPack],
     ["Tab", "View", "Journal", openJournal],
     ["R", "LT", "Brew", brew],
     ["Q", "Y", "Drink", drink]
@@ -38,14 +38,13 @@ export function createTutorialView(root, { upperHud, skip, practice, openPack, o
   root.append(shortcuts);
   card.onclick = (e) => {
     if (e.target.closest("[data-skip]")) skip();
-    if (e.target.closest("[data-practice]")) practice();
     if (e.target.closest("[data-pack]")) openPack();
   };
   let selected = 0, stepKey = "";
   function highlight() {
     card.querySelectorAll("button").forEach((button, i) => {
       button.classList.toggle("pad-selected", i === selected);
-      const label = button.hasAttribute("data-skip") ? "Skip" : button.hasAttribute("data-pack") ? "Backpack" : "Practice";
+      const label = button.hasAttribute("data-skip") ? "Skip" : "Backpack";
       button.textContent = (i === selected ? "A · " : i === 1 ? "B · " : "") + label;
     });
   }
@@ -57,7 +56,7 @@ export function createTutorialView(root, { upperHud, skip, practice, openPack, o
       return !card.hidden;
     },
     get hasButtons() {
-      return !card.hidden && !!card.querySelector("[data-practice], [data-pack]");
+      return !card.hidden && !!card.querySelector("[data-pack]");
     },
     navigate(direction) {
       selected = direction > 0 ? 1 : 0;
@@ -65,7 +64,6 @@ export function createTutorialView(root, { upperHud, skip, practice, openPack, o
     },
     confirmButton() {
       if (selected) skip();
-      else if (card.querySelector("[data-practice]")) practice();
       else openPack();
     },
     confirm(n) {
@@ -96,12 +94,10 @@ export function createTutorialView(root, { upperHud, skip, practice, openPack, o
       const cancel = device === "pad" ? "LB" : device === "mouse" ? "Clear pick" : "Esc";
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
-      const key = device === "pad" ? "B · " : device === "mouse" ? "" : "K · ";
-      const button = lesson.move
-        ? "<button data-practice>Practice</button>"
-        : inventory || (lesson.id === "refill" && lesson.position === 1)
-          ? ""
-          : "<button data-pack>Backpack</button>";
+      const key = device === "pad" ? (lesson.move ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
+      const button = lesson.move || inventory || (lesson.id === "refill" && lesson.position === 1)
+        ? ""
+        : "<button data-pack>Backpack</button>";
       card.innerHTML = `<strong>${lesson.title} · ${lesson.position + "/" + lesson.total}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
         ${button} <button data-skip>${key}Skip</button>`;

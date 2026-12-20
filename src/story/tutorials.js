@@ -165,7 +165,15 @@ export function createFieldGuide(state, story) {
         if (!countOf(p.inventory, "pub_pretzel") && !addItem(p.inventory, "pub_pretzel").ok) context.victory = false;
       }
       context.hasFood = countOf(p.inventory, "pub_pretzel") > 0;
-      return lessons.update(context);
+      const lesson = lessons.update(context);
+      // A hit registers before the swing ends. Show the next input only once it can fire.
+      if (lesson?.move === "ranged" && (p.attack || p.cooldowns.spill > 0)) {
+        lesson.text = p.cooldowns.spill > 0 ? "Wait for the Blast bar to refill." : "Good hit! Let Jack finish his swing.";
+      }
+      if (lesson?.move === "splash" && (p.dodge || p.cooldowns.splash > 0)) {
+        lesson.text = p.dodge ? "Nice dodge! Let the bird come close again." : "Wait for Foam Splash to recharge.";
+      }
+      return lesson;
     }
   };
 }

@@ -17,31 +17,26 @@ export const defense = {
 export const drills = [
   {
     move: "attack", title: "Tankard Smack", target: "#abilities",
-    mouse: "Click Practice when the bird comes close to swing your mug (Z). It cannot hurt you during practice.",
     keys: "Face the chicken with the arrows. When it comes close, press Z to hit it. Practice is safe.",
     pad: "Face the chicken with the left stick. Press X to hit it up close. Practice is safe."
   },
   {
     move: "ranged", title: "Beer Blast", target: "#abilities",
-    mouse: "Click Practice to shoot straight at the bird (X). No beer spent. Let the Blast bar refill between shots.",
-    keys: "Aim with the arrows and shoot with X. Shots cost no beer. Let the Blast bar refill between shots.",
-    pad: "Aim with the left stick and shoot with RB. Shots cost no beer. Let the Blast bar refill."
+    keys: "Aim with the arrows and hit the bird with X. Shots cost no beer. Let the Blast bar refill between shots.",
+    pad: "Aim with the left stick and hit the bird with RB. Shots cost no beer. Let the Blast bar refill."
   },
   {
     move: "block", title: "Block a peck", target: "#abilities",
-    mouse: "Click Practice to face the bird and raise your mug (hold Shift). Lower it to recover guard.",
     keys: "Face the bird, then hold Shift to raise your mug. It blocks frontal hits. Release to recover guard.",
     pad: "Face the bird, then hold LB to raise your mug. It blocks frontal hits. Release to recover guard."
   },
   {
     move: "dodge", title: "Dodge", target: "#abilities",
-    mouse: "An empty guard breaks. Click Practice when the bird turns yellow again to dodge (Space).",
     keys: "Release Shift. Your guard breaks at zero. Dodge with Space + an arrow when the bird turns yellow again.",
-    pad: "Release LB. Press A on Practice to dodge when the bird turns yellow. In normal combat, use B + stick."
+    pad: "Release LB. When the bird turns yellow again, press B and use the left stick to dodge."
   },
   {
     move: "splash", title: "Foam Splash", target: "#mug",
-    mouse: "Click Practice up close to splash all around you (C). Two charges. Hops and water make a refill.",
     keys: "Let it come close. Press C to shove enemies on all sides. Costs two charges. Brew more with hops and water.",
     pad: "Let it come close. Press RT to shove enemies on all sides. Costs two charges. Brew more with hops and water."
   }
@@ -62,7 +57,7 @@ export const tutorials = [
         target: "#hearts",
         done: (c) => c.pack,
         keys: "Consumables like pretzels restore hearts. Press I to open your backpack.",
-        pad: "Consumables like pretzels restore hearts. Press A on Backpack or click the right stick (R3).",
+        pad: "Consumables like pretzels restore hearts. Press A on Backpack or click the right stick (RS).",
         mouse: "Consumables like pretzels restore hearts. Click Backpack below."
       },
       {
@@ -117,7 +112,7 @@ export const tutorials = [
     steps: [
       {
         keys: "Press I. Move with the arrows and press Enter to pick an item. Confirm again to use it. Esc backs out.",
-        pad: "Press R3 to open the backpack. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
+        pad: "Press RS to open the backpack. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
         mouse: "Click Backpack. Click an item to pick it, then click it again to use it. Click × to close."
       }
     ]
@@ -180,7 +175,7 @@ export const tutorials = [
         item: "hops",
         done: (c) => c.pack,
         keys: "Press I to open the backpack. Combine Hops and Water to make a Fresh Foam Refill.",
-        pad: "Press A on Backpack or press R3. Combine Hops and Water to make a Fresh Foam Refill.",
+        pad: "Press A on Backpack or press RS. Combine Hops and Water to make a Fresh Foam Refill.",
         mouse: "Click Backpack. Combine Hops and Water to make a Fresh Foam Refill."
       },
       {

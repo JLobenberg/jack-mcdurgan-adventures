@@ -125,8 +125,9 @@ function spar(state, e, def, dist, dx, dy, dt) {
   }
   if (!defend) { e.mode = "idle"; return; }
   e.mode = "attack";
-  if (e.t < a.windup) e.t++;
-  if (e.drill === "block" && e.t === a.windup && guardUp(p) && guardFacing(p, e.x, e.y)) {
+  // Keep the yellow cue visible until Jack answers the peck.
+  if (e.t < a.windup - 1) { e.t++; return; }
+  if (e.drill === "block" && guardUp(p) && guardFacing(p, e.x, e.y)) {
     hurtPlayer(state, a.damage, e.x, e.y);
   } else return;
   e.t = a.windup + 1;
