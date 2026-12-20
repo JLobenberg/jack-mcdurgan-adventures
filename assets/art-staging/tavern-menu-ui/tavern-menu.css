@@ -253,3 +253,20 @@
   outline-offset: var(--tu);
   box-shadow: 0 0 calc(5 * var(--tu)) #f6b150;
 }
+
+/* A full 16-character save name can be wider than the artwork's left column.
+   Reserve room on landscape displays and wrap wider fallback glyphs. */
+#stage.tavern-ui #title:not(.left) .opt {
+  height: auto;
+  padding-block: calc(2 * var(--tu));
+}
+#stage.tavern-ui #title:not(.left) .opt span {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (aspect-ratio > 4/3) {
+  #stage.tavern-ui #title:not(.left):not(:has(.scroll)) {
+    padding-right: min(64vw, calc(100vw - 154 * var(--tu)));
+  }
+}
