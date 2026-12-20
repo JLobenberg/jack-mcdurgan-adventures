@@ -19,6 +19,8 @@ export function restoreState(state, data) {
   Object.assign(p, { x: data.player.x, y: data.player.y, prevX: data.player.x, prevY: data.player.y, hp: data.player.hp });
   // If the room changed since the save, never start inside a wall: push out, and if that still
   // leaves Jack stuck (wedged between solid pieces), use the room's starting spot instead.
+  // Restore gates before collision resolution so an unlocked doorway stays passable.
+  for (const gate of state.gates) if (gate.openWhen) gate.open = !!data.story?.flags?.[gate.openWhen];
   const cols = activeColliders(state);
   resolveWorld(p, state.room.bounds, cols);
   const stuck = cols.some((b) => {
@@ -28,7 +30,13 @@ export function restoreState(state, data) {
   });
   if (stuck) { p.x = state.room.playerStart.x; p.y = state.room.playerStart.y; }
   p.prevX = p.x; p.prevY = p.y;
-  for (const e of state.enemies) if (e.id in data.enemies) { e.hp = data.enemies[e.id]; if (e.hp <= 0) { e.mode = "dead"; e.dropped = true; } }
+  // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
+  for (const wave of state.waves.list) {
+    if (!wave.enemies.some(e => Object.hasOwn(data.enemies, e.id))) break;
+    state.enemies.push(...buildEnemies(wave));
+    state.waves.next += 1;
+  }
+  for (const e of state.enemies) if (Object.hasOwn(data.enemies, e.id)) { e.hp = data.enemies[e.id]; if (e.hp <= 0) { e.mode = "dead"; e.dropped = true; } }
   if (data.loadout) { // the mug tier comes from the story; the drink and how full it is come from the save
     if (isDrink(data.loadout.drink)) p.loadout.drink = data.loadout.drink;
     p.loadout.fill = Math.min(capacity(p.loadout), Math.max(0, data.loadout.fill));

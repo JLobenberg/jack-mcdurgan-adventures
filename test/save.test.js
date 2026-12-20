@@ -106,3 +106,36 @@ test("campaigns keep separate saves; the old single save migrates into the test 
   const list = listSaves([{ id: "test", label: "T" }, { id: "real", label: "R" }, { id: "none", label: "N" }], st);
   assert.deepEqual(list.map((c) => c.hasSave), [true, true, false]);
 });
+
+test("clearing an unopened legacy slot prevents the old game from returning", () => {
+  const st = fakeStorage();
+  st.setItem(SAVE_KEY, JSON.stringify(makeSave(createState(room, propDefs), createStory())));
+  const store = createSaveStore({ storage: st });
+  store.clear();
+  assert.equal(store.read(), null);
+});
+
+test("a failed Continue pointer update does not invalidate a successful save", () => {
+  const st = fakeStorage();
+  const store = createSaveStore({ storage: { ...st, setItem(k, v) {
+    if (k !== saveKey("test")) throw new Error("full");
+    st.setItem(k, v);
+  } } });
+  const save = makeSave(createState(room, propDefs), createStory());
+  assert.equal(store.write(save), true);
+  assert.equal(store.isCurrent(save), true);
+  st.removeItem(saveKey("test"));
+  assert.equal(store.isCurrent(save), false);
+  assert.equal(store.write(save), true);
+});
+
+test("restoring a save inside an unlocked gate keeps Jack in place", () => {
+  const state = createState(room, propDefs);
+  const gate = state.gates[0];
+  const story = createStory({ [gate.openWhen]: true });
+  const save = makeSave(state, story);
+  Object.assign(save.player, { x: gate.x, y: gate.y });
+  restoreState(state, sanitizeSave(save, room, PLAYER_MAX_HP));
+  assert.equal(state.player.y, gate.y);
+  assert.equal(gate.open, true);
+});

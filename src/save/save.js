@@ -106,10 +106,18 @@ export function listSaves(campaigns, storage = browserStorage()) {
 
 // One store = one campaign's save file.
 export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_CAMPAIGN, key = saveKey(campaign) } = {}) {
-  let lastWritten = null;
+  const legacy = campaign === LEGACY_CAMPAIGN && key === saveKey(campaign);
+  const body = (save) => JSON.stringify({ ...save, savedAt: 0 });
+  function isCurrent(save) {
+    if (!save) return true;
+    try {
+      const stored = JSON.parse(storage.getItem(key));
+      return !!stored && body(stored) === body({ ...save, campaign });
+    } catch { return false; }
+  }
   // Old single-save file -> this campaign's file (once).
   const migrateLegacy = () => {
-    if (campaign !== LEGACY_CAMPAIGN || key !== saveKey(campaign) || storage.getItem(key)) return;
+    if (!legacy || storage.getItem(key)) return;
     const old = storage.getItem(SAVE_KEY);
     if (!old) return;
     storage.setItem(key, old); storage.removeItem(SAVE_KEY);
@@ -123,24 +131,25 @@ export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_
       try {
         migrateLegacy();
         const text = storage.getItem(key);
-        const parsed = text ? JSON.parse(text) : null;
-        if (parsed && typeof parsed === "object") lastWritten = JSON.stringify({ ...parsed, savedAt: 0 }); // what is on disk now
-        return parsed;
+        return text ? JSON.parse(text) : null;
       } catch { return null; }
     },
     // Writes only when something besides the timestamp changed. Returns true if it wrote.
     write(save) {
       if (!storage || !save) return false;
-      const full = { ...save, campaign };
-      const body = JSON.stringify({ ...full, savedAt: 0 });
-      if (body === lastWritten) return false;
-      try { storage.setItem(key, JSON.stringify(full)); storage.setItem(LAST_CAMPAIGN_KEY, campaign); lastWritten = body; return true; } catch { return false; } // full or blocked
+      if (isCurrent(save)) return false;
+      try { storage.setItem(key, JSON.stringify({ ...save, campaign })); }
+      catch { return false; }
+      try { storage.setItem(LAST_CAMPAIGN_KEY, campaign); } catch { /* Continue is optional */ }
+      return true;
     },
-    // True when `save` holds nothing newer than what is stored (used to ask before throwing progress away).
-    isCurrent(save) {
-      if (!save) return true;
-      return lastWritten !== null && lastWritten === JSON.stringify({ ...save, campaign, savedAt: 0 });
-    },
-    clear() { lastWritten = null; if (storage) try { storage.removeItem(key); } catch { /* ignore */ } }
+    isCurrent,
+    clear() {
+      if (!storage) return;
+      try {
+        if (legacy) storage.removeItem(SAVE_KEY);
+        storage.removeItem(key);
+      } catch { /* blocked */ }
+    }
   };
 }

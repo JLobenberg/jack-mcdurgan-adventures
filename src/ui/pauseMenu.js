@@ -41,7 +41,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
       if (id === "controls") { go("controls"); return null; }
       if (id === "back") { const from = screen; go("main"); selected = items().findIndex((x) => x.id === (from === "confirm-exit" ? "exit" : "controls")); return null; }
       if (id === "exit") {
-        if (dirty && screen === "main") { go("confirm-exit"); return null; }
+        if (dirty) { go("confirm-exit"); return null; }
         return "exit";
       }
       if (id === "exit-now") return "exit";
@@ -53,7 +53,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
       const v = {
         main: { small: "", big: "Paused", heading: notice, lines: [] },
         controls: { small: "", big: "Controls", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true },
-        "confirm-exit": { small: "", big: "Unsaved progress", heading: "You have changes since your last save.", lines: [] },
+        "confirm-exit": { small: "", big: "Unsaved progress", heading: notice || "You have changes since your last save.", lines: [] },
         summary: { small: "", big: summaryTitle, heading: "", lines: summary },
         defeat: { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
       }[screen];

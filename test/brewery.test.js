@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createState, step, snapshot, respawn, indexDefs, ATTACKS, DODGE, GUARD, ENEMIES, wavesCleared, activeColliders } from "../src/sim/index.js";
+import { createState, restoreState, step, snapshot, respawn, indexDefs, ATTACKS, DODGE, GUARD, ENEMIES, wavesCleared, activeColliders } from "../src/sim/index.js";
 import { buildEnemy } from "../src/sim/enemies.js";
 import { stepWaves, WAVE_DELAY } from "../src/sim/waves.js";
 import { createStory } from "../src/story/story.js";
@@ -408,4 +408,19 @@ test("guard: while blocking, moving does not turn Jack away from the way he rais
   assert.deepEqual([p.facing.x, p.facing.y], [0, -1], "but keeps facing north");
   for (let i = 0; i < 3; i++) step(s, { ...idle, block: false, moveY: 1 }, DT);
   assert.deepEqual([p.facing.x, p.facing.y], [0, 1], "guard dropped: normal turning");
+});
+
+test("loading mid-wave keeps fallen enemies down and only spawns the remaining wave once", () => {
+  const s = createState(room, propDefs);
+  const enemies = Object.fromEntries(room.enemies.map(e => [e.id, 0]));
+  const second = room.waves[0].enemies;
+  second.forEach((e, i) => { enemies[e.id] = i; });
+  restoreState(s, { player: { ...room.playerStart, hp: 3 }, enemies, targets: {} });
+  assert.equal(s.waves.next, 1);
+  assert.deepEqual(s.enemies.slice(room.enemies.length).map(e => e.hp), [0, 1, 2]);
+  assert.equal(s.enemies.find(e => e.id === second[0].id).dropped, true);
+  for (const e of s.enemies) e.hp = 0;
+  for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(s);
+  assert.equal(s.waves.next, 2);
+  assert.equal(new Set(s.enemies.map(e => e.id)).size, s.enemies.length);
 });

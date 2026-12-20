@@ -1,4 +1,4 @@
-// Quest journal: a small panel (toggle with Q) showing each quest, its current objective, the
+// Quest journal: a small panel (toggle with Tab) showing each quest, its current objective, the
 // discovery counter and whether the way out is open. Pure DOM; redraws only when the story changed.
 import { fillText } from "../story/story.js";
 
@@ -7,6 +7,7 @@ export function createJournal(stage, quests, story, resources = () => ({ hops: 0
   el.id = "journal";
   stage.append(el);
   let shown = false, drawn = "", message = "";
+  let resetUntil = 0, timer;
   const key = () => { const r = resources(); return `${story.version}/${r.hops}/${r.water}`; };
 
   function draw() {
@@ -23,8 +24,22 @@ export function createJournal(stage, quests, story, resources = () => ({ hops: 0
       + (hops || water ? `<div class="meta">Hops: ${hops} \u00b7 Water: ${water}</div>` : "");
   }
   return {
-    toggle() { shown = !shown; el.classList.toggle("show", shown); if (shown) draw(); },
-    note(text) { message = text; if (shown) draw(); setTimeout(() => { message = ""; if (shown) draw(); }, 3000); },
+    toggle() {
+      shown = !shown;
+      el.classList.toggle("show", shown);
+      if (shown) draw();
+      else { clearTimeout(timer); resetUntil = 0; message = ""; }
+    },
+    confirmReset(now) {
+      if (!shown) return false;
+      if (now < resetUntil) return true;
+      resetUntil = now + 3000;
+      message = "Press N again to erase progress and start over";
+      draw();
+      clearTimeout(timer);
+      timer = setTimeout(() => { message = ""; resetUntil = 0; draw(); }, 3000);
+      return false;
+    },
     update() { if (shown && drawn !== key()) draw(); },
     redraw() { if (shown) draw(); },
     get open() { return shown; }

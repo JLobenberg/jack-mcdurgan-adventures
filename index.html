@@ -17,6 +17,13 @@
   <script>
     const frame = document.getElementById("game-frame");
     frame.src = "./game.html" + location.search;
+    // Forward a reset once. Refreshing the shell must not erase a second time.
+    const params = new URLSearchParams(location.search);
+    if (params.get("newgame") === "1") {
+      params.delete("newgame");
+      params.set("skiptitle", "1");
+      history.replaceState(null, "", "?" + params + location.hash);
+    }
     // Keys and gamepad go to the focused frame: keep it on the game.
     const focusGame = () => { try { frame.contentWindow.focus(); } catch (e) { /* not ready yet */ } };
     frame.addEventListener("load", focusGame);

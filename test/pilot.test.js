@@ -282,7 +282,11 @@ test("pause menu: the pilot-complete summary offers to keep exploring or leave",
   assert.deepEqual(v.lines, ["Quests completed: 4 of 4"]);
   assert.deepEqual(v.items, ["Keep exploring", "Exit to Main Menu"]);
   assert.equal(m.pick(0), "resume");
-  assert.equal(m.pick(1, { dirty: true }), "exit", "summary exit does not nag: autosave covers it");
+  assert.equal(m.pick(1), "exit");
+  assert.equal(m.pick(1, { dirty: true }), null);
+  assert.equal(m.view().screen, "confirm-exit");
+  m.setNotice("Save failed");
+  assert.equal(m.view().heading, "Save failed");
 });
 
 // ---- the new enemy kinds fight ---------------------------------------------------------------

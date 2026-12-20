@@ -44,7 +44,13 @@ const newGame = params.get("newgame") === "1";
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
 const saves = createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${extra ? "&" + extra : ""}`;
-if (newGame) saves.clear();
+if (newGame) {
+  // A reload should resume the new run, never repeat the erase.
+  params.delete("newgame");
+  params.set("skiptitle", "1");
+  history.replaceState(null, "", "?" + params + location.hash);
+  saves.clear();
+}
 const rawSave = newGame ? null : saves.read();
 const debugRoom = ROOMS[params.get("room")];
 const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
@@ -231,22 +237,35 @@ let leaving = false;
 const fadeEl = document.createElement("div");
 fadeEl.id = "fade";
 stageEl.append(fadeEl);
-if (sessionStorage.getItem("jack-fade")) { // we arrived through a fade-out: fade back in
-  sessionStorage.removeItem("jack-fade");
+function consumeFade() {
+  try {
+    if (!sessionStorage.getItem("jack-fade")) return false;
+    sessionStorage.removeItem("jack-fade");
+    return true;
+  } catch { return false; }
+}
+if (consumeFade()) { // we arrived through a fade-out: fade back in
   fadeEl.className = "on instant";
   requestAnimationFrame(() => requestAnimationFrame(() => { fadeEl.className = ""; }));
 }
 function leave(url, stayFaded) {
   if (leaving) return;
   leaving = true;
-  if (stayFaded) sessionStorage.setItem("jack-fade", "1");
+  if (stayFaded) try { sessionStorage.setItem("jack-fade", "1"); } catch { /* optional effect */ }
   fadeEl.classList.add("on");
   setTimeout(() => location.replace(url), 320);
 }
 function goToRoom(to) {
   if (leaving) return;
-  if (to.set) story.apply(to.set); // e.g. a fresh run of the cellar starts un-cleared
-  saves.write(makeTransitionSave(state, story, to));
+  // Apply destination effects only to the outgoing save. Failed writes leave the current room intact.
+  const nextStory = createStory();
+  nextStory.load(story.toJSON());
+  if (to.set) nextStory.apply(to.set);
+  const save = makeTransitionSave(state, nextStory, to);
+  if (!saves.write(save) && !saves.isCurrent(save)) {
+    flash("Could not save. Check browser storage and try entering again.");
+    return;
+  }
   leave(campaignUrl("skiptitle=1"), true);
 }
 
@@ -288,9 +307,9 @@ const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   const [verb, id] = String(action).split(":");
-  if (verb === "erase") { // start a campaign over: wipe its save file, then reload into it
+  if (verb === "erase") { // start a campaign over: the destination clears its save file once
     sfx.play("campaignstart");
-    createSaveStore({ campaign: id }).clear(); leaving = true;
+    leaving = true;
     setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&newgame=1`; }, 700); // let the whoosh start before the page reloads
   } else if (verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
@@ -309,7 +328,7 @@ const isDirty = () => !saves.isCurrent(makeSave(state, story));
 function manualSave() {
   const save = makeSave(state, story);
   if (!save) return "Can't save while defeated";
-  saves.write(save);
+  if (!saves.write(save) && !saves.isCurrent(save)) return "Save failed. Check browser storage.";
   lastStoryVersion = story.version; sinceSave = 0;
   return "Game saved";
 }
@@ -363,7 +382,11 @@ function pauseAction(action) {
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); }
-  else if (action === "save-exit") { manualSave(); exitToTitle(); }
+  else if (action === "save-exit") {
+    const message = manualSave();
+    if (isDirty()) pauseMenu.setNotice(message);
+    else exitToTitle();
+  }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
 }
@@ -508,12 +531,10 @@ function autosave(dt) {
 window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 // New game from the journal: N twice (within 3 s) while the journal is open.
-let newGameArmed = 0;
 window.addEventListener("keydown", (e) => {
-  if (e.code !== "KeyN" || e.repeat || !journal.open) return;
-  const now = performance.now();
-  if (now - newGameArmed < 3000) { saves.clear(); leaving = true; location.href = campaignUrl("newgame=1"); return; }
-  newGameArmed = now; journal.note("Press N again to erase progress and start over");
+  if (e.code !== "KeyN" || e.repeat || leaving || pauseOpen || !journal.confirmReset(performance.now())) return;
+  leaving = true;
+  location.href = campaignUrl("newgame=1");
 });
 if (loaded && started && params.get("skiptitle") !== "1") { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
 
