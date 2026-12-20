@@ -34,3 +34,6 @@ Only `backpack` and `keyItems` are new state; the weapon and drink mode are read
 
 ## Placeholders and open choices
 Icons are coloured squares with a letter until the art side supplies item art. The recipes (hops + water = Fresh Brew; Fresh Brew + hops = Bitter Brew once `drink_ipa` is on) and their numbers are placeholders for the director to tune.
+
+## Icon art (Batch 1.5)
+The backpack, key item row and the equipped mug / drink in the header use ChatGPT's icon atlas (`assets/art-staging/inventory-batch-1-5/inventory-icons-24.png`, 8 x 4 cells of 24 px, drawn as pixelated CSS sprites). `src/data/inventory_icons.js` maps OUR item / mug / drink ids to the art ids (no sim ids were renamed); an item without a mapping falls back to the old letter chip. Placeholder pairings to approve: Fresh Brew = `fresh_foam_refill`, Bitter Brew = `stout_charge_flask`; the Pewter Stein has no weapon icon (the art has four mug icons for five tiers). A test keeps the table in step with the art folder's `inventory-icons.json`.

@@ -1,4 +1,5 @@
 // Wires input -> sim -> render. The only file that imports all three layers.
+import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { ROOMS } from "./data/rooms.js";
 import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
@@ -339,7 +340,7 @@ function invInput(code) {
 }
 function drawInventory() {
   const v = invMenu.view();
-  const header = { weapon: mugDef(loadout.mug).name, drink: (DRINKS.find((d) => d.id === loadout.drink) || DRINKS[0]).name, fill: `Drink ${loadout.fill}/${capacity(loadout)}` };
+  const header = { weapon: mugDef(loadout.mug).name, drink: (DRINKS.find((d) => d.id === loadout.drink) || DRINKS[0]).name, fill: `Drink ${loadout.fill}/${capacity(loadout)}`, weaponIcon: iconCell(MUG_ICON_FOR, loadout.mug), drinkIcon: iconCell(DRINK_ICON_FOR, loadout.drink) };
   const keys = padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows: move  \u00b7  Enter: pick / combine / use  \u00b7  Esc or I: close";
   const sig = JSON.stringify([v, header, keys]);
   if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys); }

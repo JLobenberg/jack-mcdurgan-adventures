@@ -25,7 +25,7 @@ A contained dungeon-clearing testbed beyond the Rotten Woods' north gate (`src/d
 | **Foam Splash** (area) | C | RT | ring radius 2.0 around Jack, spends **2 drink**, half damage, strong shove + stagger, 2.5 s cooldown; a dry mug can't cast it ("needs drink"; brew with R / LT) |
 | **Block** (hold) | Shift | LB | lifts the mug as a guard: hits from the front (about 145 degrees) cost guard points, not hearts; the guard holds 5 points, a normal hit costs its damage (1), the brewhand's lunge costs 2; slow steps while up, no swinging, a short shove on each blocked hit; ground hazards (keg bursts) and hits from behind still hurt; at 0 the guard **breaks** (stagger, 0.5 s grace, no block for 2 s, back at half) and points regenerate by themselves (1 s after the last hit, full in 6 s) |
 | **Dodge** | Space | B | 10-tick dash at 14 u/s (2.3 units), i-frames 12 ticks, 50-tick cooldown; goes the way you steer, else the way you face; walls still stop it; not during a swing |
-All numbers: `ATTACKS.splash`, `DODGE` and `GUARD` in `src/sim/attacks.js`. On a pad, LB is the block, RB the spill and RT the foam splash, so Y cycles the drinks. Jack still has 5 hearts and a 1 s grace period after a hit (`src/sim/damage.js`); dodging through an attack avoids it entirely.
+All numbers: `ATTACKS.splash`, `DODGE` and `GUARD` in `src/sim/attacks.js`. On a pad, LB is the block, RB the blast and RT the foam splash, so Y cycles the drinks. Jack still has 5 hearts and a 1 s grace period after a hit (`src/sim/damage.js`); dodging through an attack avoids it entirely.
 
 ## Enemies (`src/sim/enemies.js`, art = existing sheets + tint)
 - **swarmer** (chicken sheet, red tint): 1.5 hp, speed 3.9, packs of 3-4; drops water (50%) or a beer refill (10%)

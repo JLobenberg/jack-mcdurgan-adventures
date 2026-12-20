@@ -3,6 +3,7 @@
 //   confirm on an item  = pick it; compatible partners light up
 //   confirm on a partner = combine (instant)          confirm on the picked item again = use it (a brew tops the mug up)
 //   cancel (Esc / B / I): drops the pick first, then closes the screen
+import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { itemDef } from "../data/inventory_items.js";
 import { countOf, craft, useItem, partnersOf, findRecipe } from "../sim/inventory.js";
 
@@ -60,14 +61,14 @@ export function createInventoryMenu(inv, ctx) {
       const cur = slot(cursor);
       const slots = inv.backpack.map((s, i) => {
         const def = s ? itemDef(s.itemId) : null;
-        return { i, itemId: s ? s.itemId : null, qty: s ? s.qty : 0, name: def ? def.name : "", color: def ? def.color : null, mark: def ? def.mark : "",
+        return { i, itemId: s ? s.itemId : null, qty: s ? s.qty : 0, name: def ? def.name : "", color: def ? def.color : null, mark: def ? def.mark : "", icon: s ? iconCell(ICON_FOR, s.itemId) : null,
           cursor: i === cursor, picked: i === picked, partner: !!s && partners.includes(s.itemId) && i !== picked };
       });
       return {
         slots, cols: COLS, rows: ROWS,
         tooltip: cur ? { name: itemDef(cur.itemId).name, text: itemDef(cur.itemId).tip, qty: cur.qty, usable: !!itemDef(cur.itemId).use } : null,
         message,
-        keyItems: inv.keyItems.map((id) => ({ id, name: itemDef(id).name, tip: itemDef(id).tip, color: itemDef(id).color, mark: itemDef(id).mark }))
+        keyItems: inv.keyItems.map((id) => ({ id, name: itemDef(id).name, tip: itemDef(id).tip, color: itemDef(id).color, mark: itemDef(id).mark, icon: iconCell(ICON_FOR, id) }))
       };
     }
   };

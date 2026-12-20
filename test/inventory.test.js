@@ -251,3 +251,20 @@ test("a gated recipe only lights up its partner once the flag is on", () => {
   const on = menuWith((i) => { addItem(i, "fresh_brew", 1); addItem(i, "hops", 1); }, { drink_ipa: true });
   on.menu.confirm(); assert.ok(on.menu.view().slots[1].partner);
 });
+
+// ---- icon art (Batch 1.5) ----
+import { ATLAS_CELLS, ICON_FOR, MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "../src/data/inventory_icons.js";
+import { ITEMS as INV_ITEMS } from "../src/data/inventory_items.js";
+import { MUGS as ALL_MUGS } from "../src/data/items.js";
+
+test("icons: our atlas table matches the art folder's json, and every mapped art id exists", () => {
+  const art = JSON.parse(readFileSync(new URL("../assets/art-staging/inventory-batch-1-5/inventory-icons.json", import.meta.url), "utf8"));
+  for (const [id, v] of Object.entries(art.icons)) assert.deepEqual(ATLAS_CELLS[id], [v.col, v.row], id);
+  assert.equal(Object.keys(ATLAS_CELLS).length, Object.keys(art.icons).length);
+  for (const map of [ICON_FOR, MUG_ICON_FOR, DRINK_ICON_FOR]) for (const art of Object.values(map)) assert.ok(ATLAS_CELLS[art], art);
+});
+test("icons: every inventory item has art, and unknown ids give no icon (letter-chip fallback)", () => {
+  for (const it of INV_ITEMS) assert.ok(iconCell(ICON_FOR, it.id), it.id);
+  assert.equal(iconCell(ICON_FOR, "nope"), null);
+  for (const m of ALL_MUGS) if (m.id !== "pewter_stein") assert.ok(iconCell(MUG_ICON_FOR, m.id), m.id);
+});

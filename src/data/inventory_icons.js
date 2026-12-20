@@ -1,0 +1,53 @@
+// Icon art for the backpack (ChatGPT Batch 1.5, assets/art-staging/inventory-batch-1-5/). One atlas, 8 x 4 cells; pure data, no DOM.
+// ATLAS_CELLS mirrors that folder's inventory-icons.json ([col, row] per art id; a test keeps them in step). ICON_FOR maps OUR item ids
+// (sim data stays as is, the art README asks for a mapping, not renames) to art ids. An item with no entry shows the old letter chip.
+export const ICON_ATLAS = { file: "./assets/art-staging/inventory-batch-1-5/inventory-icons-24.png", cell: 24, cols: 8, rows: 4 };
+
+export const ATLAS_CELLS = {
+  chipped_pub_glass: [0, 0],
+  lager: [4, 0],
+  banded_pint_mug: [1, 0],
+  stout: [5, 0],
+  pressurized_tap_tankard: [2, 0],
+  ipa: [6, 0],
+  royal_keg_mug: [3, 0],
+  shandy: [7, 0],
+  hops: [0, 1],
+  water: [1, 1],
+  yeast_clump: [2, 1],
+  spiced_peat: [3, 1],
+  iron_band: [4, 1],
+  brass_tap: [5, 1],
+  oak_stave: [6, 1],
+  fresh_foam_refill: [7, 1],
+  stout_charge_flask: [0, 2],
+  pub_pretzel: [1, 2],
+  chamomile_flask: [2, 2],
+  jameson_shot: [3, 2],
+  mismatched_sock: [4, 2],
+  painted_pebble: [5, 2],
+  corkscrew_token: [6, 2],
+  master_tap_key: [0, 3],
+  cellar_deed: [1, 3],
+  mason_ledger: [2, 3],
+  melvins_underwear: [3, 3]
+};
+
+export const ICON_FOR = {
+  hops: "hops",
+  water: "water",
+  fresh_brew: "fresh_foam_refill",        // placeholder pairing: the closest top-up art
+  bitter_brew: "stout_charge_flask",      // placeholder pairing: the closest strong top-up art
+  master_tap_key: "master_tap_key"
+};
+// Mugs: the art has four weapon icons for our five tiers; the Pewter Stein has none yet (letter chip / no icon until art arrives).
+export const MUG_ICON_FOR = {
+  chipped_pub_glass: "chipped_pub_glass",
+  wooden_tankard: "banded_pint_mug",
+  copper_brewmaster_mug: "pressurized_tap_tankard",
+  royal_keg_mug: "royal_keg_mug"
+};
+export const DRINK_ICON_FOR = { lager: "lager", stout: "stout", ipa: "ipa", shandy: "shandy" };
+
+// [col, row] of the art for one of our ids in a map, or null.
+export function iconCell(map, id) { const art = map[id]; return art && ATLAS_CELLS[art] ? ATLAS_CELLS[art] : null; }
