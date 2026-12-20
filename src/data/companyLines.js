@@ -1,4 +1,15 @@
 // Act I, Part 1. Each tuple is a speaker and a complete line before pagination.
+export const wakeBanter = [
+  ["Jack", "OHOHOHO! You're dead!"],
+  ["Melvin", "Yes. I was rather upset about it at the time."],
+  ["Jack", "Ah, forgive me. I've a few pints in me. Did you have a good wake?"],
+  ["Melvin", "Apparently. I was the last to leave."],
+  ["Jack", "Ha! Here, I'll buy the pair of you a drink."],
+  ["Melvin", "There's only one of me."],
+  ["Jack", "Oh, thank God. I thought the other poor devil was dead as well."],
+  ["Melvin", "If you've quite finished, I was looking for something."]
+];
+
 export const lines = {
   pint: [
     ["Jack", "Now THAT is a pint worthy of a respectable gentleman!"],
@@ -16,11 +27,8 @@ export const lines = {
     ["Jack", "GOOD LORD!"],
     ["Melvin", "Good morning."],
     ["Jack", "You're dead!"],
-    ["Melvin", "Yes. For quite some time, I believe."],
-    ["Jack", "You're not planning on eating me, are you?"],
-    ["Melvin", "Good heavens, no. I've got terrible indigestion."],
-    ["Jack", "Well, that's reassuring."],
-    ["Jack", "Lost something?"],
+    ...wakeBanter,
+    ["Jack", "What are you looking for?"],
     ["Melvin", "My underwear."],
     ["Jack", "Your underwear?"],
     ["Melvin", "Yes. A rather comfortable pair. I remember having them at some point."],

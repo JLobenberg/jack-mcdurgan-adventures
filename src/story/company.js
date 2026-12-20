@@ -1,5 +1,5 @@
 import { defense, textFor } from "../data/tutorials.js";
-import { lines } from "../data/companyLines.js";
+import { lines, wakeBanter } from "../data/companyLines.js";
 import { places } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
@@ -103,7 +103,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   if (waiting && !story.get(waiting)) state.enemies = [];
   syncParty(state, story);
   function savedLine(key) {
-    const index = story.get("line_" + key);
+    let index = story.get("line_" + key);
+    // Old saves used lines 5–8 for the shorter exchange. Resume at the
+    // laugh or preserve the exact line once the search had resumed.
+    if (key === "leaf" && !story.get("leaf_banter") && index >= 5) {
+      index = index < 9 ? 5 : index + wakeBanter.length - 4;
+    }
     return Number.isInteger(index) && lines[key][index] ? index : 0;
   }
   function begin(key) {
@@ -192,7 +197,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         if (lastBeat !== beat) {
           lastBeat = beat;
           age = 0;
-          story.apply({ ["line_" + scene]: beat });
+          story.apply({ ["line_" + scene]: beat, ...(scene === "leaf" && { leaf_banter: true }) });
           stage.cue(scene, beat);
         }
         age += dt;

@@ -1,3 +1,4 @@
+import { wakeBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
@@ -212,13 +213,16 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         v.panX = v.facing.x * 0.43;
         v.panY = v.facing.y * 0.43;
         if (key === "leaf") {
-          if (i >= 2 && (i < 9 || i >= 14)) {
-            c.facing = i === 15 ? north : toward(c, p);
+          // Anchor the search and pub cues to the end of the exchange.
+          const search = i - (5 + wakeBanter.length);
+          if (i >= 2 && (search < 0 || search >= 5)) {
+            c.facing = search === 6 ? north : toward(c, p);
             c.height = 1;
           }
-          if (i >= 2 && i < 8) v.mug = 0.4;
+          if (i >= 2 && search < -1) v.mug = 0.4;
+          if (i === 5) v.height = 1 - 0.1 * Math.abs(Math.sin(beat * Math.PI * 3));
           if (i === 2) v.dx = -Math.sign(v.facing.x) * bob * 0.38;
-          if (i === 16) v.dx = Math.sin(beat * 12) * 0.1;
+          if (search === 7) v.dx = Math.sin(beat * 12) * 0.1;
         } else if (mel) {
           c.height = i === 8 ? 1 - bob * 0.32 : 1;
           c.facing = toward(c, p);

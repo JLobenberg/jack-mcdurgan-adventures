@@ -234,3 +234,22 @@ test("every Company transition has a safe return route and a clear landing", () 
     }
   }
 });
+
+test("Melvin's introduction resumes old search lines and new banter without shifting twice", () => {
+  const flags = { co_pint: true, co_wake: true, co_chicken: true, co_first: true, co_gravy: true };
+  for (const [line_leaf, expected] of [[6, "OHOHOHO! You're dead!"], [15, "What year is it?"]]) {
+    const story = createStory({ ...flags, line_leaf });
+    const run = visit(START, story);
+    run.move(17, 12);
+    run.dialogue.update(60);
+    assert.equal(run.dialogue.view().text, expected);
+    run.advance();
+    run.dialogue.update(60);
+    const next = run.dialogue.view().text;
+    const resumed = visit(START, createStory(), makeSave(run.state, story));
+    resumed.director.update(0.1);
+    resumed.dialogue.update(60);
+    assert.equal(resumed.dialogue.view().text, next);
+    resumed.hear("leaf");
+  }
+});
