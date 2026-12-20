@@ -112,8 +112,16 @@ function startGameMusic() {
   if (resume?.introTime != null) music.unlock();
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
-if (musicOn && !started) music.play(TITLE_MUSIC);
-else startGameMusic();
+if (musicOn && !started) {
+  music.play(TITLE_MUSIC);
+  // The menu reload creates a fresh player. Try immediately on return,
+  // keeping the gesture listeners below as a fallback for autoplay policies.
+  if (params.has("returnToTitle")) {
+    history.replaceState(null, "", location.pathname);
+    music.setHidden(document.hidden);
+    music.unlock();
+  }
+} else startGameMusic();
 const hint = document.getElementById("hint");
 // Fullscreen keeps the 16:9 stage (the renderer re-fits on the resize event); the rest letterboxes.
 // The game runs in a frame inside index.html; the OUTER page goes fullscreen so it survives this page reloading
@@ -459,7 +467,7 @@ function manualSave() {
   lastStoryVersion = story.version; sinceSave = 0;
   return "Game saved";
 }
-function exitToTitle() { session.clear(); leave(location.pathname, false); }
+function exitToTitle() { session.clear(); leave(location.pathname + "?returnToTitle=1", false); }
 function openPause() {
   if (!started || pauseOpen || leaving || dialogue.isOpen) return;
   if (journal.open) journal.toggle();

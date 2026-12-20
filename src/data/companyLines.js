@@ -72,7 +72,7 @@ export const lines = {
     ["Melvin", "Have you happened to see any underwear?"],
     ["Mr. Farty Pants", "Not recently, my dear fellow, although I'll keep my eyes open!"],
     ["Jack", "Well, the name checks out."],
-    ["Mr. Farty Pants", "HA HA HA! Oh, that's a good one, Jack!"]
+    ["Mr. Farty Pants", "Ho ho! Do you shmell the farties? Dey shmell so schtinky! OHOHOHOHOH!"]
   ],
   friends: [
     ["Mr. Farty Pants", "Gentlemen, what do you say to a little adventure? I haven't had a proper outing in ages!"],
@@ -141,8 +141,8 @@ export const lines = {
     ["Jack", "Now where in God's name have I landed?"]
   ],
   gravy: [
-    ["Jack", "Attacked by a bloody chicken! What sort of country is this?"],
-    ["Jack", "Would've gone nicely with a bit of gravy."]
+    ["Jack", "Ohoho! Me trusty tankard! Best weapon in Ireland! Try asking a barman to refill a sword."],
+    ["Jack", "Mind you, that chicken would've gone nicely with a bit of gravy."]
   ],
   assist: [
     ["Jack", "Ha! You've still got a bit of fight in you!"],
