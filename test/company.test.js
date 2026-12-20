@@ -441,11 +441,11 @@ test("Bridge Road holds the last page of Jack's question through the memory and 
   assert.equal(dialogue.view().text, "");
   dialogue.update(1);
   assert.equal(dialogue.view().speaker, "Melvin");
-  assert.equal(dialogue.view().text, "I'd rather not talk about it.");
+  assert.equal(dialogue.view().text, "A keg fell on me. I'd rather not elaborate.");
   assert.equal(state.enemies.length, 0);
   advance();
   dialogue.update(2);
-  assert.match(dialogue.view().text, /don't want a beer/);
+  assert.equal(dialogue.view().text, "A keg, was it? Maybe you don't want a beer, so.");
   assert.equal(state.enemies.length, 0);
   const resumed = visit("dry_crossing", createStory(), makeSave(state, story));
   resumed.director.update(0.05);
