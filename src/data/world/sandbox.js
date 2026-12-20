@@ -14,8 +14,9 @@ function chamber(id, name, hint, openings, entry) {
 function station(r,x,y,prompt,action,art="sign-a") {
   const id = r.id+"_"+r.interactables.length;
   const p = art==="sign-a" ? prop(art,x,y) : prop("rock-small-a",x,y,art);
+  if (action.item) p.chest = action.flag;
   r.props.push(p);
-  r.interactables.push({id,x,y,w:1.5,d:.8,prompt,device:action});
+  r.interactables.push({id,x,y,w:action.item ? 2 : 1.5,d:.8,prompt,device:action});
   if (action.flag) r.resetFlags.push(action.flag);
 }
 function door(r,x,y,label,dest,when) {
@@ -42,7 +43,7 @@ boss.clearMessage="Guardian down · Return east";
 join(fight,"west",boss,"east","lab_brawl","Clear the brawl first.");
 gate(fight,"west","lab_brawl");
 
-const puzzle = chamber("puzzle","The Weigh House","Weight the blue plate · Stand on gold · Pull lever\nSearch the stump for the north door key",{south:12,north:12},"south");
+const puzzle = chamber("puzzle","The Weigh House","Push the cask onto blue · Stand on gold · Pull lever\nSearch the stump for the north door key",{south:12,north:12},"south");
 join(hub,"north",puzzle,"south");
 puzzle.blocks.push({id:"lab_cask",x:6,y:9,dx:1,dy:0,steps:4});
 puzzle.plates.push({x:10,y:9,flag:"lab_weight",requires:"block"},{x:16,y:10,flag:"lab_floor",requires:"player"});
@@ -52,7 +53,7 @@ puzzle.rules.push({when:{lab_weight:true,lab_floor:true,lab_key:true,lab_lever:t
 const store = chamber("store","Key Vault","South to the Weigh House",{south:12},"south");
 join(puzzle,"north",store,"south","lab_lock","Solve the Weigh House.");
 gate(puzzle,"north","lab_lock");
-station(store,12,8,"open the supply chest",{flag:"lab_supplies",item:"iron_band"},"barrel-pair");
+station(store,12,8,"open the supply chest",{flag:"lab_supplies",item:"iron_band"},"treasure");
 const vents = chamber("vents","The Scalding Room","West to hub · Skirt the pools along the south wall\nShut the east valve to drain the room",{west:9},"west");
 join(hub,"east",vents,"west");
 for (const y of [5,9,13]) vents.emitters.push({...steam(10,y,(y-5)*15,"lab_drain"),remote:"lab_lever"});
@@ -72,7 +73,7 @@ link(explore,"east",secret,"west","lab_cut","Bolted on the far side.");
 link(secret,"west",explore,"east","lab_cut","Unbolt the shortcut.");
 for (const [r,side] of [[secret,"west"],[explore,"east"]]) gate(r,side,"lab_cut");
 station(secret,6,6,"lift the bolt",{flag:"lab_cut",message:"Shortcut open"},"jammed-fence-latch");
-station(secret,15,7,"open the hidden chest",{flag:"lab_loot",item:"brass_tap"},"barrel-pair");
+station(secret,15,7,"open the hidden chest",{flag:"lab_loot",item:"brass_tap"},"treasure");
 const final = chamber("final","Last Orders","Survive two waves · Open the north chest\nSouth to retreat · East shortcut after victory",{south:12,east:9},"south");
 door(hub,17,7,"enter Last Orders",final);
 link(final,"south",hub,"south");
@@ -81,7 +82,7 @@ gate(final,"east","lab_done");
 battle(final,"lab_final",[foe("brewhand",12,8),foe("lobber",18,7)],[foe("guardian",12,6)]);
 final.clearMessage="The reward chest is unlocked";
 final.emitters.push(steam(8,10,0,"lab_done"),steam(16,10,90,"lab_done"));
-station(final,12,4,"claim the reward chest",{when:{lab_final:true},flag:dungeon.completion,item:"corkscrew_token",message:"Dungeon complete · East shortcut open"},"barrel-pair");
+station(final,12,4,"claim the reward chest",{when:{lab_final:true},flag:dungeon.completion,item:"corkscrew_token",message:"Dungeon complete · East shortcut open"},"treasure");
 
 for (const x of [5,19]) for (const y of [4,14]) {
   fight.obstacles.push({kind:"barrel",x,y,w:1.25,h:1});
@@ -89,6 +90,12 @@ for (const x of [5,19]) for (const y of [4,14]) {
 }
 for (const x of [6,18]) for (const y of [6,12])
   store.obstacles.push({kind:"barrel",x,y,w:1.25,h:1});
+puzzle.hints = [["lab_lock","North vault open · South to hub"]];
+fight.hints = [["lab_brawl","West to Guardian practice · East to hub"]];
+explore.hints = [["lab_cut","East shortcut open · South to hub"],["lab_hidden","Northwest passage open · South to hub"]];
+vents.hints = [["lab_drain","Room drained · West to hub"],["lab_lever","Steam off · East valve drains the pools"]];
+final.hints = [["lab_done","Dungeon complete · East to hub"],["lab_final","Claim the reward in the north chest"]];
+
 for (const r of Object.values(sandboxRooms)) {
   r.resetFlags.push(...r.blocks.map(b=>b.id), ...r.plates.map(p=>p.flag), ...r.rules.map(rule=>rule.flag),
     ...r.pickups.map(p=>"got_"+p.id));

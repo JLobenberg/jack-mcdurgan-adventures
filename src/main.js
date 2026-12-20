@@ -293,7 +293,7 @@ function interact(choice) {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
+const promptFor = (hit) => hit?.target.device?.item && story.get(hit.target.device.flag) ? "Chest opened" : (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 function chooseDrink(n) {
@@ -848,7 +848,7 @@ function frame(now) {
   if (sandbox && started) {
     chapter.hidden = pausedForUI();
     chapter.classList.toggle("above",state.player.y>12);
-    const hint = room.name+"\n"+room.hint;
+    const hint = room.name+"\n"+(room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint);
     if (chapter.textContent !== hint) chapter.textContent = hint;
   }
   journal.update();

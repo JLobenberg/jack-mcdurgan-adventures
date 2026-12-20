@@ -5,6 +5,7 @@ import { addHazard } from "./hazards.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
+  state.opened = new Set(state.room.props.filter(p=>p.chest && story.get(p.chest)).map(p=>p.chest));
   state.plates = (state.room.plates || []).map(p=>({...p, lit:!!story.get(p.flag)}));
   state.blocks = (state.room.blocks || []).map(spec=>{
     const n = Math.max(0,Math.min(spec.steps,Math.floor(Number(story.get(spec.id))||0)));
@@ -31,6 +32,7 @@ export function useDevice(state, story, target) {
     return b.n===b.steps ? "Cask seated" : "Cask moved";
   }
   if (a.item && !addItem(state.player.inventory,a.item).ok) return BACKPACK_FULL_MESSAGE;
+  if (a.item) state.opened.add(a.flag);
   if (a.flag) story.apply({[a.flag]:true,...a.set});
   return a.message || (a.item ? "Found "+itemDef(a.item).name : "Activated");
 }

@@ -1,3 +1,4 @@
+import { treasureArt } from "./treasure.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
 import { drawFist, handle } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
@@ -71,11 +72,16 @@ export function createRenderer(canvas, room, opts = {}) {
     }
   }
 
+  const treasure = [];
   for (const p of room.props || []) {
     const def = propDefs[p.id];
     if (!def) throw new Error(`room "${room.id}": unknown prop id "${p.id}"`);
     if (tilted) {
       if (p.collisionOnly) continue;
+      if (p.chest) {
+        treasure.push({flag:p.chest, shut:placeArt(treasureArt(false),p.x,p.y), open:placeArt(treasureArt(true),p.x,p.y)});
+        continue;
+      }
       // Keep explicit quest art, the original ID, footprint and door destinations.
       const staged = def.placeholder && environment.replacements[p.id];
       const hedge = def.placeholder && hedgeArt(room, p);
@@ -387,6 +393,10 @@ export function createRenderer(canvas, room, opts = {}) {
       const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);
       const y = p.prevY + (p.y - p.prevY) * alpha + (pose.dy || 0);
 
+      for (const chest of treasure) {
+        chest.open.visible = snap.opened.has(chest.flag);
+        chest.shut.visible = !chest.open.visible;
+      }
       for (const [i,b] of (snap.blocks || []).entries()) {
         const m=blockArt[i];
         if (m) { m.position.x=b.x; m.position.z=b.y+.5; m.renderOrder=sortOrder(b.y+.5); }

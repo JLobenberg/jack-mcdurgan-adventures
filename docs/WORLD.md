@@ -93,3 +93,5 @@ The chapter tracker in `src/story/dryValley.js` reads story flags and routes thr
 6. **Story state**: flags and quests (`docs/STORY_POC.md`); `initial` on the campaign sets a starter kit on a fresh start.
 
 Keep rooms at least 24 x 13.5 units; all art here is placeholder until the art side replaces it (footprints stay the same, so rooms don't need rework).
+
+See [Dungeon testing](DUNGEONS.md) for interactive devices, optional encounter checkpoints and the isolated sandbox.
