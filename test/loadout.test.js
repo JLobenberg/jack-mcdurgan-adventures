@@ -46,12 +46,12 @@ test("items data: five mug tiers, four drinks, resources, and the ranged shot st
 // ---- the mug ------------------------------------------------------------------------------
 test("a new loadout is a full chipped pub glass of lager; a better mug arrives full", () => {
   const l = createLoadout();
-  assert.deepEqual(l, { mug: "chipped_pub_glass", drink: "lager", fill: 5 });
+  assert.deepEqual(l, { mug: "chipped_pub_glass", drink: "lager", fill: 6 });
   l.fill = 1;
   assert.equal(setMugTier(l, 1), false, "same tier: nothing changes");
   assert.equal(l.fill, 1);
   assert.equal(setMugTier(l, 2), true);
-  assert.deepEqual([l.mug, l.fill, capacity(l)], ["wooden_tankard", 6, 6]);
+  assert.deepEqual([l.mug, l.fill, capacity(l)], ["wooden_tankard", 8, 8]);
   setMugTier(l, 99);
   assert.equal(l.mug, "royal_keg_mug");
   assert.equal(setDrink(l, "stout"), true);
@@ -63,15 +63,15 @@ test("topUp stops at capacity and says how much it added", () => {
   const l = createLoadout();
   l.fill = 2;
   assert.equal(topUp(l, 2), 2);
-  assert.equal(topUp(l, 9), 1);
-  assert.equal(l.fill, 5);
+  assert.equal(topUp(l, 9), 2);
+  assert.equal(l.fill, 6);
   assert.equal(topUp(l, 1), 0);
 });
 
 test("a smack spends no drink and carries the mug's damage; a dry mug does half and no effect", () => {
   const l = createLoadout();
   let m = swingMods(l);
-  assert.equal(l.fill, 5, "the smack is the mug itself: nothing is spent");
+  assert.equal(l.fill, 6, "the smack is the mug itself: nothing is spent");
   assert.deepEqual([m.damage, m.drink], [1, "lager"]);
   setMugTier(l, 3);
   assert.equal(swingMods(l).damage, 2);
@@ -207,7 +207,7 @@ test("a forgotten pint tops the mug up, is taken only once, and stays gone after
   s.player.hp = 0; s.player.defeated = true; s.respawnIn = 1;
   step(s, IDLE, 1 / 60);
   assert.equal(s.pickups.length, 0, "not back after the respawn");
-  assert.equal(s.player.loadout.fill, 5, "respawn refills the mug");
+  assert.equal(s.player.loadout.fill, 6, "respawn refills the mug");
   const next = createState(room, {});
   next.collected.add("pint_a");
   assert.equal(snapshot(next).pickups.length, 1, "createState itself lists it; main removes the ones the story says are taken");
@@ -243,7 +243,7 @@ test("the drink and the fill are saved and restored; a bad drink in a save is ig
   assert.equal(sanitizeSave(old, room, PLAYER_MAX_HP).loadout, null, "old saves without a loadout still load");
   // a fill larger than the mug is clamped on restore
   restoreState(fresh, { ...clean, loadout: { drink: "lager", fill: 99 } });
-  assert.equal(fresh.player.loadout.fill, 5);
+  assert.equal(fresh.player.loadout.fill, 6);
   // transitions keep the mug
   const t = makeTransitionSave(s, createStory(), { room: "rotten_woods_01", x: 18, y: 25 });
   assert.deepEqual(t.loadout, { drink: "stout", fill: 2 });
@@ -296,4 +296,10 @@ test("Melvin's IPA and Farty's shandy come from the story", () => {
 
 test("the woods hold a tavern tap that Jack can reach", () => {
   assert.ok(ROOMS.rotten_woods_01.interactables.some((o) => o.id === "tavern-tap"));
+});
+
+test("every mug holds an even amount of drink, so the Foam Splash (cost 2) never strands a notch", async () => {
+  const { MUGS } = await import("../src/data/items.js");
+  const { ATTACKS } = await import("../src/sim/index.js");
+  for (const m of MUGS) assert.equal(m.capacity % ATTACKS.splash.cost, 0, `${m.id} holds ${m.capacity}`);
 });

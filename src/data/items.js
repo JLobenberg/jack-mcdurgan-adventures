@@ -5,14 +5,14 @@
 export const STATUS = "integrated";
 
 // Melee tiers (beer mugs), weakest to strongest. `damage` multiplies the base swing damage, `reach`
-// its reach; `capacity` is how many swings' worth of drink the mug holds. The player's tier is the
+// its reach; `capacity` is how much drink the mug holds (the Foam Splash costs 2, so every size is even: no stranded notch). The player's tier is the
 // story counter `mug_tier` (1..5), raised by dialogue ("set": { "mug_tier": 2 }).
 export const MUGS = [
-  { id: "chipped_pub_glass", name: "Chipped Pub Glass", tier: 1, starter: true, capacity: 5, damage: 1, reach: 1.0, art: "mug-chipped-pub-glass.png" },
-  { id: "wooden_tankard", name: "Wooden Tankard", tier: 2, capacity: 6, damage: 1.5, reach: 1.05, art: "mug-wooden-tankard.png" },
-  { id: "pewter_stein", name: "Pewter Stein", tier: 3, capacity: 7, damage: 2, reach: 1.1, art: "mug-pewter-stein.png" },
-  { id: "copper_brewmaster_mug", name: "Copper Brewmaster Mug", tier: 4, capacity: 8, damage: 2.5, reach: 1.15, art: "mug-copper-brewmaster.png" },
-  { id: "royal_keg_mug", name: "Royal Keg Mug", tier: 5, capacity: 10, damage: 3, reach: 1.25, art: "mug-royal-keg.png" }
+  { id: "chipped_pub_glass", name: "Chipped Pub Glass", tier: 1, starter: true, capacity: 6, damage: 1, reach: 1.0, art: "mug-chipped-pub-glass.png" },
+  { id: "wooden_tankard", name: "Wooden Tankard", tier: 2, capacity: 8, damage: 1.5, reach: 1.05, art: "mug-wooden-tankard.png" },
+  { id: "pewter_stein", name: "Pewter Stein", tier: 3, capacity: 10, damage: 2, reach: 1.1, art: "mug-pewter-stein.png" },
+  { id: "copper_brewmaster_mug", name: "Copper Brewmaster Mug", tier: 4, capacity: 12, damage: 2.5, reach: 1.15, art: "mug-copper-brewmaster.png" },
+  { id: "royal_keg_mug", name: "Royal Keg Mug", tier: 5, capacity: 14, damage: 3, reach: 1.25, art: "mug-royal-keg.png" }
 ];
 
 // What is in the mug. A smack with a wet mug applies the drink's effect (it spends nothing; only the Foam Splash spends drink); a dry
