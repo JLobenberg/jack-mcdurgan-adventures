@@ -78,17 +78,19 @@ export function createRenderer(canvas, room, opts = {}) {
   const npcSprites = new Map(); // id -> { spr, base }
   for (const n of room.npcs || []) {
     if (tilted) {
-      const url = characters[n.character];
+      const portrait = scenery[n.character];
+      const url = portrait?.url || characters[n.character];
       if (!url) throw new Error(`room "${room.id}", npc "${n.id}": unknown character "${n.character}"`);
-      const worldH = spriteWorldHeight(frame.frameH);
-      const spr = buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, worldH);
-      spr.setFrame(0, ROW[n.facing]); // standing: idle column, facing row
+      const [w, h] = portrait?.size || [frame.frameW, frame.frameH];
+      const worldH = spriteWorldHeight(h);
+      const spr = buildSpriteSheetMesh(url, w, h, portrait ? 1 : COLS, portrait ? 1 : ROWS, w / PIXELS_PER_UNIT, worldH);
+      spr.setFrame(0, portrait ? 0 : ROW[n.facing]); // standing: idle column, facing row
       spr.mesh.position.set(n.x, worldH / 2, n.y);
       spr.mesh.renderOrder = sortOrder(n.y, true);
       const sh = buildShadow();
       sh.position.set(n.x, 0.02, n.y);
       scene.add(spr.mesh, sh);
-      npcSprites.set(n.id, { spr, base: n.facing });
+      npcSprites.set(n.id, { spr, base: n.facing, portrait });
     } else {
       const fp = n.footprint || { w: 0.7, d: 0.5 };
       const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
@@ -278,7 +280,7 @@ export function createRenderer(canvas, room, opts = {}) {
     // facing with null. Used while talking so the NPC looks at Jack.
     setNpcFacing(id, vector) {
       const e = npcSprites.get(id);
-      if (!e) return;
+      if (!e || e.portrait) return;
       const row = vector ? facingToRow(vector, npcRow.get(id) ?? ROW[e.base]) : ROW[e.base];
       npcRow.set(id, row);
       e.spr.setFrame(0, row);
@@ -324,7 +326,7 @@ export function createRenderer(canvas, room, opts = {}) {
           if (url) {
             if (e.kind === "lobber") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
             else {
-              const name = e.kind === "swarmer" ? "chicken" : e.kind;
+              const name = e.kind === "brewhand" ? e.kind : e.sprite || e.kind;
               if (actionSheets[name]) addPose(m, name);
             }
           }
@@ -363,6 +365,7 @@ export function createRenderer(canvas, room, opts = {}) {
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : flash ? 0xff3030 : tint);
           if (!flash && !dead && (spr === m || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
           mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
+          mesh.scale.multiplyScalar(e.scale);
           // Brewhand has one walking pose. Give each planted foot a small rise.
           const bob = e.kind === "brewhand" && stride % 2 ? 1 / PIXELS_PER_UNIT : 0;
           // Single-direction combat strips need a directional cue on north/south strikes.
@@ -375,7 +378,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const showBar = !dead; // every living enemy carries a health bar
         m.bar.group.visible = showBar;
         if (showBar) {
-          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH)) + 0.15, ey);
+          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH) * e.scale) + 0.15, ey);
           m.bar.fill.scale.x = Math.max(0.001, e.hp / e.maxHp);
           m.bar.fill.position.x = -(1 - m.bar.fill.scale.x) * 0.4;
           m.bar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(ey, true) + 5; });

@@ -40,10 +40,12 @@ test("every world graph is sound: every active link is symmetrical, has a spawn 
   for (const [name, g] of Object.entries(WORLD_GRAPHS)) assert.deepEqual(validateWorldGraph(g, ROOMS), [], name);
 });
 
-test("the real campaign's map is its own graph over its own rooms: the village hub with two shut roads", () => {
+test("the real campaign's map is its own graph over its own rooms: the Dry Valley village hub", () => {
   const g = WORLD_GRAPHS.adventure, v = ROOMS.schnitzelfritz_01;
   assert.equal(campaignById("adventure").start, g.startingRegion);
-  assert.deepEqual(v.exits.filter((z) => z.blocked).map((z) => z.id).sort(), ["portal-east", "portal-west"]);
+  assert.equal(g.startingRegion, "dry_meadow");
+  assert.deepEqual(v.exits.map(z => z.to.room).sort(), ["dry_farm", "dry_graves", "dry_meadow", "dry_woods"]);
+  assert.deepEqual(v.exits.find(z => z.to.room === "dry_woods").when, { dry_map: true });
   for (const id of Object.keys(g.regions)) assert.ok(!(id in WORLD_GRAPHS.valley.regions) || WORLD_GRAPHS.valley.regions[id].status === "stub", `${id} must not be an active region of the test map`);
   for (const id of ["clearing_01", "rotten_woods_01", "brewery_dungeon_01"]) assert.ok(!(id in g.regions), `the test room ${id} stays out of the real map`);
 });
@@ -98,4 +100,31 @@ test("effect strips are opaque cut-outs so they sort with the world; the mug sor
   assert.ok(!/transparent:\s*true/.test(mat), "createEffectStrip material must not be transparent");
   const r = readFileSync(new URL("../src/render/renderer.js", import.meta.url), "utf8");
   assert.ok(!/setGroupOrder\(tankard, sortOrder\(y \+/.test(r), "the mug must not sort by its own offset position");
+});
+
+import { findInteractable } from "../src/sim/index.js";
+
+test("Jack can walk from each Act I room start to every conversation, clue and exit once gates open", () => {
+  for (const id of Object.keys(WORLD_GRAPHS.adventure.regions)) {
+    const room = ROOMS[id], state = createState(room, propDefs);
+    const points = [...room.npcs, ...room.interactables];
+    const missing = new Set(points.map(p => p.dialogue));
+    const exits = room.exits.filter(z => z.to);
+    const pending = new Set(exits.map(z => z.id));
+    const queue = [room.playerStart], seen = new Set();
+    const { maxX, maxY } = room.bounds;
+    for (const { x, y } of queue) {
+      const key = x + y * 2 * maxX;
+      if (seen.has(key) || x <= 0 || y <= 0 || x >= maxX || y >= maxY) continue;
+      seen.add(key);
+      if (state.colliders.some(c => resolveCircleAabb({ x, y }, state.player.radius, c))) continue;
+      for (const z of exits) if (inZone({ x, y }, z)) pending.delete(z.id);
+      for (const p of points) if (missing.has(p.dialogue) && Math.hypot(x-p.x, y-p.y) < 2) {
+        Object.assign(state.player, { x, y, facing: { x: Math.sign(p.x-x), y: Math.sign(p.y-y) } });
+        missing.delete(findInteractable(state)?.target.dialogue);
+      }
+      queue.push({ x: x+0.5, y }, { x: x-0.5, y }, { x, y: y+0.5 }, { x, y: y-0.5 });
+    }
+    assert.deepEqual([...missing, ...pending], [], id);
+  }
 });

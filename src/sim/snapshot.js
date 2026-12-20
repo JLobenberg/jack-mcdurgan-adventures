@@ -22,7 +22,7 @@ export function snapshot(state) {
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
-      hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
+      scale: ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
     hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, age: h.t, delay: h.delay, launch: h.launch && { ...h.launch }, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),

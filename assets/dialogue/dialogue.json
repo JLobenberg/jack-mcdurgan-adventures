@@ -1066,6 +1066,578 @@
           ]
         }
       ]
+    },
+    "dry-fall": {
+      "variants": [
+        {
+          "lines": [
+            "At his local pub, Jack lifts his first pint of the evening.",
+            {
+              "speaker": "Jack",
+              "text": "To a quiet night."
+            },
+            "A brass latch clicks. The trapdoor under his barstool swings open.",
+            "He lands in Schnitzelfritz Valley. The stool is gone. His tankard is still in his hand.",
+            {
+              "speaker": "Jack",
+              "text": "Well. At least I kept the deposit."
+            },
+            "Three chickens turn at exactly the same time. Their beaks are stained blue."
+          ],
+          "set": {
+            "dry_fell": true
+          }
+        }
+      ]
+    },
+    "dry-guide": {
+      "variants": [
+        {
+          "when": {
+            "dry_hens": false
+          },
+          "lines": [
+            "Duck! No, sorry. Chicken. There are three on the road."
+          ]
+        },
+        {
+          "when": {
+            "dry_guide": true
+          },
+          "lines": [
+            "East. If you reach yesterday, you've gone too far."
+          ]
+        },
+        {
+          "lines": [
+            "I'm Melvin. The affliction got me out of bed. Six feet of soil between me and the alarm clock.",
+            {
+              "speaker": "Jack",
+              "text": "Any chance of a pub?"
+            },
+            "I'll guide you to the village. I knew every doorstep once.",
+            {
+              "text": "Would you mind walking in front?",
+              "choices": [
+                {
+                  "text": "How long have you been lost?",
+                  "lines": [
+                    "Seventeen years. I still get Christmas cards addressed to 'the vicinity'."
+                  ],
+                  "set": {
+                    "dry_years": true
+                  }
+                },
+                {
+                  "text": "Afraid of the chickens?",
+                  "lines": [
+                    "Of getting there. What if nobody remembers me?"
+                  ],
+                  "set": {
+                    "dry_friend": true
+                  }
+                }
+              ]
+            },
+            "East, then. Follow the road. Ask McWuzzle about the pub."
+          ],
+          "set": {
+            "dry_guide": true
+          }
+        }
+      ]
+    },
+    "dry-mayor": {
+      "variants": [
+        {
+          "when": {
+            "dry_done": true
+          },
+          "lines": [
+            "Tomorrow we open the school again. Tonight I'm taking down the missing persons notices myself."
+          ]
+        },
+        {
+          "when": {
+            "dry_key": true,
+            "dry_paid": false
+          },
+          "lines": [
+            "You brought them home. I kept writing speeches for the day I'd have to stop looking.",
+            "Your reward. The village copper brewmaster mug, and all the rights of a licensed nuisance.",
+            "We brewed one small batch from your supplies. Knock at the pub door behind me."
+          ],
+          "set": {
+            "dry_paid": true,
+            "mug_tier": 4
+          }
+        },
+        {
+          "when": {
+            "dry_paid": true
+          },
+          "lines": [
+            "Your pint is waiting at the door behind me."
+          ]
+        },
+        {
+          "when": {
+            "dry_job": true
+          },
+          "lines": [
+            "The farms feed us. The brewery employs us. I can't afford to write either of them off."
+          ]
+        },
+        {
+          "when": {
+            "dry_guide": false
+          },
+          "lines": [
+            "Our guide is missing on the western road. Green fellow. Answers to Melvin."
+          ]
+        },
+        {
+          "when": {
+            "dry_brief": true
+          },
+          "lines": [
+            "Talk to the chap in the fine trousers just east of me. He keeps a better census than I do."
+          ]
+        },
+        {
+          "lines": [
+            "McWuzzle. Mayor, acting publican and, as of noon, custodian of an empty keg.",
+            "Every brewer I sent for help vanished or came back swinging. Their families still set places for them.",
+            {
+              "text": "Bring them back and the village brewmaster mug is yours.",
+              "choices": [
+                {
+                  "text": "I'll find your people.",
+                  "lines": [
+                    "Thank you. I hate how easy it is to say 'missing' now."
+                  ],
+                  "set": {
+                    "dry_people": true
+                  }
+                },
+                {
+                  "text": "Can I take payment in beer?",
+                  "lines": [
+                    "I admire a man prepared to invest in a hypothetical commodity."
+                  ],
+                  "set": {
+                    "dry_beer": true
+                  }
+                }
+              ]
+            },
+            "My self-appointed adviser is just east of me. Ask him why the grain carts stopped."
+          ],
+          "set": {
+            "dry_brief": true
+          }
+        }
+      ]
+    },
+    "dry-adviser": {
+      "variants": [
+        {
+          "when": {
+            "dry_key": true
+          },
+          "lines": [
+            "I counted every head twice. The second time was for the pleasure of it."
+          ]
+        },
+        {
+          "when": {
+            "dry_job": true
+          },
+          "lines": [
+            "East for the farms. When he lowers his comb, step sideways. He's a stickler for straight lines."
+          ]
+        },
+        {
+          "when": {
+            "dry_brief": false
+          },
+          "lines": [
+            "Chief adviser, at your service. The mayor is west of me. She'll deny the appointment."
+          ]
+        },
+        {
+          "lines": [
+            "Mr. Farty Pants. I'm your chief adviser. My qualifications are impeccable. Nobody's ever found one.",
+            "I deliver supper to the widows. Yesterday a rooster sent my cart back with a written demand for oats.",
+            {
+              "speaker": "Jack",
+              "text": "Written?"
+            },
+            "Excellent penmanship. He controls the east farms. Free the grain and check the big trough beyond him.",
+            "Take my wooden tankard. It was doing very little for the soup."
+          ],
+          "set": {
+            "dry_job": true,
+            "mug_tier": 2,
+            "hops": 2,
+            "water": 2
+          }
+        }
+      ]
+    },
+    "dry-water": {
+      "variants": [
+        {
+          "when": {
+            "dry_flock": false
+          },
+          "lines": [
+            "A rooster's decree reads NO SAMPLING WITHOUT A PERMIT. The seal is a perfectly formed claw print."
+          ]
+        },
+        {
+          "when": {
+            "dry_sample": true
+          },
+          "lines": [
+            "The trough is drained. Hooves rattle down the grain road again."
+          ]
+        },
+        {
+          "lines": [
+            "A thread of blue syrup seeps from a cracked clay pipe. Jack closes the sluice. The hens stop marching in formation.",
+            "A grain cart rolls west. A scrap tied to its axle bears Melvin's handwriting.",
+            {
+              "speaker": "Melvin",
+              "text": "They're digging up the cemetery. Please come. I think one of the holes is mine. North road from the village."
+            }
+          ],
+          "set": {
+            "dry_sample": true
+          }
+        }
+      ]
+    },
+    "dry-grave": {
+      "variants": [
+        {
+          "when": {
+            "dry_rest": false
+          },
+          "lines": [
+            "Two restless wardens stand watch over the excavation."
+          ]
+        },
+        {
+          "lines": [
+            "Someone has dug UP from below. Blue fingerprints cover the cut end of a pipe.",
+            "Under the spoil lies a brass seal. MELVIN, KEEPER OF THE VALLEY WATERS.",
+            {
+              "speaker": "Jack",
+              "text": "Seventeen years lost, and he knew the way here."
+            }
+          ],
+          "set": {
+            "dry_seal": true
+          }
+        }
+      ]
+    },
+    "dry-memory": {
+      "variants": [
+        {
+          "when": {
+            "dry_seal": false
+          },
+          "lines": [
+            "Read the broken stone just east of me. I can't bring myself to look."
+          ]
+        },
+        {
+          "when": {
+            "dry_memory": true
+          },
+          "lines": [
+            "Flushmore has his workshop east of the pub. He knows pipes. Social conventions, less so."
+          ]
+        },
+        {
+          "lines": [
+            "Keeper? I thought I was the man who swept up after meetings.",
+            "I remember a little girl ringing a bell. I remember being terribly late. What if I let them down?",
+            {
+              "text": "What shall we tell them?",
+              "choices": [
+                {
+                  "text": "Let them know who you were.",
+                  "lines": [
+                    "Would you stand beside me when we do?"
+                  ],
+                  "set": {
+                    "dry_public": true,
+                    "dry_private": false
+                  }
+                },
+                {
+                  "text": "Your story. Your time.",
+                  "lines": [
+                    "Thank you. For now I'd just like to be Melvin."
+                  ],
+                  "set": {
+                    "dry_private": true,
+                    "dry_public": false
+                  }
+                }
+              ]
+            },
+            "Take the pipe to Grandmaster Flushmore. South to the village, then east of the pub."
+          ],
+          "set": {
+            "dry_memory": true
+          }
+        }
+      ]
+    },
+    "dry-pipes": {
+      "variants": [
+        {
+          "lines": [
+            "Grandmaster Flushmore, Toilet Wizard. Emergency callouts by appointment. No wishes."
+          ]
+        }
+      ]
+    },
+    "dry-wizard": {
+      "variants": [
+        {
+          "when": {
+            "dry_memory": false
+          },
+          "lines": [
+            "Every privy in the parish just flushed uphill. Please tell me you have a sample."
+          ]
+        },
+        {
+          "when": {
+            "dry_map": true
+          },
+          "lines": [
+            "South road. Search the overturned cart, then the sign to the east. And bring my apprentice back."
+          ]
+        },
+        {
+          "lines": [
+            "Grandmaster Flushmore, Toilet Wizard. You may laugh once. Then hold this end.",
+            "Farm water and grave mud. Same blue dye. I put it in the brewery overflow to trace a leak. It should never have reached either place.",
+            {
+              "speaker": "Jack",
+              "text": "Can you shut it off?"
+            },
+            "The valve's behind a sealed brewery door. My old apprentice has its key. These days they call him Brewmaster.",
+            "I told him he was a fool to take the job. I'd like a chance to tell him I was wrong.",
+            "South into the Rotten Woods. Find his cart, then check the east sign. Take this stein and my stout recipe."
+          ],
+          "set": {
+            "dry_map": true,
+            "mug_tier": 3,
+            "drink_stout": true,
+            "hops": 3,
+            "water": 3
+          }
+        }
+      ]
+    },
+    "dry-cart": {
+      "variants": [
+        {
+          "when": {
+            "dry_supplies": true
+          },
+          "lines": [
+            "Jack has packed the sealed malt and yeast. The empty rack fits a pump, not a barrel."
+          ]
+        },
+        {
+          "lines": [
+            "Jack salvages a sealed sack of malt and a tin of yeast. Underneath, a shipping docket lists six pumps delivered after the brewery closed.",
+            "A note is scratched into the cart bed. WHEN THE BELL SOUNDS, MY HANDS STOP BELONGING TO ME."
+          ],
+          "set": {
+            "dry_supplies": true
+          }
+        }
+      ]
+    },
+    "dry-sign": {
+      "variants": [
+        {
+          "when": {
+            "dry_supplies": false
+          },
+          "lines": [
+            "The marks match a cart wheel. Search the wreck to the west."
+          ]
+        },
+        {
+          "when": {
+            "dry_workers": false
+          },
+          "lines": [
+            "Two workers hammer the same nail in time with a distant bell. Break their trance first."
+          ]
+        },
+        {
+          "lines": [
+            "The workers drop their tools and cover their ears. One points east.",
+            {
+              "speaker": "Brewery hand",
+              "text": "The roots took the boss alive. We dug the tunnels. I could feel every blister. I couldn't stop."
+            },
+            "Beyond the sign, a muffled voice counts the seconds between bell strikes."
+          ],
+          "set": {
+            "dry_trail": true
+          }
+        }
+      ]
+    },
+    "dry-rescue": {
+      "variants": [
+        {
+          "when": {
+            "dry_guardian": false
+          },
+          "lines": [
+            "Get back! Those roots bloom under your feet. Keep moving!"
+          ]
+        },
+        {
+          "when": {
+            "dry_key": true
+          },
+          "lines": [
+            "West through the woods, then north. Tell Flushmore I kept his wrench."
+          ]
+        },
+        {
+          "lines": [
+            "I counted every bell so I'd know when to hold my breath. You can't imagine how good silence sounds.",
+            "Below the brewery, the pump ran backwards. Somebody filed off the safety pin and put it back with wax. That wasn't wear.",
+            {
+              "text": "I ran before I saw who did it.",
+              "choices": [
+                {
+                  "text": "What did you hear?",
+                  "lines": [
+                    "Three knocks. Then someone answering from inside the wall."
+                  ],
+                  "set": {
+                    "dry_knocks": true
+                  }
+                },
+                {
+                  "text": "Your teacher wants you home.",
+                  "lines": [
+                    "He called me a fool. I kept the letter. It was the last one he sent."
+                  ],
+                  "set": {
+                    "dry_letter": true
+                  }
+                }
+              ]
+            },
+            "Here's the Master Tap Key. We need the village behind us before we open that door. West, then north to the mayor."
+          ],
+          "set": {
+            "dry_key": true
+          }
+        }
+      ]
+    },
+    "dry-roads": {
+      "variants": [
+        {
+          "lines": [
+            "West to Barstool Meadow. East to the farms. North to the cemetery. South to the Rotten Woods. The pub is behind you."
+          ]
+        }
+      ]
+    },
+    "dry-pub": {
+      "variants": [
+        {
+          "when": {
+            "dry_done": true
+          },
+          "lines": [
+            "One empty glass. A trail of blue drops leads towards the brewery. The key is still in Jack's pocket."
+          ]
+        },
+        {
+          "when": {
+            "dry_paid": true,
+            "dry_public": true
+          },
+          "lines": [
+            "The grain carts are running. Flushmore and his apprentice argue over a clean copper kettle. For the first time in weeks, everyone has a seat.",
+            {
+              "speaker": "Mayor McWuzzle",
+              "text": "A toast to Melvin, Keeper of the Valley Waters. And to the friend standing beside him."
+            },
+            {
+              "speaker": "Mr. Farty Pants",
+              "text": "I checked the floorboards personally."
+            },
+            {
+              "speaker": "Jack",
+              "text": "To a quiet night."
+            },
+            "Jack takes a long, uninterrupted swallow. It is a very good pint.",
+            "From the abandoned brewery comes a rumble deep enough to lift every glass off the table.",
+            {
+              "speaker": "Jack",
+              "text": "I'm finishing this one."
+            }
+          ],
+          "set": {
+            "dry_done": true
+          }
+        },
+        {
+          "when": {
+            "dry_paid": true
+          },
+          "lines": [
+            "The grain carts are running. Flushmore and his apprentice argue over a clean copper kettle. For the first time in weeks, everyone has a seat.",
+            {
+              "speaker": "Melvin",
+              "text": "Just Melvin, please. And this is Jack. He found me."
+            },
+            {
+              "speaker": "Mr. Farty Pants",
+              "text": "I checked the floorboards personally."
+            },
+            {
+              "speaker": "Jack",
+              "text": "To a quiet night."
+            },
+            "Jack takes a long, uninterrupted swallow. It is a very good pint.",
+            "From the abandoned brewery comes a rumble deep enough to lift every glass off the table.",
+            {
+              "speaker": "Jack",
+              "text": "I'm finishing this one."
+            }
+          ],
+          "set": {
+            "dry_done": true
+          }
+        },
+        {
+          "lines": [
+            "The last pub in Schnitzelfritz. The chalkboard reads CLOSED FOR LACK OF CONTENTS. Talk to Mayor McWuzzle outside."
+          ]
+        }
+      ]
     }
   }
 }

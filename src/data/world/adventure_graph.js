@@ -1,22 +1,25 @@
-// The world graph of the REAL campaign ("adventure"), kept apart from the test campaign's valley_graph.js so the sandbox rooms never
-// change when the real map grows. Same format and rules as valley_graph.js (see the comment there and docs/WORLD.md).
-// To add a region: build its room (copy room04.js), register it in rooms.js, give it `status: "active"` here with a portal back,
-// and give the neighbouring room a matching `portalZones` doorway + the new room a `spawns` arrival point.
-// Placeholder regions (names are not final; story side to confirm): they exist only as shut doorways until built.
+// The Dry Valley, a playable story draft. Only Adventure owns these regions.
+const hub = "schnitzelfritz_01";
+const link = (target, spawnId, unlockFlag, lockedMessage) => ({ target, spawnId, unlockFlag, lockedMessage });
+const region = (name, portals) => ({ name, status: "active", portals });
 export default {
-  startingRegion: "schnitzelfritz_01",
-  startingSpawn: "spawn_home",
+  startingRegion: "dry_meadow", startingSpawn: "west",
   regions: {
-    schnitzelfritz_01: {
-      name: "Schnitzelfritz Village", status: "active", biome: "village_hub",
-      portals: {
-        east: { target: "bloopington_glade_01", spawnId: "from_village_west", unlockFlag: "adventure_east_open",
-          lockedMessage: "The east road isn't open yet." },
-        west: { target: "cinderbock_hollow_01", spawnId: "from_village_east", unlockFlag: "adventure_west_open",
-          lockedMessage: "The west road isn't open yet." }
-      }
-    },
-    bloopington_glade_01: { name: "Bloopington Glade", status: "stub", portals: {} },
-    cinderbock_hollow_01: { name: "Cinderbock Hollow", status: "stub", portals: {} }
+    dry_meadow: region("Barstool Meadow", {
+      east: link(hub, "west", "dry_guide", "Speak to Melvin by the east road first.")
+    }),
+    [hub]: region("Schnitzelfritz Village", {
+      west: link("dry_meadow", "east"),
+      east: link("dry_farm", "west", "dry_job", "Talk to the mayor and his new adviser outside the pub."),
+      north: link("dry_graves", "south", "dry_sample", "Follow the leak at the farm first."),
+      south: link("dry_woods", "north", "dry_map", "Flushmore knows the way through the woods.")
+    }),
+    dry_farm: region("The Common Fields", { west: link(hub, "east") }),
+    dry_graves: region("Old Parish Cemetery", { south: link(hub, "north") }),
+    dry_woods: region("Rotten Woods", {
+      north: link(hub, "south"),
+      east: link("dry_hollow", "west", "dry_trail", "Examine the overturned cart and the eastern trail sign.")
+    }),
+    dry_hollow: region("The Root Cellar", { west: link("dry_woods", "east") })
   }
 };

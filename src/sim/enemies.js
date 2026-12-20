@@ -9,6 +9,16 @@ import { slowFactor } from "./loadout.js";
 import { addHazard } from "./hazards.js";
 
 export const ENEMIES = {
+  rooster: {
+    hp: 10, radius: 0.58, speed: 2.25, sight: 10, trigger: 3.6, stun: 4, knockSpeed: 2,
+    attack: { windup: 32, active: 13, recovery: 42, reach: 0.85, radius: 0.64, damage: 1, lunge: { speed: 12 } },
+    sprite: "chicken", tint: 0xffb15c, scale: 1.9, tags: [], drops: ["hops", "water"]
+  },
+  guardian: {
+    hp: 16, radius: 0.68, speed: 1.8, sight: 12, trigger: 2, stun: 3, knockSpeed: 1,
+    attack: { windup: 35, active: 9, recovery: 38, reach: 1, radius: 1, damage: 1, guardCost: 3 },
+    sprite: "shambler", tint: 0xa9ebbb, scale: 1.8, tags: ["cursed"], drops: ["beer_refill"]
+  },
   grunt: {
     hp: 3,
     radius: 0.4,
@@ -91,6 +101,14 @@ export function stepEnemies(state, dt) {
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
 
+    // The Guardian marks Jack's last position more often below half health.
+    if (e.kind === "guardian" && dist <= def.sight && !p.defeated) {
+      e.rootTimer = (e.rootTimer ?? 60) - 1;
+      if (e.rootTimer <= 0) {
+        addHazard(state, p.x, p.y, { delay: 45, life: 36, r: 1.35, damage: 1 });
+        e.rootTimer = e.hp <= def.hp / 2 ? 85 : 135;
+      }
+    }
     if (e.mode === "stun") {
       const k = e.stun / (e.stunMax || def.stun);
       e.x += e.kx * def.knockSpeed * e.knockMul * k * dt;

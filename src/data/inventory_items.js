@@ -50,6 +50,6 @@ export const PICKUP_ITEMS = {
 export const COUNTER_ITEMS = { hops: "hops", water: "water" };
 
 // A story flag that hands over a key item (it appears in keyItems with a toast the first time the flag is true).
-export const KEY_ITEM_FLAGS = { q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };
+export const KEY_ITEM_FLAGS = { dry_key: "master_tap_key", q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };
 // A key item handed back leaves the pocket when this flag turns on (and is not granted again): the ledger goes back to Melvin.
 export const KEY_ITEM_RETIRE_FLAGS = { mason_ledger: "q_ledger_done" };

@@ -1,8 +1,27 @@
-# Building the world (the real campaign)
+# Act I · The Dry Valley
 
-The title screen's **Begin the Adventure** button starts the real campaign (`adventure` in `src/data/campaigns.js`).
-It has its own save slot (`jack-mcdurgan.save.v1.adventure`) and starts in `schnitzelfritz_01`
-(`src/data/room04.js`): Jack's corner of Schnitzelfritz Valley. The Test Campaign and Combat Test stay as they are.
+**Start the Adventure** launches a playable story draft. All new story beats are provisional.
+The adventure save slot remains `jack-mcdurgan.save.v1.adventure`. Earlier village saves can
+take the west road to start the story. Test Campaign and Combat Test have separate saves.
+
+## Playtest route
+
+Use E to talk or inspect, the arrow keys and Enter to pick a response, and Tab to review evidence.
+
+1. **An Unexpected Departure** — Follow the pub cold open, fend off the chickens and meet Melvin on the east road.
+2. **A Pub Without Beer** — Enter the village. Look for the barrel pair outside the pub. Talk to McWuzzle and then Mr. Farty Pants.
+3. **Trouble on the Farms** — Go east. Dodge sideways when the rooster winds up. Clear the pen and sample the trough.
+4. **The Dead Won't Rest** — Go west to the crossroads, then north. After the fight inspect the broken stone. Decide with Melvin whether to share his past.
+5. **The Toilet Wizard** — Return south. Meet Flushmore east of the crossroads.
+6. **Into the Rotten Woods** — Leave by the south road. Salvage the cart, subdue the workers and inspect the eastern sign.
+7. **The Guardian of the Rotten Woods** — Go east. Move off the marked ground. Rescue the Brewmaster and recover the Master Tap Key.
+8. **The First Pint** — Go west, then north. Collect the mayor's reward and knock at the pub. Check the toast reflects Melvin's decision. The game saves here and allows further exploration.
+
+The pub scenes use dialogue. The bosses borrow chicken and shambler art and the Brewmaster uses
+Wimblydumf's pose pending dedicated art. Act II is a hook only.
+
+The village lives in `src/data/room04.js`, the other five rooms in `src/data/dryValley.js`.
+The chapter tracker in `src/story/dryValley.js` reads story flags and routes through the Adventure graph.
 
 ## Growing it, step by step
 1. **Dress a room** by editing its data file: the `terrain.rows` map (g grass, d dirt, s stone, p path) and `props` (`{ id, x, y }`, ids from `assets/props/manifest.json` and `assets/buildings/manifest.json`).

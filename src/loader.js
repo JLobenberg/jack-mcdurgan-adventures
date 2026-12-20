@@ -31,7 +31,7 @@ export async function loadAssetDefs(base = "./assets") {
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},
     musicTracks: (music && music.tracks) || [],
-    scenery: Object.fromEntries(art.props.map(p => [p.id, { ...p, url: `${valley}/${p.file}` }])),
+    scenery: Object.fromEntries([...art.props, ...art.characters].map(p => [p.id, { ...p, url: `${valley}/${p.file}` }])),
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     terrainDef: terrain,
     atlasUrl: `${base}/tiles/${(terrain && terrain.image) || "terrain.png"}`

@@ -45,6 +45,14 @@ export function restoreState(state, data) {
   for (const t of state.targets) if (t.id in data.targets) t.hp = data.targets[t.id];
 }
 
+// Completed Act I encounters stay cleared across travel and retries.
+export function restoreVictories(state, story) {
+  if (!state.room.id.startsWith("dry_")) return;
+  if (story) state.victories = (state.room.triggers || []).filter(t =>
+    story.matches(t.set)).flatMap(t => t.whenDefeated);
+  state.enemies = state.enemies.filter(e => !state.victories?.includes(e.id));
+}
+
 // Back to the start of the room: full health, enemies and dummies reset.
 export function respawn(state) {
   const { x, y } = state.room.playerStart;
@@ -52,6 +60,7 @@ export function respawn(state) {
     hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
   state.enemies = buildEnemies(state.room);
+  restoreVictories(state);
   state.pickups = buildPickups(state.room, state.collected);
   state.puddles = [];
   state.fx = [];

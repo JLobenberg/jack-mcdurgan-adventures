@@ -2,7 +2,7 @@
 // discovery counter and whether the way out is open. Pure DOM; redraws only when the story changed.
 import { fillText } from "../story/story.js";
 
-export function createJournal(stage, quests, story, resources = () => ({ hops: 0, water: 0 })) {
+export function createJournal(stage, quests, story, resources = () => ({ hops: 0, water: 0 }), objective = null) {
   const el = document.createElement("div");
   el.id = "journal";
   stage.append(el);
@@ -13,6 +13,23 @@ export function createJournal(stage, quests, story, resources = () => ({ hops: 0
   function draw() {
     drawn = key();
     const { hops, water } = resources();
+    if (objective) {
+      const { number, title, text, task } = objective();
+      const clues = [
+        ["dry_sample", "Blue residue in the farm water."],
+        ["dry_seal", "Someone dug up through the cemetery."],
+        ["dry_private", "Melvin will tell them when he is ready."],
+        ["dry_public", "Stand beside Melvin when he tells them."],
+        ["dry_map", "The leak starts at the brewery."],
+        ["dry_supplies", "Six pumps delivered after closing."],
+        ["dry_key", "Someone tampered with the safety pin."]
+      ];
+      el.innerHTML = `<h3>Act I · The Dry Valley</h3><div class="q"><b>${number}/8 · ${title}</b>
+        <span>${text} ${text === task ? "" : task}</span></div>`
+        + clues.filter(([flag]) => story.get(flag)).map(([, note]) => `<div class="q done"><span>· ${note}</span></div>`).join("")
+        + `<div class="meta">${message || "Hops " + hops + " · Water " + water}</div>`;
+      return;
+    }
     const rows = quests.filter((q) => story.matches(q.started)).map((q) => {
       const done = story.matches(q.done);
       const obj = done ? "Done." : fillText((q.objective.find((o) => story.matches(o.when)) || {}).text || "", story);

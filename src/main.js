@@ -30,6 +30,8 @@ import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampai
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS, DODGE } from "./sim/index.js";
+import { restoreVictories } from "./sim/state.js";
+import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
@@ -143,7 +145,34 @@ if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fil
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
-const journal = createJournal(stageEl, quests, story, resources);
+const adventure = campaign.id === "adventure";
+if (adventure) restoreVictories(state, story);
+const objective = adventure ? () => dryObjective(story, room.id) : null;
+const journal = createJournal(stageEl, quests, story, resources, objective);
+const chapter = document.getElementById("chapter");
+let chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
+
+function updateAdventure(dt) {
+  chapter.hidden = pausedForUI() || journal.open;
+  if (chapterVersion !== story.version) {
+    chapterVersion = story.version;
+    const { number, title, text } = objective();
+    chapter.textContent = `Ch. ${number} · ${title}\n${text}`;
+  }
+  if (!celebrated && story.get("dry_done") && !pausedForUI()) {
+    if (!rumbleTime) { manualSave(); renderer.shake(0.6); rumble.play("kill"); }
+    rumbleTime += dt;
+    if (rumbleTime < 0.65) return;
+    celebrated = true;
+    pauseMenu.openSummary([
+      "The carts are running. The brewers are home.",
+      story.get("dry_public") ? "Melvin has his title back." : "Melvin's secret is safe.",
+      "One pint down. One Master Tap Key in hand.",
+      "Act II awaits beneath the brewery."
+    ], "Act I · The Dry Valley");
+    pauseOpen = chapter.hidden = true;
+  }
+}
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
 const hud = createHud(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
@@ -607,11 +636,14 @@ function frame(now) {
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started) evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state));
+  if (started && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
+    restoreVictories(state, story);
+  }
   if (started && !paused) roomFeedback(frameSeconds);
   syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !pauseOpen && !invOpen && !leaving) checkZones();
+  if (adventure) updateAdventure(frameSeconds);
   journal.update();
   if (invOpen) drawInventory();
   if (started && !pauseOpen) autosave(frameSeconds);

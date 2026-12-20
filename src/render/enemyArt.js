@@ -27,7 +27,7 @@ export function enemyPose(e, row, walk, tick) {
     return { col: Math.floor(tick / 15) % 5, row };
   }
   // The Valley attack strips face right. Keep directional walking where available.
-  const kind = e.kind === "swarmer" ? "chicken" : e.kind;
+  const kind = ({ swarmer: "chicken", rooster: "chicken", guardian: "shambler" })[e.kind] || e.kind;
   if (actionSheets[kind] && (attack || kind === "brewhand")) {
     const col = attack?.phase === "windup" ? 1 : attack?.phase === "active" ? 2 : 0;
     return { sheet: kind, col, row: 0, flip: e.facing.x < 0 };

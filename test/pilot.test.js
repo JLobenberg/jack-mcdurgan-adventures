@@ -17,14 +17,14 @@ import { ROOMS, START_ROOM } from "../src/data/rooms.js";
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
 const conversations = json("assets/dialogue/dialogue.json").conversations;
 const quests = json("assets/story/quests.json").quests;
-const characters = json("assets/sprites/manifest.json");
+const characters = [...json("assets/sprites/manifest.json").characters, ...json("assets/art-staging/valley-batches-1-2/manifest.json").characters];
 const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
 const woods = ROOMS.rotten_woods_01;
 
 // ---- rooms --------------------------------------------------------------------------------
-test("the registry holds the pilot rooms, the brewery cellar and the real campaign's first room, keyed by their own ids", () => {
+test("the registry holds the pilot rooms, the brewery cellar and the six Act I rooms, keyed by their own ids", () => {
   assert.equal(START_ROOM, "clearing_01");
-  assert.deepEqual(Object.keys(ROOMS).sort(), ["brewery_dungeon_01", "clearing_01", "rotten_woods_01", "schnitzelfritz_01"]);
+  assert.deepEqual(Object.keys(ROOMS).sort(), ["brewery_dungeon_01", "clearing_01", "dry_farm", "dry_graves", "dry_hollow", "dry_meadow", "dry_woods", "rotten_woods_01", "schnitzelfritz_01"]);
   for (const [id, r] of Object.entries(ROOMS)) assert.equal(r.id, id);
 });
 
@@ -37,7 +37,7 @@ for (const [id, room] of Object.entries(ROOMS)) {
     for (const ch of rows.join("")) assert.ok(room.terrain.legend[ch], `terrain char ${ch}`);
     const state = createState(room, propDefs); // throws on unknown props, NPC overlaps, unknown enemy kinds
     for (const e of room.enemies) assert.ok(ENEMIES[e.kind], `${e.id}: kind ${e.kind}`);
-    for (const n of room.npcs) assert.ok(characters.characters.some((c) => c.id === n.character), `${n.id}: unknown character ${n.character}`);
+    for (const n of room.npcs) assert.ok(characters.some((c) => c.id === n.character), `${n.id}: unknown character ${n.character}`);
     for (const o of [...room.interactables, ...room.npcs, ...room.exits.filter((x) => x.dialogue)]) assert.ok(conversations[o.dialogue], `${o.id}: unknown conversation ${o.dialogue}`);
     const ids = room.interactables.map((o) => o.id);
     assert.equal(new Set(ids).size, ids.length, "interactable ids are unique");
@@ -291,7 +291,7 @@ test("pause menu: the pilot-complete summary offers to keep exploring or leave",
 
 // ---- the new enemy kinds fight ---------------------------------------------------------------
 import { step, snapshot } from "../src/sim/index.js";
-for (const kind of ["chicken", "shambler"]) {
+for (const kind of ["chicken", "shambler", "rooster", "guardian"]) {
   test(`${kind}: notices Jack, chases, telegraphs, and can be beaten with the tankard`, () => {
     const def = ENEMIES[kind];
     const room = { id: "t", bounds: { minX: 0, minY: 0, maxX: 30, maxY: 30 }, playerStart: { x: 15, y: 15 }, props: [],
@@ -300,17 +300,85 @@ for (const kind of ["chicken", "shambler"]) {
     s.player.facing = { x: 1, y: 0 };
     const modes = new Set();
     let hurt = false;
-    for (let i = 0; i < 600 && !hurt; i++) { step(s, { moveX: 0, moveY: 0, attack: false }, 1 / 60); modes.add(s.enemies[0].mode); hurt = s.player.hp < PLAYER_MAX_HP; }
+    for (let i = 0; i < 600 && !(hurt && modes.has("attack")); i++) { step(s, { moveX: 0, moveY: 0, attack: false }, 1 / 60); modes.add(s.enemies[0].mode); hurt = s.player.hp < PLAYER_MAX_HP; }
     assert.ok(modes.has("chase") && modes.has("attack"), `${kind} modes: ${[...modes]}`);
     assert.ok(hurt, `${kind} hit Jack`);
     // and it goes down to enough swings
     const s2 = createState({ ...room, enemies: [{ id: "e", kind, x: 16.2, y: 15 }] }, {});
     s2.player.facing = { x: 1, y: 0 };
-    for (let swings = 0; swings < 12 && s2.enemies[0].hp > 0; swings++) {
+    for (let swings = 0; swings < Math.max(12, def.hp * 2) && s2.enemies[0].hp > 0; swings++) {
       for (let t = 0; t < 40; t++) step(s2, { moveX: 0, moveY: 0, attack: t === 0 }, 1 / 60);
-      s2.enemies[0].x = 16.2; s2.enemies[0].y = 15; s2.player.hp = PLAYER_MAX_HP; s2.player.invuln = 0; // hold still for the test
+      s2.player.x = 15; s2.player.y = 15; s2.enemies[0].x = 16.2; s2.enemies[0].y = 15; s2.player.hp = PLAYER_MAX_HP; s2.player.invuln = 0; // hold still for the test
     }
     assert.ok(s2.enemies[0].hp <= 0, `${kind} can be defeated (hp ${s2.enemies[0].hp})`);
     assert.equal(snapshot(s2).enemies[0].mode, "dead");
   });
 }
+
+import { dryObjective } from "../src/story/dryValley.js";
+import { restoreVictories } from "../src/sim/state.js";
+
+for (const choice of [0, 1]) test(`The Dry Valley plays through all eight chapters with Melvin's ${choice ? "private" : "public"} toast`, () => {
+  const story = createStory(), chapters = new Set();
+  const dialogue = createDialogue({ conversations, story });
+  let room = ROOMS.dry_meadow;
+  const hub = "schnitzelfritz_01";
+  function track() { chapters.add(dryObjective(story, room.id).number); }
+  function travel(to) {
+    const exit = room.exits.find(z => z.to?.room === to);
+    assert.ok(exit && story.matches(exit.when), `${room.id} to ${to}`);
+    room = ROOMS[to];
+    track();
+  }
+  function fight() {
+    const state = createState(room, propDefs);
+    state.enemies.forEach(e => { e.hp = 0; });
+    assert.equal(evaluateTriggers(room.triggers, state.enemies, story), 1);
+    const revisit = createState(room, propDefs);
+    restoreVictories(revisit, story);
+    assert.equal(revisit.enemies.length, 0);
+    track();
+  }
+  function talk(name) {
+    const id = "dry-" + name;
+    assert.ok([...room.npcs, ...room.interactables, ...room.exits].some(n => n.dialogue === id));
+    assert.ok(dialogue.open(id));
+    const lines = [];
+    for (let i = 0; i < 60 && dialogue.isOpen; i++) {
+      dialogue.update(10);
+      lines.push(dialogue.view().text);
+      if (dialogue.choosing) dialogue.chooseIndex(choice);
+      else dialogue.advance();
+    }
+    assert.equal(dialogue.isOpen, false);
+    track();
+    return lines.join(" ");
+  }
+  talk("fall"); talk("guide"); assert.equal(story.get("dry_guide"), false);
+  fight(); talk("guide"); travel(hub);
+  talk("pub"); assert.equal(story.get("dry_done"), false);
+  talk("mayor"); talk("adviser"); travel("dry_farm");
+  fight(); talk("water"); travel(hub); travel("dry_graves");
+  fight(); talk("grave"); talk("memory"); travel(hub); talk("wizard");
+  travel("dry_woods"); talk("cart"); fight(); talk("sign"); travel("dry_hollow");
+  talk("rescue"); assert.equal(story.get("dry_key"), false);
+  fight(); talk("rescue"); travel("dry_woods"); travel(hub); talk("mayor");
+  assert.match(talk("pub"), choice ? /Just Melvin/ : /Keeper of the Valley Waters/);
+  assert.deepEqual([...chapters], [1,2,3,4,5,6,7,8]);
+  assert.ok(story.matches({ dry_done: true, dry_key: true, mug_tier: 4 }));
+});
+
+test("Guardian marks the ground before striking and shortens its interval at half health", () => {
+  const s = createState(ROOMS.dry_hollow, propDefs);
+  s.player.x = 10;
+  const tick = () => step(s, { moveX: 0, moveY: 0 }, 1 / 60);
+  for (let i = 0; i < 60; i++) tick();
+  assert.equal(s.hazards.length, 1);
+  assert.ok(s.hazards[0].delay > s.hazards[0].t);
+  const boss = s.enemies[0], interval = boss.rootTimer;
+  boss.hp = boss.maxHp / 2;
+  boss.rootTimer = 1;
+  tick();
+  assert.ok(boss.rootTimer < interval);
+  assert.equal(s.player.hp, PLAYER_MAX_HP);
+});
