@@ -3,7 +3,7 @@ import { companyRooms } from "../src/data/company.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createMusic } from "../src/audio/music.js";
+import { createMusic, startRegionMusic } from "../src/audio/music.js";
 import { ROOMS } from "../src/data/rooms.js";
 import { TITLE_MUSIC, PUB_MUSIC } from "../src/data/music.js";
 
@@ -252,4 +252,28 @@ test("the pub song carries across travel, finishes in full, then yields to the r
   tick(1.5);
   assert.equal(music.currentId, "a");
   assert.equal(made.length, 2);
+});
+
+test("travel starts each room's first song without waiting for another input", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  for (const room of Object.values({ ...ROOMS, ...companyRooms })) {
+    let plays = 0;
+    const music = createMusic({ tracks, storage: null, audioFactory: () => ({
+      paused: true,
+      play() { this.paused = false; plays++; return Promise.resolve(); }
+    }) });
+    startRegionMusic(music, room);
+    assert.equal(music.currentId, room.musicPlaylist[0], room.id);
+    assert.equal(plays, 1);
+    music.unlock();
+    assert.equal(plays, 1);
+  }
+});
+
+test("a failed regional track gives way to the next song after the gap", () => {
+  const { made, music, tick } = listSetup(40);
+  startRegionMusic(music, { musicPlaylist: ["a", "b"], musicGap: 1 });
+  made[0].error = { code: 4 };
+  tick(1.3);
+  assert.equal(music.currentId, "b");
 });

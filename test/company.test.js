@@ -33,10 +33,7 @@ function visit(id, story, save) {
     sound() {},
     pose() {},
     cue() {},
-    end() {},
-    caption(name, text) {
-      this.text = text;
-    }
+    end() {}
   };
   const director = createCompany({ state, story, dialogue, conversations, stage, notify() {} });
   function advance() {
@@ -86,6 +83,9 @@ test("the screenplay resumes on the saved line, recruits once and ends at the fa
   );
   run = visit("dry_crossing", story);
   for (let i = 0; i < 6; i++) run.director.update(8);
+  assert.equal(run.state.enemies.length, 0);
+  assert.equal(run.dialogue.view().index, 0);
+  run.hear("walk");
   assert.equal(run.state.enemies.length, 2);
   run.win();
   run.hear("assist");
@@ -154,24 +154,29 @@ test("both party members engage independently without stealing kills or blocking
 
 test("optional conversations wait through combat and menus, then play once with cooldowns", () => {
   const story = createStory(joined),
-    { state, director, stage } = visit("dry_village", story);
+    { state, director, dialogue, hear } = visit("dry_village", story);
   state.player.vx = 1;
   state.enemies = [{ hp: 1 }];
   director.update(50);
-  assert.ok(!stage.text);
+  assert.ok(!dialogue.isOpen);
   state.enemies = [];
   director.update(50, true);
-  assert.ok(!stage.text);
+  assert.ok(!dialogue.isOpen);
   const local = eligibleExchanges("dry_village", story);
   assert.ok(local.includes("last_words"));
   for (const id of local) {
     director.update(2);
-    assert.ok(!stage.text);
-    for (let i = 0; i < 85 && !story.get("co_" + id); i++) director.update(1);
+    assert.ok(!dialogue.isOpen);
+    director.update(18);
+    assert.ok(dialogue.isOpen);
+    dialogue.update(90);
+    director.update(90);
+    assert.equal(dialogue.view().index, 0);
+    hear(id);
     assert.equal(story.get("co_" + id), true);
   }
   director.update(80);
-  assert.ok(!stage.text);
+  assert.ok(!dialogue.isOpen);
 });
 test("Jack can walk from each Company room start to every conversation, clue and exit once gates open", () => {
   for (const id of Object.keys(companyRooms)) {
@@ -319,20 +324,17 @@ test("an unfinished walking exchange survives a save and makes way for story sce
   let run = visit("dry_village", story);
   run.state.player.vx = 1;
   run.director.update(3);
+  run.advance();
   assert.equal(story.get("line_directions"), 1);
   run = visit("dry_village", story, makeSave(run.state, story));
-  run.state.player.vx = 1;
   run.director.update(18, false, true);
-  assert.ok(!run.stage.text);
-  run.director.update(17.9);
-  run.director.update(0.2);
-  assert.match(run.stage.text, /jogged your memory/);
+  assert.ok(!run.dialogue.isOpen);
+  run.director.update(0.1);
+  run.dialogue.update(60);
+  assert.match(run.dialogue.view().text, /jogged your memory/);
+  run.hear("directions");
   run.move(14, 16);
-  assert.ok(run.dialogue.isOpen);
-  assert.ok(!run.stage.text);
   run.hear("tap");
-  run.director.update(4);
-  run.director.update(4);
   assert.ok(story.get("co_directions"));
 });
 

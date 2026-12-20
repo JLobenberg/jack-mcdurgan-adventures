@@ -19,7 +19,7 @@ import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { TITLE_MUSIC, PUB_MUSIC } from "./data/music.js";
-import { createMusic } from "./audio/music.js";
+import { createMusic, startRegionMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
 import { createSfx, dialogueSound, COMBAT_SFX, combatCues } from "./audio/sfx.js";
@@ -93,8 +93,9 @@ const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?deb
 const renderer = createRenderer(canvas, room, { companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
-// Music: browsers only allow audio after a key press or click, so it starts then.
+// A browser can require a gesture even after travelling within the same tab.
 const music = createMusic({ tracks: musicTracks });
+music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
@@ -107,9 +108,7 @@ const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicP
 installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
   const pub = resume?.introTime != null || (!resume && room.id === "dry_arrival" && !loaded?.story.flags.co_pint);
-  if (playlistMode) music.playlist(room.musicPlaylist, { intro: pub ? PUB_MUSIC : null, offset: resume?.introTime, fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
-  else if (musicOn && room.music) music.play(room.music);
-  if (resume?.introTime != null) music.unlock();
+  if (musicOn) startRegionMusic(music, room, { intro: pub ? PUB_MUSIC : null, offset: resume?.introTime });
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
 if (musicOn && !started) {
@@ -118,7 +117,6 @@ if (musicOn && !started) {
   // keeping the gesture listeners below as a fallback for autoplay policies.
   if (params.has("returnToTitle")) {
     history.replaceState(null, "", location.pathname);
-    music.setHidden(document.hidden);
     music.unlock();
   }
 } else startGameMusic();
@@ -139,11 +137,8 @@ const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit full
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
 let padMode = false;
-const unlockAudio = () => {
-  music.unlock();
-  window.removeEventListener("keydown", unlockAudio);
-  window.removeEventListener("pointerdown", unlockAudio);
-};
+// Keep the fallback for later tracks too. Running audio ignores repeat calls.
+const unlockAudio = () => music.unlock();
 window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 // Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
@@ -231,22 +226,27 @@ function updateAdventure(dt) {
     pauseOpen = chapter.hidden = true;
   }
 }
-const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
+const dialogueView = createDialogueView(stageEl, {
+  measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
+  onAdvance(index) {
+    if (started && !pauseOpen && !journal.open && !invOpen && dialogue.isOpen &&
+        (!dialogue.choosing || index !== undefined)) interact(index);
+  }
+});
 const hud = createHud(stageEl);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
-function interact() {
+function interact(choice) {
   if (dialogue.isOpen) {
-    const r = dialogue.advance();
+    const r = choice === undefined ? dialogue.advance() : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
     if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
     return;
   }
   if (state.player.defeated) return;
   if (company && journal.open) return;
-  if (company?.walking) { company.skipLine(); return; }
   if (company?.active) return;
   const hit = findInteractable(state);
   if (hit?.target.door) {
@@ -634,7 +634,7 @@ window.addEventListener("keydown", (e) => {
     if (e.code === "ArrowUp") { e.preventDefault(); dialogue.moveChoice(-1); sfx.play("move"); return; }
     if (e.code === "ArrowDown") { e.preventDefault(); dialogue.moveChoice(1); sfx.play("move"); return; }
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-    if (digit) { const r = dialogue.chooseIndex(Number(digit[1]) - 1); if (r === "chose") sfx.play("select"); if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } return; }
+    if (digit) { interact(Number(digit[1]) - 1); return; }
   }
   // E / Enter talk; Space only advances a conversation that is already open (in play it is the dodge, see keyboard.js)
   if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(); }

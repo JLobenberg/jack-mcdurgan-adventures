@@ -7,7 +7,7 @@ import { buildEnemies } from "../sim/enemies.js";
 
 const groups = roadTalk.map(({ room, when, lines }) => ({ room, when, ids: Object.keys(lines) }));
 export const exchanges = groups.flatMap(group => group.ids);
-const captions = Object.assign({}, lines, ...roadTalk.map(group => group.lines));
+const scripts = Object.assign({}, lines, ...roadTalk.map(group => group.lines));
 
 export function eligibleExchanges(room, story) {
   if (!story.get("co_affliction")) return [];
@@ -118,9 +118,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     pageMap = [],
     lastBeat = -1,
     age = 0,
-    wait = Number(story.get("co_wait")),
-    banter = null,
-    remaining = 0;
+    wait = Number(story.get("co_wait"));
   const waiting = id === "dry_arrival" ? "co_chicken" : id === "dry_crossing" ? "co_walk" : null;
   if (waiting && !story.get(waiting)) state.enemies = [];
   syncParty(state, story);
@@ -136,12 +134,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     }
     if (key === "pies" && !story.get("pie_banter") && index >= 11) index += pieBanter.length;
     if (key === "publican" && !story.get("nell_intro") && index >= 12) index += 4;
-    return Number.isInteger(index) && captions[key][index] ? index : 0;
+    return Number.isInteger(index) && scripts[key][index] ? index : 0;
   }
   function begin(key) {
     scene = key;
     const start = savedLine(key);
-    const script = lines[key].map(([speaker, text]) => ({ speaker, text }));
+    const script = scripts[key].map(([speaker, text]) => ({ speaker, text }));
     pageMap = script.flatMap(({ text }, i) => Array(paginate ? paginate(text).length : 1).fill(i));
     conversations["company-" + key] = { lines: script, set: { [flag(key)]: true } };
     dialogue.open("company-" + key);
@@ -173,59 +171,40 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     }
     if (old === "publican") notify("The Dry Tap Affliction · Follow Eastern Lane", 3300);
     if (old === "business") notify("Quest unlocked · Trouble on the Farms", 3300);
-    // A story scene can change who is travelling or what they know.
-    if (banter && !eligibleExchanges(id, story).includes(banter)) {
-      banter = null;
-      remaining = 0;
-      wait = 0;
-      story.apply({ co_wait: 0 });
-    }
     stage.end(old);
   }
-  function speak(key, dt) {
-    const k = "line_" + key;
-    const i = savedLine(key);
-    const [name, text] = captions[key][i];
-    if (!remaining) remaining = Math.max(2, 0.7 + text.length / 19);
-    stage.caption(name, text);
-    remaining = Math.max(0, remaining - dt);
-    if (remaining) return;
-    if (i + 1 < captions[key].length) story.apply({ [k]: i + 1 });
-    else {
-      story.apply({ [flag(key)]: true, co_wait: 0 });
-      stage.caption();
-      banter = null;
-      wait = 0;
-      if (key === "walk") finish();
-    }
+  function roadScene(dt) {
+    const p = state.player;
+    if (!story.get("co_affliction") || state.room.indoor || state.enemies.some(e => e.hp > 0) ||
+        p.attack || p.dodge || p.knockTicks || state.hazards.length || state.projectiles.length) return;
+
+    // Resume even a first line (zero) before counting more walking time.
+    const choices = eligibleExchanges(id, story);
+    const resumed = choices.find(k => Number.isInteger(story.get("line_" + k)));
+    if (resumed) return resumed;
+    if (!choices.length || Math.hypot(p.vx, p.vy) < 0.1) return;
+    wait = Math.min(18, wait + dt);
+    if (Math.floor(wait) > Number(story.get("co_wait"))) story.apply({ co_wait: Math.floor(wait) });
+    const area = talkArea();
+    if (wait < (story.get(area) ? 18 : 3)) return;
+    story.apply({ [area]: true, co_wait: 0 });
+    wait = 0;
+    return choices[0];
   }
   return {
     get active() {
       return !!scene;
     },
-    get walking() {
-      return scene === "walk";
-    },
-    skipLine() {
-      remaining = 0.001;
-    },
     update(dt, blocked, holdBanter = false) {
-      stage.caption();
       if (blocked) return;
       if (state.player.defeated) {
         stage.pose(null, 0, 0);
         return;
       }
-      if (scene && scene !== "walk" && !dialogue.isOpen) finish();
+      if (scene && !dialogue.isOpen) finish();
       if (!scene && !dialogue.isOpen) {
-        const key = nextScene(state, story);
-        if (key === "walk") scene = key;
-        else if (key) begin(key);
-      }
-      if (scene === "walk") {
-        stage.pose(null, 0, 0);
-        speak("walk", dt);
-        return;
+        const key = nextScene(state, story) || (!holdBanter && roadScene(dt));
+        if (key) begin(key);
       }
       if (scene) {
         const beat = pageMap[dialogue.view().index];
@@ -244,35 +223,6 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         return;
       }
       stage.pose(null, 0, 0);
-      if (holdBanter) return;
-      const p = state.player;
-      if (
-        !story.get("co_affliction") ||
-        dialogue.isOpen ||
-        state.room.indoor ||
-        state.enemies.some((e) => e.hp > 0) ||
-        p.attack ||
-        p.dodge ||
-        p.knockTicks ||
-        state.hazards.length
-      )
-        return;
-      if (!banter) {
-        if (Math.hypot(p.vx, p.vy) < 0.1) return;
-        // Count safe walking time only. A new location can offer an exchange
-        // sooner, but never interrupt a saved conversation that still fits.
-        wait = Math.min(18, wait + dt);
-        if (Math.floor(wait) > Number(story.get("co_wait"))) story.apply({ co_wait: Math.floor(wait) });
-        const area = talkArea();
-        if (wait < (story.get(area) ? 18 : 3)) return;
-        const choices = eligibleExchanges(id, story);
-        const next = choices.find(k => savedLine(k) > 0) || choices[0];
-        if (!next) return;
-        story.apply({ [area]: true, co_wait: 0 });
-        banter = next;
-        wait = 0;
-      }
-      if (banter) speak(banter, dt);
     }
   };
 }

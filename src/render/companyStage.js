@@ -83,14 +83,12 @@ function pub(canvas, sheet) {
 }
 
 export function createCompanyStage(root, state, story, music, renderer, art = {}) {
-  const canvas = document.createElement("canvas"),
-    caption = document.createElement("div");
+  const canvas = document.createElement("canvas");
   canvas.width = 384;
   canvas.height = 216;
   canvas.className = "opening";
-  caption.className = "banter";
-  canvas.hidden = caption.hidden = true;
-  root.append(canvas, caption);
+  canvas.hidden = true;
+  root.append(canvas);
   const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voice = fart && createSfx({
@@ -136,10 +134,6 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     visual: {},
     sound,
     unlock,
-    caption(name, text) {
-      caption.hidden = !name;
-      if (name && caption.textContent !== name + " · " + text) caption.textContent = name + " · " + text;
-    },
     cue(key, i) {
       if (key === "knocking" && (i === 3 || i === 12)) sound("knock");
       if (key === "knocking" && i === 11) sound("answer");

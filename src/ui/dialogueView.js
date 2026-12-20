@@ -5,13 +5,17 @@
 // options.measure(string) -> width in picture px (only when the art skin is on). It lets long
 // speaker names shrink to fit the nameplate instead of being clipped. options.nameWidth is
 // the room inside the nameplate in picture px.
-export function createDialogueView(stage, { measure = null, nameWidth = 0, optionPad = 0 } = {}) {
+export function createDialogueView(stage, { onAdvance, measure = null, nameWidth = 0, optionPad = 0 } = {}) {
   const box = document.createElement("div");
   box.id = "dialogue";
   box.innerHTML = '<div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
   const prompt = document.createElement("div");
   prompt.id = "prompt";
   stage.append(box, prompt);
+  box.addEventListener("click", event => {
+    const option = event.target.closest(".opt");
+    onAdvance?.(option ? Number(option.dataset.index) : undefined);
+  });
 
   const nameEl = box.querySelector(".name");
   const nameText = nameEl.querySelector("span");
@@ -28,6 +32,7 @@ export function createDialogueView(stage, { measure = null, nameWidth = 0, optio
       last = key;
       box.style.display = view.open ? "block" : "none";
       if (view.open) {
+        box.dataset.voice = view.speaker === "Jack" || view.speaker === "Jack McDurgan" ? "jack" : "other";
         nameText.textContent = view.speaker || "";
         const w = measure && view.speaker ? measure(view.speaker) : 0;
         nameText.style.transform = w > nameWidth && nameWidth > 0 ? `scale(${(nameWidth / w).toFixed(3)})` : "";
@@ -42,6 +47,7 @@ export function createDialogueView(stage, { measure = null, nameWidth = 0, optio
         if (ch) {
           ch.options.forEach((text, i) => {
             const row = document.createElement("div");
+            row.dataset.index = i;
             row.className = "opt" + (i === ch.selected ? " sel" : "");
             const icon = document.createElement("i");
             const label = document.createElement("span");

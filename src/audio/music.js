@@ -14,6 +14,19 @@ function browserStorage() {
 }
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+// Travel and loading a slot both create a fresh audio player. Start the
+// destination immediately, even if the player is still holding a direction.
+export function startRegionMusic(music, room, { intro = null, offset = 0 } = {}) {
+  if (room.musicPlaylist?.length) {
+    music.playlist(room.musicPlaylist, {
+      intro, offset, fadeOutSeconds: room.musicFadeOut,
+      gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn
+    });
+  } else if (room.music) music.play(room.music);
+  else return;
+  music.unlock();
+}
+
 export function createMusic({
   tracks = [],
   baseUrl = "./assets/audio/music",
@@ -54,9 +67,12 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
   }
 
   function run(t) {
-    if (t.audio.ended) return; // repeated gamepad gestures must not restart a finished song during the gap
+    if (t.audio.ended || t.audio.error || t.audio.paused === false) return;
     const p = t.audio.play();
-    if (p && p.catch) p.catch(() => { unlocked = false; }); // blocked: wait for the next gesture
+    if (p && p.catch) p.catch(error => {
+      // A pause during loading or an outgoing track must not lock the new room.
+      if (current === t && !t.audio.error && error?.name !== "AbortError" && t.audio.paused) unlocked = false;
+    });
   }
 
   const api = {
@@ -80,7 +96,7 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
       if (!unlocked) { pendingList = list; return; }
       start(introId || list[0], fadeSeconds, false);
     },
-    // Call from a real user gesture (keydown / pointerdown).
+    // Try on room entry, then retry on user input if autoplay was blocked.
     unlock() {
       unlocked = true;
       if (pendingList) { pendingList = null; start(introId || list[0], fadeSeconds, false); }
@@ -119,11 +135,13 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
         if (!current.queued) {
           const known = Number.isFinite(a.duration) && a.duration > 0;
           const out = known ? Math.min(fadeOut, a.duration / 3) : fadeOut; // short tracks: never fade longer than a third
-          if (a.ended || (listIndex >= 0 && known && a.duration - a.currentTime <= out)) {
+          // A failed file should not strand the rest of the regional playlist.
+          const finished = a.ended || a.error;
+          if (finished || (listIndex >= 0 && known && a.duration - a.currentTime <= out)) {
             current.queued = true;
             current.target = 0; current.fade = out;
-            if (a.ended) { current.gain = 0; applyVolume(current); }
-            nextIn = (a.ended ? 0 : out) + gap;
+            if (finished) { current.gain = 0; applyVolume(current); }
+            nextIn = (finished ? 0 : out) + gap;
           }
         } else if (nextIn !== null) {
           nextIn -= dt;

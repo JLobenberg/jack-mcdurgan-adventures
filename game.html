@@ -14,7 +14,6 @@
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
     .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
     #dialogue { z-index:6; }
-    .banter { position:absolute; top:15%; left:50%; width:56%; transform:translateX(-50%); background:#1b140fef; color:#fff1c7; text-align:center; font: bold calc(var(--s) * 6px)/1.4 "Meadow Z", monospace; padding:1%; pointer-events:none; }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
     #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;
@@ -36,11 +35,13 @@
     /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
     #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
                 bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
-                padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: #162216; color: #f2f7f2;
+                padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: var(--voice); color: #f2f7f2;
                 border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
-                font: calc(var(--s) * 6px) / 1.35 "Meadow Z", monospace; pointer-events: none; }
+                font: calc(var(--s) * 6px) / 1.35 "Meadow Z", monospace; cursor: pointer; }
+    #dialogue[data-voice="jack"] { --voice: #145336; }
+    #dialogue[data-voice="other"] { --voice: #79252b; }
     #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -12px); font-size: calc(var(--s) * 9px);
-                      padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
+                      padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: var(--voice); color: #fff1c7;
                       font-weight: bold; }
     /* Keep the dialogue advance marker steady; a blinking marker was distracting. */
     #dialogue .more { position: absolute; right: calc(var(--s) * 5px); bottom: calc(var(--s) * 2px); font-size: calc(var(--s) * 5px); }
@@ -171,6 +172,10 @@
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Meadow Z", "Pixelify Sans", monospace; color: var(--text-color);
       -webkit-font-smoothing: none; font-synthesis: none; }
+    #stage.skinned #dialogue::before, #stage.skinned #dialogue .name::before {
+      content: ""; position: absolute; inset: calc(var(--u) * 5); background: var(--voice); pointer-events: none;
+    }
+    #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 2) calc(var(--u) * 4); }
     #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
       width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
     #stage.skinned #dialogue .name { transform: scale(1.45); transform-origin: left bottom; font-size: calc(var(--u) * var(--font-px)); position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
