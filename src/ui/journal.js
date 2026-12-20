@@ -2,15 +2,16 @@
 // discovery counter and whether the way out is open. Pure DOM; redraws only when the story changed.
 import { fillText } from "../story/story.js";
 
-export function createJournal(stage, quests, story) {
+export function createJournal(stage, quests, story, resources = () => ({ hops: 0, water: 0 })) {
   const el = document.createElement("div");
   el.id = "journal";
   stage.append(el);
-  let shown = false, drawn = -1, message = "";
+  let shown = false, drawn = "", message = "";
+  const key = () => { const r = resources(); return `${story.version}/${r.hops}/${r.water}`; };
 
   function draw() {
-    drawn = story.version;
-    const hops = Number(story.get("hops")) || 0, water = Number(story.get("water")) || 0;
+    drawn = key();
+    const { hops, water } = resources();
     const rows = quests.filter((q) => story.matches(q.started)).map((q) => {
       const done = story.matches(q.done);
       const obj = done ? "Done." : fillText((q.objective.find((o) => story.matches(o.when)) || {}).text || "", story);
@@ -24,7 +25,8 @@ export function createJournal(stage, quests, story) {
   return {
     toggle() { shown = !shown; el.classList.toggle("show", shown); if (shown) draw(); },
     note(text) { message = text; if (shown) draw(); setTimeout(() => { message = ""; if (shown) draw(); }, 3000); },
-    update() { if (shown && drawn !== story.version) draw(); },
+    update() { if (shown && drawn !== key()) draw(); },
+    redraw() { if (shown) draw(); },
     get open() { return shown; }
   };
 }

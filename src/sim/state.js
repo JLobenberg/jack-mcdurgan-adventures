@@ -5,6 +5,7 @@ import { PLAYER_MAX_HP } from "./damage.js";
 import { buildGates, activeColliders } from "./gates.js";
 import { resolveWorld } from "./collision.js";
 import { createLoadout, capacity, isDrink } from "./loadout.js";
+import { createInventory } from "./inventory.js";
 import { buildPickups } from "./pickups.js";
 import { buildWaves } from "./waves.js";
 import { GUARD } from "./attacks.js";
@@ -32,6 +33,7 @@ export function restoreState(state, data) {
     if (isDrink(data.loadout.drink)) p.loadout.drink = data.loadout.drink;
     p.loadout.fill = Math.min(capacity(p.loadout), Math.max(0, data.loadout.fill));
   }
+  if (data.inventory) p.inventory = data.inventory; // already sanitized by sanitizeSave
   for (const t of state.targets) if (t.id in data.targets) t.hp = data.targets[t.id];
 }
 
@@ -101,6 +103,7 @@ export function createState(room, propDefs = {}) {
       dodgeI: 0,          // ticks of dodge invulnerability left
       cooldowns: {},      // attack kind -> ticks until it can start again
       loadout: createLoadout(), // mug tier, drink, fill (see loadout.js)
+      inventory: createInventory(), // backpack + key items (see inventory.js); the equipped weapon / drink mode are the loadout's mug / drink
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       invuln: 0,          // ticks of immunity left after a hit
       knockTicks: 0, knockDir: { x: 0, y: 0 }, // stagger after a hit

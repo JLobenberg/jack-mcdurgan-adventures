@@ -12,8 +12,13 @@ export const SAVE_KEY = "jack-mcdurgan.save.v1";
 export const LAST_CAMPAIGN_KEY = "jack-mcdurgan.lastCampaign";
 export const saveKey = (campaign) => `${SAVE_KEY}.${campaign}`;
 export const LEGACY_CAMPAIGN = "test";
-export const SAVE_VERSION = 1;
+// Version 2 adds the inventory block. Version 1 saves still load (they just have no inventory; the game moves the old hops / water
+// counters into the backpack).
+export const SAVE_VERSION = 2;
+const READABLE_VERSIONS = [1, 2];
 import { DRINKS } from "../data/items.js";
+import { serializeInventory, sanitizeInventory } from "../sim/inventory.js";
+import { DEFAULT_WEAPON, DEFAULT_DRINK_MODE } from "../data/inventory_items.js";
 const DRINK_IDS = DRINKS.map((d) => d.id);
 const FLAG_RE = /^[a-z][a-z0-9_]*$/;
 const ID_RE = /^[a-z0-9][a-z0-9_-]*$/;
@@ -21,6 +26,9 @@ const ID_RE = /^[a-z0-9][a-z0-9_-]*$/;
 function browserStorage() {
   try { return window.localStorage; } catch { return null; } // blocked in some privacy modes
 }
+
+// The inventory as saved: the container plus the equipped weapon (the mug) and active drink mode (both live in the loadout).
+const inventoryBlock = (p) => ({ equippedWeapon: p.loadout.mug || DEFAULT_WEAPON, activeDrinkMode: p.loadout.drink || DEFAULT_DRINK_MODE, ...serializeInventory(p.inventory) });
 
 // Game state -> plain object (null if there is nothing worth saving right now).
 export function makeSave(state, story, now = Date.now()) {
@@ -33,6 +41,7 @@ export function makeSave(state, story, now = Date.now()) {
     story: story.toJSON(),
     player: { x: +p.x.toFixed(3), y: +p.y.toFixed(3), hp: p.hp },
     loadout: { drink: p.loadout.drink, fill: p.loadout.fill },
+    inventory: inventoryBlock(p),
     enemies: Object.fromEntries(state.enemies.map((e) => [e.id, e.hp])),
     targets: Object.fromEntries(state.targets.map((t) => [t.id, t.hp]))
   };
@@ -45,6 +54,7 @@ export function makeTransitionSave(state, story, to, now = Date.now()) {
     v: SAVE_VERSION, room: to.room, savedAt: now, story: story.toJSON(),
     player: { x: to.x, y: to.y, hp: Math.max(1, state.player.hp) },
     loadout: { drink: state.player.loadout.drink, fill: state.player.loadout.fill },
+    inventory: inventoryBlock(state.player),
     enemies: {}, targets: {}
   };
 }
@@ -54,7 +64,7 @@ const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 // Untrusted value -> a clean save for this room, or null. Never throws.
 export function sanitizeSave(raw, room, maxHp) {
   try {
-    if (!raw || typeof raw !== "object" || raw.v !== SAVE_VERSION || raw.room !== room.id) return null;
+    if (!raw || typeof raw !== "object" || !READABLE_VERSIONS.includes(raw.v) || raw.room !== room.id) return null;
     const flags = {};
     for (const [k, v] of Object.entries((raw.story && raw.story.flags) || {})) {
       if (FLAG_RE.test(k) && (typeof v === "boolean" || (isNum(v) && Math.abs(v) < 1e6))) flags[k] = v;
@@ -71,7 +81,8 @@ export function sanitizeSave(raw, room, maxHp) {
     const lo = raw.loadout && typeof raw.loadout === "object" ? raw.loadout : null;
     const loadout = lo && typeof lo.drink === "string" && DRINK_IDS.includes(lo.drink) && Number.isInteger(lo.fill) && lo.fill >= 0 && lo.fill <= 99
       ? { drink: lo.drink, fill: lo.fill } : null;
-    return { story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
+    const inventory = raw.inventory && typeof raw.inventory === "object" ? sanitizeInventory(raw.inventory) : null; // old saves: none
+    return { story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, inventory, enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
   } catch { return null; }
 }
 
@@ -88,7 +99,7 @@ export function listSaves(campaigns, storage = browserStorage()) {
       const text = storage && (storage.getItem(saveKey(c.id)) || (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
       raw = text ? JSON.parse(text) : null;
     } catch { raw = null; }
-    const ok = !!raw && typeof raw === "object" && raw.v === SAVE_VERSION && typeof raw.room === "string";
+    const ok = !!raw && typeof raw === "object" && READABLE_VERSIONS.includes(raw.v) && typeof raw.room === "string";
     return { id: c.id, label: c.label, hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
   });
 }

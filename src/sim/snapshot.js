@@ -37,6 +37,7 @@ export function snapshot(state) {
       guard: { value: p.guard, max: GUARD.max, up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
       dodge: p.dodge ? { dx: p.dodge.dx, dy: p.dodge.dy, t: p.dodge.t / DODGE.ticks } : null,
       cooldowns: { dodge: (p.cooldowns.dodge || 0) / DODGE.cooldown, splash: (p.cooldowns.splash || 0) / ATTACKS.splash.cooldown, spill: (p.cooldowns.spill || 0) / ATTACKS.spill.cooldown },
+      inventory: { equippedWeapon: p.loadout.mug, activeDrinkMode: p.loadout.drink, backpack: p.inventory.backpack.map((s) => (s ? { ...s } : null)), keyItems: [...p.inventory.keyItems] },
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {

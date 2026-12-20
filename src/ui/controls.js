@@ -11,6 +11,7 @@ export const CONTROLS = [
   ["Pick a dialogue choice", "Up / Down, then E or Enter; or 1-4"],
   ["Brew a top-up (1 hops + 1 water)", "R"],
   ["Switch drink (once unlocked)", "Q for next, or 1 - 4"],
+  ["Backpack (combine items, use a brew)", "I"],
   ["Journal", "Tab"],
   ["Tankard check", "T"],
   ["Menu (pause, save, exit)", "M (Esc also backs out of menus)"],
@@ -41,6 +42,7 @@ export const PAD_CONTROLS = [
   ["Brew a top-up (1 hops + 1 water)", "LT"],
   ["Block (hold)", "LB"],
   ["Switch drink (once unlocked)", "Y"],
+  ["Backpack (combine items, use a brew)", "Start menu > Inventory"],
   ["Journal", "View"],
   ["Menu (pause, save, exit)", "Start"],
   ["Quick save", "F9 (keyboard)"]

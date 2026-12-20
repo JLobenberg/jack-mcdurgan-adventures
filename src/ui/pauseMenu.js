@@ -14,7 +14,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
   const items = () => ({
     main: (() => {
       const o = getOptions();
-      return [{ id: "resume", label: "Resume" }, { id: "save", label: "Save Game" },
+      return [{ id: "resume", label: "Resume" }, { id: "inventory", label: "Inventory" }, { id: "save", label: "Save Game" },
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },

@@ -1,0 +1,36 @@
+# Inventory & light crafting
+
+Open with **I** (keyboard) or **Start menu > Inventory** (pad). Tab stays the journal. The world pauses while it is open.
+
+## What is stored
+| field | where it lives | notes |
+|---|---|---|
+| `equippedWeapon` | the loadout's `mug` | the mug tier id (`chipped_pub_glass` by default); the story's `mug_tier` still decides which mug you have |
+| `activeDrinkMode` | the loadout's `drink` | `lager / stout / ipa / shandy` |
+| `backpack` | `state.player.inventory.backpack` | exactly 10 slots, each `{ itemId, qty } \| null`, stacks up to the item's `maxStack` |
+| `keyItems` | `state.player.inventory.keyItems` | ids; never take a slot, cannot be dropped or sold |
+
+Only `backpack` and `keyItems` are new state; the weapon and drink mode are read from the loadout so there is one source of truth. The snapshot (`snapshot().player.inventory`) and the save both report all four.
+
+## Files
+- `src/data/inventory_items.js`: item catalog (`maxStack`, `keyItem`, tooltip, placeholder icon colour / letter, `use`), `PICKUP_ITEMS` (which drops go in the pack), `COUNTER_ITEMS` and `KEY_ITEM_FLAGS` (how story effects reach the pack).
+- `src/data/recipes.js`: `{ inputs: [{itemId, qty}, {itemId, qty}], output: {itemId, qty}, requiresUnlockFlag? }`. A .js module rather than `recipes.json`, like all of `src/data`.
+- `src/sim/inventory.js` (pure): `addItem`, `removeItem`, `canAdd`, `craft`, `useItem`, `partnersOf`, save helpers.
+- `src/ui/inventoryMenu.js` (pure screen logic) and `src/ui/inventoryView.js` (DOM); wired in `main.js`.
+
+## Rules (all tested in `test/inventory.test.js`)
+- **Pickup:** a key item goes straight to `keyItems` with a toast. A stackable item tops up an existing stack below `maxStack`, then the first empty slot. If everything cannot fit, nothing is added; in the world the hops / water stay on the ground and the message "Backpack full \u2014 drink or combine something first." shows (at most once every 1.5 s). The forgotten pint and beer refill act on the mug at once and never need a slot.
+- **Crafting:** in the screen, Enter on an item picks it (its partners light up blue), Enter on a partner combines instantly, Enter on the picked item again uses it, Esc / B drops the pick. Mouse: click does the same. A craft that has nowhere to put its result changes nothing.
+- **Use:** a brew tops the mug up (+2 / +4). A full mug refuses and keeps the brew.
+- **R (brew)** still turns 1 hops + 1 water into +2 drink, now taken from the backpack.
+
+## Bridges so old content keeps working
+- Dialogue effects still add to the `hops` / `water` **story counters** (the toppled cart): each frame the game moves them into the backpack as room allows; the rest wait in the counter.
+- `campaign.initial` kits and **version 1 saves** use the same bridge.
+- `KEY_ITEM_FLAGS`: a story flag hands over a key item once (now `q_woods_key_found` gives the Master Tap Key).
+
+## Saves
+`SAVE_VERSION` is now 2 and carries `inventory: { equippedWeapon, activeDrinkMode, backpack, keyItems }`. Version 1 saves still load (no inventory; the bridge fills it from the counters). `sanitizeInventory` clamps stacks, drops unknown / non-key ids and trims the pack to 10 slots, so a hand-edited save cannot break anything.
+
+## Placeholders and open choices
+Icons are coloured squares with a letter until the art side supplies item art. The recipes (hops + water = Fresh Brew; Fresh Brew + hops = Bitter Brew once `drink_ipa` is on) and their numbers are placeholders for the director to tune.

@@ -27,12 +27,13 @@ export function readPad(pad) {
   const held = new Set();
   for (const n of HELD) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
+  if (left) held.add("left"); if (right) held.add("right");
   return { moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
 export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
   let prev = new Set();
-  let repeatAt = { up: 0, down: 0 };
+  let repeatAt = { up: 0, down: 0, left: 0, right: 0 };
   let clock = 0;
   let connected = false;
   const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
@@ -46,7 +47,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
       const s = readPad(pad);
       const presses = [];
       for (const n of EDGE) if (s.held.has(n) && !prev.has(n)) presses.push(n);
-      for (const n of ["up", "down"]) {
+      for (const n of ["up", "down", "left", "right"]) {
         if (!s.held.has(n)) continue;
         if (!prev.has(n)) { presses.push(n); repeatAt[n] = clock + REPEAT_FIRST; }
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }

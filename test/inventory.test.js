@@ -1,0 +1,253 @@
+// Inventory: the backpack rules, instant two-ingredient crafting, use, pickups that block when full, saves (v2, v1 still loads).
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createInventory, addItem, removeItem, countOf, canAdd, craft, useItem, partnersOf, findRecipe, serializeInventory, sanitizeInventory, BACKPACK_FULL_MESSAGE
+} from "../src/sim/inventory.js";
+import { ITEMS, itemDef, BACKPACK_SLOTS, PICKUP_ITEMS, KEY_ITEM_FLAGS, COUNTER_ITEMS } from "../src/data/inventory_items.js";
+import { RECIPES } from "../src/data/recipes.js";
+import { createState, snapshot, indexDefs } from "../src/sim/index.js";
+import { readFileSync } from "node:fs";
+import { stepPickups } from "../src/sim/pickups.js";
+import { makeSave, makeTransitionSave, sanitizeSave, SAVE_VERSION } from "../src/save/save.js";
+import { createStory } from "../src/story/story.js";
+import { PLAYER_MAX_HP } from "../src/sim/index.js";
+import { ROOMS } from "../src/data/rooms.js";
+
+const room = ROOMS.clearing_01;
+const json = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
+
+test("the container is 10 empty slots plus a separate key item list", () => {
+  const inv = createInventory();
+  assert.equal(inv.backpack.length, BACKPACK_SLOTS); assert.equal(BACKPACK_SLOTS, 10);
+  assert.ok(inv.backpack.every((s) => s === null)); assert.deepEqual(inv.keyItems, []);
+});
+
+test("stackable items fill an existing stack below maxStack first, then the first empty slot", () => {
+  const inv = createInventory();
+  addItem(inv, "hops", 8);
+  addItem(inv, "water", 1);
+  assert.deepEqual(addItem(inv, "hops", 5), { ok: true, added: 5 });
+  assert.deepEqual(inv.backpack.slice(0, 3), [{ itemId: "hops", qty: 10 }, { itemId: "water", qty: 1 }, { itemId: "hops", qty: 3 }]);
+  assert.equal(countOf(inv, "hops"), 13);
+});
+
+test("a key item goes straight to keyItems, never into a slot, and only once", () => {
+  const inv = createInventory();
+  assert.deepEqual(addItem(inv, "master_tap_key"), { ok: true, added: 1, keyItem: true });
+  assert.deepEqual(inv.keyItems, ["master_tap_key"]);
+  assert.ok(inv.backpack.every((s) => s === null), "no slot used");
+  assert.equal(addItem(inv, "master_tap_key").ok, false, "already have it");
+  assert.equal(removeItem(inv, "master_tap_key"), false, "key items cannot be dropped");
+});
+
+test("a full backpack blocks the pickup and changes nothing", () => {
+  const inv = createInventory();
+  for (let i = 0; i < 10; i++) addItem(inv, "hops", 10); // ten full stacks
+  assert.equal(canAdd(inv, "hops"), false); assert.equal(canAdd(inv, "water"), false);
+  const before = JSON.stringify(inv);
+  assert.deepEqual(addItem(inv, "water", 1), { ok: false, added: 0, full: true });
+  assert.equal(JSON.stringify(inv), before);
+  assert.equal(BACKPACK_FULL_MESSAGE, "Backpack full \u2014 drink or combine something first.");
+  assert.equal(canAdd(inv, "master_tap_key"), true, "a key item never needs a slot");
+});
+
+test("an add that only partly fits is refused whole (no half pickups)", () => {
+  const inv = createInventory();
+  for (let i = 0; i < 9; i++) addItem(inv, "hops", 10);
+  addItem(inv, "hops", 9); // last slot: 9 of 10
+  assert.equal(addItem(inv, "hops", 2).ok, false);
+  assert.equal(countOf(inv, "hops"), 99);
+  assert.equal(addItem(inv, "hops", 1).ok, true);
+});
+
+test("removeItem takes from later slots first and clears empty slots", () => {
+  const inv = createInventory();
+  addItem(inv, "hops", 13);
+  assert.equal(removeItem(inv, "hops", 5), true);
+  assert.deepEqual(inv.backpack.slice(0, 2), [{ itemId: "hops", qty: 8 }, null], "the later stack went first and its slot is free");
+  assert.equal(countOf(inv, "hops"), 8);
+  assert.equal(removeItem(inv, "hops", 9), false, "not enough: unchanged"); assert.equal(countOf(inv, "hops"), 8);
+});
+
+test("crafting: hops + water instantly makes a fresh brew, in either order; it spends exactly the inputs", () => {
+  const inv = createInventory();
+  addItem(inv, "hops", 2); addItem(inv, "water", 1);
+  assert.deepEqual(partnersOf("hops"), ["water"]);
+  const r = craft(inv, "water", "hops");
+  assert.equal(r.ok, true); assert.deepEqual(r.output, { itemId: "fresh_brew", qty: 1 });
+  assert.deepEqual([countOf(inv, "hops"), countOf(inv, "water"), countOf(inv, "fresh_brew")], [1, 0, 1]);
+  assert.equal(craft(inv, "hops", "water").ok, false, "no water left");
+  assert.equal(craft(inv, "hops", "hops").ok, false, "not a recipe");
+});
+
+test("a recipe with requiresUnlockFlag only works once its flag is on", () => {
+  const inv = createInventory();
+  addItem(inv, "fresh_brew", 1); addItem(inv, "hops", 1);
+  assert.equal(findRecipe("fresh_brew", "hops", () => false), null);
+  assert.equal(craft(inv, "fresh_brew", "hops", () => false).ok, false);
+  assert.deepEqual(partnersOf("fresh_brew", () => false), []);
+  const flags = { drink_ipa: true };
+  assert.equal(craft(inv, "fresh_brew", "hops", (f) => !!flags[f]).ok, true);
+  assert.equal(countOf(inv, "bitter_brew"), 1);
+});
+
+test("crafting never eats the ingredients when the result has nowhere to go", () => {
+  const inv = createInventory();
+  for (let i = 0; i < 8; i++) inv.backpack[i] = { itemId: "hops", qty: 10 };
+  inv.backpack[8] = { itemId: "water", qty: 2 };      // removing one leaves the slot in use
+  inv.backpack[9] = { itemId: "fresh_brew", qty: 5 }; // the result's stack is already full
+  const before = JSON.stringify(inv);
+  const r = craft(inv, "hops", "water");
+  assert.deepEqual([r.ok, r.message], [false, BACKPACK_FULL_MESSAGE]);
+  assert.equal(JSON.stringify(inv), before, "nothing was spent");
+});
+
+test("using a brew tops the mug up and is refused (and kept) while the mug is full", () => {
+  const inv = createInventory();
+  addItem(inv, "fresh_brew", 2);
+  let full = true, fill = 0;
+  const ctx = { mugFull: () => full, topUp: (n) => { fill += n; return n; } };
+  assert.equal(useItem(inv, "fresh_brew", ctx).ok, false); assert.equal(countOf(inv, "fresh_brew"), 2);
+  full = false;
+  const r = useItem(inv, "fresh_brew", ctx);
+  assert.deepEqual([r.ok, fill, countOf(inv, "fresh_brew")], [true, 2, 1]);
+  assert.equal(useItem(inv, "hops", ctx).ok, false, "hops are not usable");
+});
+
+test("data is consistent: recipes use real items, two inputs, sane stacks; pickups, counters and key flags point at real items", () => {
+  const ids = new Set(ITEMS.map((i) => i.id)); assert.equal(ids.size, ITEMS.length);
+  for (const i of ITEMS) { assert.ok(i.name && i.tip && i.color && i.mark); assert.ok(i.maxStack >= 1); if (i.keyItem) assert.equal(i.maxStack, 1); }
+  for (const r of RECIPES) {
+    assert.equal(r.inputs.length, 2, r.id);
+    for (const x of [...r.inputs, r.output]) { assert.ok(ids.has(x.itemId), `${r.id}: ${x.itemId}`); assert.ok(Number.isInteger(x.qty) && x.qty >= 1); }
+    assert.ok(!itemDef(r.output.itemId).keyItem);
+    if (r.requiresUnlockFlag) assert.match(r.requiresUnlockFlag, /^[a-z][a-z0-9_]*$/);
+  }
+  for (const id of [...Object.values(PICKUP_ITEMS), ...Object.values(COUNTER_ITEMS), ...Object.values(KEY_ITEM_FLAGS)]) assert.ok(ids.has(id), id);
+  for (const id of Object.values(KEY_ITEM_FLAGS)) assert.ok(itemDef(id).keyItem);
+});
+
+// ---- in the sim: pickups ----
+function stateWithDrop(kind) {
+  const s = createState(room, propDefs);
+  s.pickups.length = 0; // only our drop
+  s.pickups.push({ id: "drop-t", kind, x: s.player.x, y: s.player.y, ttl: 600, drop: true });
+  return s;
+}
+test("walking over hops puts them in the backpack; with no room they stay on the ground and warn once", () => {
+  const s = stateWithDrop("hops");
+  stepPickups(s);
+  assert.equal(countOf(s.player.inventory, "hops"), 1); assert.equal(s.pickups.length, 0);
+  assert.deepEqual(s.events.map((e) => [e.type, e.kind]), [["pickup", "hops"]]);
+  const full = stateWithDrop("hops");
+  for (let i = 0; i < 10; i++) addItem(full.player.inventory, "hops", 10);
+  for (let i = 0; i < 100; i++) stepPickups(full);
+  assert.equal(full.pickups.length, 1, "still lying there");
+  assert.equal(countOf(full.player.inventory, "hops"), 100);
+  assert.equal(full.events.filter((e) => e.type === "backpack_full").length, 2, "one warning per ~1.5 s, not one per tick");
+  removeItem(full.player.inventory, "hops", 1); stepPickups(full);
+  assert.equal(full.pickups.length, 0, "room again: picked up");
+});
+
+test("a forgotten pint (acts on the mug) is never blocked by a full backpack", () => {
+  const s = stateWithDrop("forgotten_pint");
+  for (let i = 0; i < 10; i++) addItem(s.player.inventory, "hops", 10);
+  s.player.loadout.fill = 1; stepPickups(s);
+  assert.equal(s.pickups.length, 0); assert.equal(s.player.loadout.fill, 4);
+});
+
+test("the snapshot reports the inventory with the equipped weapon and drink mode from the loadout", () => {
+  const s = createState(room, propDefs);
+  addItem(s.player.inventory, "hops", 3); addItem(s.player.inventory, "master_tap_key");
+  const inv = snapshot(s).player.inventory;
+  assert.equal(inv.equippedWeapon, "chipped_pub_glass"); assert.equal(inv.activeDrinkMode, "lager");
+  assert.deepEqual(inv.backpack[0], { itemId: "hops", qty: 3 }); assert.deepEqual(inv.keyItems, ["master_tap_key"]);
+  inv.backpack[0].qty = 99; assert.equal(s.player.inventory.backpack[0].qty, 3, "the snapshot is a copy");
+});
+
+// ---- saves ----
+test("saves carry the inventory (schema 2): equipped weapon, drink mode, backpack, key items", () => {
+  assert.equal(SAVE_VERSION, 2);
+  const s = createState(room, propDefs);
+  addItem(s.player.inventory, "hops", 12); addItem(s.player.inventory, "water", 4); addItem(s.player.inventory, "master_tap_key");
+  s.player.loadout.drink = "stout";
+  const save = JSON.parse(JSON.stringify(makeSave(s, createStory())));
+  assert.equal(save.v, 2);
+  assert.equal(save.inventory.equippedWeapon, "chipped_pub_glass"); assert.equal(save.inventory.activeDrinkMode, "stout");
+  assert.equal(save.inventory.backpack.length, 10); assert.deepEqual(save.inventory.keyItems, ["master_tap_key"]);
+  const clean = sanitizeSave(save, room, PLAYER_MAX_HP);
+  assert.deepEqual(serializeInventory(clean.inventory), serializeInventory(s.player.inventory));
+  const t = makeTransitionSave(s, createStory(), { room: "rotten_woods_01", x: 18, y: 25 });
+  assert.deepEqual(t.inventory.backpack[0], { itemId: "hops", qty: 10 }, "room changes keep the backpack");
+});
+
+test("a version 1 save (no inventory) still loads; a hostile inventory is cleaned, never trusted", () => {
+  const s = createState(room, propDefs);
+  const v1 = JSON.parse(JSON.stringify(makeSave(s, createStory()))); v1.v = 1; delete v1.inventory;
+  const clean = sanitizeSave(v1, room, PLAYER_MAX_HP);
+  assert.ok(clean); assert.equal(clean.inventory, null);
+  const hostile = sanitizeInventory({ backpack: [{ itemId: "hops", qty: 999 }, { itemId: "nope", qty: 1 }, { itemId: "master_tap_key", qty: 1 }, { itemId: "water", qty: -2 }, "x", null, { itemId: "water", qty: 1.5 }].concat(Array(20).fill({ itemId: "water", qty: 1 })), keyItems: ["master_tap_key", "master_tap_key", "hops", "zzz"] });
+  assert.equal(hostile.backpack.length, 10);
+  assert.deepEqual(hostile.backpack[0], { itemId: "hops", qty: 10 }, "clamped to maxStack");
+  assert.deepEqual([hostile.backpack[1], hostile.backpack[2], hostile.backpack[3]], [null, null, null], "unknown, key item and bad qty slots are emptied");
+  assert.deepEqual(hostile.keyItems, ["master_tap_key"], "only real, unique key items");
+  assert.deepEqual(sanitizeInventory("junk"), createInventory());
+});
+
+// ---- the inventory screen's logic ----
+import { createInventoryMenu } from "../src/ui/inventoryMenu.js";
+function menuWith(setup, flags = {}) {
+  const inv = createInventory(); setup(inv);
+  let fill = flags.__fill ?? 2; const cap = 6;
+  const ctx = { flagOn: (f) => !!flags[f], mugFull: () => fill >= cap, topUp: (n) => { const add = Math.min(n, cap - fill); fill += add; return add; } };
+  return { inv, menu: createInventoryMenu(inv, ctx), get fill() { return fill; } };
+}
+test("the cursor moves around a 2 x 5 grid and stays inside it", () => {
+  const { menu } = menuWith(() => {});
+  menu.move(1, 0); menu.move(1, 0); assert.equal(menu.cursor, 2);
+  menu.move(0, 1); assert.equal(menu.cursor, 7);
+  menu.move(0, 1); menu.move(9, 0); assert.equal(menu.cursor, 9);
+  menu.move(-9, -1); assert.equal(menu.cursor, 0);
+  const v = menu.view(); assert.deepEqual([v.cols, v.rows, v.slots.length], [5, 2, 10]);
+});
+test("pick an item, the compatible partner lights up, confirm on it to combine", () => {
+  const m = menuWith((i) => { addItem(i, "hops", 2); addItem(i, "water", 1); addItem(i, "hops", 0); });
+  m.inv.backpack[5] = { itemId: "water", qty: 1 }; m.inv.backpack[1] = null; // hops slot 0, water slot 5
+  assert.equal(m.menu.confirm().sound, "select");
+  let v = m.menu.view();
+  assert.ok(v.slots[0].picked); assert.ok(v.slots[5].partner, "water is a partner for hops"); assert.match(v.message, /Combine with Water/);
+  m.menu.setCursor(5);
+  const r = m.menu.confirm();
+  assert.equal(r.sound, "craft"); assert.equal(countOf(m.inv, "fresh_brew"), 1);
+  assert.equal(m.menu.picked, null);
+});
+test("confirm on the picked item again uses it; a full mug refuses and keeps the brew", () => {
+  const m = menuWith((i) => addItem(i, "fresh_brew", 2));
+  m.menu.confirm(); assert.match(m.menu.view().message, /confirm again to use/);
+  assert.equal(m.menu.confirm().sound, "use");
+  assert.deepEqual([m.fill, countOf(m.inv, "fresh_brew")], [4, 1]);
+  m.menu.confirm(); assert.equal(m.menu.confirm().sound, "use"); // +2 more: the mug (6) is now full
+  assert.deepEqual([m.fill, countOf(m.inv, "fresh_brew")], [6, 0]);
+  const full = menuWith((i) => addItem(i, "fresh_brew", 2), { __fill: 6 });
+  full.menu.confirm(); assert.equal(full.menu.confirm().sound, "no");
+  assert.equal(countOf(full.inv, "fresh_brew"), 2, "a full mug does not waste a brew");
+});
+
+test("cancel drops the pick first; a wrong partner says so and keeps the pick; clicking a slot works like moving + confirming", () => {
+  const m = menuWith((i) => { addItem(i, "hops", 1); addItem(i, "water", 1); addItem(i, "fresh_brew", 1); });
+  m.menu.confirm(); assert.equal(m.menu.picked, 0);
+  m.menu.setCursor(2); assert.equal(m.menu.confirm().sound, "no"); assert.match(m.menu.view().message, /don't combine|Not enough/);
+  assert.equal(m.menu.picked, 0, "still holding the hops");
+  assert.equal(m.menu.cancel(), true); assert.equal(m.menu.picked, null);
+  assert.equal(m.menu.cancel(), false, "nothing picked: the screen closes");
+  assert.equal(m.menu.clickSlot(0).sound, "select"); assert.equal(m.menu.cursor, 0);
+  assert.equal(m.menu.clickSlot(1).sound, "craft");
+});
+test("a gated recipe only lights up its partner once the flag is on", () => {
+  const off = menuWith((i) => { addItem(i, "fresh_brew", 1); addItem(i, "hops", 1); });
+  off.menu.confirm(); assert.ok(!off.menu.view().slots[1].partner);
+  const on = menuWith((i) => { addItem(i, "fresh_brew", 1); addItem(i, "hops", 1); }, { drink_ipa: true });
+  on.menu.confirm(); assert.ok(on.menu.view().slots[1].partner);
+});

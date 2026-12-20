@@ -74,6 +74,31 @@
     #journal .q span { display: block; color: #cfe3cf; }
     #journal .q.done b, #journal .q.done span { color: #8fb08f; }
     #journal .meta { margin-top: calc(var(--s) * 3px); color: #f1d38a; }
+    /* Backpack (I): a centred panel with a 2 x 5 grid. Sized in picture px like the rest of the UI. */
+    #inventory { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(8, 14, 8, .55);
+                 font: 400 calc(var(--s) * 6px) / 1.25 "Pixelify Sans", monospace; color: #f2f7f2; }
+    #inventory.show { display: flex; }
+    #inventory .panel { box-sizing: border-box; width: calc(var(--s) * 176px); padding: calc(var(--s) * 5px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; }
+    #inventory h3 { display: flex; justify-content: space-between; margin: 0 0 calc(var(--s) * 2px); font-size: calc(var(--s) * 8px); color: #f1d38a; font-weight: 400; }
+    #inventory .x { all: unset; cursor: pointer; color: #cfe3cf; padding: 0 calc(var(--s) * 2px); }
+    #inventory .eq { color: #cfe3cf; margin-bottom: calc(var(--s) * 3px); }
+    #inventory .grid { display: grid; gap: calc(var(--s) * 2px); }
+    #inventory .slot { all: unset; box-sizing: border-box; position: relative; height: calc(var(--s) * 26px); cursor: pointer; background: #0e1a0e;
+                       border: calc(var(--s) * 1px) solid #3a5a3a; display: flex; align-items: center; justify-content: center; }
+    #inventory .slot.cur { border-color: #f1d38a; box-shadow: 0 0 0 calc(var(--s) * 1px) #f1d38a; }
+    #inventory .slot.picked { background: #2a3a1a; border-color: #fff1c7; }
+    #inventory .slot.partner { border-color: #6ab4ff; background: #12242e; }
+    #inventory .slot i { font-style: normal; display: flex; align-items: center; justify-content: center; width: calc(var(--s) * 16px); height: calc(var(--s) * 16px);
+                         color: #101810; font-size: calc(var(--s) * 9px); border: calc(var(--s) * 1px) solid #101810; box-sizing: border-box; }
+    #inventory .slot b { position: absolute; right: calc(var(--s) * 2px); bottom: calc(var(--s) * 1px); font-weight: 400; color: #fff1c7; text-shadow: 0 calc(var(--s) * 1px) #000; }
+    #inventory .keys { margin-top: calc(var(--s) * 3px); color: #cfe3cf; display: flex; flex-wrap: wrap; gap: calc(var(--s) * 3px); align-items: center; }
+    #inventory .keys em { color: #f1d38a; font-style: normal; }
+    #inventory .keys .key i { display: inline-flex; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); font-style: normal; align-items: center; justify-content: center;
+                              color: #101810; font-size: calc(var(--s) * 6px); vertical-align: middle; }
+    #inventory .none { color: #7f957f; }
+    #inventory .tip { margin-top: calc(var(--s) * 3px); min-height: calc(var(--s) * 15px); color: #f2f7f2; }
+    #inventory .msg { min-height: calc(var(--s) * 8px); color: #f1d38a; }
+    #inventory .hint { margin-top: calc(var(--s) * 2px); color: #7f957f; }
     /* Health hearts (top-left) and the defeat message, sized in picture px like everything else. */
     #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
     #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }

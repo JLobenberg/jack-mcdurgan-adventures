@@ -28,6 +28,10 @@ import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugD
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS, DODGE } from "./sim/index.js";
 import { createJournal } from "./ui/journal.js";
+import { createInventoryMenu } from "./ui/inventoryMenu.js";
+import { createInventoryView } from "./ui/inventoryView.js";
+import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
+import { COUNTER_ITEMS, KEY_ITEM_FLAGS, itemDef } from "./data/inventory_items.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
@@ -90,7 +94,7 @@ fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
 const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 RB: spill \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 LT: brew \u00b7 Y: drink \u00b7 View: journal \u00b7 Start: menu";
 let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
-const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Z: smack \u00b7 X: spill \u00b7 C: foam \u00b7 Space: dodge \u00b7 Shift: block \u00b7 E: talk \u00b7 R: brew \u00b7 Q: drink \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Z: smack \u00b7 X: spill \u00b7 C: foam \u00b7 Space: dodge \u00b7 Shift: block \u00b7 E: talk \u00b7 R: brew \u00b7 Q: drink \u00b7 I: pack \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -129,7 +133,8 @@ state.pickups = buildPickups(room, state.collected);
 if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
-const journal = createJournal(stageEl, quests, story);
+const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
+const journal = createJournal(stageEl, quests, story, resources);
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
 const hud = createHud(stageEl);
 let talkingTo = null; // the NPC whose conversation is open
@@ -154,7 +159,6 @@ function interact() {
 const promptFor = (hit) => (hit && hit.target.dialogue ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
-const resources = () => ({ hops: Number(story.get("hops")) || 0, water: Number(story.get("water")) || 0 });
 function chooseDrink(n) {
   const d = DRINKS[n - 1];
   if (!d) return;
@@ -166,7 +170,7 @@ function brew() {
   const r = resources();
   if (loadout.fill >= capacity(loadout)) flash("The mug is already full");
   else if (r.hops < 1 || r.water < 1) flash("Brewing needs 1 hops and 1 water");
-  else { story.apply({ hops: { add: -1 }, water: { add: -1 } }); topUp(loadout, BREW_FILL); flash(`Brewed a top-up (+${BREW_FILL})`); }
+  else { removeItem(state.player.inventory, "hops", 1); removeItem(state.player.inventory, "water", 1); topUp(loadout, BREW_FILL); flash(`Brewed a top-up (+${BREW_FILL})`); }
 }
 let freeze = 0; // seconds of hitstop left (presentation only: the sim just isn't advanced)
 let lastTap = Number(story.get("tap_refill")) || 0, lastTier = Number(story.get("mug_tier")) || 1;
@@ -187,8 +191,8 @@ function syncMug() {
     if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "R"}) or find a refill` : "Out of drink"); continue; }
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
+    if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
     if (ev.type !== "pickup") continue;
-    if (ev.kind === "hops" || ev.kind === "water") story.apply({ [ev.kind]: { add: 1 } });
     if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
     flash(PICKUP_TEXT[ev.kind] || "Picked up");
   }
@@ -196,6 +200,23 @@ function syncMug() {
   if (tap !== lastTap) { lastTap = tap; loadout.fill = capacity(loadout); flash("The mug is full"); }
   const tier = Number(story.get("mug_tier")) || 1;
   if (tier !== lastTier) { lastTier = tier; setMugTier(loadout, tier); flash(`New mug: ${mugDef(loadout.mug).name}`); }
+  syncInventory();
+}
+// Things the story hands over (a conversation's effects, the Combat Test's starter kit, an old save's counters) reach the backpack here:
+// the hops / water story counters move in as room allows (the rest wait), and a key-item flag adds its key item once, with a toast.
+let fullToldAt = 0;
+function syncInventory() {
+  const inv = state.player.inventory;
+  for (const [counter, itemId] of Object.entries(COUNTER_ITEMS)) {
+    const want = Math.floor(Number(story.get(counter)) || 0);
+    if (want < 1) continue;
+    const n = Math.min(want, roomFor(inv, itemId));
+    if (n > 0 && addItem(inv, itemId, n).ok) story.apply({ [counter]: { add: -n } });
+    if (n < want && performance.now() - fullToldAt > 4000) { fullToldAt = performance.now(); hud.say(BACKPACK_FULL_MESSAGE, 2600); }
+  }
+  for (const [flag, itemId] of Object.entries(KEY_ITEM_FLAGS)) {
+    if (story.get(flag) && !hasKeyItem(inv, itemId) && addItem(inv, itemId).ok) hud.say(`Key item: ${itemDef(itemId).name}`, 2600);
+  }
 }
 
 // ---- Leaving: fade to black, then reload (a room is built once per page load) -----------------------------
@@ -294,8 +315,38 @@ function openPause() {
   pauseMenu.open(); pauseOpen = true;
 }
 function closePause() { pauseOpen = false; pauseView.hide(); }
+// ---- The backpack (I; on a pad: Start menu > Inventory) ------------------------------------------------------------------------
+// The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
+let invOpen = false, invDrawn = "";
+const invCtx = { flagOn: (f) => !!story.get(f), mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n) };
+const invMenu = createInventoryMenu(state.player.inventory, invCtx);
+const invSound = (r) => { if (r && (r.sound === "select" || r.sound === "craft" || r.sound === "use")) sfx.play("select"); };
+const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClose: () => closeInventory() });
+function openInventory() {
+  if (!started || pauseOpen || leaving || dialogue.isOpen || state.player.defeated || invOpen) return;
+  if (journal.open) journal.toggle();
+  invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
+}
+function closeInventory() { if (!invOpen) return; invOpen = false; invView.hide(); sfx.play("move"); }
+// Keys while the backpack is open. True if the key was used.
+function invInput(code) {
+  if (code === "ArrowLeft") invMenu.move(-1, 0); else if (code === "ArrowRight") invMenu.move(1, 0);
+  else if (code === "ArrowUp") invMenu.move(0, -1); else if (code === "ArrowDown") invMenu.move(0, 1);
+  else if (code === "Enter" || code === "KeyE" || code === "Space") invSound(invMenu.confirm());
+  else if (code === "Escape" || code === "KeyI" || code === "Tab") { if (!invMenu.cancel()) closeInventory(); }
+  else return false;
+  return true;
+}
+function drawInventory() {
+  const v = invMenu.view();
+  const header = { weapon: mugDef(loadout.mug).name, drink: (DRINKS.find((d) => d.id === loadout.drink) || DRINKS[0]).name, fill: `Drink ${loadout.fill}/${capacity(loadout)}` };
+  const keys = padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows: move  \u00b7  Enter: pick / combine / use  \u00b7  Esc or I: close";
+  const sig = JSON.stringify([v, header, keys]);
+  if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys); }
+}
 function pauseAction(action) {
   if (action === "resume") closePause();
+  else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
   else if (action === "music") { music.toggleMute(); hint.textContent = hintText(); }
   else if (action === "fullscreen") toggleFullscreen();
@@ -312,7 +363,7 @@ function openCombatSummary() {
     "Waves beaten: all of them",
     `Hearts left: ${left} of ${state.player.maxHp}`,
     `Mug: ${mugDef(loadout.mug).name}   Drink left: ${loadout.fill} of ${capacity(loadout)}`,
-    `Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`
+    `Hops: ${resources().hops}   Water: ${resources().water}`
   ], "Dungeon Cleared");
   pauseOpen = true;
 }
@@ -322,7 +373,7 @@ function openSummary() {
   pauseMenu.openSummary([
     `Quests completed: ${done} of ${quests.length}`,
     `Discoveries: ${Number(story.get("discoveries")) || 0} of 3`,
-    `Mug: ${mugDef(loadout.mug).name}   Hops: ${Number(story.get("hops")) || 0}   Water: ${Number(story.get("water")) || 0}`,
+    `Mug: ${mugDef(loadout.mug).name}   Hops: ${resources().hops}   Water: ${resources().water}`,
     "The Brewery of Doom awaits... next update."
   ]);
   pauseOpen = true;
@@ -362,6 +413,12 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keydown", (e) => {
   if (!started || pauseOpen || e.titleHandled) return;
   if (e.repeat) return;
+  if (invOpen) { // the backpack has the keyboard: M still opens the menu, everything else is its own
+    if (e.code === "KeyM") { e.preventDefault(); closeInventory(); openPause(); return; }
+    if (invInput(e.code)) e.preventDefault();
+    return;
+  }
+  if (e.code === "KeyI" && !dialogue.isOpen && !state.player.defeated) { e.preventDefault(); openInventory(); return; }
   if (e.code === "KeyM") { e.preventDefault(); if (journal.open) journal.toggle(); else openPause(); return; }
   if (e.code === "Escape" && journal.open) { e.preventDefault(); journal.toggle(); return; } // Esc leaves fullscreen in the browser; it only closes the journal
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
@@ -404,9 +461,14 @@ function cycleDrink(dir) {
 }
 let dodgeBlock = false; // set when B was used for a menu / dialogue, so the same press doesn't also dodge; cleared on release
 function padPress(b) {
-  if (b === "b" && (!started || pauseOpen || dialogue.isOpen || journal.open)) dodgeBlock = true;
+  if (b === "b" && (!started || pauseOpen || dialogue.isOpen || journal.open || invOpen)) dodgeBlock = true;
   const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyM" }[b];
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
+  if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape" }[b];
+    if (code) invInput(code); else if (b === "start" || b === "back") closeInventory();
+    return;
+  }
   if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
   if (b === "back") { journal.toggle(); return; }
   if (dialogue.choosing) {
@@ -474,7 +536,7 @@ function frame(now) {
   if (pad.presses.length) music.unlock(); // a pad press is a user gesture too
   for (const b of pad.presses) padPress(b);
   const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
-  const paused = dialogue.isOpen || !started || pauseOpen || leaving;
+  const paused = dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
   if (paused) dodgeBlock = dodgeBlock || held.dodge; else if (!held.dodge) dodgeBlock = false;
   const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false } : { ...held, dodge: held.dodge && !dodgeBlock };
   const frozen = freeze > 0; freeze = Math.max(0, freeze - frameSeconds); // hitstop: skip simulating for a few frames after a hit
@@ -489,6 +551,7 @@ function frame(now) {
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !pauseOpen) checkZones();
   journal.update();
+  if (invOpen) drawInventory();
   if (started && !pauseOpen) autosave(frameSeconds);
   if (!started) { const v = titleMenu.view(); titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) pauseView.show(pauseMenu.view());

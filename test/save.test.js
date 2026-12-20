@@ -40,7 +40,7 @@ test("a defeated Jack is not saved", () => {
 
 test("bad or foreign data is rejected, never thrown on", () => {
   const good = makeSave(createState(room, propDefs), createStory());
-  for (const bad of [null, undefined, 5, "x", [], {}, { ...good, v: 2 }, { ...good, room: "elsewhere" },
+  for (const bad of [null, undefined, 5, "x", [], {}, { ...good, v: 3 }, { ...good, room: "elsewhere" },
     { ...good, player: { x: "a", y: 1, hp: 3 } }, { ...good, player: { x: 999, y: 1, hp: 3 } }, { ...good, player: null }]) {
     assert.equal(sanitizeSave(bad, room, PLAYER_MAX_HP), null, JSON.stringify(bad)?.slice(0, 60));
   }
