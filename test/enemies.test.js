@@ -85,10 +85,11 @@ test("defeating an enemy takes its hp to 0; it stops moving and can't hurt Jack"
   const e = s.enemies[0];
   assert.equal(e.hp, 0);
   const x = e.x;
+  const hpAfterKill = s.player.hp;
   run(s, IDLE, 120);
   assert.equal(e.mode, "dead");
   assert.equal(e.x, x);
-  assert.equal(s.player.hp, PLAYER_MAX_HP - 0 > 0 ? s.player.hp : 0);
+  assert.equal(s.player.hp, hpAfterKill);
 });
 
 test("at 0 hp Jack is defeated, controls stop, then he respawns at the start with full health and the room reset", () => {

@@ -9,7 +9,7 @@ export function wrapLines(text, measure, maxWidth) {
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       const trial = line ? `${line} ${word}` : word;
       if (measure(trial) <= maxWidth) { line = trial; continue; }
-      if (line) { lines.push(line); line = ""; }
+      if (line) lines.push(line);
       let rest = word;
       while (measure(rest) > maxWidth) { // a single word wider than the box
         let n = [...rest].length - 1;

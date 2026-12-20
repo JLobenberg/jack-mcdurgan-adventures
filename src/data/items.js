@@ -50,6 +50,3 @@ export const REFILL_FILL = 2; // a beer_refill drop (some enemies leave one) top
 
 // Deferred ranged attack: locked behind this story flag, which starts (and in the pilot stays) false.
 export const RANGED = { id: "jameson_shot", flag: "has_jameson_shots", unlocked: false, art: ["jameson-shot.png", "jameson-shot-flame.png"] };
-
-// Effects art still to be drawn (names only). The renderer draws flat placeholders meanwhile.
-export const EFFECT_ART = ["swing-arc", "foam-splash-cone", "stout-puddle-decal", "fart-attack-telegraph"];

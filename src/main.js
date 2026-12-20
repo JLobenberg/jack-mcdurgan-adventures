@@ -38,7 +38,7 @@ import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
-import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS, DODGE } from "./sim/index.js";
+import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
 import { restoreVictories } from "./sim/state.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
@@ -88,8 +88,8 @@ const state = createState(room, propDefs);
 if (started) beginSession();
 
 // ?view=topdown shows the original straight-down camera for comparison.
-const view = new URLSearchParams(location.search).get("view") || "tilted";
-const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?debug=1 shows footprints
+const view = params.get("view") || "tilted";
+const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 const renderer = createRenderer(canvas, room, { companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
@@ -203,7 +203,7 @@ const chapter = document.getElementById("chapter");
 let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
 function updateAdventure(dt) {
-  chapter.hidden = pausedForUI() || journal.open || !!practice;
+  chapter.hidden = pausedForUI() || !!practice;
   if (chapterVersion !== story.version || chapterPad !== padMode) {
     chapterPad = padMode;
     chapterVersion = story.version;
@@ -237,11 +237,16 @@ const stage = room.cast && createCompanyStage(stageEl, state, story, music, rend
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
+function releaseNpcFacing() {
+  if (!talkingTo) return;
+  renderer.setNpcFacing(talkingTo.id, null);
+  talkingTo = null;
+}
 function interact(choice) {
   if (dialogue.isOpen) {
     const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
-    if (r === "closed" && talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; }
+    if (r === "closed") releaseNpcFacing();
     return;
   }
   if (state.player.defeated) return;
@@ -416,7 +421,16 @@ function flash(text, ms = 2500) {
   hintTimer = setTimeout(() => { hint.textContent = ""; }, ms);
 }
 
-const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
+function getOptions() {
+  return { music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
+}
+function toggleOption(action) {
+  if (action === "music") music.toggleMute();
+  else if (action === "fullscreen") toggleFullscreen();
+  else if (action === "display") renderer.toggleDisplayMode();
+  else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
+}
+const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions });
 let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
@@ -441,7 +455,6 @@ function titleAction(action) {
     if (verb !== "erase" && id === campaign.id) {
       started = true;
       beginSession();
-      if (adventure) recordVisit(story, room.id);
       titleView.hide();
       startGameMusic();
       saveNow();
@@ -450,13 +463,10 @@ function titleAction(action) {
       leave(`${location.pathname}?campaign=${id}&${extra}`, true);
     }
   }
-  else if (action === "music") music.toggleMute();
-  else if (action === "fullscreen") toggleFullscreen();
-  else if (action === "display") renderer.toggleDisplayMode();
-  else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); } // a buzz to show it is on
+  else toggleOption(action);
 }
 
-const pauseMenu = createPauseMenu({ getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
+const pauseMenu = createPauseMenu({ getOptions });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   const save = makeSave(state, story) || session.read()?.save;
@@ -535,10 +545,6 @@ function pauseAction(action) {
   else if (action === "tutorials") journal.help();
   else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
-  else if (action === "music") { music.toggleMute(); }
-  else if (action === "fullscreen") toggleFullscreen();
-  else if (action === "display") renderer.toggleDisplayMode();
-  else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); }
   else if (action === "save-exit") {
     const message = manualSave();
     if (message !== "Game saved") pauseMenu.setNotice(message);
@@ -546,6 +552,7 @@ function pauseAction(action) {
   }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
+  else toggleOption(action);
 }
 function openCombatSummary() {
   saveNow();
@@ -584,7 +591,7 @@ function menuInput(code) {
   if (leaving) return true;
   // A long text screen (Controls): Up / Down scroll it, so the Back button never hides lines.
   const dir = code === "ArrowUp" ? -1 : code === "ArrowDown" ? 1 : 0;
-  if (dir && (started ? pauseOpen : true)) {
+  if (dir && (!started || pauseOpen)) {
     const menu = started ? pauseMenu : titleMenu, v = menu.view();
     if (v.scroll) { (started ? pauseView : titleView).scrollText(dir); return true; }
   }
@@ -664,7 +671,6 @@ window.addEventListener("keydown", () => setInputMode(false), true);
 window.addEventListener("pointermove", () => setInputMode(false, true), true);
 window.addEventListener("click", () => setInputMode(false, true), true);
 // ---- Gamepad: button presses become the same actions the keys trigger ---------------------------------
-const dialogueClosedBy = () => { if (talkingTo) { renderer.setNpcFacing(talkingTo.id, null); talkingTo = null; } };
 function cycleDrink(dir) {
   const ids = DRINKS.map((d) => d.id);
   let i = ids.indexOf(loadout.drink);
@@ -703,8 +709,8 @@ function padPress(b) {
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
     if (b === "lb") { invMenu.cancel(); return; }
     if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }
-    const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape" }[b];
-    if (code) invInput(code); else if (b === "start" || b === "back") closeInventory();
+    if (b === "start" || b === "back") closeInventory();
+    else if (code) invInput(code);
     return;
   }
   if (b === "start") { openPause(); return; }
@@ -719,7 +725,7 @@ function padPress(b) {
   if (b === "a") interact();
   else if (b === "b") {
     if (company?.active) return;
-    if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
+    if (dialogue.isOpen) { dialogue.close(); releaseNpcFacing(); } // leave the conversation (its effects only apply when heard to the end)
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
   else if (b === "y" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // Y cycles the drinks (RB is the spill, RT the foam splash, LB the block)
 }
@@ -735,7 +741,6 @@ function autosave(dt) {
 }
 window.addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
-if (loaded && started && params.get("skiptitle") !== "1") flash("Progress restored", 3500);
 
 // Room feedback: on-screen cues, the "cleared" banner, and the Retry / Return menu after a defeat (rooms with `retryOnDefeat`).
 const cueDone = new Set(), cueInside = new Set();

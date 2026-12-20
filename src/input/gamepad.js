@@ -7,12 +7,11 @@
 //   Y  next drink        Start  game menu     View (Back)  journal     RS  backpack
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered
-// (one per physical press); "up" and "down" also repeat while held, for menus.
+// (one per physical press). All four directions repeat while held for menus.
 
 export const BUTTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, back: 8, start: 9, check: 10, pack: 11, up: 12, down: 13, left: 14, right: 15 };
 export const DEADZONE = 0.4;
-const EDGE = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start", "check", "pack"];
-const HELD = EDGE;
+const ACTION_BUTTONS = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "back", "start", "check", "pack"];
 const REPEAT_FIRST = 0.4, REPEAT_NEXT = 0.14; // seconds
 
 const pressed = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!b && (typeof b === "object" ? b.pressed || b.value > 0.5 : b > 0.5); };
@@ -31,7 +30,7 @@ export function readPad(pad, moving = false) {
   const up = dpad ? pressed(pad, BUTTONS.up) : active && ay < -threshold;
   const down = dpad ? pressed(pad, BUTTONS.down) : active && ay > threshold;
   const held = new Set();
-  for (const n of HELD) if (pressed(pad, BUTTONS[n])) held.add(n);
+  for (const n of ACTION_BUTTONS) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
   if (left) held.add("left"); if (right) held.add("right");
   return { stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
@@ -55,7 +54,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
       const s = readPad(pad, stickActive);
       stickActive = s.stickActive;
       const presses = [];
-      for (const n of EDGE) if (s.held.has(n) && !prev.has(n)) presses.push(n);
+      for (const n of ACTION_BUTTONS) if (s.held.has(n) && !prev.has(n)) presses.push(n);
       for (const n of ["up", "down", "left", "right"]) {
         if (!s.held.has(n)) continue;
         if (!prev.has(n)) { presses.push(n); repeatAt[n] = clock + REPEAT_FIRST; }

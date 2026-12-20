@@ -3,7 +3,7 @@
 //   inventory = { backpack: Array(10) of { itemId, qty } | null, keyItems: string[] }
 // The equipped weapon and the active drink mode are NOT stored here: they live in the player's loadout (`mug`, `drink`), the single
 // source of truth; `inventoryView()` and the save add them as `equippedWeapon` / `activeDrinkMode`.
-import { BACKPACK_SLOTS, ITEMS, LEGACY_ITEM_IDS, itemDef } from "../data/inventory_items.js";
+import { BACKPACK_SLOTS, LEGACY_ITEM_IDS, itemDef } from "../data/inventory_items.js";
 import { RECIPES, MUG_FOR } from "../data/recipes.js";
 
 export const BACKPACK_FULL_MESSAGE = "Backpack full \u2014 drink or combine something first.";
@@ -160,4 +160,3 @@ export function sanitizeInventory(raw) {
   }
   return inv;
 }
-export const ITEM_IDS = ITEMS.map((i) => i.id);

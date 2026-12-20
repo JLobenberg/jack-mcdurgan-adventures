@@ -7,7 +7,7 @@
 //   cancel (Esc / B / I): drops the choice, then the pick, then closes the screen
 import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { itemDef } from "../data/inventory_items.js";
-import { countOf, craft, useItem, partnersOf, findRecipe } from "../sim/inventory.js";
+import { craft, useItem, partnersOf } from "../sim/inventory.js";
 
 export const COLS = 5, ROWS = 2;
 
@@ -52,8 +52,8 @@ export function createInventoryMenu(inv, ctx) {
       if (!first) { picked = null; return { sound: "no" }; } // the picked stack vanished
       if (cursor === picked) { // same slot again: use
         const r = useItem(inv, first, ctx);
-        message = r.message; if (!slot(picked)) picked = null; else if (!r.ok) picked = null;
-        if (r.ok) picked = null;
+        message = r.message;
+        picked = null;
         return { sound: r.ok ? "use" : "no", changed: r.ok, used: r.ok ? first : null, restored: r.restored };
       }
       if (!here) { message = "Pick something to combine with."; return { sound: "no" }; }
@@ -91,4 +91,3 @@ export function createInventoryMenu(inv, ctx) {
   };
   return api;
 }
-export { countOf, findRecipe };

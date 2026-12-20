@@ -113,7 +113,6 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
     },
     // Scroll the text area (Up / Down, stick) one step; dir -1 up, +1 down. No effect when the text fits.
     scrollText(dir) { note.scrollBy({ top: dir * Math.max(24, note.clientHeight * 0.35), behavior: "smooth" }); },
-    hide() { el.classList.remove("show"); last = ""; },
-    get visible() { return el.classList.contains("show"); }
+    hide() { el.classList.remove("show"); last = ""; }
   };
 }

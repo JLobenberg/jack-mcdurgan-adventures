@@ -1,5 +1,8 @@
-// Placeholder meshes built from data. Swap this file for sprites/models later.
+// Sprite meshes, effects and fallback geometry.
 import * as THREE from "three";
+import { spriteWorldHeight } from "./camera.js";
+import { LAYER } from "./layers.js";
+import { PIXELS_PER_UNIT } from "./viewport.js";
 
 const KIND_STYLE = {
   tree: { color: 0x2f7d32, height: 2.0 },
@@ -43,12 +46,11 @@ export function buildPlayer(radius) {
   return { group, nose };
 }
 
-// Billboarded character sprite from a 5 x 4 sheet (see anim.js). Unlit so the
-// art keeps its own colours. Uses alphaTest (hard alpha) so it depth-sorts
-// correctly against the 3D greybox obstacles.
-export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH) {
-  let onLoaded = () => {};
-  const texture = new THREE.TextureLoader().load(url, () => onLoaded());
+// Display size is independent of the sheet grid. Alternate poses use the
+// standing character's dimensions even when the source frames are larger.
+export function buildSpriteSheetMesh(url, widthPx, heightPx, cols, rows) {
+  let loaded = false;
+  const texture = new THREE.TextureLoader().load(url, () => { loaded = true; });
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
@@ -56,21 +58,16 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
   texture.repeat.set(1 / cols, 1 / rows);
 
   const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, depthTest: false });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), material);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(widthPx / PIXELS_PER_UNIT, spriteWorldHeight(heightPx)), material);
   mesh.visible = false; // shown once the image has loaded
 
-  const api = {
+  return {
     mesh,
-    loaded: false,
+    get loaded() { return loaded; },
     setFrame(col, row) {
       texture.offset.set(col / cols, 1 - (row + 1) / rows); // v=0 is the bottom row
     }
   };
-  // Show only after load; if the image is missing the caller keeps its fallback.
-  onLoaded = () => {
-    api.loaded = true;
-  };
-  return api;
 }
 
 // Effect strips (assets/sprites/combat): one row of equal frames on a flat magenta (#FF00FF) key. The magenta is made
@@ -153,7 +150,7 @@ export function buildShadow() {
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.02;
-  mesh.renderOrder = 500; // LAYER.SHADOW
+  mesh.renderOrder = LAYER.SHADOW;
   return mesh;
 }
 
@@ -169,7 +166,7 @@ export function buildPropSprite(def, cache, worldH) {
     cache.set(def.id, texture);
   }
   const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(def.size[0] / 16, worldH),
+    new THREE.PlaneGeometry(def.size[0] / PIXELS_PER_UNIT, worldH),
     new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, depthTest: false })
   );
   return mesh;
@@ -183,6 +180,6 @@ export function buildFootprintOverlay(box, color) {
   );
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.set(box.x, 0.03, box.y);
-  mesh.renderOrder = 200000; // LAYER.DEBUG
+  mesh.renderOrder = LAYER.DEBUG;
   return mesh;
 }

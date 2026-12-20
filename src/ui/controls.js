@@ -46,7 +46,6 @@ let mode = "keys";
 export const setControlsMode = (m) => {
   mode = m === "pad" ? "pad" : "keys";
 };
-export const controlsMode = () => mode;
 // The key to name in prompts: "E" with a keyboard, "A" with a pad.
 export const talkKey = () => (mode === "pad" ? "A" : "E");
 

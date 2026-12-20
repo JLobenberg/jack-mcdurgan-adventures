@@ -25,7 +25,6 @@ const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites ma
 export function createRenderer(canvas, room, opts = {}) {
   const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
   const frame = sheet || DEFAULT_SHEET;
-  const JACK = { url: characters.jack || "./assets/sprites/jack.png", frameW: frame.frameW, frameH: frame.frameH };
   const tilted = view !== "topdown";
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -105,8 +104,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const art = opts.companyArt || {};
   const fart = room.id === "dry_village" && art["mr-farty-pants-fart"];
   const gas = fart?.effects;
-  const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1,
-    gas.frameSize[0] / PIXELS_PER_UNIT, spriteWorldHeight(gas.frameSize[1]));
+  const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1);
   if (cloud) scene.add(cloud.mesh);
   const npcSprites = new Map(); // id -> { spr, base }
   for (const n of [...(room.npcs || []), ...(room.cast || []), ...(room.extraCast || [])]) {
@@ -116,7 +114,7 @@ export function createRenderer(canvas, room, opts = {}) {
       if (!url) throw new Error(`room "${room.id}", npc "${n.id}": unknown character "${n.character}"`);
       const [w, h] = portrait?.size || [frame.frameW, frame.frameH];
       const worldH = spriteWorldHeight(h);
-      const spr = buildSpriteSheetMesh(url, w, h, portrait ? 1 : COLS, portrait ? 1 : ROWS, w / PIXELS_PER_UNIT, worldH);
+      const spr = buildSpriteSheetMesh(url, w, h, portrait ? 1 : COLS, portrait ? 1 : ROWS);
       spr.setFrame(0, portrait ? 0 : ROW[n.facing]); // standing: idle column, facing row
       spr.mesh.position.set(n.x, worldH / 2, n.y);
       spr.mesh.renderOrder = sortOrder(n.y, true);
@@ -127,7 +125,7 @@ export function createRenderer(canvas, room, opts = {}) {
       if (room.cast?.includes(n)) {
         for (const action of Object.values(art)) {
           if (action.character !== n.character || (action.effects && !fart)) continue;
-          const pose = buildSpriteSheetMesh(action.url, ...action.frameSize, action.frameCount, action.rows.length, w / PIXELS_PER_UNIT, worldH);
+          const pose = buildSpriteSheetMesh(action.url, w, h, action.frameCount, action.rows.length);
           actions[action.id] = pose;
           scene.add(pose.mesh);
         }
@@ -164,7 +162,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const enemyMeshes = new Map();
   function addPose(m, name) {
     const { file, frameW, frameH, cols, rows } = actionSheets[name];
-    const spr = buildSpriteSheetMesh(file, frameW, frameH, cols, rows, frameW / PIXELS_PER_UNIT, spriteWorldHeight(frameH));
+    const spr = buildSpriteSheetMesh(file, frameW, frameH, cols, rows);
     m.poses[name] = spr;
     scene.add(spr.mesh);
   }
@@ -281,18 +279,16 @@ export function createRenderer(canvas, room, opts = {}) {
     sp.scale.set(0.8, 0.8, 1); return sp;
   };
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
-  if (hitRing) { hitRing.visible = false; hitRing.renderOrder = 200000; scene.add(hitRing); }
+  if (hitRing) { hitRing.visible = false; hitRing.renderOrder = LAYER.DEBUG; scene.add(hitRing); }
 
   const player = buildPlayer(0.4); // greybox box: fallback + the ?view=topdown view
   scene.add(player.group);
 
   // Upright sprite only makes sense in the tilted view (it is edge-on from straight above).
   const sprite = tilted
-    ? buildSpriteSheetMesh(
-        JACK.url, JACK.frameW, JACK.frameH, COLS, ROWS,
-        JACK.frameW / PIXELS_PER_UNIT, spriteWorldHeight(JACK.frameH))
+    ? buildSpriteSheetMesh(characters.jack || "./assets/sprites/jack.png", frame.frameW, frame.frameH, COLS, ROWS)
     : null;
-  const spriteH = spriteWorldHeight(JACK.frameH);
+  const spriteH = spriteWorldHeight(frame.frameH);
   if (sprite) scene.add(sprite.mesh);
   const shadow = buildShadow();
   scene.add(shadow);
@@ -385,7 +381,7 @@ export function createRenderer(canvas, room, opts = {}) {
         if (!m) {
           const url = tilted && e.sprite ? characters[e.sprite] : null;
           m = url
-            ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, spriteWorldHeight(frame.frameH))
+            ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS)
             : { mesh: buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 }), loaded: true, box: true };
           m.current = m.mesh;
           m.poses = {};
@@ -509,7 +505,7 @@ export function createRenderer(canvas, room, opts = {}) {
       guardBar.group.visible = showGuardBar;
       if (showGuardBar) {
         const frac = gd.broken > 0 ? 1 - gd.broken : gd.value / gd.max; // broken: refills as the cooldown runs out
-        guardBar.group.position.set(x, spriteWorldHeight(JACK.frameH) + 0.15, y);
+        guardBar.group.position.set(x, spriteH + 0.15, y);
         guardBar.fill.scale.x = Math.max(0.001, frac);
         guardBar.fill.position.x = -(1 - guardBar.fill.scale.x) * 0.4;
         if (gd.broken > 0) guardBar.fill.material.color.setHex(0x8a8aa0);

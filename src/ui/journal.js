@@ -182,9 +182,6 @@ export function createJournal(
     update() {
       if (shown && drawn !== key()) render();
     },
-    redraw() {
-      if (shown) render();
-    },
     get open() {
       return shown;
     }
