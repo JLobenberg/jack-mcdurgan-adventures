@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "batch": "7-fart-supplement",
-  "status": "staged-not-wired",
+  "status": "integrated",
   "auditCommit": "bf33a8185763b366c09959a43f6b46aa840b6bd9",
   "source": {
     "file": "assets/sprites/mr-farty-pants.png",

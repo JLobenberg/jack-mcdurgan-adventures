@@ -270,3 +270,32 @@ test("the companion punch starts at contact and uses six three-tick poses", () =
   assert.equal(punchFrame(fight, 0), null);
   assert.equal(punchFrame(null, 18), null);
 });
+
+import { createFartCue, cloudPose } from "../src/render/companyActions.js";
+const [gag] = JSON.parse(readFileSync("assets/art-staging/character-animation-batch-7-fart/manifest.json", "utf8")).sheets;
+
+test("pie scene releases sound and cloud together once, then settles without a loop", () => {
+  let plays = 0;
+  const play = () => plays++;
+  assert.equal(createFartCue(gag, "pies", 16, play), null);
+  assert.equal(createFartCue(gag, "friends", 17, play), null);
+  assert.equal(createFartCue(null, "pies", 17, play), null);
+  const cue = createFartCue(gag, "pies", 17, play);
+  assert.deepEqual(cue(.449), { action: gag.id, frame: 2, cloud: null });
+  assert.equal(plays, 0);
+  assert.deepEqual(cue(.450), { action: gag.id, frame: 3, cloud: 0 });
+  assert.equal(plays, 1);
+  assert.deepEqual([.46, .53, .65, .78, .9].map(t => cue(t).cloud), [0, 1, 2, 3, null]);
+  assert.equal(cue(.989).frame, 5);
+  assert.equal(cue(.990), null);
+  assert.equal(cue(20), null);
+  assert.equal(plays, 1);
+  assert.match(gag.audio.existingDiscreet, /fart-discreet\.wav$/);
+});
+
+test("cloud moves away from the back, with the correct depth on all four facings", () => {
+  const [south, north, west, east] = gag.rows.map((_, row) => cloudPose(gag, row, 0));
+  assert.ok(south.order < 0 && north.order > 0 && south.height > north.height);
+  assert.ok(west.x > 0 && east.x < 0);
+  assert.ok(cloudPose(gag, 2, 3).x > west.x && cloudPose(gag, 3, 3).x < east.x);
+});

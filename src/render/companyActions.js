@@ -8,11 +8,7 @@ export function dialogueFrame(sheet, scene, line, seconds) {
     if (!cue.includes(line)) return null;
     const duration = sheet.durationsMs.reduce((sum, n) => sum + n, 0);
     if (ms >= duration * 2) return null;
-    ms %= duration;
-    for (let frame = 0; frame < sheet.frameCount; frame++) {
-      ms -= sheet.durationsMs[frame];
-      if (ms < 0) return frame;
-    }
+    return onceFrame(sheet.durationsMs, ms % duration);
   }
   const frames = cue[line]?.frames;
   if (!frames) return null;
@@ -46,4 +42,42 @@ export function punchFrame(sheet, swing) {
     elapsed -= ticks;
   }
   return null;
+}
+
+function onceFrame(durations, ms) {
+  if (ms < 0) return null;
+  for (const [frame, duration] of durations.entries()) {
+    ms -= duration;
+    if (ms < 0) return frame;
+  }
+  return null;
+}
+
+// One instance per source line. No timers that can outlive skipped dialogue.
+export function createFartCue(sheet, scene, line, play) {
+  if (!sheet?.sceneCues[scene]?.includes(line)) return null;
+  let released = false;
+  return seconds => {
+    const ms = Math.round(seconds * 1000);
+    const frame = onceFrame(sheet.durationsMs, ms);
+    if (frame === null) return null;
+    if (!released && frame >= sheet.releaseFrame) {
+      released = true;
+      play();
+    }
+    const cloud = onceFrame(sheet.effects.durationsMs, ms - sheet.releaseAtMs);
+    return { action: sheet.id, frame, cloud };
+  };
+}
+
+export function cloudPose(sheet, row, frame) {
+  const face = sheet.rows[row];
+  const [x, y] = sheet.effects.emitterFramePx[face];
+  const [dx, dy] = sheet.effects.rearDirection[face];
+  const drift = 7 + frame * 3;
+  return {
+    x: x - sheet.anchor[0] + dx * drift,
+    height: sheet.anchor[1] - y - dy * drift + frame * 2,
+    order: dy > 0 ? 1 : -1
+  };
 }

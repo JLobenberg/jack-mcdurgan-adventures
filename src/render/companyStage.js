@@ -1,4 +1,5 @@
-import { dialogueFrame, drinkPose } from "./companyActions.js";
+import { createSfx } from "../audio/sfx.js";
+import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
 import { paintInterior } from "./interior.js";
 
@@ -89,6 +90,14 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.hidden = caption.hidden = true;
   root.append(canvas, caption);
   const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
+  const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
+  const voice = fart && createSfx({
+    sounds: { release: fart.audio.existingDiscreet },
+    baseUrl: ".",
+    isMuted: () => music.muted,
+    isHidden: () => document.hidden
+  });
+  let gag = null;
   let audio;
   function unlock() {
     if (!window.AudioContext) return;
@@ -102,7 +111,6 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       join: [392, 494, 587],
       creak: [233, 254, 208],
       crash: [95, 64, 41],
-      toot: [119, 93],
       slam: [68],
       cluck: [690, 540]
     };
@@ -110,7 +118,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       const osc = audio.createOscillator(),
         amp = audio.createGain(),
         start = audio.currentTime + i * 0.085;
-      osc.type = id === "join" ? "sine" : id === "toot" ? "sawtooth" : "triangle";
+      osc.type = id === "join" ? "sine" : "triangle";
       osc.frequency.setValueAtTime(hz, start);
       if (id !== "join") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
       amp.gain.setValueAtTime(0.075, start);
@@ -131,13 +139,14 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     cue(key, i) {
       if (key === "pint" && i === 2) sound("creak");
       if (key === "chicken" && i === 1) sound("cluck");
-      if (key === "pies" && i === 17) sound("toot");
+      gag = createFartCue(fart, key, i, () => voice.play("release"));
       if (key === "business" && i === 14) {
         sound("slam");
         renderer.shake(0.32);
       }
     },
     end(key) {
+      gag = null;
       if (key === "pint") {
         sound("crash");
         renderer.shake(0.42);
@@ -227,7 +236,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
           if (key === "pies") {
             if (i === 5) c.x += Math.sign(c.facing.x) * 0.45 * bob;
             if (i === 17) {
-              c.height -= 0.27 * bob;
+              Object.assign(c, gag?.(t));
               v.facing = toward(p, party[0]);
             }
           }

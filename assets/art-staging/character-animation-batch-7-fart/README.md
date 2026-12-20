@@ -27,4 +27,4 @@ Run from repository root:
 node assets/art-staging/character-animation-batch-7-fart/verify.mjs
 ```
 
-All 24 frames passed the engine sheet validator, source palette, distinct poses, hard alpha and planted boots tests. The four idle frames exactly match existing movement idle. The native foot baseline intentionally preserves the source one-pixel gap (the engine accepts that consistent offset with a warning). Existing source gas and audio are unchanged; the new character sheet is verified, but integration and in-game playback have not yet been tested.
+All 24 frames passed the engine sheet validator, source palette, distinct poses, hard alpha and planted boots tests. The four idle frames exactly match existing movement idle. The native foot baseline intentionally preserves the source one-pixel gap (the engine accepts that consistent offset with a warning). Existing source gas and audio are unchanged; the village pie scene now uses this one-shot action with the discreet recording.

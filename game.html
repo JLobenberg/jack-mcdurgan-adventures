@@ -215,8 +215,24 @@
     /* Title layout (ChatGPT's menu mock): logo and buttons at the left, key art at the right fading into dark green. */
     /* --title-art-size = how tall the key art is drawn relative to the window (100% = whole picture visible; more crops the bottom). */
     /* Covers the whole window (not just the picture), so the title never has bars whatever the window shape. */
-    #stage .menu-overlay.left { position: fixed; align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px);
-      background: linear-gradient(90deg, #0f1c15 0%, #0f1c15 30%, rgba(15, 28, 21, 0) 37%), var(--title-art-url, url("./assets/ui/title-background.png")) right top / auto var(--title-art-size, 112%) no-repeat, #0f1c15; }
+    #stage #title { position: fixed; box-sizing: border-box;
+      background: linear-gradient(90deg, #0f1c15 30%, transparent 37%),
+        var(--title-art-url, url("./assets/ui/title-background.png")) right top / auto var(--title-art-size, 112%) no-repeat, #0f1c15; }
+    #stage #title.left { align-items: flex-start; justify-content: flex-start; padding: calc(var(--s) * 20px) 0 0 calc(var(--s) * 20px); }
+    #stage #title:not(.left) { padding-right: 64vw; text-shadow: 0 2px 3px #07110c; }
+    #stage #title:not(.left) .big { font-size: calc(var(--s) * 15px); }
+    #stage #title:not(.left) .small { font-size: calc(var(--s) * 7px); }
+    #stage #title:not(.left) .note { max-width: 94%; overflow-wrap: anywhere; }
+    #stage #title .player-name { max-width: 86%; }
+    #stage #title:has(.scroll) { padding-right: 48vw; }
+    #stage #title .note.scroll { width: 100%; }
+    #stage #title:not(.left) .note:not(.scroll):not(:empty) { background: #0f1c15d9; padding: .2em .4em; }
+    @media (max-aspect-ratio: 4/3) {
+      #stage #title { background: var(--title-art-url, url("./assets/ui/title-background.png")) center / contain no-repeat, #0f1c15; }
+      #stage #title.left::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0f1c15c9, transparent 55%); }
+      #stage #title:not(.left) { padding-right: 0; }
+      #stage #title:not(.left)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #08140f88; }
+    }
     #stage .menu-overlay.left .logo { text-align: left; margin-bottom: calc(var(--s) * 14px); }
     #stage .menu-overlay.left .small { font-size: calc(var(--s) * 9px); }
     #stage .menu-overlay.left .big { font-size: calc(var(--s) * 19px); line-height: 1; white-space: pre; }

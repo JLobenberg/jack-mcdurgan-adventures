@@ -8,7 +8,7 @@ import { drawFist, handle } from "./tankard.js";
 import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight } from "./camera.js";
 import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
-import { punchFrame } from "./companyActions.js";
+import { cloudPose, punchFrame } from "./companyActions.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
 import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
@@ -102,6 +102,11 @@ export function createRenderer(canvas, room, opts = {}) {
   // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
   // with props and Jack by feet y, and get a contact shadow like Jack.
   const art = opts.companyArt || {};
+  const fart = room.id === "dry_village" && art["mr-farty-pants-fart"];
+  const gas = fart?.effects;
+  const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1,
+    gas.frameSize[0] / PIXELS_PER_UNIT, spriteWorldHeight(gas.frameSize[1]));
+  if (cloud) scene.add(cloud.mesh);
   const npcSprites = new Map(); // id -> { spr, base }
   for (const n of [...(room.npcs || []), ...(room.cast || []), ...(room.extraCast || [])]) {
     if (tilted) {
@@ -120,7 +125,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const actions = {};
       if (room.cast?.includes(n)) {
         for (const action of Object.values(art)) {
-          if (action.character !== n.character) continue;
+          if (action.character !== n.character || (action.effects && !fart)) continue;
           const pose = buildSpriteSheetMesh(action.url, ...action.frameSize, action.frameCount, action.rows.length, w / PIXELS_PER_UNIT, worldH);
           actions[action.id] = pose;
           scene.add(pose.mesh);
@@ -609,6 +614,7 @@ export function createRenderer(canvas, room, opts = {}) {
         for (const alt of Object.values(actions)) alt.mesh.visible = false;
       }
 
+      if (cloud) cloud.mesh.visible = false;
       for (const c of pose.actors || []) {
         const actor = npcSprites.get(c.id);
         if (!actor) continue;
@@ -628,6 +634,13 @@ export function createRenderer(canvas, room, opts = {}) {
         sh.position.set(ax, 0.02, ay);
         spr.mesh.renderOrder = sortOrder(ay, true);
         const row = facingToRow(c.facing, ROW.south);
+        if (cloud?.loaded && spr === alt && c.cloud != null) {
+          const puff = cloudPose(fart, row, c.cloud);
+          cloud.setFrame(c.cloud, 0);
+          cloud.mesh.position.set(ax + puff.x / PIXELS_PER_UNIT, spriteWorldHeight(puff.height), ay);
+          cloud.mesh.renderOrder = spr.mesh.renderOrder + puff.order;
+          cloud.mesh.visible = true;
+        }
         // AI can turn back toward Jack before recoil ends. Keep the contact facing.
         if (punch === null) actor.punchRow = null;
         else actor.punchRow ??= row;
