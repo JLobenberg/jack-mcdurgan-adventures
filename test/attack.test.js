@@ -103,7 +103,7 @@ test("snapshot exposes phase, progress and a hitbox only while active", () => {
   assert.equal(snapshot(createState(mkRoom())).player.attack, null);
 });
 
-test("keyboard: Z is the tankard smack, X the beer spill, C the foam splash, Space dodges, Shift blocks; the arrow keys are movement only", () => {
+test("keyboard: Z is the tankard smack, X the beer blast, C the foam splash, Space dodges, Shift blocks; the arrow keys are movement only", () => {
   const none = { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false };
   assert.deepEqual(intentFromKeys(new Set(["KeyZ"])), { ...none, attack: true });
   assert.deepEqual(intentFromKeys(new Set(["KeyX"])), { ...none, ranged: true });

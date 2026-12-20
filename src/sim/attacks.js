@@ -13,7 +13,7 @@ export const ATTACKS = {
     damage: 1,
     cooldown: 0    // ticks before this attack can start again (counted from its start); 0 = none
   },
-  // BEER SPILL: Jack flicks a projectile of beer from the tankard. No hitbox of its own: the projectile
+  // BEER BLAST: Jack flicks a projectile of beer from the tankard. No hitbox of its own: the projectile
   // (sim/projectiles.js) is spawned on the first active tick and does the damaging. Unlimited, but on a cooldown.
   spill: {
     ranged: true,

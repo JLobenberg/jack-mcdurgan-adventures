@@ -1,4 +1,4 @@
-// BEER SPILL projectiles. Pure sim: they move, collide and hurt here; the renderer only draws them.
+// BEER BLAST projectiles. Pure sim: they move, collide and hurt here; the renderer only draws them.
 // A projectile flies in the direction Jack faced, hurts the first target it touches (once), splashes, and
 // disappears; it also disappears at its maximum range or when it hits a wall or prop.
 import { ATTACKS } from "./attacks.js";

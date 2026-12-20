@@ -21,7 +21,7 @@ A contained dungeon-clearing testbed beyond the Rotten Woods' north gate (`src/d
 | | Keys | Pad | Notes |
 |---|---|---|---|
 | Tankard Smack (melee) | Z | X | knockback (lager shoves harder); enemies hit walls and obstacles |
-| Beer Spill (ranged) | X | RB | unchanged, 1.75 s cooldown |
+| Beer Blast (ranged) | X | RB | unchanged, 1.75 s cooldown |
 | **Foam Splash** (area) | C | RT | ring radius 2.0 around Jack, spends **2 drink**, half damage, strong shove + stagger, 2.5 s cooldown; a dry mug can't cast it ("needs drink"; brew with R / LT) |
 | **Block** (hold) | Shift | LB | lifts the mug as a guard: hits from the front (about 145 degrees) cost guard points, not hearts; the guard holds 5 points, a normal hit costs its damage (1), the brewhand's lunge costs 2; slow steps while up, no swinging, a short shove on each blocked hit; ground hazards (keg bursts) and hits from behind still hurt; at 0 the guard **breaks** (stagger, 0.5 s grace, no block for 2 s, back at half) and points regenerate by themselves (1 s after the last hit, full in 6 s) |
 | **Dodge** | Space | B | 10-tick dash at 14 u/s (2.3 units), i-frames 12 ticks, 50-tick cooldown; goes the way you steer, else the way you face; walls still stop it; not during a swing |

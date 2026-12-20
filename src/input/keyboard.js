@@ -1,6 +1,6 @@
 // Keyboard -> intent. Knows nothing about the simulation or the renderer.
 // Intent: { moveX: -1|0|1, moveY: -1|0|1, attack, ranged, splash, dodge, block: boolean }  (up/north is moveY = -1)
-// Arrow keys move (right hand); the left hand has the actions: Z = tankard smack (melee), X = beer spill (ranged),
+// Arrow keys move (right hand); the left hand has the actions: Z = tankard smack (melee), X = beer blast (ranged),
 // C = foam splash (area), Space = dodge, Shift (hold) = block.
 
 const LEFT = ["ArrowLeft"];
@@ -8,7 +8,7 @@ const RIGHT = ["ArrowRight"];
 const UP = ["ArrowUp"];
 const DOWN = ["ArrowDown"];
 const ATTACK = ["KeyZ"];  // tankard smack (E / Enter are for talking)
-const RANGED = ["KeyX"];  // beer spill
+const RANGED = ["KeyX"];  // beer blast
 const SPLASH = ["KeyC"];  // foam splash (area attack, costs drink)
 const DODGE = ["Space"];  // dash with i-frames (Space also advances a conversation that is already open)
 const BLOCK = ["ShiftLeft", "ShiftRight"]; // guard: held

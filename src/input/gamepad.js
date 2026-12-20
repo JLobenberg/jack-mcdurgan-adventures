@@ -3,7 +3,7 @@
 //
 //   left stick / D-pad  move (and move through menus / choices)
 //   A  talk, advance text, confirm        B  dodge in play; close dialogue / back / close journal
-//   X  tankard smack (melee)   RT  foam splash (area)   RB  beer spill (ranged)   B  dodge   LB  block (hold)   LT  brew a top-up
+//   X  tankard smack (melee)   RT  foam splash (area)   RB  beer blast (ranged)   B  dodge   LB  block (hold)   LT  brew a top-up
 //   Y  next drink        Start  game menu     View (Back)  journal
 //
 // poll() returns { intent: {moveX, moveY, attack}, presses: [names] }. Presses are edge-triggered

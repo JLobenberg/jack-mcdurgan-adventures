@@ -82,7 +82,7 @@ export function createState(room, propDefs = {}) {
     hazards: [],                // telegraphed ground hazards from lobbing enemies (sim/hazards.js)
     pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
     puddles: [],                // stout puddles { x, y, r, ttl }
-    projectiles: [],            // beer spill projectiles in flight (sim/projectiles.js)
+    projectiles: [],            // beer blast projectiles in flight (sim/projectiles.js)
     fx: [],                     // cosmetic combat effects { type, x, y, age, life } (sim/fx.js)
     collected: new Set(),       // ids of placed pickups already taken (main.js fills this from the story)
     dropSeq: 0,

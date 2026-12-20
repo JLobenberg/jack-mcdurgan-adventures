@@ -3,7 +3,7 @@
 export const CONTROLS = [
   ["Move", "Arrow keys"],
   ["Tankard Smack (melee)", "Z"],
-  ["Beer Spill (ranged, unlimited)", "X"],
+  ["Beer Blast (ranged, unlimited)", "X"],
   ["Foam Splash (area, spends 2 drink)", "C"],
   ["Dodge (dash, brief invulnerability)", "Space"],
   ["Block (hold; absorbs hits from the front until the guard breaks)", "Shift"],
@@ -22,7 +22,7 @@ export const CONTROLS = [
   ["Gamepad: talk / advance / confirm", "A"],
   ["Gamepad: close dialogue / back (B dodges while playing)", "B"],
   ["Gamepad: Tankard Smack", "X"],
-  ["Gamepad: Beer Spill", "RB"],
+  ["Gamepad: Beer Blast", "RB"],
   ["Gamepad: Foam Splash", "RT"],
   ["Gamepad: Dodge", "B"],
   ["Gamepad: Block (hold)", "LB"],
@@ -34,7 +34,7 @@ export const CONTROLS = [
 export const PAD_CONTROLS = [
   ["Move", "Left stick or D-pad"],
   ["Tankard Smack (melee)", "X"],
-  ["Beer Spill (ranged, unlimited)", "RB"],
+  ["Beer Blast (ranged, unlimited)", "RB"],
   ["Foam Splash (area, spends 2 drink)", "RT"],
   ["Talk / inspect / continue", "A"],
   ["Pick a dialogue choice", "Up / Down, then A"],

@@ -1,4 +1,4 @@
-// The two attacks: Tankard Smack (melee) and Beer Spill (ranged projectile, unlimited, on a cooldown).
+// The two attacks: Tankard Smack (melee) and Beer Blast (ranged projectile, unlimited, on a cooldown).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createState, step, snapshot } from "../src/sim/index.js";

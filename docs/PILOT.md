@@ -7,7 +7,7 @@ Title screen -> **Test Campaign** -> `clearing_01` (Schnitzelfritz Valley) -> no
 |---|---|
 | Move | Arrow keys |
 | Tankard Smack (melee) | Z (pad: X) |
-| Beer Spill (ranged, unlimited, ~1.75 s cooldown) | X (pad: RB) |
+| Beer Blast (ranged, unlimited, ~1.75 s cooldown) | X (pad: RB) |
 | Foam Splash (area, spends 2 drink; combat test) | C (pad: RT) |
 | Dodge (dash with i-frames) | Space (pad: B) |
 | Block (hold; guard breaks after 5 points) | Shift, hold (pad: LB) |

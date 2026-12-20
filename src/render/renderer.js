@@ -136,7 +136,7 @@ export function createRenderer(canvas, room, opts = {}) {
     const m = new THREE.Mesh(new THREE.CircleGeometry(0.55, 14).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd9962a, transparent: true, opacity: 0.5, depthTest: false }));
     m.visible = false; m.renderOrder = LAYER.SHADOW - 40; scene.add(m); return m;
   });
-  // Particles and the beer spill projectile (placeholders; the flying-beer sprite is being supplied separately).
+  // Particles and the beer blast projectile (placeholders; the flying-beer sprite is being supplied separately).
   const pool = (n, make) => Array.from({ length: n }, () => { const m = make(); m.visible = false; scene.add(m); return m; });
   const foamBits = pool(60, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.13), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
   const dropBits = pool(40, () => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xe8b630, transparent: true, depthTest: false })); m.renderOrder = 100003; return m; });
