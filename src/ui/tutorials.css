@@ -9,7 +9,7 @@
   box-shadow: 0 0 0 var(--unit) #221912;
   pointer-events: auto;
   font:
-    calc(6 * var(--unit)) / 1.4 "Pixelify Sans",
+    calc(6 * var(--unit)) / 1.4 "Meadow Z", "Pixelify Sans",
     monospace;
   padding: calc(5 * var(--unit));
   box-sizing: border-box;
@@ -122,7 +122,7 @@
   background: #13271f;
   color: #adffae;
   padding: 0.16em 0.5em;
-  font: calc(6 * var(--unit)) monospace;
+  font: calc(6 * var(--unit)) "Meadow Z", monospace;
 }
 @media (prefers-reduced-motion: no-preference) {
   #hearts[data-restore] .heart {
@@ -156,4 +156,4 @@
 #stage #journal.cartography {
   width: min(96%, calc(310 * var(--unit)));
 }
-#journal.cartography svg { font-family: "Pixelify Sans", monospace; }
+#journal.cartography svg { font-family: "Meadow Z", "Pixelify Sans", monospace; }

@@ -94,7 +94,7 @@
             "melvin_lore": false
           },
           "lines": [
-            "You've seen the wall? Funny thing. They built it after the rumours started. Somebody expected company.",
+            "You've seen the wall? Funny thing. They built it after the rumors started. Somebody expected company.",
             {
               "speaker": "Jack",
               "text": "Or somebody expected a long weekend."
@@ -111,7 +111,7 @@
           },
           "cycle": [
             [
-              "Off you go. The road north awaits. My old stomping grounds are up there: woods, chickens, and a rumoured cellar deed. Mind the chickens."
+              "Off you go. The road north awaits. My old stomping grounds are up there: woods, chickens, and a rumored cellar deed. Mind the chickens."
             ],
             [
               "Remember: grave, ahead or behind. Report back if it waves."
@@ -124,7 +124,7 @@
           },
           "cycle": [
             [
-              "Still thinking about those birds. Organised, they were."
+              "Still thinking about those birds. Organized, they were."
             ],
             [
               "If the ledger proves anything, it's that birds file complaints in triplicate."
@@ -134,7 +134,7 @@
         {
           "cycle": [
             [
-              "The ledger? Wall, rocks, bushes. Somewhere in there, or I dreamt it."
+              "The ledger? Wall, rocks, bushes. Somewhere in there, or I dreamed it."
             ],
             [
               "Try the wall again. Walls hold grudges, and sometimes clues."
@@ -700,7 +700,7 @@
           "speaker": "Jack",
           "text": "Where's my barstool? I was definitely on a barstool."
         },
-        "Somewhere in the valley a tap has run dry, and the rumour is already louder than the birds.",
+        "Somewhere in the valley a tap has run dry, and the rumor is already louder than the birds.",
         {
           "speaker": "Jack",
           "text": "A dry tap. Right. Somebody should fix that. Probably me, armed with one chipped pub glass."
@@ -856,7 +856,7 @@
             "The toppled cart looks surprisingly un-pecked now.",
             {
               "speaker": "Jack",
-              "text": "A sack of hops. A water skin with only a little mould in it. And... a tankard?"
+              "text": "A sack of hops. A waterskin with only a little mold in it. And... a tankard?"
             },
             "Under the sacks: a battered wooden tankard, stamped 'PROPERTY OF THE BREWERY. (STOLEN FROM THE BREWERY.)'",
             "You collected 3 hops and 2 water, and swapped your chipped glass for the Wooden Tankard. It holds more, and hits harder. (R brews a top-up from 1 hops + 1 water.)"
@@ -1557,7 +1557,7 @@
     "dry-stool": {
       "lines": [
         "The underside bears a little brass plate. PROPERTY OF THE PUBLICAN. DO NOT REMOVE FROM THE PREMISES.",
-        { "speaker": "Jack", "text": "In my defence, the premises moved first." }
+        { "speaker": "Jack", "text": "In my defense, the premises moved first." }
       ]
     },
     "dry-garden-road": {

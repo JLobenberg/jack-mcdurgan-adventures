@@ -14,7 +14,7 @@
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
     .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
     #dialogue { z-index:6; }
-    .banter { position:absolute; top:15%; left:50%; width:56%; transform:translateX(-50%); background:#1b140fef; color:#fff1c7; text-align:center; font: bold calc(var(--s) * 6px)/1.4 monospace; padding:1%; pointer-events:none; }
+    .banter { position:absolute; top:15%; left:50%; width:56%; transform:translateX(-50%); background:#1b140fef; color:#fff1c7; text-align:center; font: bold calc(var(--s) * 6px)/1.4 "Meadow Z", monospace; padding:1%; pointer-events:none; }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
     #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;
@@ -23,22 +23,22 @@
     #fs:hover, #fs:focus-visible { opacity: 1; }
     /* UI lives inside the stage so it follows the picture, not the window. */
     #guide-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none;
-      font: bold calc(var(--s) * 6px) monospace; color: #ffe290; background: #20170ce6;
+      font: bold calc(var(--s) * 6px) "Meadow Z", monospace; color: #ffe290; background: #20170ce6;
       padding: calc(var(--s) * 1px) calc(var(--s) * 3px); }
     #chapter { position: absolute; bottom: calc(var(--s) * 11px); left: 50%; transform: translateX(-50%);
-      font: calc(var(--s) * 5px)/1.25 monospace; color: #fff1c7; white-space: pre; text-align: center;
+      font: calc(var(--s) * 5px)/1.25 "Meadow Z", monospace; color: #fff1c7; white-space: pre; text-align: center;
       background: #1a120fd9; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); pointer-events: none; }
     #stage:has(#prompt.show) #chapter { bottom: calc(var(--s) * 32px); }
     #chapter::first-line { color: #f1c76d; }
     #hint:not(:empty) { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 3;
       color: #fff1c7; background: #1a120fe6; padding: calc(var(--s) * 3px); text-align: center;
-      font: calc(var(--s) * 6px) "Pixelify Sans", monospace; pointer-events: none; }
+      font: calc(var(--s) * 6px) "Meadow Z", "Pixelify Sans", monospace; pointer-events: none; }
     /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
     #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
                 bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
                 padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: #162216; color: #f2f7f2;
                 border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
-                font: calc(var(--s) * 6px) / 1.35 monospace; pointer-events: none; }
+                font: calc(var(--s) * 6px) / 1.35 "Meadow Z", monospace; pointer-events: none; }
     #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -12px); font-size: calc(var(--s) * 9px);
                       padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: #cfe3cf; color: #162216;
                       font-weight: bold; }
@@ -54,7 +54,7 @@
     #dialogue .choices .opt.sel i::before { content: "\25b6"; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
     #prompt { display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--s) * 10px);
               padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #162216; color: #f2f7f2;
-              border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) monospace; white-space: nowrap;
+              border: calc(var(--s) * 1px) solid #cfe3cf; font: calc(var(--s) * 5px) "Meadow Z", monospace; white-space: nowrap;
               pointer-events: none; }
     #prompt.show { display: block; }
     #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s linear; z-index: 40; }
@@ -62,7 +62,7 @@
     #fade.instant { transition: none; }
     /* Title screen: covers the picture, world paused behind it. */
     .menu-overlay { display: none; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center;
-      background: rgba(10, 18, 14, 0.78); color: #f2f7f2; font: calc(var(--s) * 6px) monospace; z-index: 20; pointer-events: auto; }
+      background: rgba(10, 18, 14, 0.78); color: #f2f7f2; font: calc(var(--s) * 6px) "Meadow Z", monospace; z-index: 20; pointer-events: auto; }
     .player-name { width: calc(var(--s) * 120px); padding: calc(var(--s) * 4px); margin-bottom: calc(var(--s) * 6px);
       font: inherit; text-align: center; color: #fff2cb; background: #142b22; border: calc(var(--s) * 1px) solid #d5a756; }
     .menu-overlay.show { display: flex; }
@@ -87,7 +87,7 @@
     /* Quest journal (Q). Plain placeholder panel, sized in picture px. */
     #journal { display: none; position: absolute; right: calc(var(--s) * 6px); top: calc(var(--s) * 6px); width: calc(var(--s) * 150px);
                box-sizing: border-box; padding: calc(var(--s) * 4px); background: rgba(16, 24, 16, .88); color: #f2f7f2;
-               border: calc(var(--s) * 1px) solid #cfe3cf; font: 400 calc(var(--s) * 6px) / 1.25 "Pixelify Sans", monospace; pointer-events: none; }
+               border: calc(var(--s) * 1px) solid #cfe3cf; font: 400 calc(var(--s) * 6px) / 1.25 "Meadow Z", "Pixelify Sans", monospace; pointer-events: none; }
     #journal.show { display: block; }
     #journal h3 { margin: 0 0 calc(var(--s) * 3px); font-size: calc(var(--s) * 7px); color: #f1d38a; font-weight: 400; }
     #journal .q { margin-bottom: calc(var(--s) * 3px); }
@@ -97,7 +97,7 @@
     #journal .meta { margin-top: calc(var(--s) * 3px); color: #f1d38a; }
     /* Backpack (I): a centred panel with a 2 x 5 grid. Sized in picture px like the rest of the UI. */
     #inventory { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(8, 14, 8, .55);
-                 font: 400 calc(var(--s) * 6px) / 1.25 "Pixelify Sans", monospace; color: #f2f7f2; }
+                 font: 400 calc(var(--s) * 6px) / 1.25 "Meadow Z", "Pixelify Sans", monospace; color: #f2f7f2; }
     #inventory.show { display: flex; }
     #inventory .panel { box-sizing: border-box; width: calc(var(--s) * 176px); padding: calc(var(--s) * 5px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; }
     #inventory h3 { display: flex; justify-content: space-between; margin: 0 0 calc(var(--s) * 2px); font-size: calc(var(--s) * 8px); color: #f1d38a; font-weight: 400; }
@@ -134,17 +134,17 @@
     #hearts .heart svg { width: 100%; height: 100%; display: block; }
     /* Mug status under the hearts: fill pips, mug name, drinks (number keys), resources. */
     #mug { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 13px); pointer-events: none; color: #f2f7f2;
-      font: calc(var(--s) * 4.5px) / 1.35 monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
+      font: calc(var(--s) * 4.5px) / 1.35 "Meadow Z", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
     #mug .pips { display: flex; gap: calc(var(--s) * 1px); margin-bottom: calc(var(--s) * 1px); }
     #mug .pips i { display: block; width: calc(var(--s) * 4px); height: calc(var(--s) * 5px); background: #2a2a1e; border: calc(var(--s) * 1px) solid #101810; box-sizing: border-box; }
     #mug .pips i.on { background: #e8b630; }
     #mug .sel { color: #f1d38a; text-decoration: underline; }
-    #stage.skinned #mug { font-family: "Pixelify Sans", monospace; font-size: calc(var(--u) * 6); -webkit-font-smoothing: none; }
+    #stage.skinned #mug { font-family: "Meadow Z", "Pixelify Sans", monospace; font-size: calc(var(--u) * 6); -webkit-font-smoothing: none; }
     /* Ability readout (dodge / foam splash) and the centred message used for waves, cues and "Dungeon Cleared". */
     #shortcuts { left: calc(var(--s) * 4px); align-items: flex-start; }
     #abilities { right: calc(var(--s) * 4px); align-items: flex-end; }
     #shortcuts:not([hidden]), #abilities { position: absolute; bottom: calc(var(--s) * 5px); display: flex; flex-direction: column; gap: calc(var(--s) * 1px);
-      pointer-events: none; color: #f2f7f2; font: calc(var(--s) * 6px) / 1.4 "Pixelify Sans", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
+      pointer-events: none; color: #f2f7f2; font: calc(var(--s) * 6px) / 1.4 "Meadow Z", "Pixelify Sans", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
     #shortcuts button, #abilities span { position: relative; display: inline-block; padding: 0 calc(var(--s) * 2px); background: #101810cf; overflow: hidden; }
     #shortcuts button { pointer-events: auto; cursor: pointer; border: 0; font: inherit; color: inherit; }
     #shortcuts button:hover { background: #473217; }
@@ -154,19 +154,22 @@
     #abilities span.cool { opacity: .6; }
     #abilities em { color: #ffb0a0; font-style: normal; }
     #say { position: absolute; left: 0; right: 0; top: calc(var(--s) * 38px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s;
-      white-space: pre-line; color: #fff3c8; font: 400 calc(var(--s) * 9px) / 1.15 "Pixelify Sans", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810, 0 0 calc(var(--s) * 4px) #000; padding: 0 calc(var(--s) * 48px); }
+      white-space: pre-line; color: #fff3c8; font: 400 calc(var(--s) * 9px) / 1.15 "Meadow Z", "Pixelify Sans", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810, 0 0 calc(var(--s) * 4px) #000; padding: 0 calc(var(--s) * 48px); }
     #say.show { opacity: 1; }
     #defeat { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(10, 0, 0, .45);
-              color: #f2dada; font: 400 calc(var(--s) * 12px) / 1 "Pixelify Sans", monospace; pointer-events: none; }
+              color: #f2dada; font: 400 calc(var(--s) * 12px) / 1 "Meadow Z", "Pixelify Sans", monospace; pointer-events: none; }
     #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     @font-face { font-family: "Pixelify Sans"; src: url("./assets/fonts/pixelify-sans.ttf"); font-weight: 400 700; }
+    /* Replace only Z and z across menus, HUD, maps and dialogue. */
+    @font-face { font-family: "Meadow Z"; src: url("./assets/fonts/meadow-z-regular.ttf"); font-weight: 400; unicode-range: U+005A, U+007A; }
+    @font-face { font-family: "Meadow Z"; src: url("./assets/fonts/meadow-z-bold.ttf"); font-weight: 700; unicode-range: U+005A, U+007A; }
     #stage.skinned { --u: calc(var(--s) * 1px); }
     /* Dialogue boxes are drawn at 80% of the normal art scale (the frame, text, nameplate, choices all follow --u). */
     #stage.skinned #dialogue { --u: calc(var(--s) * .8px); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
-      font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Pixelify Sans", monospace; color: var(--text-color);
+      font: 400 calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) "Meadow Z", "Pixelify Sans", monospace; color: var(--text-color);
       -webkit-font-smoothing: none; font-synthesis: none; }
     #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
       width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
@@ -186,7 +189,7 @@
     #stage.skinned #dialogue .choices { background: none; border-style: solid; box-sizing: border-box; padding: 0; image-rendering: pixelated;
       border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
       border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
-      bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace;
+      bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: 400 calc(var(--u) * var(--font-px)) / 1 "Meadow Z", "Pixelify Sans", monospace;
       -webkit-font-smoothing: none; font-synthesis: none; color: var(--text-color); }
     #stage.skinned #dialogue .choices .opt { height: calc(var(--u) * 10); }
     #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
@@ -196,10 +199,10 @@
       height: calc(var(--u) * var(--pf-h)); bottom: calc(var(--u) * var(--frame-bottom)); border-style: solid; image-rendering: pixelated;
       border-width: calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l));
       border-image: var(--pf-img) var(--pf-t) var(--pf-r) var(--pf-b) var(--pf-l) fill / calc(var(--u) * var(--pf-t)) calc(var(--u) * var(--pf-r)) calc(var(--u) * var(--pf-b)) calc(var(--u) * var(--pf-l)) stretch;
-      font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none;
+      font: 400 calc(var(--u) * var(--font-px)) / 1 "Meadow Z", "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none;
       white-space: nowrap; overflow: visible; }
     #stage.skinned #prompt.show { display: flex; align-items: center; justify-content: center; }
-    #stage.skinned .menu-overlay { font: 400 calc(var(--u) * var(--font-px)) / 1 "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none; }
+    #stage.skinned .menu-overlay { font: 400 calc(var(--u) * var(--font-px)) / 1 "Meadow Z", "Pixelify Sans", monospace; -webkit-font-smoothing: none; font-synthesis: none; }
     #stage.skinned .menu-overlay .small { font-size: calc(var(--u) * 10); color: var(--text-color); }
     #stage.skinned .menu-overlay .note { color: var(--text-color); line-height: 1.25; }
     #stage.skinned .menu-overlay .big { font-size: calc(var(--u) * 24); color: var(--speaker-color); }
@@ -246,7 +249,7 @@
     #stage .menu-overlay .keys { position: absolute; left: calc(var(--s) * 20px); bottom: calc(var(--s) * 8px); font-size: calc(var(--s) * 5px); color: #cfe3cf; display: none; }
     #stage #pause .keys:not(:empty) { display: block; left: calc(var(--s) * 6px); white-space: pre;
       background: #101810cf; padding: calc(var(--s) * 4px); color: #f1d38a; text-align: left;
-      font: calc(var(--s) * 6px) / 1.6 "Pixelify Sans", monospace; }
+      font: calc(var(--s) * 6px) / 1.6 "Meadow Z", "Pixelify Sans", monospace; }
     #stage .menu-overlay.left .keys { display: block; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->

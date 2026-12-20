@@ -112,7 +112,7 @@ test("full playthrough: three quests, discoveries, the exit gate and the end of 
   // The report has priority over the lore branch
   assert.match(use("melvin"), /ledger/i);
   assert.equal(story.get("q_ledger_done"), true);
-  assert.match(use("melvin"), /rumours/, "optional lore branch: the wall was built after the rumours started");
+  assert.match(use("melvin"), /rumors/, "optional lore branch: the wall was built after the rumors started");
 
   // Fence quest: both spots then report; the two-spot remark changes Farty's next line
   use("pen-fence");

@@ -129,7 +129,7 @@ export const tutorials = [
         done: (c) => c.strike === "attack",
         keys: "Face the chicken with the arrows. When it gets close, swing with Z. Try a practice swing now.",
         pad: "Aim with the stick or D-pad. Press X to swing at close range. Try it now.",
-        mouse: "Swing when the chicken gets close. Click Practise or press Z to try it now."
+        mouse: "Swing when the chicken gets close. Click Practice or press Z to try it now."
       }
     ]
   },
@@ -144,9 +144,9 @@ export const tutorials = [
         practice: "ranged",
         target: "#abilities",
         done: (c) => c.strike === "ranged",
-        keys: "Aim with the arrows and press X to shoot. Beer Blast costs no drink. Take a practice shot.",
-        pad: "Aim with the stick or D-pad and press RB to shoot. Beer Blast costs no drink.",
-        mouse: "Click Practise or press X to shoot straight ahead. Beer Blast costs no drink."
+        keys: "Aim with the arrows and press X to shoot. Beer Blast uses no drink charges. Take a practice shot.",
+        pad: "Aim with the stick or D-pad and press RB to shoot. Beer Blast uses no drink charges.",
+        mouse: "Click Practice or press X to shoot straight ahead. Beer Blast uses no drink charges."
       }
     ]
   },
@@ -161,9 +161,9 @@ export const tutorials = [
         practice: "splash",
         target: "#mug",
         done: (c) => c.strike === "splash",
-        keys: "Press C to splash enemies all around you. It costs two drink. Pick up hops and water to brew a refill.",
-        pad: "Press RT to splash nearby enemies for two drink. Pick up hops and water to brew a refill.",
-        mouse: "Click Practise or press C to splash nearby enemies for two drink. Hops and water make a refill."
+        keys: "Press C to splash enemies all around you. It costs two drink charges. Pick up hops and water to brew a refill.",
+        pad: "Press RT to splash nearby enemies for two drink charges. Pick up hops and water to brew a refill.",
+        mouse: "Click Practice or press C to splash nearby enemies for two drink charges. Hops and water make a refill."
       }
     ]
   },
@@ -183,9 +183,9 @@ export const tutorials = [
       {
         item: "hops",
         done: (c) => c.pack,
-        keys: "Press I to open the backpack. One hops and one water make a Fresh Foam Refill.",
-        pad: "Press Start, choose Inventory with A. One hops and one water make a Fresh Foam Refill.",
-        mouse: "Click Backpack. One hops and one water make a Fresh Foam Refill."
+        keys: "Press I to open the backpack. Combine Hops and Water to make a Fresh Foam Refill.",
+        pad: "Press Start, then choose Inventory with A. Combine Hops and Water to make a Fresh Foam Refill.",
+        mouse: "Click Backpack. Combine Hops and Water to make a Fresh Foam Refill."
       },
       {
         item: "hops",
@@ -215,9 +215,9 @@ export const tutorials = [
         item: "fresh_foam_refill",
         target: "item",
         done: (c) => c.used === "fresh_foam_refill",
-        keys: "Press Enter again to restore two drink. Close with I.",
-        pad: "Press A again to restore two drink. Close with B.",
-        mouse: "Click the refill again to restore two drink. Close with ×."
+        keys: "Press Enter again to restore two drink charges. Close with I.",
+        pad: "Press A again to restore two drink charges. Close with B.",
+        mouse: "Click the refill again to restore two drink charges. Close with ×."
       }
     ]
   }

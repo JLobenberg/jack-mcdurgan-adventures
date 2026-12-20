@@ -16,7 +16,7 @@ export const ITEMS = [
   { id: "master_tap_key", name: "Master Tap Key", keyItem: true, maxStack: 1, color: "#d8c24a", mark: "K", tip: "Unlocks every barrel in the valley and one very dramatic gate." },
   // ---- Batch 1.5 items (icons exist; most have no source in the world yet, so they cannot be found until content places them) ----
   { id: "yeast_clump", name: "Yeast Clump", maxStack: 10, color: "#e8dcc0", mark: "Y", tip: "Lively. Brewers adore it, everyone else just sneezes." },
-  { id: "spiced_peat", name: "Spiced Peat", maxStack: 10, color: "#6a4a2a", mark: "P", tip: "Smoulders gently. Smells like a very old pub." },
+  { id: "spiced_peat", name: "Spiced Peat", maxStack: 10, color: "#6a4a2a", mark: "P", tip: "Smolders gently. Smells like a very old pub." },
   { id: "iron_band", name: "Iron Band", maxStack: 5, color: "#8a8f96", mark: "I", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
   { id: "brass_tap", name: "Brass Tap", maxStack: 5, color: "#d8a83a", mark: "T", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
   { id: "oak_stave", name: "Oak Stave", maxStack: 5, color: "#9a6a3a", mark: "O", tip: "A weapon part. Use it to upgrade your mug (the Royal Keg Mug needs two).", use: { upgrade: true } },

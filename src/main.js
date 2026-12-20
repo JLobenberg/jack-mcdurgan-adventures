@@ -147,9 +147,9 @@ if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
   stageEl.classList.add("skinned");
   const px = uiManifest.recommendedFont?.sizePx || 8;
-  try { await document.fonts.load(`${px}px "Pixelify Sans"`); } catch { /* falls back to monospace */ }
+  try { await document.fonts.load(`${px}px "Meadow Z", "Pixelify Sans"`, "AZz"); } catch { /* falls back to monospace */ }
   const ctx = document.createElement("canvas").getContext("2d");
-  ctx.font = `${px}px "Pixelify Sans", monospace`;
+  ctx.font = `${px}px "Meadow Z", "Pixelify Sans", monospace`;
   measure = (str) => ctx.measureText(str).width;
   const box = textBox(uiManifest);
   paginateText = (text) => paginate(text, measure, box.width - 2, box.maxLines); // 2 px safety margin
@@ -186,7 +186,7 @@ function skipLesson() {
   return true;
 }
 const lessons = createTutorialView(stageEl, {
-  skip: skipLesson, practise: () => { if (practice) practicePress = true; }, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
+  skip: skipLesson, practice: () => { if (practice) practicePress = true; }, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
 });
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -263,7 +263,7 @@ function chooseDrink(n) {
 function brew() {
   const r = resources();
   if (loadout.fill >= capacity(loadout)) flash("The mug is already full");
-  else if (r.hops < 1 || r.water < 1) flash("Brewing needs 1 hops and 1 water");
+  else if (r.hops < 1 || r.water < 1) flash("Brewing needs Hops and Water (1 each)");
   else { removeItem(state.player.inventory, "hops", 1); removeItem(state.player.inventory, "water", 1); topUp(loadout, BREW_FILL); flash(`Brewed a top-up (+${BREW_FILL})`); }
 }
 let freeze = 0; // seconds of hitstop left (presentation only: the sim just isn't advanced)
@@ -285,7 +285,7 @@ function syncMug() {
     }
     if (ev.type === "hurt") { renderer.shake(0.16); rumble.play("hurt"); continue; } // Jack was hit
     if (ev.type === "block") { rumble.play(ev.broke ? "broke" : "block"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
-    if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink: brew (${padMode ? "LT" : "R"}) or find a refill` : "Out of drink"); continue; }
+    if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink charges. Brew (${padMode ? "LT" : "R"}) or find a refill` : "Empty mug"); continue; }
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
@@ -801,7 +801,7 @@ function frame(now) {
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },
-    { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
+    { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
     { key: padMode ? "B" : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
