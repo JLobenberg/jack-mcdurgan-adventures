@@ -6,20 +6,22 @@ const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const impact = 6.2;
 const landing = impact + 0.64;
-export const memoryEnd = impact + 2.5;
+const owStart = landing + 0.4;
+const owEnd = owStart + 0.95;
+export const memoryEnd = owEnd + 1.4;
 
 // Run speech, sound and movement on the same clock. A slow frame can
 // cross the impact once without leaving the caption up over the barrel.
 export function memoryBeat(t, last) {
-  const text = lastPint.map((line, i) => {
+  const text = t < impact ? lastPint.map((line, i) => {
     const start = i ? 3.85 : 1.48;
     const finish = i ? impact - 0.12 : 3.32;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
-  }).join("\n").trim();
+  }).join("\n").trim() : t >= owStart && t < owEnd ? "Ow." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
   return {
-    page: text && t < impact ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
-    music: t < impact ? 1 : ease((t - impact - 1.1) / 1.2),
+    page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
+    music: t < impact ? 1 : ease((t - owEnd) / 1.2),
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }

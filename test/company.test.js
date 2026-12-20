@@ -471,5 +471,12 @@ test("the keg interrupts Melvin mid-sentence, leaves space for the clink and res
   assert.equal(hit.music, 0);
   assert.deepEqual(memoryBeat(6.4, 6.25).sounds, []);
   assert.deepEqual(memoryBeat(6.9, 6.4).sounds, ["clink"]);
+  assert.equal(memoryBeat(7.1, 6.9).page.open, false);
+  const ow = memoryBeat(7.6, 7.1);
+  assert.equal(ow.page.speaker, "Melvin");
+  assert.equal(ow.page.text, "Ow.");
+  assert.equal(ow.music, 0);
+  assert.deepEqual(ow.sounds, []);
+  assert.equal(memoryBeat(8.3, 8.1).page.open, false);
   assert.equal(memoryBeat(memoryEnd, 8.6).music, 1);
 });
