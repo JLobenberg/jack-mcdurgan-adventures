@@ -3,8 +3,8 @@
 // Pure sim. hurtPlayer already ignores hits during the grace period and dodge i-frames.
 import { hurtPlayer } from "./damage.js";
 
-export function addHazard(state, x, y, spec) {
-  state.hazards.push({ x, y, r: spec.r, delay: spec.delay, life: spec.life, damage: spec.damage, t: 0 });
+export function addHazard(state, x, y, spec, launch = null) {
+  state.hazards.push({ x, y, launch, r: spec.r, delay: spec.delay, life: spec.life, damage: spec.damage, t: 0 });
 }
 
 export function stepHazards(state) {

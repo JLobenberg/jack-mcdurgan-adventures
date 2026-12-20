@@ -13,10 +13,12 @@ async function getJson(url, optional = false) {
 }
 
 export async function loadAssetDefs(base = "./assets") {
-  const [props, buildings, terrain] = await Promise.all([
+  const valley = `${base}/art-staging/valley-batches-1-2`;
+  const [props, buildings, terrain, art] = await Promise.all([
     getJson(`${base}/props/manifest.json`),
     getJson(`${base}/buildings/manifest.json`, true),
-    getJson(`${base}/tiles/terrain.json`, true)
+    getJson(`${base}/tiles/terrain.json`, true),
+    getJson(`${valley}/manifest.json`)
   ]);
   const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
@@ -29,6 +31,7 @@ export async function loadAssetDefs(base = "./assets") {
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),
     conversations: (dialogue && dialogue.conversations) || {},
     musicTracks: (music && music.tracks) || [],
+    scenery: Object.fromEntries(art.props.map(p => [p.id, { ...p, url: `${valley}/${p.file}` }])),
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     terrainDef: terrain,
     atlasUrl: `${base}/tiles/${(terrain && terrain.image) || "terrain.png"}`

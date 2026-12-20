@@ -1,4 +1,5 @@
 // The Brewery cellar combat test: dodge, foam splash, new enemy kinds, waves, hazards, drops, clearing, defeat.
+import { enemyPose, kegPose } from "../src/render/enemyArt.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -288,7 +289,7 @@ test("snapshot carries what the renderer needs: cooldown fractions, dodge, wave,
   assert.ok(sw.tint !== 0xffffff);
   const lo = buildEnemy({ id: "l", kind: "lobber", x: 5, y: 5 });
   s.enemies.push(lo);
-  assert.equal(snapshot(s).enemies.find((e) => e.id === "l").sprite, null, "no sheet: drawn as a box");
+  assert.equal(snapshot(s).enemies.find((e) => e.id === "l").sprite, "keg-lobber");
 });
 
 test("the cellar's arrival point and exit zones don't bounce Jack; the woods gate leads in and the cellar leads back", () => {
@@ -423,4 +424,56 @@ test("loading mid-wave keeps fallen enemies down and only spawns the remaining w
   for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(s);
   assert.equal(s.waves.next, 2);
   assert.equal(new Set(s.enemies.map(e => e.id)).size, s.enemies.length);
+});
+
+test("the keg leaves the throw sheet once, spins toward the original target and bursts on the damage tick", () => {
+  const s = fresh();
+  s.player.x = 20; s.player.y = 15;
+  const lobber = put(s, "lobber", "l", 20, 10);
+  run(s, 2);
+  const pose = () => kegPose(snapshot(s).hazards[0]);
+  s.player.x = 24;
+  run(s, 23);
+  assert.equal(lobber.t, 24);
+  assert.equal(pose(), null, "the first release frame includes the keg");
+  run(s, 1);
+  assert.deepEqual(pose(), { frame: 0, x: 20, y: 10, height: 24 });
+  run(s, 12);
+  assert.ok(pose().height > 40);
+  assert.equal(pose().x, 20);
+  run(s, 13);
+  assert.ok(pose().y < 15);
+  run(s, 1);
+  assert.deepEqual(pose(), { burst: true, frame: 0, x: 20, y: 15, height: 10 });
+  run(s, 16);
+  assert.equal(pose().frame, 4);
+  run(s, 4);
+  assert.equal(pose(), null);
+  assert.equal(snapshot(s).hazards[0].active, true, "warning remains while the floor still hurts");
+});
+
+test("the lobber uses all six throw frames, directional hurt and a separate defeated pose", () => {
+  const e = { kind: "lobber", mode: "attack" };
+  for (const [i, phase] of ["windup", "active", "recovery"].entries()) {
+    for (const progress of [0, 0.5]) {
+      e.attack = { phase, progress };
+      assert.deepEqual(enemyPose(e, 3, 0, 0), { sheet: "throw", row: 3, col: 2 * i + 2 * progress });
+    }
+  }
+  e.attack = null;
+  e.mode = "stun";
+  assert.deepEqual(enemyPose(e, 2, 0, 0), { sheet: "hurt", row: 0, col: 2 });
+  e.mode = "dead";
+  assert.deepEqual(enemyPose(e, 2, 0, 0), { sheet: "defeated", row: 0, col: 0 });
+  e.mode = "idle";
+  assert.deepEqual([0, 15, 30, 45, 60].map(t => enemyPose(e, 2, 0, t).col), [0, 1, 2, 3, 4]);
+});
+
+test("Valley combat art mirrors left and preserves directional walking", () => {
+  for (const kind of ["grunt", "chicken", "swarmer", "shambler", "brewhand"]) {
+    const e = { kind, facing: { x: -1, y: 0 }, attack: { phase: "active" } };
+    assert.deepEqual(enemyPose(e, 2, 3, 0), { sheet: kind === "swarmer" ? "chicken" : kind, col: 2, row: 0, flip: true });
+    e.attack = null;
+    assert.equal(enemyPose(e, 2, 3, 0).col, kind === "brewhand" ? 0 : 3);
+  }
 });

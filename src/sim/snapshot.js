@@ -23,7 +23,7 @@ export function snapshot(state) {
       hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
-    hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),
+    hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, age: h.t, delay: h.delay, launch: h.launch && { ...h.launch }, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),
     wave: { n: Math.min(state.waves.list.length + 1, state.waves.next + 1), total: state.waves.list.length + 1, cleared: wavesCleared(state) },
     targets: state.targets.map((t) => ({ id: t.id, x: t.x, y: t.y, radius: t.radius, hp: t.hp, hitTick: t.hitTick })),
     player: {

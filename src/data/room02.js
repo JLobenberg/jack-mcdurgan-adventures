@@ -1,6 +1,5 @@
 // The Rotten Woods (pilot area 2): a cramped, foggy borderland south of the Brewery of Doom.
-// 36 x 28 tiles, same conventions as room01.js. Placeholder art only: trees/bushes/rocks stand in
-// for mushrooms, the toppled cart and the hollow stump.
+// 36 x 28 tiles, same conventions as room01.js. Bushes still stand in for mushrooms.
 //
 // Route: arrive at the south (from the clearing) -> Melvin's glade -> the patrol clearing with the
 // toppled cart (defeat the patrol to open the thicket) -> the hollow stump in the west alcove
@@ -57,11 +56,11 @@ export default {
     { id: "bush-a", x: 24.5, y: 24.5 }, { id: "bush-a", x: 25.5, y: 25.5 }, { id: "bush-a", x: 26.5, y: 24.5 },
     { id: "sign-a", x: 15, y: 22 },
     { id: "bush-a", x: 11.5, y: 24.5 }, // the tavern tap's barrel (stand-in)
-    // The toppled cart (stand-ins: two fence planks and a rock) in the patrol clearing.
-    { id: "fence-h-a", x: 17.5, y: 16 }, { id: "fence-h-a", x: 18.5, y: 16 }, { id: "rock-small-a", x: 19.8, y: 16.3 },
+    // One cart sprite spans the three original collision shapes.
+    { id: "fence-h-a", collisionOnly: true, x: 17.5, y: 16 }, { id: "fence-h-a", art: "toppled-cart", x: 18.5, y: 16 }, { id: "rock-small-a", collisionOnly: true, x: 19.8, y: 16.3 },
     // The stump alcove: walled by hedge, one opening on the south side (the thicket gate).
     ...hedge(0.5, 11.5, 5.5), ...hedge(0.5, 8.5, 11.5), ...vhedge(12.5, 6.5, 11.5),
-    { id: "tree-small-a", x: 6, y: 8.5 }, // the hollow stump
+    { id: "tree-small-a", art: "stump-with-key", x: 6, y: 8.5 }, // the hollow stump
     // The brewery wall across the north: the only gap is the gate.
     ...hedge(0.5, 15.5, 2.5), ...hedge(20.5, 35.5, 2.5)
   ],

@@ -1,6 +1,6 @@
 # Brewery cellar: combat test (`brewery_dungeon_01`)
 
-A contained dungeon-clearing testbed beyond the Rotten Woods' north gate (`src/data/room03.js`). Everything is a **placeholder**: boxes for vats / barrels / pillars, existing sprite sheets tinted for the new enemy kinds, flat rings for effects. Stats are first guesses for the director to tune; all of them are data.
+The cellar beyond the Rotten Woods’ north gate (`src/data/room03.js`) uses Valley sprites for vats, barrels and pillars. The top-down debug view shows collision boxes. Combat stats remain configurable in the simulation.
 
 ## How to get there
 - Play the Test Campaign to the woods gate and walk north through it, **or**
@@ -27,10 +27,10 @@ A contained dungeon-clearing testbed beyond the Rotten Woods' north gate (`src/d
 | **Dodge** | Space | B | 10-tick dash at 14 u/s (2.3 units), i-frames 12 ticks, 50-tick cooldown; goes the way you steer, else the way you face; walls still stop it; not during a swing |
 All numbers: `ATTACKS.splash`, `DODGE` and `GUARD` in `src/sim/attacks.js`. On a pad, LB is the block, RB the blast and RT the foam splash, so Y cycles the drinks. Jack still has 5 hearts and a 1 s grace period after a hit (`src/sim/damage.js`); dodging through an attack avoids it entirely.
 
-## Enemies (`src/sim/enemies.js`, art = existing sheets + tint)
+## Enemies (`src/sim/enemies.js`)
 - **swarmer** (chicken sheet, red tint): 1.5 hp, speed 3.9, packs of 3-4; drops water (50%) or a beer refill (10%)
-- **brewhand** (shambler sheet, amber tint): 6 hp, speed 1.4, 38-tick windup, then **lunges** forward (7 u/s) during the strike; drops hops, 45% a beer refill
-- **lobber** (purple box): 3 hp, stationary, every ~2 s marks where Jack stands with a red ring that fills for 50 ticks, then bursts for 50 ticks (1 damage if you are still in it); drops hops, 30% a beer refill
+- **brewhand** (Valley combat strip): 6 hp, speed 1.4, 38-tick windup, then **lunges** forward (7 u/s) during the strike; drops hops, 45% a beer refill
+- **lobber** has 3 hp and stands still. About every two seconds it marks Jack’s position. The keg leaves the thrower’s hand during release and bursts after the 50-tick warning. The orange area deals 1 damage and lasts 50 ticks. The lobber drops hops and has a 30% chance to drop a beer refill.
 
 New drop: **beer_refill** (`REFILL_FILL` = 2 in `src/data/items.js`), an orange pickup.
 

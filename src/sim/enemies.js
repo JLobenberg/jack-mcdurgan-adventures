@@ -32,8 +32,7 @@ export const ENEMIES = {
     attack: { windup: 30, active: 8, recovery: 40, reach: 0.8, radius: 0.55, damage: 1 },
     tags: ["cursed"], drops: ["hops", "hops"]
   },
-  // ---- Brewery combat test (brewery_dungeon_01). Stats are first guesses to tune; art reuses the existing sheets
-  // (`sprite`) with a colour `tint` so the kinds can be told apart until real art exists.
+  // Brewery combat test. The renderer selects action poses from the simulation phase.
   // SWARMER: fast, brittle, comes in packs: tests knockback and cleave.
   swarmer: {
     hp: 1.5, radius: 0.28, speed: 3.9, sight: 9, trigger: 0.9, stun: 10, knockSpeed: 9,
@@ -53,7 +52,7 @@ export const ENEMIES = {
     hp: 3, radius: 0.4, speed: 0, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
     attack: { windup: 24, active: 2, recovery: 100, reach: 0, radius: 0, damage: 0, lob: { delay: 50, r: 1.2, life: 50, damage: 1 } },
     tags: [], drops: ["hops", { kind: "beer_refill", chance: 0.3 }],
-    sprite: null, color: 0x8b4fc4
+    sprite: "keg-lobber", color: 0x8b4fc4
   }
 };
 
@@ -100,7 +99,7 @@ export function stepEnemies(state, dt) {
       if (e.stun <= 0) e.mode = "chase";
     } else if (e.mode === "attack") {
       const a = def.attack;
-      if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob); // the keg is aimed when the throw starts
+      if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
       if (a.lunge && phaseAt(a, e.t) === "active") { e.x += e.facing.x * a.lunge.speed * dt; e.y += e.facing.y * a.lunge.speed * dt; }
       if (!a.lob && phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
@@ -115,7 +114,7 @@ export function stepEnemies(state, dt) {
       e.mode = "idle";
     } else if (dist <= def.trigger) {
       e.mode = "attack"; e.t = 0; e.hitPlayer = false;
-      e.facing = { x: toX / dist, y: toY / dist }; // latched: Jack can dodge sideways during the windup
+      if (dist > 0) e.facing = { x: toX / dist, y: toY / dist }; // latched: Jack can dodge sideways during the windup
     } else {
       e.mode = "chase";
       e.facing = { x: toX / dist, y: toY / dist };

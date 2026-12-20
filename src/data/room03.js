@@ -1,6 +1,5 @@
 // The Brewery of Doom, entry cellar (`brewery_dungeon_01`): a dungeon-clearing COMBAT TESTBED beyond the
-// north gate of the Rotten Woods. Not final: simple geometric placeholders (boxes for vats / barrels /
-// pillars, existing sheets tinted for the new enemy kinds). Everything tunable is data here or in
+// north gate of the Rotten Woods. Everything tunable is data here or in
 // src/sim/enemies.js and src/sim/attacks.js.
 //
 //   y 24-31  ENTRY VESTIBULE  (path stone): safe spawn, a few supplies, a cue before the door
@@ -34,7 +33,7 @@ export default {
 
   props: [...wallRow(23, 18, 21), ...wallRow(4, 18, 21)],
 
-  // Solid placeholder scenery (coloured boxes, see render/meshes.js KIND_STYLE): fermentation vats, barrels, pillars.
+  // Solid scenery (boxes in top-down debug view): fermentation vats, barrels, pillars.
   obstacles: [
     vat(9, 10), vat(31, 10), vat(20, 13),
     pillar(14, 17), pillar(26, 17), pillar(14, 7.5), pillar(26, 7.5), pillar(5, 16), pillar(35, 16),

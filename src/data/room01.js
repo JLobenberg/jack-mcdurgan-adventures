@@ -88,7 +88,7 @@ export default {
     { id: "wall-stone-a", x: 16.5, y: 6 },
     { id: "wall-stone-a", x: 17.5, y: 6 },
     { id: "wall-stone-a", x: 18.5, y: 6 },
-    { id: "wall-stone-a", x: 19.5, y: 6 },
+    { id: "wall-stone-a", art: "half-built-stone-wall", x: 19.5, y: 6 },
     { id: "wall-stone-a", x: 24.5, y: 6 },
     { id: "wall-stone-a", x: 25.5, y: 6 },
     { id: "wall-stone-a", x: 26.5, y: 6 },
@@ -129,7 +129,7 @@ export default {
     { id: "fence-v-a", x: 25, y: 24 },
     { id: "fence-v-a", x: 30, y: 24 },
     { id: "fence-v-a", x: 25, y: 25 },
-    { id: "fence-v-a", x: 30, y: 25 },
+    { id: "fence-v-a", art: "jammed-fence-latch", x: 30, y: 25 },
     { id: "house-small-a", x: 34, y: 14 },
     // The overgrown hedgerow across the north end; the only way through is the road barricade (see gates).
     ...hedge(0.5, 19.5, 2.5),

@@ -10,6 +10,7 @@ import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
+import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
@@ -17,7 +18,7 @@ import { PICKUP_ITEMS } from "../data/inventory_items.js";
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
 export function createRenderer(canvas, room, opts = {}) {
-  const { view = "tilted", propDefs = {}, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
+  const { view = "tilted", propDefs = {}, scenery = {}, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
   const frame = sheet || DEFAULT_SHEET;
   const JACK = { url: characters.jack || "./assets/sprites/jack.png", frameW: frame.frameW, frameH: frame.frameH };
   const tilted = view !== "topdown";
@@ -37,24 +38,34 @@ export function createRenderer(canvas, room, opts = {}) {
 
   scene.add(createGround(room, terrainDef, atlasUrl));
 
-  // Raw collision boxes without art (normally none): drawn as boxes in the sorted layer.
+  // Art changes only the painted surface. Preserve the original collision boxes and doors.
+  const textures = new Map();
+  const sceneryFor = { vat: "fermentation-vat", pillar: "celtic-pillar", barrel: "barrel-pair",
+    "house-small-a": "irish-cottage", "sign-a": "crooked-signpost" };
+  function placeArt(def, x, feet, scale = 1) {
+    const height = spriteWorldHeight(def.size[1]) * scale;
+    const mesh = buildPropSprite(def, textures, height);
+    mesh.scale.x = scale;
+    mesh.position.set(x, height / 2, feet);
+    mesh.renderOrder = def.overhead ? LAYER.OVERHEAD : sortOrder(feet);
+    scene.add(mesh);
+  }
   for (const o of room.obstacles || []) {
-    const m = buildObstacle(o);
-    m.renderOrder = sortOrder(o.y + o.h / 2);
-    scene.add(m);
+    const art = scenery[sceneryFor[o.kind]];
+    const feet = o.y + o.h / 2;
+    if (tilted && art) placeArt(art, o.x, feet, o.kind === "barrel" ? 0.5 : 1);
+    else {
+      const m = buildObstacle(o);
+      m.renderOrder = sortOrder(feet);
+      scene.add(m);
+    }
   }
 
-  // Props and buildings: upright sprites in the tilted view, footprint boxes from above.
-  const textures = new Map();
   for (const p of room.props || []) {
     const def = propDefs[p.id];
     if (!def) throw new Error(`room "${room.id}": unknown prop id "${p.id}"`);
     if (tilted) {
-      const worldH = spriteWorldHeight(def.size[1]);
-      const m = buildPropSprite(def, textures, worldH);
-      m.position.set(p.x, worldH / 2, p.y); // anchor = bottom-centre sits on the ground at (x, y)
-      m.renderOrder = def.overhead ? LAYER.OVERHEAD : sortOrder(p.y);
-      scene.add(m);
+      if (!p.collisionOnly) placeArt(scenery[p.art || sceneryFor[p.id]] || def, p.x, p.y);
     } else if (def.blocks) {
       const m = buildObstacle({ kind: def.category, x: p.x, y: p.y - def.footprint.d / 2, w: def.footprint.w, h: def.footprint.d });
       m.renderOrder = sortOrder(p.y);
@@ -107,6 +118,12 @@ export function createRenderer(canvas, room, opts = {}) {
   // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
   // white staggered, grey flat when defeated.
   const enemyMeshes = new Map();
+  function addPose(m, name) {
+    const { file, frameW, frameH, cols, rows } = actionSheets[name];
+    const spr = buildSpriteSheetMesh(file, frameW, frameH, cols, rows, frameW / PIXELS_PER_UNIT, spriteWorldHeight(frameH));
+    m.poses[name] = spr;
+    scene.add(spr.mesh);
+  }
   const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
   // The battle tankard (assets/sprites/combat/beer-tankard.png, the canonical weapon art, here as ONE small derivative made by
   // tools/make-tankard-derivative.py): the same texture, the same scale, in every state. Only its position, rotation and
@@ -163,15 +180,24 @@ export function createRenderer(canvas, room, opts = {}) {
   guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
   // Foam Splash ring: 6 frames of a flat ring, 64 px = 4 units across (the splash's reach is a radius of 2 units).
   const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, 4, 4, { flat: true });
-  const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = LAYER.SHADOW - 20; // a flat ground effect: under every standing thing, trees and walls cover it scene.add(ringQuad.mesh);
+  const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = LAYER.SHADOW - 20; // a flat ground effect: under every standing thing, trees and walls cover it
+  scene.add(ringQuad.mesh);
+  const kegStrip = (art) => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT, spriteWorldHeight(art.frameH), { key: false });
+  const flying = kegStrip(kegFlight), landing = kegStrip(kegBurst);
+  const kegEffects = Array.from({ length: 8 }, () => {
+    const flight = flying.make(), burst = landing.make();
+    scene.add(flight.mesh, burst.mesh);
+    return { flight, burst };
+  });
   // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
-  const hazardMeshes = pool(8, () => {
+  // Keep the warning in the ground pass. Three's transparent pass would paint over actors and impacts.
+  const hazardMeshes = pool(kegEffects.length, () => {
     const g = new THREE.Group();
     // dark outline (reads on any floor), a thick coloured ring, a filling disc, and a thin ring that closes in to show the landing time
-    g.edge = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0505, transparent: true, opacity: 0.85, depthTest: false }));
-    g.ring = new THREE.Mesh(new THREE.RingGeometry(0.76, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, depthTest: false }));
-    g.disc = new THREE.Mesh(new THREE.CircleGeometry(0.76, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.35, depthTest: false }));
-    g.close = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false }));
+    g.edge = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.12, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x1a0505, blending: THREE.CustomBlending, opacity: 0.85, depthTest: false }));
+    g.ring = new THREE.Mesh(new THREE.RingGeometry(0.76, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, blending: THREE.CustomBlending, depthTest: false }));
+    g.disc = new THREE.Mesh(new THREE.CircleGeometry(0.76, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff3030, blending: THREE.CustomBlending, opacity: 0.35, depthTest: false }));
+    g.close = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.CustomBlending, depthTest: false }));
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
@@ -180,13 +206,19 @@ export function createRenderer(canvas, room, opts = {}) {
   guardArc.visible = false; guardArc.renderOrder = 99990; scene.add(guardArc);
   // Camera shake (set from main.js on big moments): decays on its own.
   let shakeMag = 0, shakeLeft = 0;
-  // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
+  // Pickups bob above their ground positions.
   const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a, beer_refill: 0xff9a2e };
   const pickupMeshes = new Map();
-  // Backpack finds are drawn with their icon art (one atlas cell on an opaque cut-out sprite, nearest filtering; the other pickups stay cubes).
+  // Use world sprites for ingredients and atlas cells for other backpack finds.
   const iconAtlas = new THREE.TextureLoader().load(ICON_ATLAS.file);
   iconAtlas.magFilter = THREE.NearestFilter; iconAtlas.minFilter = THREE.NearestFilter; iconAtlas.colorSpace = THREE.SRGBColorSpace;
-  const iconSprite = (cell) => {
+  const iconSprite = (cell, art) => {
+    if (art) {
+      const map = new THREE.TextureLoader().load(art);
+      map.magFilter = map.minFilter = THREE.NearestFilter;
+      map.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: 0.5, depthTest: false }));
+    }
     const t = iconAtlas.clone(); t.needsUpdate = true;
     t.repeat.set(1 / ICON_ATLAS.cols, 1 / ICON_ATLAS.rows); t.offset.set(cell[0] / ICON_ATLAS.cols, 1 - (cell[1] + 1) / ICON_ATLAS.rows);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: 0.5, depthTest: false }));
@@ -279,6 +311,10 @@ export function createRenderer(canvas, room, opts = {}) {
       }
 
       for (const g of snap.gates) { const m = gateMeshes.get(g.id); if (m) m.visible = !g.open; }
+      // Retry removes later waves. Hide cached meshes until their ids return.
+      for (const m of enemyMeshes.values()) {
+        m.current.visible = m.shadow.visible = m.bar.group.visible = false;
+      }
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
@@ -286,6 +322,15 @@ export function createRenderer(canvas, room, opts = {}) {
           m = url
             ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS, frame.frameW / PIXELS_PER_UNIT, spriteWorldHeight(frame.frameH))
             : { mesh: buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 }), loaded: true, box: true };
+          m.current = m.mesh;
+          m.poses = {};
+          if (url) {
+            if (e.kind === "lobber") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
+            else {
+              const name = e.kind === "swarmer" ? "chicken" : e.kind;
+              if (actionSheets[name]) addPose(m, name);
+            }
+          }
           m.walkTime = 0; m.row = ROW.south;
           m.shadow = buildShadow();
           m.bar = buildHpBar();
@@ -301,6 +346,7 @@ export function createRenderer(canvas, room, opts = {}) {
         }
         const dead = e.mode === "dead";
         if (m.box) {
+          m.mesh.visible = true;
           m.mesh.material.color.setHex(flash ? 0xff3030 : color);
           m.mesh.scale.y = dead ? 0.2 : 1 + lift;
           m.mesh.position.set(ex, 0.5 * m.mesh.scale.y, ey);
@@ -309,13 +355,19 @@ export function createRenderer(canvas, room, opts = {}) {
           const moving = Math.hypot(e.x - e.prevX, e.y - e.prevY) > 1e-4;
           m.walkTime = moving ? m.walkTime + frameDt : 0;
           m.row = facingToRow(e.facing, m.row);
-          m.setFrame(frameColumn(moving, m.walkTime), m.row);
-          const tint = e.mode === "attack" && e.attack ? (e.attack.phase === "windup" ? 0xffe060 : e.attack.phase === "active" ? 0xff6060 : 0xffffff) : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
-          m.mesh.material.color.setHex(dead ? 0x777777 : flash ? 0xff3030 : tint);
-          if (!flash && !dead) m.mesh.material.color.multiply(tintColor.setHex(e.tint)); // kinds that share a sheet are told apart by tint
-          m.mesh.scale.y = dead ? 0.2 : 1 + lift * 0.4;
-          m.mesh.position.set(ex, (spriteWorldHeight(frame.frameH) / 2) * m.mesh.scale.y, ey);
-          m.mesh.visible = m.loaded;
+          const pose = enemyPose(e, m.row, frameColumn(moving, m.walkTime), snap.tick);
+          const action = m.poses[pose.sheet];
+          const spr = action?.loaded ? action : m;
+          if (spr === m && pose.sheet) spr.setFrame(0, m.row);
+          else spr.setFrame(pose.col, pose.row);
+          const mesh = m.current = spr.mesh;
+          const fallen = dead && e.kind === "lobber" && spr !== m;
+          const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
+          mesh.material.color.setHex(dead && !fallen ? 0x777777 : flash ? 0xff3030 : tint);
+          if (!flash && !dead && (spr === m || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
+          mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
+          mesh.position.set(ex, mesh.geometry.parameters.height * mesh.scale.y / 2, ey);
+          mesh.visible = spr.loaded;
         }
         m.shadow.visible = !dead;
         const showBar = !dead; // every living enemy carries a health bar
@@ -327,7 +379,7 @@ export function createRenderer(canvas, room, opts = {}) {
           m.bar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(ey, true) + 5; });
         }
         m.shadow.position.set(ex, 0.02, ey);
-        m.mesh.renderOrder = sortOrder(ey, true);
+        m.current.renderOrder = sortOrder(ey, true);
       }
 
       // Pickups on the ground, stout puddles, foam: placeholder effects until the art side draws them.
@@ -337,7 +389,7 @@ export function createRenderer(canvas, room, opts = {}) {
         let m = pickupMeshes.get(k.id);
         if (!m) {
           const cell = PICKUP_ITEMS[k.kind] ? iconCell(ICON_FOR, PICKUP_ITEMS[k.kind]) : null;
-          m = cell ? iconSprite(cell) : new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
+          m = cell || pickupArt[k.kind] ? iconSprite(cell, pickupArt[k.kind]) : new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
           scene.add(m); pickupMeshes.set(k.id, m);
         }
         m.position.set(k.x, 0.3 + 0.08 * Math.sin(snap.tick / 12 + k.x), k.y);
@@ -415,6 +467,16 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       hazardMeshes.forEach((g, i) => {
         const h = snap.hazards[i]; g.visible = !!h;
+        const { flight, burst } = kegEffects[i];
+        flight.mesh.visible = burst.mesh.visible = false;
+        const pose = tilted && h && kegPose(h);
+        if (pose) {
+          const q = pose.burst ? burst : flight;
+          q.setFrame(pose.frame);
+          q.mesh.position.set(pose.x, spriteWorldHeight(pose.height), pose.y);
+          q.mesh.renderOrder = pose.burst ? sortOrder(pose.y, true) + 2 : LAYER.OVERHEAD - 1;
+          q.mesh.visible = pose.burst ? landing.loaded : flying.loaded;
+        }
         if (!h) return;
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
         g.ring.material.color.setHex(h.active ? 0xff8a1e : 0xff2a2a);

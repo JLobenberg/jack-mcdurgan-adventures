@@ -4,6 +4,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
+import { actionSheets, kegFlight, kegBurst, pickupArt } from "../src/render/enemyArt.js";
 import { decodePng } from "./png.mjs";
 
 // Flags that room triggers set (src/data/*: e.g. "the patrol is defeated"): dialogue may read them
@@ -305,6 +306,28 @@ export function checkAssets(root = ".") {
           if (png) { const r = checkSheet(png, spec, label); errors.push(...r.errors); warnings.push(...r.warnings); checked.push(label); }
         }
       }
+    }
+  }
+
+  // Action poses have independent grids. Effects have no fixed foot baseline.
+  const valley = "assets/art-staging/valley-batches-1-2";
+  const manifest = loadJson(join(root, valley, "manifest.json"), errors, "Valley art");
+  const images = [
+    ...Object.values(actionSheets), kegFlight, kegBurst,
+    ...Object.values(pickupArt).map(file => ({ file, frameW: 16, frameH: 16 })),
+    ...(manifest?.props || []).map(p => ({ file: `${valley}/${p.file}`, frameW: p.size[0], frameH: p.size[1] }))
+  ];
+  for (const { file, frameW, frameH, cols = 1, rows = 1 } of images) {
+    const png = loadPng(join(root, file), errors, file);
+    if (!png) continue;
+    checked.push(file);
+    if (png.width !== frameW * cols || png.height !== frameH * rows) {
+      errors.push(`${file}: expected ${cols}x${rows} frames of ${frameW}x${frameH}`);
+      continue;
+    }
+    if (countPartialAlpha(png)) errors.push(`${file}: expected hard alpha`);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (!frameBounds(png, x * frameW, y * frameH, frameW, frameH)) errors.push(`${file}: empty frame ${x},${y}`);
     }
   }
 

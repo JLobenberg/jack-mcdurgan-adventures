@@ -42,6 +42,10 @@
     {
       "id": "shambler",
       "file": "shambler.png"
+    },
+    {
+      "id": "keg-lobber",
+      "file": "keg-lobber.png"
     }
   ],
   "status": "first-pass pixel art; movement only"
