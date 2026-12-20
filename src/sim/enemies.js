@@ -134,5 +134,8 @@ export function stepEnemies(state, dt) {
 export function enemyPhase(e) {
   if (e.mode !== "attack") return null;
   const a = ENEMIES[e.kind].attack;
-  return { phase: phaseAt(a, e.t), progress: phaseProgress(a, e.t) };
+  // Melee resolves before e.t advances. The lobber instead follows the hazard
+  // age, which advances alongside e.t and already includes the launch tick.
+  const t = a.lob ? e.t : Math.max(0, e.t - 1);
+  return { phase: phaseAt(a, t), progress: phaseProgress(a, t) };
 }

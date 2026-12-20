@@ -48,7 +48,7 @@ export function createFollowCamera(view = "tilted") {
       // Keep the view inside the room so the void never shows.
       const { x: tx, y: tz } = clampCameraTarget(targetX, targetY, bounds, viewW, viewH);
 
-      if (!initialised) {
+      if (!initialised || Math.hypot(tx - cx, tz - cz) > viewH / 2) { // snap on a distant respawn
         cx = tx; cz = tz; initialised = true;
       } else {
         const k = 1 - Math.exp(-FOLLOW_RATE * frameDt);

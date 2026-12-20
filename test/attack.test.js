@@ -51,15 +51,16 @@ test("pressing during a swing is ignored (no restart, no cancel)", () => {
   assert.equal(s.player.attack.t, t + 1);
 });
 
-test("Jack can't move or turn while swinging, and the swing uses the facing it began with", () => {
+test("turn and swing uses the new direction, then locks position and facing", () => {
   const s = createState(mkRoom());
   run(s, { moveX: 1, moveY: 0, attack: false }, 5); // face east
   const x0 = s.player.x;
   step(s, { moveX: 0, moveY: -1, attack: true }, DT);
-  run(s, { moveX: 0, moveY: -1, attack: false }, attackTotal(D) - 2);
+  assert.deepEqual(s.player.attack.facing, { x: 0, y: -1 });
+  run(s, { moveX: -1, moveY: 0, attack: false }, attackTotal(D) - 2);
   assert.equal(s.player.x, x0);
   assert.equal(s.player.y, 10);
-  assert.deepEqual(s.player.facing, { x: 1, y: 0 });
+  assert.deepEqual(s.player.facing, { x: 0, y: -1 });
   run(s, { moveX: 0, moveY: -1, attack: false }, 3);
   assert.ok(s.player.y < 10, "free to move again after recovery");
 });
@@ -127,4 +128,68 @@ test("the starter room has a training dummy that blocks movement and can be defe
   const hp0 = t.hp;
   for (let i = 0; i < hp0; i++) { step(s, PRESS, DT); run(s, IDLE, attackTotal(D) + 1); }
   assert.equal(t.hp, 0);
+});
+
+test("the active pose and hitbox begin on the actual damage tick", () => {
+  const s = createState(mkRoom([{ id: "front", x: 10, y: 11, hp: 3 }]));
+  run(s, PRESS, D.windup);
+  assert.equal(snapshot(s).player.attack.phase, "windup");
+  assert.equal(s.targets[0].hp, 3);
+  step(s, IDLE, DT);
+  assert.equal(snapshot(s).player.attack.progress, 0);
+  assert.ok(snapshot(s).player.attack.hitbox);
+  assert.equal(s.targets[0].hp, 2);
+});
+
+test("one press within six ticks of recovery chains once, earlier presses expire", () => {
+  for (const remaining of [1, 6, 7]) {
+    const s = createState(mkRoom());
+    step(s, PRESS, DT);
+    run(s, IDLE, attackTotal(D) - remaining - 1);
+    step(s, PRESS, DT);
+    run(s, IDLE, remaining - 1);
+    assert.equal(s.player.attack, null);
+    run(s, IDLE, 1);
+    assert.equal(!!s.player.attack, remaining <= 6);
+    run(s, IDLE, 60);
+    assert.equal(s.events.filter(e => e.type === "swing").length, remaining <= 6 ? 2 : 1);
+  }
+});
+
+test("Beer Blast waits for a dodge to finish, retaining the tapped aim", () => {
+  const s = createState(mkRoom());
+  step(s, { ...IDLE, dodge: true }, DT);
+  step(s, { ...IDLE, ranged: true }, DT);
+  assert.equal(s.player.attack, null);
+  run(s, IDLE, 5);
+  step(s, { ...IDLE, moveX: -1, ranged: true }, DT);
+  run(s, IDLE, 2);
+  assert.equal(s.player.attack, null);
+  step(s, IDLE, DT);
+  assert.equal(s.player.attack.kind, "spill");
+  assert.deepEqual(s.player.attack.facing, { x: -1, y: 0 });
+});
+
+test("newest buffered command wins and no fill is spent for a cancelled splash", () => {
+  const s = createState(mkRoom());
+  s.player.cooldowns.splash = 4;
+  const fill = s.player.loadout.fill;
+  step(s, { ...IDLE, splash: true }, DT);
+  step(s, { ...IDLE, dodge: true }, DT);
+  run(s, IDLE, 14);
+  assert.equal(s.player.loadout.fill, fill);
+  assert.deepEqual(s.events.map(e => e.type), ["dodge"]);
+});
+
+test("the guard rejects buffered swings and cooldowns still run in full", () => {
+  const s = createState(mkRoom());
+  step(s, { ...PRESS, block: true }, DT);
+  step(s, IDLE, DT);
+  assert.equal(s.player.attack, null);
+  s.player.cooldowns.spill = 4;
+  step(s, { ...IDLE, ranged: true }, DT);
+  run(s, IDLE, 3);
+  assert.equal(s.player.attack, null);
+  step(s, IDLE, DT);
+  assert.equal(s.player.attack.kind, "spill");
 });

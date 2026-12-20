@@ -40,3 +40,58 @@ export function indexCharacters(manifest, baseUrl = "./assets/sprites") {
   for (const c of manifest.characters || []) characters[c.id] = `${baseUrl}/${c.file}`;
   return { sheet: { frameW: manifest.frameWidth, frameH: manifest.frameHeight }, characters };
 }
+
+// Walk by distance, so slowing to guard slows the feet and a stopped clock freezes
+// them. One frame per half tile for Jack. Smaller steps suit the slower enemies.
+export function createStride(stepLength) {
+  let lastX, lastY, distance = 0;
+  return (x, y, walking) => {
+    const delta = lastX === undefined ? 0 : Math.hypot(x - lastX, y - lastY);
+    lastX = x; lastY = y;
+    distance = walking ? (distance + delta) % (4 * stepLength) : 0;
+    return frameColumn(walking, distance / (stepLength * WALK_FPS));
+  };
+}
+
+const ease = t => t * t * (3 - 2 * t);
+const mix = (a, b, u) => a + (b - a) * u;
+
+// Grip offsets from Jack's feet, in world units. Phase changes come from the
+// simulation. The weapon meets its target immediately on the first damage tick.
+export function gripPose(p, stride) {
+  const side = p.facing.x < -0.5 ? -1 : 1;
+  const rest = { x: side * 0.42, y: 0.12, height: 0.62, angle: 0, side };
+  const a = p.attack;
+  if (!a) {
+    if (p.dodge) {
+      const lean = Math.sin(Math.PI * p.dodge.t);
+      rest.height -= 0.14 * lean;
+      rest.angle = side * 0.6 * lean;
+    } else if (p.guard.up || p.guard.raising) {
+      rest.height += 0.4 * p.guard.lift;
+      rest.x += p.facing.x * 0.14 * p.guard.lift;
+    } else if (stride) {
+      rest.height += stride % 2 ? 0.06 : 0;
+      rest.angle = side * (stride === 1 ? 0.12 : stride === 3 ? -0.12 : 0);
+    }
+    return rest;
+  }
+  const f = a.facing;
+  const pose = (forward, across, height, angle) => ({
+    x: f.x * forward - f.y * across, y: f.y * forward + f.x * across, height, angle: angle * side
+  });
+  const u = ease(a.progress);
+  let target;
+  if (a.kind === "tankard") {
+    const reach = a.reach;
+    target = a.phase === "windup" ? pose(-0.18, -0.32 * side, 1.18, 1.05)
+      : pose(reach * 0.82, mix(-0.22, 0.34, a.phase === "active" ? u : 1) * side, 0.72, -0.95);
+  } else if (a.kind === "spill") {
+    target = a.phase === "windup" ? pose(-0.1, 0, 1.08, 0.7) : pose(0.6, 0, 0.67, -1.12);
+  } else {
+    target = a.phase === "windup" ? pose(0.1, 0, 1.38, 0.36) : pose(0.32, 0, 0.28, -0.6);
+  }
+  const weight = a.phase === "active" ? 1 : a.phase === "windup" ? 0.2 + 0.8 * u : 1 - u;
+  for (const key of ["x", "y", "height", "angle"]) rest[key] = mix(rest[key], target[key], weight);
+  return rest;
+}

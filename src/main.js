@@ -5,6 +5,7 @@ import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
 import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
+import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
@@ -57,7 +58,7 @@ const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 const room = loaded || debugRoom ? candidate : ROOMS[campaign.start];
 const state = createState(room, propDefs);
-const keyboard = createKeyboard();
+
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = new URLSearchParams(location.search).get("view") || "tilted";
 const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?debug=1 shows footprints
@@ -301,20 +302,28 @@ function checkZones() {
 // must not wipe a save). Both menus share one view style and one key handler.
 let started = newGame || params.get("skiptitle") === "1";
 let pauseOpen = false;
-const flash = (text) => { hint.textContent = text; setTimeout(() => { hint.textContent = hintText(); }, 2500); };
+let hintTimer;
+function flash(text, ms = 2500) {
+  clearTimeout(hintTimer);
+  hint.textContent = text;
+  hintTimer = setTimeout(() => { hint.textContent = hintText(); }, ms);
+}
 
 const titleMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS).map((c) => (c.id === campaign.id ? { ...c, hasSave: !!loaded } : c)), lastId: campaign.id, getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
 const titleView = createTitleView(stageEl, { id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
+  if (leaving) return;
   const [verb, id] = String(action).split(":");
-  if (verb === "erase") { // start a campaign over: the destination clears its save file once
+  if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    leaving = true;
-    setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&newgame=1`; }, 700); // let the whoosh start before the page reloads
-  } else if (verb === "continue" || verb === "new") {
-    sfx.play("campaignstart");
-    if (id === campaign.id) { started = true; titleView.hide(); startGameMusic(); } // already loaded: just begin
-    else { leaving = true; setTimeout(() => { location.href = `${location.pathname}?campaign=${id}&${verb === "new" ? "newgame=1" : "skiptitle=1"}`; }, 700); }
+    if (verb !== "erase" && id === campaign.id) {
+      started = true;
+      titleView.hide();
+      startGameMusic();
+    } else {
+      const extra = verb === "continue" ? "skiptitle=1" : "newgame=1";
+      leave(`${location.pathname}?campaign=${id}&${extra}`, true);
+    }
   }
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
@@ -424,6 +433,7 @@ function menuKey(code, menu, act, escape) {
 }
 // Title or pause menu input by key code (keyboard and gamepad share it). True if it was a menu key.
 function menuInput(code) {
+  if (leaving) return true;
   // A long text screen (Controls): Up / Down scroll it, so the Back button never hides lines.
   const dir = code === "ArrowUp" ? -1 : code === "ArrowDown" ? 1 : 0;
   if (dir && (started ? pauseOpen : true)) {
@@ -439,14 +449,27 @@ function menuInput(code) {
   }
   return false;
 }
+const actions = createActionInput();
+const pausedForUI = () => document.hidden || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+function clearActions() {
+  actions.clear();
+  state.player.queuedAction = null;
+}
+const keyboard = createKeyboard(window, (action, direction) => {
+  if (!pausedForUI() && !state.player.defeated) actions.press(action, direction);
+}, direction => {
+  if (!pausedForUI() && !state.player.defeated) actions.move(direction);
+});
+window.addEventListener("blur", clearActions);
+
 window.addEventListener("keydown", (e) => {
-  if (e.repeat) return;
+  if (e.repeat && !e.code.startsWith("Arrow")) return;
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
 });
 
 window.addEventListener("keydown", (e) => {
   if (!started || pauseOpen || e.titleHandled) return;
-  if (e.repeat) return;
+  if (e.repeat && !e.code.startsWith("Arrow")) return;
   if (invOpen) { // the backpack has the keyboard: M still opens the menu, everything else is its own
     if (e.code === "KeyM") { e.preventDefault(); closeInventory(); openPause(); return; }
     if (invInput(e.code)) e.preventDefault();
@@ -493,9 +516,8 @@ function cycleDrink(dir) {
     if (drinkUnlocked(ids[i])) { chooseDrink(i + 1); return; }
   }
 }
-let dodgeBlock = false; // set when B was used for a menu / dialogue, so the same press doesn't also dodge; cleared on release
 function padPress(b) {
-  if (b === "b" && (!started || pauseOpen || dialogue.isOpen || journal.open || invOpen)) dodgeBlock = true;
+  if (leaving) return;
   const code = { up: "ArrowUp", down: "ArrowDown", a: "Enter", b: "Escape", start: "KeyM" }[b];
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
@@ -536,7 +558,7 @@ window.addEventListener("keydown", (e) => {
   leaving = true;
   location.href = campaignUrl("newgame=1");
 });
-if (loaded && started && params.get("skiptitle") !== "1") { hint.textContent = "Progress restored"; setTimeout(() => { hint.textContent = hintText(); }, 3500); }
+if (loaded && started && params.get("skiptitle") !== "1") flash("Progress restored", 3500);
 
 // Room feedback: on-screen cues, the "cleared" banner, and the Retry / Return menu after a defeat (rooms with `retryOnDefeat`).
 const cueDone = new Set(), cueInside = new Set();
@@ -557,31 +579,38 @@ function roomFeedback(dt) {
 }
 
 let last = performance.now();
+document.addEventListener("visibilitychange", () => {
+  clearActions();
+  last = performance.now(); // no catch-up attack when returning from a hidden tab
+});
 function frame(now) {
-  const frameSeconds = (now - last) / 1000;
+  const frameSeconds = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
 
-  // Sample input once per frame; the same intent feeds every tick this frame.
-  // While a conversation or a menu is open Jack stands still (the sim just receives "no movement").
   const pad = gamepad.poll(frameSeconds);
   if (pad.presses.length || pad.intent.moveX || pad.intent.moveY || pad.intent.attack) setInputMode(true);
-  if (pad.presses.length) music.unlock(); // a pad press is a user gesture too
+  if (pad.presses.length) music.unlock();
+  const wasPaused = pausedForUI();
+  const closingJournal = journal.open && pad.presses.includes("b");
   for (const b of pad.presses) padPress(b);
-  const held = mergeIntent(keyboard.getIntent(), pad.intent); // always sampled, so taps made on a menu don't linger
-  const paused = dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
-  if (paused) dodgeBlock = dodgeBlock || held.dodge; else if (!held.dodge) dodgeBlock = false;
-  const intent = paused ? { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false } : { ...held, dodge: held.dodge && !dodgeBlock };
-  const frozen = freeze > 0; freeze = Math.max(0, freeze - frameSeconds); // hitstop: skip simulating for a few frames after a hit
-  const alpha = clock.advance(paused || frozen ? 0 : frameSeconds, (dt) => step(state, intent, dt));
+  const paused = pausedForUI();
+  if (paused || wasPaused || state.player.defeated || closingJournal) clearActions();
+  else actions.samplePad(pad);
+  const held = mergeIntent(keyboard.getIntent(), pad.intent);
+  // Charge only the remaining hitstop, so a partial frame is never lost.
+  const stopped = paused ? 0 : Math.min(freeze, frameSeconds);
+  freeze -= stopped;
+  const playSeconds = paused ? 0 : frameSeconds - stopped;
+  const alpha = clock.advance(playSeconds, (dt) => step(state, actions.consume(held), dt));
 
   if (musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
   if (started) evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state));
-  if (started) roomFeedback(frameSeconds);
+  if (started && !paused) roomFeedback(frameSeconds);
   syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (started && !pauseOpen) checkZones();
+  if (started && !pauseOpen && !invOpen && !leaving) checkZones();
   journal.update();
   if (invOpen) drawInventory();
   if (started && !pauseOpen) autosave(frameSeconds);
@@ -602,7 +631,7 @@ function frame(now) {
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
-  renderer.draw(snap, alpha, frameSeconds);
+  renderer.draw(snap, alpha, paused ? 0 : frameSeconds);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -170,3 +170,33 @@ test("stretch mode fills a 16:9 window exactly with the design view, and keeps t
   }
   assert.equal(computeView(2560, 1440, 1, "stretch").width, 2560);
 });
+
+import { createStride, gripPose } from "../src/render/anim.js";
+
+test("walk frames track distance regardless of frame count and pause on frozen positions", () => {
+  for (const rate of [30, 60, 120, 144]) {
+    const stride = createStride(0.5);
+    for (let i = 0; i < rate; i++) stride(i * 1.25 / rate, 0, true);
+    for (let i = 0; i < rate; i++) assert.equal(stride(1.25, 0, true), 3);
+    assert.equal(stride(1.25, 0, false), 0);
+    assert.equal(stride(1.26, 0, true), 1);
+  }
+});
+
+test("each attack has a distinct release, mirrors left, and settles back to the grip", () => {
+  for (const kind of ["tankard", "spill", "splash"]) {
+    const facing = { x: 1, y: 0 };
+    const p = { facing, guard: {} };
+    const rest = gripPose(p, 0);
+    p.attack = { facing, kind, reach: 0.9, phase: "windup", progress: 0.9 };
+    const windup = gripPose(p, 0);
+    p.attack.phase = "active"; p.attack.progress = 0;
+    const contact = gripPose(p, 0);
+    assert.ok(contact.height < windup.height && contact.x > windup.x);
+    facing.x = -1;
+    assert.equal(gripPose(p, 0).x, -contact.x);
+    facing.x = 1;
+    p.attack.phase = "recovery"; p.attack.progress = 1;
+    assert.deepEqual(gripPose(p, 0), rest);
+  }
+});

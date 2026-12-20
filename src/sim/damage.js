@@ -47,6 +47,6 @@ export function hurtPlayer(state, damage, fromX, fromY, opts = {}) {
   const len = Math.hypot(dx, dy) || 1;
   p.knockDir = { x: dx / len, y: dy / len };
   p.knockTicks = KNOCK_TICKS;
-  if (p.hp <= 0) { p.defeated = true; state.respawnIn = RESPAWN_TICKS; }
+  if (p.hp <= 0) { p.defeated = true; p.defeatedAt = state.tick; state.respawnIn = RESPAWN_TICKS; }
   return true;
 }

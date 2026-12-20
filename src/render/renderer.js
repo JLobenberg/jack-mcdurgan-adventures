@@ -9,7 +9,7 @@ import { createFollowCamera, spriteWorldHeight } from "./camera.js";
 import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
 import { createGround } from "./ground.js";
-import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
+import { COLS, ROWS, ROW, facingToRow, createStride, gripPose } from "./anim.js";
 import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
@@ -201,9 +201,6 @@ export function createRenderer(canvas, room, opts = {}) {
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
-  // Guard (block): a pale arc on the ground in front of Jack showing what the guard covers; red as the guard wears down.
-  const guardArc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 20, -1.27, 2.54).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x9ad0ff, transparent: true, opacity: 0.25, depthTest: false }));
-  guardArc.visible = false; guardArc.renderOrder = 99990; scene.add(guardArc);
   // Camera shake (set from main.js on big moments): decays on its own.
   let shakeMag = 0, shakeLeft = 0;
   // Pickups bob above their ground positions.
@@ -243,7 +240,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   let overlayAdded = false;
   let row = ROW.south;
-  let walkTime = 0;
+  const playerStride = createStride(0.5);
 
   const follow = createFollowCamera(view);
 
@@ -331,7 +328,7 @@ export function createRenderer(canvas, room, opts = {}) {
               if (actionSheets[name]) addPose(m, name);
             }
           }
-          m.walkTime = 0; m.row = ROW.south;
+          m.stride = createStride(0.32); m.row = ROW.south;
           m.shadow = buildShadow();
           m.bar = buildHpBar();
           scene.add(m.mesh); scene.add(m.shadow); scene.add(m.bar.group);
@@ -353,9 +350,9 @@ export function createRenderer(canvas, room, opts = {}) {
         } else {
           // Sprite: tint shows the telegraph (yellow windup, red strike, white-hot stagger); the sim's facing picks the row.
           const moving = Math.hypot(e.x - e.prevX, e.y - e.prevY) > 1e-4;
-          m.walkTime = moving ? m.walkTime + frameDt : 0;
+          const stride = m.stride(ex, ey, moving && e.mode === "chase");
           m.row = facingToRow(e.facing, m.row);
-          const pose = enemyPose(e, m.row, frameColumn(moving, m.walkTime), snap.tick);
+          const pose = enemyPose(e, m.row, stride, snap.tick);
           const action = m.poses[pose.sheet];
           const spr = action?.loaded ? action : m;
           if (spr === m && pose.sheet) spr.setFrame(0, m.row);
@@ -366,7 +363,12 @@ export function createRenderer(canvas, room, opts = {}) {
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : flash ? 0xff3030 : tint);
           if (!flash && !dead && (spr === m || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
           mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
-          mesh.position.set(ex, mesh.geometry.parameters.height * mesh.scale.y / 2, ey);
+          // Brewhand has one walking pose. Give each planted foot a small rise.
+          const bob = e.kind === "brewhand" && stride % 2 ? 1 / PIXELS_PER_UNIT : 0;
+          // Single-direction combat strips need a directional cue on north/south strikes.
+          const shift = e.kind === "lobber" ? 0 : e.attack?.phase === "windup" ? -0.12 * e.attack.progress :
+            e.attack?.phase === "active" ? 0.18 : e.attack?.phase === "recovery" ? 0.18 * (1 - e.attack.progress) ** 4 : 0;
+          mesh.position.set(ex + shift * e.facing.x, mesh.geometry.parameters.height * mesh.scale.y / 2 + bob, ey + shift * e.facing.y);
           mesh.visible = spr.loaded;
         }
         m.shadow.visible = !dead;
@@ -421,16 +423,18 @@ export function createRenderer(canvas, room, opts = {}) {
         place(dropBits, of("droplet"), (m, f) => { m.position.set(f.x, 0.3 + 0.6 * Math.sin(Math.PI * f.t), f.y); m.material.opacity = 1 - 0.6 * f.t; });
         place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.5, f.y); m.renderOrder = sortOrder(f.y, true) + 3; m.userData.q.setFrame(f.t * 5); });
         place(shots, snap.projectiles, (m, q) => {
-          m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3;
+          const qx = q.prevX + (q.x - q.prevX) * alpha, qy = q.prevY + (q.y - q.prevY) * alpha;
+          m.position.set(qx, 0.45, qy); m.renderOrder = sortOrder(qy, true) + 3;
           m.userData.q.setFrame(Math.floor(q.t * 8) % 4); // about 12 frames a second over its flight
           m.rotation.z = Math.atan2(-q.dy * 0.71, q.dx); // art faces right; turn it to the way it flies (screen space)
         });
       }
       const atk = p.attack;
-      const gd = p.guard, guarding = !atk && !p.dodge && !p.defeated && (gd.up || gd.raising);
+      const gd = p.guard;
+      const walking = !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
+      const stride = playerStride(x, y, walking);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
       tankard.visible = carried;
-      guardArc.visible = false; // no translucent fan: blocking is just the mug lifting
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
       if (showGuardBar) {
@@ -442,18 +446,11 @@ export function createRenderer(canvas, room, opts = {}) {
         else guardBar.fill.material.color.setHex(frac > 0.5 ? 0x6ab4ff : frac > 0.25 ? 0xf2b830 : 0xe0304a); // blue, amber, then red as it runs low
         guardBar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(y, true) + 5; });
       }
-      if (guarding) { // the mug held up in front: a shield. The arc fills in once the guard is really up, and reddens as it wears down.
-        guardArc.position.set(x, 0.06, y);
-        guardArc.rotation.y = -Math.atan2(p.facing.y, p.facing.x);
-        const low = 1 - gd.value / gd.max;
-        guardArc.material.color.setRGB(0.6 + 0.4 * low, 0.82 - 0.5 * low, 1 - 0.7 * low);
-        guardArc.material.opacity = gd.up ? 0.3 : 0.12;
-      }
-      if (carried) { // held low at his hand (screen-right when he faces down/right), the grip pivot on the hand
-        const side = p.facing.x < -0.5 ? -1 : 1;
-        const lift = guarding ? (gd.up ? 1 : 0.5) : 0; // blocking: the same mug just rises (half way while the guard is raising)
-        tankard.position.set(x + side * 0.42, 0.62 + 0.4 * lift, y + 0.12);
-        tankard.rotation.z = 0; tankard.scale.x = side > 0 ? -1 : 1;
+      if (carried) {
+        const grip = gripPose(p, stride);
+        tankard.position.set(x + grip.x, grip.height, y + grip.y);
+        tankard.rotation.z = grip.angle;
+        tankard.scale.x = -grip.side;
         setGroupOrder(tankard, sortOrder(y, true) + 2); // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
@@ -469,7 +466,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const h = snap.hazards[i]; g.visible = !!h;
         const { flight, burst } = kegEffects[i];
         flight.mesh.visible = burst.mesh.visible = false;
-        const pose = tilted && h && kegPose(h);
+        const pose = tilted && h && kegPose(h, alpha);
         if (pose) {
           const q = pose.burst ? burst : flight;
           q.setFrame(pose.frame);
@@ -489,18 +486,9 @@ export function createRenderer(canvas, room, opts = {}) {
         g.close.material.opacity = 0.35 + 0.6 * h.t;
       });
       if (hitRing) hitRing.visible = !!(atk && atk.hitbox);
-      if (atk) {
-        if (atk.kind === "tankard") { // the smack: the SAME mug swings. Windup: back over the shoulder; active: whipped forward through the hit shape; recovery: eased back to his side
-          const f = atk.facing, u = atk.progress;
-          const ahead = atk.phase === "windup" ? -0.35 * u : atk.phase === "active" ? -0.35 + 1.25 * u : 0.9 - 0.6 * u;
-          const height = atk.phase === "windup" ? 0.7 + 0.5 * u : atk.phase === "active" ? 1.2 - 0.5 * u : 0.7 - 0.2 * u;
-          tankard.position.set(x + f.x * ahead, height, y + f.y * ahead);
-          const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
-          tankard.scale.x = f.x >= 0 ? -1 : 1;
-          tankard.rotation.z = -tilt * (f.x >= 0 ? 1 : -1);
-          setGroupOrder(tankard, sortOrder(y, true) + 2); // still Jack's feet while it swings: an object in front of Jack covers the mug too
-        }
-        if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
+      if (hitRing && atk?.hitbox) {
+        hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y);
+        hitRing.scale.setScalar(atk.hitbox.r);
       }
 
       const order = sortOrder(y, true);
@@ -512,18 +500,27 @@ export function createRenderer(canvas, room, opts = {}) {
 
       if (sprite) {
         // Animation state is derived from the snapshot; the sim knows nothing of it.
-        const moving = Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
-        walkTime = moving ? walkTime + frameDt : 0;
         row = facingToRow(p.facing, row);
-        sprite.setFrame(frameColumn(moving, walkTime), row);
-        // Anchor = bottom-centre of the frame sits on the ground at (x, y).
-        sprite.mesh.position.set(x, spriteH / 2, y);
-        sprite.mesh.rotation.z = 0;
+        sprite.setFrame(p.dodge ? 1 : stride, row);
+        const dash = p.dodge ? Math.sin(Math.PI * p.dodge.t) : 0;
+        const brace = atk?.phase === "windup" ? atk.progress : 0;
+        const height = 1 - 0.14 * dash - 0.06 * brace;
+        sprite.mesh.scale.set(1 + 0.1 * dash, height, 1);
+        sprite.mesh.position.set(x, spriteH * height / 2, y);
+        sprite.mesh.rotation.z = p.dodge ? -0.18 * p.dodge.dx * dash : 0;
         sprite.mesh.renderOrder = order;
-        sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : p.guard.broken > 0 ? 0xa0a0b8 : 0xffffff); // a pale blue streak while dodging; dull and dazed with a broken guard
-        if (p.dodge) { sprite.mesh.position.x -= p.dodge.dx * 0.25; sprite.mesh.position.z -= p.dodge.dy * 0.25; sprite.mesh.position.y -= 0.12; sprite.mesh.scale.set(1.12, 0.88, 1); } else sprite.mesh.scale.set(1, 1, 1);
-        const blink = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0; // flicker while immune after a hit
-        sprite.mesh.visible = sprite.loaded && !blink && !p.defeated;
+        // Keep the silhouette readable throughout the post-hit grace period.
+        const flash = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0;
+        sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : p.knockTicks ? 0xff8686 :
+          gd.broken > 0 ? 0xa0a0b8 : flash ? 0xffc4c4 : 0xffffff);
+        if (p.defeated) {
+          // Tip over around the centre while lowering it to the floor. Hold until retry.
+          const fall = Math.min(1, p.defeatedTicks / 16);
+          sprite.mesh.rotation.z = fall * fall * Math.PI / 2;
+          sprite.mesh.position.y = spriteH / 2 - 0.44 * fall;
+          sprite.mesh.material.color.setHex(0xaaa0a0);
+        }
+        sprite.mesh.visible = sprite.loaded;
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
 
@@ -533,8 +530,9 @@ export function createRenderer(canvas, room, opts = {}) {
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;
         const k = Math.max(0, shakeLeft / 0.25) * shakeMag, px = 1 / PIXELS_PER_UNIT;
-        follow.camera.position.x += Math.round((Math.random() * 2 - 1) * k / px) * px;
-        follow.camera.position.z += Math.round((Math.random() * 2 - 1) * k / px) * px;
+        const phase = Math.floor(shakeLeft * 60);
+        follow.camera.position.x += Math.round(Math.sin(phase * 2.4) * k / px) * px;
+        follow.camera.position.z += Math.round(Math.cos(phase * 1.7) * k / px) * px;
       }
       renderer.render(scene, follow.camera);
     }

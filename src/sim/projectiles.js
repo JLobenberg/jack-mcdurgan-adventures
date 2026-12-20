@@ -30,6 +30,7 @@ export function stepProjectiles(state, dt) {
   const b = state.room.bounds;
   state.projectiles = state.projectiles.filter((pr) => {
     const dist = pr.speed * dt;
+    pr.prevX = pr.x; pr.prevY = pr.y;
     pr.x += pr.dx * dist; pr.y += pr.dy * dist; pr.travelled += dist;
     // a little trail of foam behind it
     addFx(state, "foam", pr.x - pr.dx * 0.25 + jitter(state.tick, pr.id) * 0.1, pr.y - pr.dy * 0.25 + jitter(pr.id, state.tick) * 0.1, -pr.dx * 0.012, -pr.dy * 0.012);

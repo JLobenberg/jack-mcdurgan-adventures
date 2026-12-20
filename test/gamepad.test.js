@@ -82,3 +82,89 @@ test("on-screen controls name pad buttons in pad mode and keys otherwise", () =>
   assert.ok(text.includes("Left stick") && text.includes("Talk / inspect / continue: A") && !text.includes("Arrow keys"));
   setControlsMode("keys");
 });
+
+test("stick activation is radial, stable near the boundary, and D-pad overrides drift", () => {
+  const { g, set } = rig();
+  set(mk([], [0.32, -0.32]));
+  const diagonal = g.poll().intent;
+  assert.deepEqual([diagonal.moveX, diagonal.moveY], [1, -1]);
+  set(mk([], [0.36, 0]));
+  assert.equal(g.poll().intent.moveX, 1);
+  set(mk([], [0.29, 0]));
+  assert.equal(g.poll().intent.moveX, 0);
+  set(mk([BUTTONS.left], [0.8, 0]));
+  assert.equal(g.poll().intent.moveX, -1);
+  set(mk([], [0.36, 0]));
+  assert.equal(g.poll().intent.moveX, 0);
+});
+
+test("a blocked Gamepad API leaves the keyboard available", () => {
+  const g = createGamepad({ getPads() { throw new Error("denied"); } });
+  assert.deepEqual(g.poll().presses, []);
+  assert.equal(g.connected, false);
+});
+
+import { createActionInput } from "../src/input/actions.js";
+import { createKeyboard } from "../src/input/keyboard.js";
+import { createAccumulator } from "../src/sim/loop.js";
+
+test("brief taps between ticks survive hitstop, never replay across catch-up ticks, and clear on blur", () => {
+  const input = createActionInput(), target = new EventTarget();
+  const kb = createKeyboard(target, (a, d) => input.press(a, d), d => input.move(d));
+  target.addEventListener("blur", () => input.clear());
+  const key = (type, code) => target.dispatchEvent(Object.assign(new Event(type), { code }));
+  const clock = createAccumulator(), commands = [];
+  const tick = () => commands.push(input.consume(kb.getIntent()));
+  key("keydown", "ArrowLeft");
+  key("keydown", "KeyZ");
+  clock.advance(1 / 144, tick);
+  key("keyup", "KeyZ");
+  key("keyup", "ArrowLeft");
+  clock.advance(0, tick);
+  assert.equal(commands.length, 0);
+  clock.advance(3 / 60, tick);
+  assert.deepEqual(commands.map(c => c.press?.action), ["attack", undefined, undefined]);
+  assert.deepEqual(commands.map(c => c.moveX), [-1, 0, 0]);
+  assert.equal(commands[0].press.moveX, -1);
+  key("keydown", "Space");
+  target.dispatchEvent(new Event("blur"));
+  clock.advance(1 / 60, tick);
+  assert.equal(commands.at(-1).press, null);
+  assert.equal(commands.at(-1).dodge, false);
+  kb.dispose();
+});
+
+test("a sampled gamepad tap survives release before a tick and menu input can be discarded", () => {
+  const input = createActionInput(), { g, set } = rig();
+  set(mk([BUTTONS.rb, BUTTONS.up]));
+  input.samplePad(g.poll());
+  set(mk([]));
+  const released = g.poll();
+  input.samplePad(released);
+  assert.deepEqual(input.consume(released.intent).press, { action: "ranged", moveX: 0, moveY: -1 });
+  assert.equal(input.consume(released.intent).press, null);
+  set(mk([BUTTONS.b]));
+  input.samplePad(g.poll());
+  input.clear();
+  input.samplePad(g.poll());
+  assert.equal(input.consume(g.poll().intent).press, null);
+});
+
+test("a brief physical keyboard attack reaches the next tick at common display rates", () => {
+  for (const hz of [30, 60, 120, 144]) {
+    const input = createActionInput(), target = new EventTarget(), clock = createAccumulator();
+    const kb = createKeyboard(target, (action, direction) => input.press(action, direction));
+    for (let trial = 0; trial < 12; trial++) {
+      for (const type of ["keydown", "keyup"]) target.dispatchEvent(Object.assign(new Event(type), { code: "KeyZ" }));
+      const presses = [];
+      for (let frame = 0; frame < Math.ceil(hz / 60); frame++) {
+        clock.advance(1 / hz, () => {
+          const press = input.consume(kb.getIntent()).press;
+          if (press) presses.push(press.action);
+        });
+      }
+      assert.deepEqual(presses, ["attack"], `${hz} Hz trial ${trial}`);
+    }
+    kb.dispose();
+  }
+});

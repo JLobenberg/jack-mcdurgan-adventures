@@ -37,7 +37,7 @@ export function enemyPose(e, row, walk, tick) {
 
 // Release frame 2 already contains the keg. Start the separate arc on frame 3.
 // The target and launch point are fixed even if Jack moves or the thrower is hit.
-export function kegPose(h) {
+export function kegPose(h, alpha = 0) {
   if (!h.launch) return null;
   if (h.active) {
     const frame = Math.floor((h.age - h.delay - 1) / 4);
@@ -45,7 +45,7 @@ export function kegPose(h) {
   }
   const elapsed = h.age - h.launch.release;
   if (elapsed < 0) return null;
-  const t = elapsed / (h.delay + 1 - h.launch.release);
+  const t = (elapsed + alpha) / (h.delay + 1 - h.launch.release);
   return {
     frame: Math.floor(elapsed / 3) % kegFlight.cols,
     x: h.launch.x + (h.x - h.launch.x) * t,

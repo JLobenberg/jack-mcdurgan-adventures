@@ -18,33 +18,42 @@ const REPEAT_FIRST = 0.4, REPEAT_NEXT = 0.14; // seconds
 const pressed = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!b && (typeof b === "object" ? b.pressed || b.value > 0.5 : b > 0.5); };
 
 // Pure: one pad's current state as held directions + button names.
-export function readPad(pad) {
+export function readPad(pad, moving = false) {
   const ax = (pad.axes && pad.axes[0]) || 0, ay = (pad.axes && pad.axes[1]) || 0;
-  const left = ax < -DEADZONE || pressed(pad, BUTTONS.left);
-  const right = ax > DEADZONE || pressed(pad, BUTTONS.right);
-  const up = ay < -DEADZONE || pressed(pad, BUTTONS.up);
-  const down = ay > DEADZONE || pressed(pad, BUTTONS.down);
+  // A circular dead zone gives diagonals the same onset as cardinals. A smaller
+  // release threshold keeps the stick from chattering at the edge of the zone.
+  const radius = Math.hypot(ax, ay);
+  const active = radius > (moving ? 0.30 : DEADZONE);
+  const threshold = radius * Math.sin(Math.PI / 8);
+  const dpad = ["left", "right", "up", "down"].some(k => pressed(pad, BUTTONS[k]));
+  const left = dpad ? pressed(pad, BUTTONS.left) : active && ax < -threshold;
+  const right = dpad ? pressed(pad, BUTTONS.right) : active && ax > threshold;
+  const up = dpad ? pressed(pad, BUTTONS.up) : active && ay < -threshold;
+  const down = dpad ? pressed(pad, BUTTONS.down) : active && ay > threshold;
   const held = new Set();
   for (const n of HELD) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
   if (left) held.add("left"); if (right) held.add("right");
-  return { moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
+  return { stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
 export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
   let prev = new Set();
   let repeatAt = { up: 0, down: 0, left: 0, right: 0 };
   let clock = 0;
-  let connected = false;
+  let connected = false, stickActive = false;
   const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
 
   return {
     poll(dt = 1 / 60) {
       clock += dt;
-      const pad = Array.from(getPads() || []).find((p) => p && p.connected !== false);
+      let pads;
+      try { pads = getPads(); } catch { pads = []; } // permissions policy may deny access
+      const pad = Array.from(pads || []).find((p) => p && p.connected !== false);
       connected = !!pad;
-      if (!pad) { prev = new Set(); return none; }
-      const s = readPad(pad);
+      if (!pad) { stickActive = false; prev = new Set(); return none; }
+      const s = readPad(pad, stickActive);
+      stickActive = s.stickActive;
       const presses = [];
       for (const n of EDGE) if (s.held.has(n) && !prev.has(n)) presses.push(n);
       for (const n of ["up", "down", "left", "right"]) {

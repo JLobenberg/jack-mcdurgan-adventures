@@ -9,6 +9,8 @@ import { wavesCleared } from "./waves.js";
 
 export function snapshot(state) {
   const p = state.player;
+  // tickAttack has already advanced its cursor. Show the tick that actually resolved.
+  const attackTick = p.attack ? Math.max(0, p.attack.t - 1) : 0;
   return {
     tick: state.tick,
     bounds: state.room.bounds,
@@ -33,25 +35,26 @@ export function snapshot(state) {
       prevY: p.prevY,
       radius: p.radius,
       facing: { x: p.facing.x, y: p.facing.y },
+      knockTicks: p.knockTicks, defeatedTicks: p.defeated ? state.tick - p.defeatedAt : 0,
       hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
-      guard: { value: p.guard, max: GUARD.max, up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
+      guard: { lift: Math.min(1, p.guardT / GUARD.raise), value: p.guard, max: GUARD.max, up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
       dodge: p.dodge ? { dx: p.dodge.dx, dy: p.dodge.dy, t: p.dodge.t / DODGE.ticks } : null,
       cooldowns: { dodge: (p.cooldowns.dodge || 0) / DODGE.cooldown, splash: (p.cooldowns.splash || 0) / ATTACKS.splash.cooldown, spill: (p.cooldowns.spill || 0) / ATTACKS.spill.cooldown },
       inventory: { equippedWeapon: p.loadout.mug, activeDrinkMode: p.loadout.drink, backpack: p.inventory.backpack.map((s) => (s ? { ...s } : null)), keyItems: [...p.inventory.keyItems] },
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
-        kind: p.attack.kind, drink: p.attack.drink,
-        phase: phaseAt(ATTACKS[p.attack.kind], p.attack.t),
-        t: p.attack.t,
-        progress: phaseProgress(ATTACKS[p.attack.kind], p.attack.t), // 0..1 within the phase, for animation
+        kind: p.attack.kind, reach: p.attack.reach, drink: p.attack.drink,
+        phase: phaseAt(ATTACKS[p.attack.kind], attackTick),
+        t: attackTick,
+        progress: phaseProgress(ATTACKS[p.attack.kind], attackTick), // 0..1 within the phase, for animation
         total: attackTotal(ATTACKS[p.attack.kind]),
         facing: { x: p.attack.facing.x, y: p.attack.facing.y },
-        hitbox: hitboxAt(ATTACKS[p.attack.kind], p.attack.t, p, p.attack.facing, p.attack)
+        hitbox: hitboxAt(ATTACKS[p.attack.kind], attackTick, p, p.attack.facing, p.attack)
       }
     },
     pickups: state.pickups.map((k) => ({ id: k.id, kind: k.kind, x: k.x, y: k.y })),
-    projectiles: state.projectiles.map((q) => ({ id: q.id, x: q.x, y: q.y, dx: q.dx, dy: q.dy, radius: q.radius, t: q.travelled / q.range })),
+    projectiles: state.projectiles.map((q) => ({ id: q.id, x: q.x, y: q.y, prevX: q.prevX ?? q.x, prevY: q.prevY ?? q.y, dx: q.dx, dy: q.dy, radius: q.radius, t: q.travelled / q.range })),
     fx: state.fx.map((f) => ({ type: f.type, x: f.x, y: f.y, t: f.age / f.life })), // t: 0..1 through its life
     puddles: state.puddles.map((u) => ({ x: u.x, y: u.y, r: u.r, ttl: u.ttl }))
   };

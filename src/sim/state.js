@@ -60,6 +60,7 @@ export function respawn(state) {
   state.waves = buildWaves(state.room);
   Object.assign(state.player, { dodge: null, dodgeI: 0, guard: GUARD.max, blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
   state.player.cooldowns = {};
+  state.player.queuedAction = null;
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug
   state.respawnIn = 0;
 }
@@ -102,6 +103,7 @@ export function createState(room, propDefs = {}) {
       vx: 0, vy: 0,       // current velocity, units/sec
       facing: { x: 0, y: 1 },
       attack: null,       // { kind, t, facing, hit[] } while swinging (see attacks.js)
+      queuedAction: null,
       attackHeld: false,  // for press-edge detection
       rangedHeld: false, splashHeld: false, dodgeHeld: false,
       guard: GUARD.max,   // guard points left (see GUARD in attacks.js)
@@ -115,7 +117,7 @@ export function createState(room, propDefs = {}) {
       hp: PLAYER_MAX_HP, maxHp: PLAYER_MAX_HP,
       invuln: 0,          // ticks of immunity left after a hit
       knockTicks: 0, knockDir: { x: 0, y: 0 }, // stagger after a hit
-      defeated: false,
+      defeated: false, defeatedAt: 0,
       radius: PLAYER_RADIUS,
       speed: PLAYER_SPEED
     }

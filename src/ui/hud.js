@@ -30,7 +30,7 @@ export function createHud(stage) {
     },
     // [{ key, name, frac (0 = ready .. 1 = just used), note? }] - a tiny cooldown readout for the dodge and the area attack.
     renderAbilities(list) {
-      const key = JSON.stringify(list.map((a) => [a.key, a.name, Math.round(a.frac * 10), a.note || ""]));
+      const key = JSON.stringify(list.map((a) => [a.key, a.name, Math.ceil(a.frac * 40), a.note || ""]));
       if (key === lastAb) return;
       lastAb = key;
       abilities.innerHTML = list.map((a) => `<span class="${a.frac > 0 ? "cool" : "ready"}"><b>${a.key}</b> ${a.name}<i style="width:${Math.round((1 - a.frac) * 100)}%"></i>${a.note ? ` <em>${a.note}</em>` : ""}</span>`).join("");

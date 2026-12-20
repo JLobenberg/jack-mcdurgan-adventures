@@ -1,0 +1,62 @@
+import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
+import { swingMods, mugDef } from "./loadout.js";
+
+// One follow-up, valid for the next 100 ms of simulation time. A newer press
+// replaces it. This never shortens an attack, cooldown, dodge or stagger.
+export const BUFFER_TICKS = 6;
+const buttons = ["dodge", "attack", "ranged", "splash"];
+const kinds = { attack: "tankard", ranged: "spill", splash: "splash", dodge: "dodge" };
+
+function readPress(p, intent) {
+  // Browser input supplies physical edges. Direct simulation callers can supply held buttons.
+  if (intent.press !== undefined) return intent.press;
+  const action = buttons.find(key => intent[key] && !p[key + "Held"]);
+  for (const key of buttons) p[key + "Held"] = !!intent[key];
+  return action ? { action, moveX: intent.moveX, moveY: intent.moveY } : null;
+}
+
+export function stepActions(state, intent) {
+  const p = state.player;
+  const press = readPress(p, intent);
+  if (press) {
+    const aimed = press.moveX || press.moveY ? press : intent;
+    const x = Math.sign(aimed.moveX || 0), y = Math.sign(aimed.moveY || 0);
+    const len = Math.hypot(x, y);
+    p.queuedAction = {
+      kind: kinds[press.action], expires: state.tick + BUFFER_TICKS,
+      facing: len ? { x: x / len, y: y / len } : { ...p.facing }
+    };
+  }
+  const next = p.queuedAction;
+  if (!next) return;
+  const { kind, facing } = next;
+  if (state.tick > next.expires || (intent.block && kind !== "dodge")) {
+    p.queuedAction = null;
+    return;
+  }
+  if (p.attack || p.dodge || p.knockTicks > 0 || p.cooldowns[kind] > 0) return;
+  p.queuedAction = null;
+  if (kind === "dodge") {
+    p.facing = facing;
+    p.dodge = { t: 0, dx: facing.x, dy: facing.y };
+    p.blocking = false;
+    p.guardT = 0;
+    p.dodgeI = DODGE.iframes;
+    p.cooldowns.dodge = DODGE.cooldown;
+    state.events.push({ type: "dodge" });
+    return;
+  }
+  if (kind === "splash" && p.loadout.fill < ATTACKS.splash.cost) {
+    state.events.push({ type: "dry", what: "splash" });
+    return;
+  }
+  // Resolve the direction before latching the attack. No movement during windup.
+  p.facing = facing;
+  const mods = kind === "tankard" ? swingMods(p.loadout) :
+    { damage: mugDef(p.loadout.mug).damage * ATTACKS[kind].damageMul };
+  if (!tryStartAttack(p, kind, mods)) return;
+  if (kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
+  const details = kind === "tankard" ? { drink: p.attack.drink } :
+    kind === "spill" ? { ranged: true } : { splash: true };
+  state.events.push({ type: "swing", ...details });
+}

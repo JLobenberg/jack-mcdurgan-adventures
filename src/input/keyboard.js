@@ -29,38 +29,30 @@ export function intentFromKeys(down) {
   };
 }
 
-export function createKeyboard(target = window) {
+const actions = { KeyZ: "attack", KeyX: "ranged", KeyC: "splash", Space: "dodge" };
+
+export function createKeyboard(target = window, onPress = () => {}, onMove = () => {}) {
   const down = new Set();
-  let tapped = false, tappedRanged = false, tappedSplash = false, tappedDodge = false; // a press that began and ended between two frames still counts once
   const onKeyDown = (e) => {
     if (!GAME_KEYS.has(e.code)) return;
-    e.preventDefault(); // stop arrow keys scrolling the page
-    if (ATTACK.includes(e.code) && !down.has(e.code)) tapped = true;
-    if (RANGED.includes(e.code) && !down.has(e.code)) tappedRanged = true;
-    if (SPLASH.includes(e.code) && !down.has(e.code)) tappedSplash = true;
-    if (DODGE.includes(e.code) && !down.has(e.code)) tappedDodge = true;
+    e.preventDefault();
+    if (e.repeat || down.has(e.code)) return;
     down.add(e.code);
+    if (e.code.startsWith("Arrow")) onMove(intentFromKeys(down));
+    if (actions[e.code]) onPress(actions[e.code], intentFromKeys(down));
   };
   const onKeyUp = (e) => down.delete(e.code);
-  const onBlur = () => down.clear(); // avoid "stuck" keys after alt-tab
+  const onBlur = () => down.clear();
 
   target.addEventListener("keydown", onKeyDown);
   target.addEventListener("keyup", onKeyUp);
-  window.addEventListener("blur", onBlur);
-
+  target.addEventListener("blur", onBlur);
   return {
-    getIntent() {
-      const intent = intentFromKeys(down);
-      if (tapped) { intent.attack = true; tapped = false; }
-      if (tappedRanged) { intent.ranged = true; tappedRanged = false; }
-      if (tappedSplash) { intent.splash = true; tappedSplash = false; }
-      if (tappedDodge) { intent.dodge = true; tappedDodge = false; }
-      return intent;
-    },
+    getIntent: () => intentFromKeys(down),
     dispose() {
       target.removeEventListener("keydown", onKeyDown);
       target.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", onBlur);
+      target.removeEventListener("blur", onBlur);
     }
   };
 }

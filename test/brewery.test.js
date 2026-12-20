@@ -477,3 +477,43 @@ test("Valley combat art mirrors left and preserves directional walking", () => {
     assert.equal(enemyPose(e, 2, 3, 0).col, kind === "brewhand" ? 0 : 3);
   }
 });
+
+test("all twelve dodge ticks protect against active floor damage", () => {
+  const s = fresh(), p = s.player;
+  s.hazards.push({ x: p.x, y: p.y, r: 5, delay: 0, life: 50, damage: 1, t: 0 });
+  run(s, DODGE.iframes, { ...IDLE, dodge: true });
+  assert.equal(p.hp, p.maxHp);
+  step(s, IDLE, DT);
+  assert.equal(p.hp, p.maxHp - 1);
+});
+
+test("the enemy strike pose starts with damage, after all windup ticks", () => {
+  const s = fresh(), p = s.player;
+  put(s, "grunt", "g", p.x + 1, p.y);
+  run(s, 1 + ENEMIES.grunt.attack.windup);
+  assert.equal(snapshot(s).enemies[0].attack.phase, "windup");
+  assert.equal(p.hp, p.maxHp);
+  step(s, IDLE, DT);
+  assert.equal(snapshot(s).enemies[0].attack.phase, "active");
+  assert.equal(p.hp, p.maxHp - 1);
+});
+
+test("dodge keeps its direction for the follow-up, and retry clears queued actions", () => {
+  const s = fresh();
+  step(s, { ...IDLE, moveX: -1, dodge: true }, DT);
+  assert.deepEqual(s.player.facing, { x: -1, y: 0 });
+  run(s, 5);
+  step(s, { ...IDLE, attack: true }, DT);
+  assert.deepEqual(s.player.queuedAction.facing, { x: -1, y: 0 });
+  respawn(s);
+  step(s, IDLE, DT);
+  assert.equal(s.player.attack, null);
+});
+
+test("the keg moves smoothly between ticks without moving the target", () => {
+  const h = { launch: { x: 0, y: 3, release: 25 }, x: 10, y: 3, age: 35, delay: 50 };
+  const mid = kegPose(h, 0.5);
+  assert.ok(mid.x > kegPose(h).x && mid.x < kegPose({ ...h, age: 36 }).x);
+  assert.equal(mid.y, h.y);
+  assert.equal(h.x, 10);
+});
