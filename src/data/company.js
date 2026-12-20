@@ -42,7 +42,20 @@ function encounter(room, enemies, flag) {
   room.triggers = [{ id: flag, whenDefeated: enemies.map((e) => e.id), set: { [flag]: true } }];
 }
 meadow.extraCast = [actor("bird", "Chicken", "chicken", 16, 12)];
-meadow.props.push(prop("bush-a", 20, 11), prop("bush-a", 20.75, 10.5));
+meadow.props.push(
+  prop("bush-woodland-a", 20, 11),
+  prop("bush-woodland-b", 20.75, 10.5),
+  prop("fern-b", 21.4, 11.2),
+  prop("mushrooms-red-a", 19.7, 11.6),
+  prop("fallen-log-a", 10.8, 16.6),
+  prop("fern-a", 10, 17),
+  prop("tree-birch-a", 24.7, 13.7),
+  prop("bush-flowering-a", 22.1, 14.6),
+  prop("fern-a", 20.85, 18.8),
+  prop("mushrooms-gold-a", 9.6, 19),
+  prop("stump-a", 11, 7.4),
+  prop("fern-b", 11.6, 7.7)
+);
 meadow.encounterSight = 11;
 encounter(meadow, [{ kind: "chicken", id: "poultry", x: 16, y: 12 }], "co_first");
 meadow.interactables = ROOMS.dry_meadow.interactables;
@@ -60,9 +73,16 @@ road.terrain.rows = Array.from({ length: 22 }, (_, y) => {
   return "g".repeat(center - 2) + "pppp" + "g".repeat(30 - center);
 });
 road.props = [prop("village-waypost", 20, 4), prop("barstool-waypost", 12.5, 18)];
+const grove = ["tree-oak-a", "tree-woodland-a", "tree-birch-b", "tree-oak-b", "tree-woodland-b"];
 for (let i = 0; i < 9; i++)
   for (const x of [5, 24]) {
-    road.props.push(prop(i % 2 ? "valley-alder" : "valley-oak", x + ((i * 3) % 5), 3 + i * 2));
+    const root = x + ((i * 3) % 5);
+    const side = x === 5 ? 1 : -1;
+    road.props.push(
+      prop(grove[(i + x) % grove.length], root, 3 + i * 2),
+      prop(i % 3 === 0 ? "mushrooms-gold-a" : "fern-b", root + side * 0.85, 3.3 + i * 2)
+    );
+    if (i % 2) road.props.push(prop(i % 3 ? "rock-moss-small-b" : "rock-moss-large-b", root + side * 3, 3.7 + i * 2));
   }
 frameValley(road, { north: true, south: true });
 road.encounterSight = 13;
@@ -96,6 +116,10 @@ village.npcs = [
   actor("traveler", "Traveler", "stagblat-ongadonx", 22, 10)
 ].map((n) => ({ ...n, dialogue: null }));
 village.props.push(
+  prop("tree-willow-a", 18, 28),
+  prop("tree-willow-b", 30, 28),
+  prop("bush-flowering-a", 12.8, 7),
+  prop("fern-b", 19, 27.6),
   prop("house-small-a", 15, 7),
   prop("office-board", 17.6, 8),
   prop("tap-board", 16.75, 14),
@@ -170,4 +194,12 @@ function interior(id, x, y, inn) {
 }
 interior("dry_tap", 14, 14, true);
 interior("dry_office", 15, 7, false);
+// Apply footprint-compatible variants only to the new rooms. Barrel and
+// pillar placements borrow rock collision shapes and keep their own art.
+const woodland = {
+  "rock-small-a": "rock-moss-small-a",
+  "rock-large-a": "rock-moss-large-a",
+  "bush-a": "bush-woodland-a"
+};
+for (const room of rooms) for (const p of room.props) if (!p.art && woodland[p.id]) p.id = woodland[p.id];
 export const companyRooms = Object.fromEntries(rooms.map((r) => [r.id, r]));

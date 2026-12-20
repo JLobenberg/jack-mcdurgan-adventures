@@ -155,17 +155,18 @@ if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (adventure) restoreVictories(state, story);
-const objective = room.cast ? () => companyObjective(story, room.id) : adventure ? () => dryObjective(story, room.id) : null;
+const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
 const journal = createJournal(stageEl, quests, story, resources, objective);
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
-let chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
+let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
 function updateAdventure(dt) {
   chapter.hidden = pausedForUI() || journal.open;
-  if (chapterVersion !== story.version) {
+  if (chapterVersion !== story.version || chapterPad !== padMode) {
+    chapterPad = padMode;
     chapterVersion = story.version;
     const { number, title, text } = objective();
     chapter.textContent = room.cast ? title + "\n" + text : `Ch. ${number} · ${title}\n${text}`;

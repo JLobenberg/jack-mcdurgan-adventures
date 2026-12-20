@@ -16,7 +16,7 @@ const route = [
   ["business", "dry_office", "Meet Mayor McWuzzle in the office north of the pub."]
 ];
 const flag = (id) => (id.startsWith("co_") ? id : "co_" + id);
-export function companyObjective(story, room) {
+export function companyObjective(story, room, padMode = false) {
   const done = story.get("co_business");
   const [beat, goal, task] = route.find(([id]) => !story.get(flag(id))) || [
     "farm",
@@ -36,6 +36,7 @@ export function companyObjective(story, room) {
     if (room === "dry_crossing") text = "Continue north across the bridge.";
     if (room === "dry_village" && goal === "dry_fields") text = "Follow the east road to the farms.";
   }
+  if (beat === "co_first") text = padMode ? "Defend yourself! X · Smack    B · Dodge" : "Defend yourself! Z · Smack    Space · Dodge";
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
   if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
   if (room === "dry_fields") text = "Investigate the aggressive livestock.";
@@ -137,7 +138,6 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       state.player.attack = null;
       state.enemies = buildEnemies(state.room);
     }
-    if (old === "chicken") notify("Z · Smack    Space · Dodge    /    Pad X · Smack    B · Dodge", 2900);
     if (old === "publican") notify("The Dry Tap Affliction · Speak to Mayor McWuzzle", 3300);
     if (old === "business") notify("Quest unlocked · Trouble on the Farms", 3300);
     stage.end(old);
