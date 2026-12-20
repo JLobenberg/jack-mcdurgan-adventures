@@ -1077,7 +1077,7 @@
               "text": "To a quiet night."
             },
             "A brass latch clicks. The trapdoor under his barstool swings open.",
-            "He lands in Schnitzelfritz Valley. The stool is gone. His tankard is still in his hand.",
+            "He lands in Schnitzelfritz Valley. His tankard is still in his hand. The stool lands a moment later.",
             {
               "speaker": "Jack",
               "text": "Well. At least I kept the deposit."
@@ -1553,6 +1553,30 @@
           }
         }
       ]
+    },
+    "dry-stool": {
+      "lines": [
+        "The underside bears a little brass plate. PROPERTY OF THE PUBLICAN. DO NOT REMOVE FROM THE PREMISES.",
+        { "speaker": "Jack", "text": "In my defence, the premises moved first." }
+      ]
+    },
+    "dry-garden-road": {
+      "lines": ["Old Parish Garden, west. Please shut the gate.", "The hinges are still here. The gate seems to have gone for a walk."]
+    },
+    "dry-meadow-road": {
+      "lines": ["East to Barstool Meadow. For the Old Graveyard, take the path north between the beds."]
+    },
+    "dry-lane": {
+      "lines": ["Eastern Lane. Follow the washing round the bend to the cottage of Mr. Farty Pants.", "A smaller plaque reads CHIEF ADVISER. The paint is still wet."]
+    },
+    "dry-farm-road": {
+      "variants": [
+        { "when": { "dry_sample": true }, "lines": ["Eastern Farms. The old cart ruts are full of fresh grain again."] },
+        { "lines": ["Eastern Farms. Grain deliveries suspended by order of the rooster."] }
+      ]
+    },
+    "dry-laundry": {
+      "lines": ["Three pairs of trousers, each with a little card pinned to the waistband. Monday. Tuesday. Ceremonial."]
     },
     "dry-north-sign": {
       "lines": [

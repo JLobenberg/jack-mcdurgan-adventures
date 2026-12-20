@@ -12,7 +12,9 @@ paint("p", 0, 18, W - 1, 19); // the valley road, west to east
 paint("p", 14, 17, 15, 17);   // a short track from the yard down to the road
 paint("p", 23, 0, 24, H-1);
 paint("d", 29, 12, 39, 17);
-paint("d", 37, 20, 39, 27); // Eastern Lane
+// Eastern Lane turns around the west wall and ends at the front step.
+paint("d", 34, 20, 35, 26);
+paint("d", 35, 26, 39, 27);
 const rows = grid.map((r) => r.join(""));
 
 // A straight run of one prop (trees, hedges, fences) from (x0, y) to (x1, y), one every `step` tiles.
@@ -40,7 +42,13 @@ export default {
   terrain: { legend: { g: "grass", d: "dirt", s: "stone", p: "path" }, rows },
 
   props: [
-    bridgeSign, prop("sign-a", 26.5, 5),
+    bridgeSign, prop("woods-waypost", 26.75, 5.5),
+    prop("lane-waypost", 37, 17.75), prop("farm-waypost", 43, 17.75),
+    prop("trouser-line", 42.5, 25.5),
+    prop("valley-oak", 31.5, 24), prop("valley-alder", 44.5, 23.25),
+    prop("valley-oak", 18.5, 26), prop("valley-alder", 16, 24),
+    prop("valley-oak", 29, 27), prop("valley-alder", 7, 24),
+    prop("valley-alder", 20, 8), prop("valley-oak", 32, 6),
     ...[21.5,26.5].map(x => prop("rock-small-a", x, 3.5, "celtic-pillar")),
     ...run("fence-h-a", 17.5, 20.5, 3.5), ...run("fence-h-a", 27.5, 30.5, 3.5),
     westSign, prop("bush-a", 3.6, 17.6),
@@ -51,9 +59,9 @@ export default {
     { id: "house-small-a", x: 14, y: 14 },                       // The village pub (door on its south side)
     { id: "sign-a", x: 17, y: 20.5 },                             // by the road
     ...run("fence-h-a", 9.5, 12.5, 17.5), ...run("fence-h-a", 16.5, 18.5, 17.5),
-    { id: "tree-large-a", x: 3, y: 12.5 }, { id: "tree-large-a", x: 44, y: 11.5 },
+    { id: "valley-oak", x: 3, y: 12.5 }, { id: "valley-oak", x: 44, y: 11.5 },
     { id: "rock-large-a", x: 30.5, y: 10.5 }, { id: "rock-small-a", x: 28.5, y: 25.5 }, { id: "rock-small-a", x: 36.5, y: 22.5 },
-    { id: "bush-a", x: 7.5, y: 14.5 }, { id: "bush-a", x: 21.5, y: 12.5 }, { id: "bush-a", x: 26.5, y: 6.5 }
+    { id: "bush-a", x: 7.5, y: 14.5 }, { id: "bush-a", x: 21.5, y: 12.5 }, { id: "bush-a", x: 28.75, y: 6.5 }
   ],
 
   enemies: [], targets: [], gates: [], obstacles: [],
@@ -63,8 +71,11 @@ export default {
     actor("dry-wizard", "Flushmore", "grandmaster-flushmore", 34, 16)
   ],
   interactables: [
+    { id: "lane-sign", x: 37, y: 17.75, w: 1.5, d: 0.25, dialogue: "dry-lane", prompt: "read the sign" },
+    { id: "farm-sign", x: 43, y: 17.75, w: 1.5, d: 0.25, dialogue: "dry-farm-road", prompt: "read the sign" },
+    { id: "laundry", x: 42.5, y: 25.5, w: 3.6, d: 0.25, dialogue: "dry-laundry", prompt: "inspect the washing" },
     { id: "bridge-sign", x: bridgeSign.x, y: bridgeSign.y, w: 1.5, d: 0.25, dialogue: "dry-bridge", prompt: "read the sign" },
-    { id: "gate-sign", x: 26.5, y: 5, w: 1, d: 0.25, dialogue: "dry-gate", prompt: "read the notice" },
+    { id: "gate-sign", x: 26.75, y: 5.5, w: 1, d: 0.25, dialogue: "dry-gate", prompt: "read the notice" },
     { id: "west-sign", x: westSign.x, y: westSign.y, w: 1.5, d: 0.25, dialogue: "dry-west-sign", prompt: "read the sign" },
     { id: "pub", x: 14, y: 14, w: 4, d: 3, dialogue: "dry-pub", prompt: "knock at the pub" },
     { id: "roads", x: 17, y: 20.5, w: 1, d: 0.5, dialogue: "dry-roads", prompt: "read directions" },

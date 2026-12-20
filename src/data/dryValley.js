@@ -27,22 +27,27 @@ function area(id, musicPlaylist, entry, terrain, enemies, props, npcs, clues, fl
 const clue = (id, prompt, prop) => ({ id, prompt, prop });
 const road = (x, y) => x < 20 && Math.abs(y - 11) <= 1 ? "p" : "g";
 const meadow = area("dry_meadow", playlists.valley, "south",
-  (x,y) => Math.abs(x-16)<2 || (x<22 && Math.abs(y-11)<2) ? "p" :
-    Math.hypot(x-16,y-17)<4 ? "d" : "g",
-  [foe("chicken", 9, 10, "hen-1"), foe("chicken", 13, 12, "hen-2"), foe("chicken", 17, 10, "hen-3")],
-  [prop("house-small-a", 6, 7), prop("bush-a", 12, 15), prop("rock-large-a", 22, 6),
+  (x,y) => (y<15 && Math.abs(x-16)<2) || (x<22 && Math.abs(y-11)<2) ? "p" :
+    Math.hypot(x-16,y-17)<3.8 ? "d" : "g",
+  [foe("chicken", 9, 11.25, "hen-1"), foe("chicken", 13, 12, "hen-2"), foe("chicken", 17, 11.25, "hen-3")],
+  [prop("valley-oak", 9, 18.5), prop("valley-alder", 11, 20), prop("valley-oak", 22, 19),
+    prop("valley-alder", 24, 17), prop("valley-oak", 26, 8), prop("valley-alder", 10, 5),
+    prop("house-small-a", 6, 7), prop("bush-a", 8, 15), prop("rock-large-a", 22, 6),
     ...line(8, i => prop("fence-h-a", i < 4 ? 9+i : 16+i, 15))],
   [melvin("dry-guide", 19, 11.25)],
-  [clue("dry-north-sign", "read the sign", prop("village-waypost", 18.75, 5))], "dry_hens");
+  [clue("dry-stool", "turn over the stool", prop("fallen-stool", 14, 17.5)),
+    clue("dry-garden-road", "read the sign", prop("garden-waypost", 5, 9.75)),
+    clue("dry-north-sign", "read the sign", prop("village-waypost", 18.75, 5))], "dry_hens");
 meadow.exits.push({ id: "fall", x: 16, y: 11, w: 32, h: 22, dialogue: "dry-fall", when: { dry_fell: false } });
 
 const garden = area("dry_garden", playlists.valley, "east",
   (x,y) => (y<=11 && Math.abs(x-16)<2) || (x>=16 && Math.abs(y-11)<2) ? "p" :
     x>5 && x<26 && [6,7,14,15,16].includes(y) ? "d" : "g",
-  [], [prop("tree-large-a", 5, 10), prop("rock-small-a", 23, 8, "toppled-cart"),
+  [], [prop("valley-alder", 5, 10), prop("rock-small-a", 24, 5, "toppled-cart"), prop("valley-oak", 10, 5), prop("valley-oak", 27, 18),
     ...[7,16].flatMap(y => [7,9,12,20,22,25].map(x => prop("bush-a",x,y))),
     ...line(7, i => prop("fence-h-a", 7+i, 18))], [],
-  [clue("dry-garden", "read the garden plaque", prop("sign-a", 13, 10))]);
+  [clue("dry-meadow-road", "read the sign", prop("meadow-waypost", 27, 9.75)),
+    clue("dry-garden", "read the garden plaque", prop("sign-a", 13, 10))]);
 
 const farm = area("dry_farm", playlists.clearing, "west",
   (x, y) => x > 8 && x < 27 && y > 4 && y < 18 ? "d" : road(x, y),
@@ -54,14 +59,14 @@ const farm = area("dry_farm", playlists.clearing, "west",
 const graves = area("dry_graves", playlists.woods, "east",
   (x, y) => (y>=6 && Math.abs(x-16) < 2) || (x>=16 && Math.abs(y-11) < 2) ? "s" : "g",
   [foe("shambler", 14, 12, "sexton"), foe("shambler", 19, 9, "warden")],
-  [prop("tree-large-a", 5, 10), prop("tree-large-a", 26, 13),
+  [prop("valley-alder", 5, 10), prop("valley-alder", 26, 16),
     ...[6,14].flatMap(y => [8,11,21,24].map(x => prop("rock-small-a", x, y, "celtic-pillar")))],
   [melvin("dry-memory", 13, 7)], [clue("dry-grave", "read the inscription", prop("rock-large-a", 16, 6, "half-built-stone-wall"))], "dry_rest");
 
 const woods = area("dry_woods", playlists.woods, "south",
   (x, y) => (y >= 10 && Math.abs(x-16) <= 1) || (x >= 10 && Math.abs(y-11) <= 1) ? "d" : "g",
   [foe("brewhand", 18, 10, "hand-1"), foe("brewhand", 24, 12, "hand-2")],
-  [...[4,8,14,18].flatMap(y => [4,8,12,20,24,28].map(x => prop("tree-large-a", x, y))),
+  [...[4,8,14,18].flatMap(y => [4,8,12,20,24,28].map(x => prop("valley-alder", x, y))),
     prop("bush-a", 17, 16)],
   [], [clue("dry-cart", "recover brewing supplies", prop("rock-large-a", 12, 10, "toppled-cart")),
     clue("dry-sign", "check the tally marks", prop("sign-a", 27, 10))], "dry_workers");
@@ -69,7 +74,7 @@ const woods = area("dry_woods", playlists.woods, "south",
 const hollow = area("dry_hollow", playlists.brewery, "west",
   (x, y) => Math.hypot(x-18, y-11) < 9 ? "s" : road(x, y),
   [foe("guardian", 18, 11)], [prop("rock-large-a", 12, 6), prop("rock-large-a", 12, 16),
-    ...[6,16].flatMap(y => [20,24,28].map(x => prop("tree-large-a", x, y)))],
+    ...[6,16].flatMap(y => [20,24,28].map(x => prop("valley-alder", x, y)))],
   [actor("dry-rescue", "Brewmaster", "wimblydumf", 27, 11)], [], "dry_guardian");
 hollow.gates.push({ id: "roots", openWhen: "dry_guardian", x: 25, y: 11, w: 0.6, h: 9 });
 export const dryRooms = [meadow, garden, farm, graves, woods, hollow];

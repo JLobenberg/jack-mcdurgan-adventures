@@ -60,3 +60,65 @@ export function paintEdges(ctx, room) {
     ctx.restore();
   }
 }
+
+// Trees along the impassable fringe share one ground texture. Keep their crowns
+// inside the same road cutouts as the hedge, including at the corners.
+export function paintTreeline(ctx, room, trees) {
+  const { width, height } = ctx.canvas;
+  for (const { side, start, end } of room.edges) {
+    const horizontal = side === "north" || side === "south";
+    const a = start * 16, b = end * 16;
+    ctx.save();
+    ctx.beginPath();
+    if (horizontal) ctx.rect(a, 0, b-a, height);
+    else ctx.rect(0, a, width, b-a);
+    ctx.clip();
+    for (let i = a + 16; i <= b - 16; ) {
+      const seed = cellHash(i, a + (horizontal ? 43 : 17));
+      const tree = trees[seed % trees.length];
+      const w = 30 + (seed >>> 8) % 9, h = Math.round(w * 4/3);
+      const inset = 4 + (seed >>> 16) % 7;
+      const x = horizontal ? i : side === "west" ? inset : width-inset;
+      const y = horizontal ? side === "north" ? 26+inset : height+h-14-inset : i+Math.floor(h/2);
+      if (tree) {
+        ctx.drawImage(tree, x-Math.floor(w/2), y-h, w, h);
+      }
+      i += 19 + seed%12;
+    }
+    ctx.restore();
+  }
+}
+
+// Keep the walking surface clear. On the abandoned beds, let flowers reclaim
+// the turned earth. Use map coordinates so the clusters survive a return trip.
+export function paintUnderstory(ctx, grid, garden) {
+  const pixel = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,w,h);
+  };
+  for (let y = 2; y < grid.h-2; y++) {
+    for (let x = 2; x < grid.w-2; x++) {
+      const type = grid.cells[y][x];
+      const bed = garden && type === "dirt";
+      const seed = cellHash(x, y);
+      if (!bed && (type !== "grass" || seed%9 !== 0)) continue;
+      const count = bed ? 5 : 2 + seed%4;
+      for (let i = 0; i < count; i++) {
+        const n = cellHash(seed, i);
+        const u = x*16 + 3 + n%11;
+        const v = y*16 + 5 + (n >>> 7)%10;
+        const height = 2 + (n >>> 15)%4;
+        pixel(u-2,v,5,1,bed ? "#70492a" : "#498a47");
+        pixel(u,v-height,1,height,"#2f683a");
+        pixel(u-2,v-2,2,1,"#416d31");
+        pixel(u+1,v-3,2,1,"#94b94a");
+        if (bed ? n%3 === 0 : n%6 === 0) {
+          const petal = (seed & 1) ? "#fae9b5" : "#ed99a0";
+          pixel(u-1,v-height,3,1,petal);
+          pixel(u,v-height-1,1,3,petal);
+          pixel(u,v-height,1,1,"#dc8c31");
+        }
+      }
+    }
+  }
+}

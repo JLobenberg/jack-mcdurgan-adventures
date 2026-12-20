@@ -177,3 +177,18 @@ test("the garden loop cannot bypass the farm, and the bridge and gate face the r
   const story = createStory({ dry_hens: true, dry_guide: true });
   assert.match(dryObjective(story, "dry_garden").text, /east.*Meadow/);
 });
+
+test("the village roads and the bend in Eastern Lane remain clear of signposts and trees", () => {
+  const state = createState(ROOMS.schnitzelfritz_01, propDefs);
+  function walk(x, y) {
+    for (const box of activeColliders(state)) {
+      assert.equal(resolveCircleAabb({ x, y }, state.player.radius, box), false, `${x},${y} blocked by ${box.id}`);
+    }
+  }
+  for (let x = 0.5; x < 48; x += 0.25) walk(x, 19);
+  for (let y = 0.5; y < 32; y += 0.25) walk(24, y);
+  for (let y = 19; y <= 27; y += 0.25) walk(35, y);
+  for (let x = 35; x <= 37; x += 0.25) walk(x, 27);
+  Object.assign(state.player, { x: 37, y: 27, facing: { x: 1, y: 0 } });
+  assert.equal(findInteractable(state)?.target.id, "dry-adviser");
+});

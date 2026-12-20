@@ -36,7 +36,7 @@ export function createRenderer(canvas, room, opts = {}) {
   sun.position.set(-0.4, 1, 0.6);
   scene.add(sun);
 
-  scene.add(createGround(room, terrainDef, atlasUrl));
+  scene.add(createGround(room, terrainDef, atlasUrl, propDefs));
 
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
   const textures = new Map();

@@ -236,6 +236,177 @@
       "blocks": true,
       "overhead": false,
       "doors": []
+    },
+    {
+      "id": "garden-waypost",
+      "file": "garden-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "meadow-waypost",
+      "file": "meadow-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "farm-waypost",
+      "file": "farm-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "woods-waypost",
+      "file": "woods-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "lane-waypost",
+      "file": "lane-waypost.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "valley-oak",
+      "file": "valley-oak.png",
+      "size": [
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        64
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "valley-alder",
+      "file": "valley-alder.png",
+      "size": [
+        48,
+        64
+      ],
+      "anchor": [
+        24,
+        64
+      ],
+      "footprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "fallen-stool",
+      "file": "fallen-stool.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        12,
+        24
+      ],
+      "footprint": {
+        "w": 0.8,
+        "d": 0.45
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "trouser-line",
+      "file": "trouser-line.png",
+      "size": [
+        64,
+        32
+      ],
+      "anchor": [
+        32,
+        32
+      ],
+      "footprint": {
+        "w": 3.6,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
     }
   ]
 }
