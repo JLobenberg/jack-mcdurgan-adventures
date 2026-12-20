@@ -140,6 +140,10 @@
       color: #fff1c7; text-shadow: 0 1px #120e09;
       font: 500 max(10px, calc(6.5 * var(--unit)))/1.15 "Meadow Z", "Pixelify Sans", monospace;
     }
+    #party::before {
+      content: attr(aria-label); text-align: center; color: #f1d38a;
+      font-weight: 700; font-size: 1.15em; letter-spacing: .04em;
+    }
     #party li:not([hidden]) {
       display: flex; flex-direction: column; align-items: center; gap: var(--unit);
       min-width: calc(24 * var(--unit)); padding: var(--unit) calc(2 * var(--unit)); text-align: center;

@@ -9,7 +9,7 @@ export function createPartyHud(stage, cast, portraits) {
   const doc = stage.ownerDocument;
   const panel = doc.createElement("ul");
   panel.id = "party";
-  panel.setAttribute("aria-label", "Current party");
+  panel.setAttribute("aria-label", "Party");
   panel.hidden = true;
   const cards = [{ id: "jack", name: "Jack" }, ...cast].map(({ id, name }) => {
     const card = doc.createElement("li");
