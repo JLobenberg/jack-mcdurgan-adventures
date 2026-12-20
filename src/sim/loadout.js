@@ -1,5 +1,5 @@
 // The player's mug: which tier, which drink, how much is left. Simulation only (no DOM, no Three.js).
-// Rules (numbers in src/data/items.js): a swing with a wet mug spends 1 fill and applies the drink's
+// Rules (numbers in src/data/items.js): a smack with a wet mug (fill above 0, nothing is spent) applies the drink's
 // effect; a dry mug swings at half damage with no effect.
 import { MUGS, DRINKS, DRINK_TUNING } from "../data/items.js";
 
@@ -35,11 +35,11 @@ export function topUp(l, amount) {
   return l.fill - before;
 }
 
-// Called when a swing starts: spends fill and returns the modifiers the attack carries.
+// Called when a smack starts: returns the modifiers the attack carries. The smack is the mug itself, so it spends NO drink; the
+// drink in the mug only decides whether the smack carries its effect (an empty mug hits dry: weaker, no effect). Drink is spent by the Foam Splash.
 export function swingMods(l) {
   const m = mugOf(l.mug);
   const wet = l.fill > 0;
-  if (wet) l.fill -= 1;
   const drink = wet ? l.drink : null;
   let damage = m.damage;
   if (!wet) damage *= DRINK_TUNING.dry.damageMul;

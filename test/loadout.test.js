@@ -68,10 +68,10 @@ test("topUp stops at capacity and says how much it added", () => {
   assert.equal(topUp(l, 1), 0);
 });
 
-test("a swing spends one fill and carries the mug's damage; a dry mug does half and no effect", () => {
+test("a smack spends no drink and carries the mug's damage; a dry mug does half and no effect", () => {
   const l = createLoadout();
   let m = swingMods(l);
-  assert.equal(l.fill, 4);
+  assert.equal(l.fill, 5, "the smack is the mug itself: nothing is spent");
   assert.deepEqual([m.damage, m.drink], [1, "lager"]);
   setMugTier(l, 3);
   assert.equal(swingMods(l).damage, 2);

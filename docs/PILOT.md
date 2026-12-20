@@ -47,7 +47,7 @@ Flags: `woke_up`, `q_woods_started`, `woods_patrol_cleared`, `cart_salvaged`, `h
 Data lives in `src/data/items.js`; logic in `src/sim/loadout.js` and `src/sim/pickups.js`. All visuals are placeholders.
 
 - **Mug tiers** (story counter `mug_tier`, 1-5): chipped pub glass (start), wooden tankard (from the cart in the woods), pewter stein, copper brewmaster mug, royal keg mug. Higher tiers: bigger capacity, damage and reach.
-- **Fill:** each wet swing spends 1 fill. A dry mug still swings but at half damage with no drink effect. Refill: the tavern tap (E, woods), a forgotten pint (+3, placed in the rooms, collected once), or **R** to brew a top-up (1 hops + 1 water = +2).
+- **Fill:** the smack spends nothing (only the Foam Splash spends drink, 2). A dry mug still swings but at half damage with no drink effect. Refill: the tavern tap (E, woods), a forgotten pint (+3, placed in the rooms, collected once), or **R** to brew a top-up (1 hops + 1 water = +2).
 - **Drinks** (keys 1-4, once unlocked): Lager (always; heavy knockback and stagger), Stout (hits leave a slowing puddle; unlocked at the tap), IPA (double damage to cursed/gas enemies; from Melvin once the key is found), Shandy (reduced damage, a kill heals a heart; Farty's coupon). Unlock flags are `drink_<id>`.
 - **Drops:** chickens drop water, shamblers drop hops; walk over a drop to collect. Placed pickups set `got_<id>` so they stay collected. Hops and water are story counters.
 - **Save:** drink and fill are stored in the save and in room transitions.

@@ -498,9 +498,11 @@ function frame(now) {
   music.update(frameSeconds);
   const snap = snapshot(state);
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
-  hud.renderAbilities([
-    { key: padMode ? "B" : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
+  hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
+    { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
+    { key: padMode ? "RB" : "X", name: "Spill", frac: snap.player.cooldowns.spill },
     { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "need drink" : "" },
+    { key: padMode ? "B" : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),

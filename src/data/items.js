@@ -15,7 +15,7 @@ export const MUGS = [
   { id: "royal_keg_mug", name: "Royal Keg Mug", tier: 5, capacity: 10, damage: 3, reach: 1.25, art: "mug-royal-keg.png" }
 ];
 
-// What is in the mug. Each swing with a wet mug spends 1 fill and applies the drink's effect; a dry
+// What is in the mug. A smack with a wet mug applies the drink's effect (it spends nothing; only the Foam Splash spends drink); a dry
 // mug (0 fill) swings at half damage with no effect. Lager is always available; the others unlock
 // with the story flag `drink_<id>`.
 export const DRINKS = [
