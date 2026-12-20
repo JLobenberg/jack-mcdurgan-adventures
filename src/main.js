@@ -619,6 +619,13 @@ window.addEventListener("blur", clearActions);
 
 window.addEventListener("keydown", (e) => {
   if (e.repeat && !e.code.startsWith("Arrow")) { if (e.code === "Tab") e.preventDefault(); return; }
+  // Fullscreen is available before gameplay starts. Name entry consumes its own text keys.
+  if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
+    e.preventDefault();
+    e.titleHandled = true;
+    toggleFullscreen();
+    return;
+  }
   if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
   if (started && !pauseOpen && !dialogue.isOpen && e.code === "KeyK" && skipLesson()) { e.titleHandled = true; e.preventDefault(); return; }
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
@@ -650,7 +657,6 @@ window.addEventListener("keydown", (e) => {
   const slot = /^Digit([1-4])$/.exec(e.code);
   if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
   if (e.code === "KeyO") { music.toggleMute(); flash(music.muted ? "Sound off" : "Sound on"); }
-  if (e.code === "KeyF") toggleFullscreen();
 });
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
 
