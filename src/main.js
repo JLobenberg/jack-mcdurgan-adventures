@@ -181,6 +181,7 @@ for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collecte
 state.pickups = buildPickups(room, state.collected);
 if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
+Object.assign(conversations, room.conversations);
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (adventure) restoreVictories(state, story);
@@ -752,7 +753,8 @@ const cueDone = new Set(), cueInside = new Set();
 let wasCleared = room.clearFlag ? !!story.get(room.clearFlag) : false, defeatSince = 0;
 function roomFeedback(dt) {
   const cleared = room.clearFlag ? !!story.get(room.clearFlag) : false;
-  if (cleared && !wasCleared) { hud.say("DUNGEON CLEARED\nThe gate grinds open", 4500); flash("The clear gate is open"); }
+  if (cleared && !wasCleared && room.clearMessage) hud.say(room.clearMessage, 3400);
+  else if (cleared && !wasCleared) { hud.say("DUNGEON CLEARED\nThe gate grinds open", 4500); flash("The clear gate is open"); }
   wasCleared = cleared;
   if (!cleared && !pauseOpen && !leaving) for (const c of room.cues || []) {
     const here = inZone(state.player, c);

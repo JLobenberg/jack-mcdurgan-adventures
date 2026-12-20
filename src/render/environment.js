@@ -1,6 +1,6 @@
 import { cellHash, buildTileGrid } from "./terrain.js";
 
-export const isCellar = (room) => room.id === "brewery_dungeon_01";
+export const isCellar = (room) => room.dungeon?.style === "cellar" || room.id === "brewery_dungeon_01";
 export const wooded = (id) => ["dry_woods", "dry_hollow", "rotten_woods_01", "dry_graves"].includes(id);
 export function frameAt(clip, seconds, phase = 0) {
   return (Math.floor(seconds * clip.fps) + phase) % clip.frameCount;
@@ -54,6 +54,12 @@ export function cellarTile(floor, x, y) {
 // Decorative placements only. Blocking props are attached to authored
 // colliders by the renderer instead of adding new obstacles here.
 export function dressRoom(room, add) {
+  if (room.dungeon) {
+    for (const { x, y } of Object.values(room.portalZones)) {
+      add("torch-flicker-a", x < 2 ? 1.5 : x > room.bounds.maxX - 2 ? x - 1 : x - 2.5, y < 2 ? 2 : y - 2);
+    }
+    return;
+  }
   if (isCellar(room)) {
     for (const y of [4, 23]) for (const x of [16.5, 23.5]) add("torch-flicker-a", x, y - 0.25);
     add("hearth-flicker-a", 12.5, 23);

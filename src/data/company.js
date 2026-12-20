@@ -1,3 +1,4 @@
+import { link } from "./world/sites.js";
 // Separate IDs keep existing Dry Valley saves playable without reinterpreting their flags.
 import { ROOMS } from "./rooms.js";
 import { prop, actor } from "./dryValley.js";
@@ -28,15 +29,6 @@ const garden = adapt("dry_garden", "dry_orchard");
 const farm = adapt("dry_farm", "dry_fields");
 const road = adapt("dry_meadow", "dry_crossing");
 const rooms = [meadow, road, village, garden, farm];
-function link(room, direction, other, entry, flag, message) {
-  room.exits.push({
-    ...room.portalZones[direction],
-    id: direction,
-    to: { room: other.id, ...other.spawns[entry] },
-    when: flag ? { [flag]: true } : undefined,
-    lockedMessage: message
-  });
-}
 function encounter(room, enemies, flag) {
   room.enemies = enemies;
   room.triggers = [{ id: flag, whenDefeated: enemies.map((e) => e.id), set: { [flag]: true } }];

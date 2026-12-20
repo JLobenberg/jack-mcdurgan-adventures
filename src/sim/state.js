@@ -49,8 +49,14 @@ export function restoreState(state, data) {
 // Completed Act I encounters stay cleared across travel and retries.
 export function restoreVictories(state, story) {
   if (!state.room.id.startsWith("dry_")) return;
+  if (story && state.room.clearFlag) state.cleared = !!story.get(state.room.clearFlag);
+  if (state.cleared) {
+    state.enemies = [];
+    state.waves.next = state.waves.list.length;
+    return;
+  }
   if (story) state.victories = (state.room.triggers || []).filter(t =>
-    story.matches(t.set)).flatMap(t => t.whenDefeated);
+    story.matches(t.set)).flatMap(t => t.whenDefeated || []);
   state.enemies = state.enemies.filter(e => !state.victories?.includes(e.id));
 }
 
@@ -61,13 +67,13 @@ export function respawn(state) {
     hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
   state.enemies = buildEnemies(state.room);
+  state.waves = buildWaves(state.room);
   restoreVictories(state);
   state.pickups = buildPickups(state.room, state.collected);
   state.puddles = [];
   state.fx = [];
   state.projectiles = [];
   state.hazards = [];
-  state.waves = buildWaves(state.room);
   Object.assign(state.player, { dodge: null, dodgeI: 0, guard: GUARD.max, blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
   state.player.cooldowns = {};
   state.player.queuedAction = null;
