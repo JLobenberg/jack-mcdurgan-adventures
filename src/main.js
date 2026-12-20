@@ -323,10 +323,16 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 // ---- The backpack (I; on a pad: Start menu > Inventory) ------------------------------------------------------------------------
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
 let invOpen = false, invDrawn = "";
-const invCtx = { flagOn: (f) => !!story.get(f), mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n) };
+const invCtx = {
+  flagOn: (f) => !!story.get(f), level: () => Number(story.get("level")) || 0, // no level system yet: recipes that need a level stay locked
+  mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n),
+  equippedMug: () => loadout.mug, mugName: (id) => mugDef(id).name,
+  // A mug upgrade replaces the equipped mug: the story's mug_tier counter is the source of truth, so it moves with it (and into the save).
+  equipMug: (id) => { const tier = mugDef(id).tier; story.apply({ mug_tier: tier }); lastTier = tier; setMugTier(loadout, tier); }
+};
 const invMenu = createInventoryMenu(state.player.inventory, invCtx);
 const invSound = (r) => { if (r && (r.sound === "select" || r.sound === "craft" || r.sound === "use")) sfx.play("select"); };
-const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClose: () => closeInventory() });
+const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onClose: () => closeInventory() });
 function openInventory() {
   if (!started || pauseOpen || leaving || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();

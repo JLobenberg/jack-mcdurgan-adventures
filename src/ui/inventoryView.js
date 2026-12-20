@@ -6,12 +6,14 @@ function iconHtml(icon, color, mark) {
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }
 export { iconHtml };
-export function createInventoryView(stage, { onClickSlot, onClose }) {
+export function createInventoryView(stage, { onClickSlot, onClickChoice = () => {}, onClose }) {
   const el = document.createElement("div");
   el.id = "inventory";
   stage.append(el);
   let shown = false;
   el.addEventListener("click", (e) => {
+    const ch = e.target.closest("[data-choice]");
+    if (ch) { onClickChoice(Number(ch.dataset.choice)); return; }
     const slot = e.target.closest("[data-slot]");
     if (slot) { onClickSlot(Number(slot.dataset.slot)); return; }
     if (e.target.closest("[data-close]")) onClose();
@@ -29,6 +31,7 @@ export function createInventoryView(stage, { onClickSlot, onClose }) {
         + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} \u00b7 ${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}</div>`
         + `<div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${cells}</div>`
         + `<div class="keys"><em>Key items</em> ${kitems}</div>`
+        + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`
         + `<div class="tip">${tip}</div><div class="msg">${v.message ? esc(v.message) : "&nbsp;"}</div>`
         + `<div class="hint">${esc(keys)}</div></div>`;
     },

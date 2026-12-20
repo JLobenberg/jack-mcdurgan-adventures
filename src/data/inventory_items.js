@@ -2,7 +2,8 @@
 //   maxStack   how many fit in one slot (1 = does not stack)
 //   keyItem    true: goes to the separate keyItems list, never takes a backpack slot, cannot be dropped or sold
 //   color/mark placeholder icon (no art yet): a coloured square with this letter; `art` can name a PNG in assets/ui/items/ later
-//   use        what "use" does from the inventory: { topUp: n } adds n drink to the mug (blocked while the mug is full)
+//   use        what "use" does from the inventory: { topUp: n } adds n drink to the mug (blocked while the mug is full);
+//              { upgrade: true } applies the part to the equipped mug through a weapon_upgrade recipe (data/recipes.js)
 export const BACKPACK_SLOTS = 10;
 export const DEFAULT_WEAPON = "chipped_pub_glass"; // the equipped weapon is the mug (ids in src/data/items.js MUGS)
 export const DEFAULT_DRINK_MODE = "lager";
@@ -10,15 +11,15 @@ export const DEFAULT_DRINK_MODE = "lager";
 export const ITEMS = [
   { id: "hops", name: "Hops", maxStack: 10, color: "#6fae3a", mark: "H", tip: "Bitter green cones. Combine with water to brew." },
   { id: "water", name: "Water", maxStack: 10, color: "#4a90d9", mark: "W", tip: "Clean enough. Combine with hops to brew." },
-  { id: "fresh_brew", name: "Fresh Brew", maxStack: 5, color: "#e8b630", mark: "B", tip: "A quick brew. Use it to top up the mug (+2).", use: { topUp: 2 } },
-  { id: "bitter_brew", name: "Bitter Brew", maxStack: 5, color: "#c9772a", mark: "I", tip: "Strong and smug. Use it to top up the mug (+4).", use: { topUp: 4 } },
+  { id: "fresh_foam_refill", name: "Fresh Foam Refill", maxStack: 5, color: "#e8b630", mark: "F", tip: "Fresh foam in a mug. Use it to top up the mug (+2).", use: { topUp: 2 } },
+  { id: "stout_charge_flask", name: "Stout Charge Flask", maxStack: 5, color: "#6a3a1a", mark: "S", tip: "Dark, strong and smug. Use it to top up the mug (+4).", use: { topUp: 4 } },
   { id: "master_tap_key", name: "Master Tap Key", keyItem: true, maxStack: 1, color: "#d8c24a", mark: "K", tip: "Unlocks every barrel in the valley and one very dramatic gate." },
   // ---- Batch 1.5 items (icons exist; most have no source in the world yet, so they cannot be found until content places them) ----
   { id: "yeast_clump", name: "Yeast Clump", maxStack: 10, color: "#e8dcc0", mark: "Y", tip: "Lively. Brewers adore it, everyone else just sneezes." },
   { id: "spiced_peat", name: "Spiced Peat", maxStack: 10, color: "#6a4a2a", mark: "P", tip: "Smoulders gently. Smells like a very old pub." },
-  { id: "iron_band", name: "Iron Band", maxStack: 5, color: "#8a8f96", mark: "I", tip: "A weapon part. Strong enough to hold a mug together." },
-  { id: "brass_tap", name: "Brass Tap", maxStack: 5, color: "#d8a83a", mark: "T", tip: "A weapon part. Surprisingly shiny for a tap." },
-  { id: "oak_stave", name: "Oak Stave", maxStack: 5, color: "#9a6a3a", mark: "O", tip: "A weapon part. Good wood from a good barrel." },
+  { id: "iron_band", name: "Iron Band", maxStack: 5, color: "#8a8f96", mark: "I", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
+  { id: "brass_tap", name: "Brass Tap", maxStack: 5, color: "#d8a83a", mark: "T", tip: "A weapon part. Use it to upgrade your mug.", use: { upgrade: true } },
+  { id: "oak_stave", name: "Oak Stave", maxStack: 5, color: "#9a6a3a", mark: "O", tip: "A weapon part. Use it to upgrade your mug (the Royal Keg Mug needs two).", use: { upgrade: true } },
   { id: "pub_pretzel", name: "Pub Pretzel", maxStack: 5, color: "#c98a3a", mark: "Z", tip: "Salty and slightly stale. Nothing uses it yet." },
   { id: "chamomile_flask", name: "Chamomile Flask", maxStack: 5, color: "#e8e0a0", mark: "C", tip: "Calming tea in a flask. Nothing uses it yet." },
   { id: "jameson_shot", name: "Jameson Shot", maxStack: 3, color: "#3a6a3a", mark: "J", tip: "Locked for now. Not obtainable until the shot is unlocked." },
@@ -29,6 +30,8 @@ export const ITEMS = [
   { id: "mason_ledger", name: "Mason's Ledger", keyItem: true, maxStack: 1, color: "#8a5a2a", mark: "L", tip: "The mason's missing ledger. Take it back to Melvin." },
   { id: "melvins_underwear", name: "Melvin's Underwear", keyItem: true, maxStack: 1, color: "#b8c8e0", mark: "U", tip: "Do not ask. Do not return it either." }
 ];
+// Item ids from before the recipe spec, so older saves still load: they become the closest new item.
+export const LEGACY_ITEM_IDS = { fresh_brew: "fresh_foam_refill", bitter_brew: "stout_charge_flask" };
 export const itemDef = (id) => ITEMS.find((i) => i.id === id) || null;
 
 // Enemy drops / world pickups that become backpack items: pickup kind -> item id. (Pickups not listed here, like the

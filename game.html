@@ -99,6 +99,10 @@
                      background: url("./assets/art-staging/inventory-batch-1-5/inventory-icons-24.png") no-repeat; background-size: calc(var(--cs) * 8) calc(var(--cs) * 4); background-position: calc(var(--cs) * var(--c) * -1) calc(var(--cs) * var(--r) * -1); }
     #inventory .eq .ic { --cs: calc(var(--s) * 12px); margin-right: calc(var(--s) * 2px); }
     #inventory .keys .ic { --cs: calc(var(--s) * 12px); }
+    #inventory .choice { margin-top: calc(var(--s) * 3px); display: flex; gap: calc(var(--s) * 3px); align-items: center; color: #f1d38a; }
+    #inventory .choice em { font-style: normal; }
+    #inventory .choice button { all: unset; cursor: pointer; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #0e1a0e; color: #cfe3cf; border: calc(var(--s) * 1px) solid #3a5a3a; }
+    #inventory .choice button.cur { border-color: #f1d38a; color: #fff1c7; box-shadow: 0 0 0 calc(var(--s) * 1px) #f1d38a; }
     #inventory .none { color: #7f957f; }
     #inventory .tip { margin-top: calc(var(--s) * 3px); min-height: calc(var(--s) * 15px); color: #f2f7f2; }
     #inventory .msg { min-height: calc(var(--s) * 8px); color: #f1d38a; }

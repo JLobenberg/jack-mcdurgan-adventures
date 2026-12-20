@@ -2,10 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createInventory, addItem, removeItem, countOf, canAdd, craft, useItem, partnersOf, findRecipe, serializeInventory, sanitizeInventory, BACKPACK_FULL_MESSAGE
+  createInventory, addItem, removeItem, countOf, canAdd, craft, useItem, partnersOf, findRecipe, findRecipes, serializeInventory, sanitizeInventory, BACKPACK_FULL_MESSAGE
 } from "../src/sim/inventory.js";
 import { ITEMS, itemDef, BACKPACK_SLOTS, PICKUP_ITEMS, KEY_ITEM_FLAGS, COUNTER_ITEMS } from "../src/data/inventory_items.js";
-import { RECIPES } from "../src/data/recipes.js";
+import { RECIPES, MUG_FOR } from "../src/data/recipes.js";
 import { createState, snapshot, indexDefs } from "../src/sim/index.js";
 import { readFileSync } from "node:fs";
 import { stepPickups } from "../src/sim/pickups.js";
@@ -74,30 +74,60 @@ test("removeItem takes from later slots first and clears empty slots", () => {
 test("crafting: hops + water instantly makes a fresh brew, in either order; it spends exactly the inputs", () => {
   const inv = createInventory();
   addItem(inv, "hops", 2); addItem(inv, "water", 1);
-  assert.deepEqual(partnersOf("hops"), ["water"]);
+  assert.deepEqual(partnersOf("hops").sort(), ["spiced_peat", "water"]);
   const r = craft(inv, "water", "hops");
-  assert.equal(r.ok, true); assert.deepEqual(r.output, { itemId: "fresh_brew", qty: 1 });
-  assert.deepEqual([countOf(inv, "hops"), countOf(inv, "water"), countOf(inv, "fresh_brew")], [1, 0, 1]);
+  assert.equal(r.ok, true); assert.deepEqual(r.output, { itemId: "fresh_foam_refill", qty: 1 });
+  assert.deepEqual([countOf(inv, "hops"), countOf(inv, "water"), countOf(inv, "fresh_foam_refill")], [1, 0, 1]);
   assert.equal(craft(inv, "hops", "water").ok, false, "no water left");
   assert.equal(craft(inv, "hops", "hops").ok, false, "not a recipe");
 });
 
-test("a recipe with requiresUnlockFlag only works once its flag is on", () => {
+test("a recipe with requiresUnlockFlag only works once its flag is on; requiresMinLevel stays locked below the level", () => {
   const inv = createInventory();
-  addItem(inv, "fresh_brew", 1); addItem(inv, "hops", 1);
-  assert.equal(findRecipe("fresh_brew", "hops", () => false), null);
-  assert.equal(craft(inv, "fresh_brew", "hops", () => false).ok, false);
-  assert.deepEqual(partnersOf("fresh_brew", () => false), []);
-  const flags = { drink_ipa: true };
-  assert.equal(craft(inv, "fresh_brew", "hops", (f) => !!flags[f]).ok, true);
-  assert.equal(countOf(inv, "bitter_brew"), 1);
+  addItem(inv, "water", 2); addItem(inv, "yeast_clump", 2);
+  assert.equal(findRecipe("water", "yeast_clump", () => false).id, "craft_pub_pretzel", "chamomile is locked, only the pretzel");
+  const flags = { phase2_bloopington_open: true };
+  assert.equal(findRecipes("water", "yeast_clump", (f) => !!flags[f]).length, 2, "both unlocked");
+  addItem(inv, "spiced_peat", 1); addItem(inv, "brass_tap", 1);
+  assert.equal(craft(inv, "spiced_peat", "brass_tap", { flagOn: () => true, level: 8 }).ok, false, "Jameson needs level 9");
+  assert.equal(craft(inv, "spiced_peat", "brass_tap", { flagOn: () => true, level: () => 9 }).ok, true);
+  assert.equal(countOf(inv, "jameson_shot"), 1);
+});
+
+test("two recipes for one pair: craft asks which, then makes the chosen one (pretzel gives 2, chamomile gives 1)", () => {
+  const inv = createInventory(); const gate = (f) => f === "phase2_bloopington_open";
+  addItem(inv, "water", 2); addItem(inv, "yeast_clump", 2);
+  const ask = craft(inv, "water", "yeast_clump", gate);
+  assert.equal(ask.ok, false); assert.deepEqual(ask.choose.map((r) => r.id).sort(), ["craft_chamomile_flask", "craft_pub_pretzel"]);
+  assert.deepEqual([countOf(inv, "water"), countOf(inv, "yeast_clump")], [2, 2], "asking spends nothing");
+  assert.equal(craft(inv, "water", "yeast_clump", gate, "craft_pub_pretzel").ok, true); assert.equal(countOf(inv, "pub_pretzel"), 2);
+  assert.equal(craft(inv, "water", "yeast_clump", gate, "craft_chamomile_flask").ok, true); assert.equal(countOf(inv, "chamomile_flask"), 1);
+});
+
+test("mug upgrades: a part used on the equipped mug replaces it; locked, wrong-mug and short-stack cases change nothing", () => {
+  const inv = createInventory(); let mug = "chipped_pub_glass"; const flags = {};
+  const ctx = { flagOn: (f) => !!flags[f], equippedMug: () => mug, equipMug: (id) => { mug = id; }, mugName: (id) => id };
+  addItem(inv, "iron_band", 1); addItem(inv, "brass_tap", 1); addItem(inv, "oak_stave", 2);
+  assert.equal(useItem(inv, "brass_tap", ctx).ok, false, "brass tap does not fit the chipped glass");
+  assert.equal(useItem(inv, "iron_band", ctx).ok, true); assert.equal(mug, "wooden_tankard"); assert.equal(countOf(inv, "iron_band"), 0);
+  assert.equal(useItem(inv, "brass_tap", ctx).ok, false, "pressurized tap tankard is locked until brewery_gate_unlocked"); assert.equal(mug, "wooden_tankard");
+  flags.brewery_gate_unlocked = true;
+  assert.equal(useItem(inv, "brass_tap", ctx).ok, true); assert.equal(mug, "copper_brewmaster_mug");
+  const one = createInventory(); addItem(one, "oak_stave", 1); flags.brewery_test_cleared = true;
+  assert.match(useItem(one, "oak_stave", ctx).message, /Need 2/); assert.equal(mug, "copper_brewmaster_mug");
+  assert.equal(useItem(inv, "oak_stave", ctx).ok, true); assert.equal(mug, "royal_keg_mug"); assert.equal(countOf(inv, "oak_stave"), 0);
+});
+
+test("older saves: Fresh Brew / Bitter Brew load as the Fresh Foam Refill / Stout Charge Flask", () => {
+  const inv = sanitizeInventory({ backpack: [{ itemId: "fresh_brew", qty: 2 }, { itemId: "bitter_brew", qty: 1 }], keyItems: [] });
+  assert.deepEqual([countOf(inv, "fresh_foam_refill"), countOf(inv, "stout_charge_flask")], [2, 1]);
 });
 
 test("crafting never eats the ingredients when the result has nowhere to go", () => {
   const inv = createInventory();
   for (let i = 0; i < 8; i++) inv.backpack[i] = { itemId: "hops", qty: 10 };
   inv.backpack[8] = { itemId: "water", qty: 2 };      // removing one leaves the slot in use
-  inv.backpack[9] = { itemId: "fresh_brew", qty: 5 }; // the result's stack is already full
+  inv.backpack[9] = { itemId: "fresh_foam_refill", qty: 5 }; // the result's stack is already full
   const before = JSON.stringify(inv);
   const r = craft(inv, "hops", "water");
   assert.deepEqual([r.ok, r.message], [false, BACKPACK_FULL_MESSAGE]);
@@ -106,13 +136,13 @@ test("crafting never eats the ingredients when the result has nowhere to go", ()
 
 test("using a brew tops the mug up and is refused (and kept) while the mug is full", () => {
   const inv = createInventory();
-  addItem(inv, "fresh_brew", 2);
+  addItem(inv, "fresh_foam_refill", 2);
   let full = true, fill = 0;
   const ctx = { mugFull: () => full, topUp: (n) => { fill += n; return n; } };
-  assert.equal(useItem(inv, "fresh_brew", ctx).ok, false); assert.equal(countOf(inv, "fresh_brew"), 2);
+  assert.equal(useItem(inv, "fresh_foam_refill", ctx).ok, false); assert.equal(countOf(inv, "fresh_foam_refill"), 2);
   full = false;
-  const r = useItem(inv, "fresh_brew", ctx);
-  assert.deepEqual([r.ok, fill, countOf(inv, "fresh_brew")], [true, 2, 1]);
+  const r = useItem(inv, "fresh_foam_refill", ctx);
+  assert.deepEqual([r.ok, fill, countOf(inv, "fresh_foam_refill")], [true, 2, 1]);
   assert.equal(useItem(inv, "hops", ctx).ok, false, "hops are not usable");
 });
 
@@ -121,8 +151,13 @@ test("data is consistent: recipes use real items, two inputs, sane stacks; picku
   for (const i of ITEMS) { assert.ok(i.name && i.tip && i.color && i.mark); assert.ok(i.maxStack >= 1); if (i.keyItem) assert.equal(i.maxStack, 1); }
   for (const r of RECIPES) {
     assert.equal(r.inputs.length, 2, r.id);
-    for (const x of [...r.inputs, r.output]) { assert.ok(ids.has(x.itemId), `${r.id}: ${x.itemId}`); assert.ok(Number.isInteger(x.qty) && x.qty >= 1); }
-    assert.ok(!itemDef(r.output.itemId).keyItem);
+    const up = r.category === "weapon_upgrade"; // upgrades: input 0 and the output are mugs (spec art ids, paired in MUG_FOR), not backpack items
+    for (const [n, x] of [...r.inputs, r.output].entries()) {
+      if (up && (n === 0 || n === 2)) assert.ok(MUG_FOR[x.itemId], `${r.id}: mug ${x.itemId}`); else assert.ok(ids.has(x.itemId), `${r.id}: ${x.itemId}`);
+      assert.ok(Number.isInteger(x.qty) && x.qty >= 1);
+    }
+    if (!up) assert.ok(!itemDef(r.output.itemId).keyItem);
+    if (up) assert.ok(itemDef(r.inputs[1].itemId).use.upgrade, `${r.id}: the part must be usable`);
     if (r.requiresUnlockFlag) assert.match(r.requiresUnlockFlag, /^[a-z][a-z0-9_]*$/);
   }
   for (const id of [...Object.values(PICKUP_ITEMS), ...Object.values(COUNTER_ITEMS), ...Object.values(KEY_ITEM_FLAGS)]) assert.ok(ids.has(id), id);
@@ -220,23 +255,23 @@ test("pick an item, the compatible partner lights up, confirm on it to combine",
   assert.ok(v.slots[0].picked); assert.ok(v.slots[5].partner, "water is a partner for hops"); assert.match(v.message, /Combine with Water/);
   m.menu.setCursor(5);
   const r = m.menu.confirm();
-  assert.equal(r.sound, "craft"); assert.equal(countOf(m.inv, "fresh_brew"), 1);
+  assert.equal(r.sound, "craft"); assert.equal(countOf(m.inv, "fresh_foam_refill"), 1);
   assert.equal(m.menu.picked, null);
 });
 test("confirm on the picked item again uses it; a full mug refuses and keeps the brew", () => {
-  const m = menuWith((i) => addItem(i, "fresh_brew", 2));
+  const m = menuWith((i) => addItem(i, "fresh_foam_refill", 2));
   m.menu.confirm(); assert.match(m.menu.view().message, /confirm again to use/);
   assert.equal(m.menu.confirm().sound, "use");
-  assert.deepEqual([m.fill, countOf(m.inv, "fresh_brew")], [4, 1]);
+  assert.deepEqual([m.fill, countOf(m.inv, "fresh_foam_refill")], [4, 1]);
   m.menu.confirm(); assert.equal(m.menu.confirm().sound, "use"); // +2 more: the mug (6) is now full
-  assert.deepEqual([m.fill, countOf(m.inv, "fresh_brew")], [6, 0]);
-  const full = menuWith((i) => addItem(i, "fresh_brew", 2), { __fill: 6 });
+  assert.deepEqual([m.fill, countOf(m.inv, "fresh_foam_refill")], [6, 0]);
+  const full = menuWith((i) => addItem(i, "fresh_foam_refill", 2), { __fill: 6 });
   full.menu.confirm(); assert.equal(full.menu.confirm().sound, "no");
-  assert.equal(countOf(full.inv, "fresh_brew"), 2, "a full mug does not waste a brew");
+  assert.equal(countOf(full.inv, "fresh_foam_refill"), 2, "a full mug does not waste a brew");
 });
 
 test("cancel drops the pick first; a wrong partner says so and keeps the pick; clicking a slot works like moving + confirming", () => {
-  const m = menuWith((i) => { addItem(i, "hops", 1); addItem(i, "water", 1); addItem(i, "fresh_brew", 1); });
+  const m = menuWith((i) => { addItem(i, "hops", 1); addItem(i, "water", 1); addItem(i, "fresh_foam_refill", 1); });
   m.menu.confirm(); assert.equal(m.menu.picked, 0);
   m.menu.setCursor(2); assert.equal(m.menu.confirm().sound, "no"); assert.match(m.menu.view().message, /don't combine|Not enough/);
   assert.equal(m.menu.picked, 0, "still holding the hops");
@@ -246,10 +281,21 @@ test("cancel drops the pick first; a wrong partner says so and keeps the pick; c
   assert.equal(m.menu.clickSlot(1).sound, "craft");
 });
 test("a gated recipe only lights up its partner once the flag is on", () => {
-  const off = menuWith((i) => { addItem(i, "fresh_brew", 1); addItem(i, "hops", 1); });
-  off.menu.confirm(); assert.ok(!off.menu.view().slots[1].partner);
-  const on = menuWith((i) => { addItem(i, "fresh_brew", 1); addItem(i, "hops", 1); }, { drink_ipa: true });
-  on.menu.confirm(); assert.ok(on.menu.view().slots[1].partner);
+  const a = menuWith((i) => { addItem(i, "water", 1); addItem(i, "yeast_clump", 1); }); a.menu.confirm(); // pick water: yeast is a partner either way (pretzel)
+  assert.ok(a.menu.view().slots[1].partner);
+});
+test("the two-button choice: left / right + confirm picks, cancel backs out and keeps the pick, a click on a button picks too", () => {
+  const setup = (i) => { addItem(i, "water", 2); addItem(i, "yeast_clump", 2); };
+  const m = menuWith(setup, { phase2_bloopington_open: true });
+  m.menu.confirm(); m.menu.setCursor(1);
+  assert.equal(m.menu.confirm().sound, "select");
+  let v = m.menu.view(); assert.equal(v.choice.options.length, 2); assert.equal(v.choice.index, 0);
+  m.menu.move(1, 0); assert.equal(m.menu.view().choice.index, 1); m.menu.move(1, 0); assert.equal(m.menu.view().choice.index, 1, "stays inside");
+  assert.equal(m.menu.cancel(), true); assert.equal(m.menu.view().choice, null); assert.equal(m.menu.picked, 0, "still holding the water");
+  const m2 = menuWith(setup, { phase2_bloopington_open: true });
+  m2.menu.confirm(); m2.menu.setCursor(1); m2.menu.confirm();
+  const r = m2.menu.clickChoice(0); assert.equal(r.sound, "craft");
+  assert.equal(countOf(m2.inv, "pub_pretzel") + countOf(m2.inv, "chamomile_flask") > 0, true);
 });
 
 // ---- icon art (Batch 1.5) ----

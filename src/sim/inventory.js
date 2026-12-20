@@ -3,8 +3,8 @@
 //   inventory = { backpack: Array(10) of { itemId, qty } | null, keyItems: string[] }
 // The equipped weapon and the active drink mode are NOT stored here: they live in the player's loadout (`mug`, `drink`), the single
 // source of truth; `inventoryView()` and the save add them as `equippedWeapon` / `activeDrinkMode`.
-import { BACKPACK_SLOTS, ITEMS, itemDef } from "../data/inventory_items.js";
-import { RECIPES } from "../data/recipes.js";
+import { BACKPACK_SLOTS, ITEMS, LEGACY_ITEM_IDS, itemDef } from "../data/inventory_items.js";
+import { RECIPES, MUG_FOR } from "../data/recipes.js";
 
 export const BACKPACK_FULL_MESSAGE = "Backpack full \u2014 drink or combine something first.";
 
@@ -58,29 +58,39 @@ export function removeItem(inv, itemId, qty = 1) {
 }
 
 // ---- crafting -------------------------------------------------------------------------------------------------------------
+// `gate` says what is unlocked: a function flagOn(flag) (older callers), or { flagOn(flag), level() | level }.
 const needs = (r) => r.inputs.map((i) => i.itemId);
-const unlocked = (r, flagOn) => !r.requiresUnlockFlag || !!(flagOn && flagOn(r.requiresUnlockFlag));
-
-// The recipe that combines items a and b (either order) and is unlocked, or null.
-export function findRecipe(a, b, flagOn = null) {
-  return RECIPES.find((r) => { const n = needs(r); return unlocked(r, flagOn) && ((n[0] === a && n[1] === b) || (n[0] === b && n[1] === a)); }) || null;
+const isUpgrade = (r) => r.category === "weapon_upgrade";
+function unlocked(r, gate) {
+  const g = typeof gate === "function" ? { flagOn: gate } : (gate || {});
+  if (r.requiresUnlockFlag && !(g.flagOn && g.flagOn(r.requiresUnlockFlag))) return false;
+  if (r.requiresMinLevel) { const lv = typeof g.level === "function" ? g.level() : Number(g.level) || 0; if (lv < r.requiresMinLevel) return false; }
+  return true;
 }
-// Item ids that combine with `itemId` into something, given the unlock flags (for the highlight in the inventory screen).
-export function partnersOf(itemId, flagOn = null) {
+// Backpack recipes (not mug upgrades) that combine items a and b (either order) and are unlocked. Two can share a pair.
+export function findRecipes(a, b, gate = null) {
+  return RECIPES.filter((r) => { if (isUpgrade(r) || !unlocked(r, gate)) return false; const n = needs(r); return (n[0] === a && n[1] === b) || (n[0] === b && n[1] === a); });
+}
+export const findRecipe = (a, b, gate = null) => findRecipes(a, b, gate)[0] || null;
+// Item ids that combine with `itemId` into something, given what is unlocked (for the highlight in the inventory screen).
+export function partnersOf(itemId, gate = null) {
   const out = new Set();
   for (const r of RECIPES) {
-    if (!unlocked(r, flagOn)) continue;
+    if (isUpgrade(r) || !unlocked(r, gate)) continue;
     const n = needs(r);
     if (n[0] === itemId) out.add(n[1]); else if (n[1] === itemId) out.add(n[0]);
   }
   return [...out];
 }
 
-// Combine: spends the inputs, adds the output. Checks everything first, so a failure changes nothing.
+// Combine: spends the inputs, adds the output. Checks everything first, so a failure changes nothing. If two unlocked recipes share the
+// pair, pass `recipeId` to pick one; without it the result is { ok: false, choose: [recipes] } and nothing changes.
 // Returns { ok, message, output? }.
-export function craft(inv, a, b, flagOn = null) {
-  const r = findRecipe(a, b, flagOn);
-  if (!r) return { ok: false, message: "Those don't combine." };
+export function craft(inv, a, b, gate = null, recipeId = null) {
+  const list = findRecipes(a, b, gate);
+  if (!list.length) return { ok: false, message: "Those don't combine." };
+  const r = recipeId ? list.find((x) => x.id === recipeId) : (list.length === 1 ? list[0] : null);
+  if (!r) return recipeId ? { ok: false, message: "Those don't combine." } : { ok: false, choose: list, message: "Make which?" };
   for (const i of r.inputs) if (countOf(inv, i.itemId) < i.qty) return { ok: false, message: `Not enough ${itemDef(i.itemId).name}.` };
   // Simulate on a copy so "no room for the result" cannot eat the ingredients.
   const trial = { backpack: inv.backpack.map((s) => (s ? { ...s } : null)), keyItems: [...inv.keyItems] };
@@ -89,6 +99,23 @@ export function craft(inv, a, b, flagOn = null) {
   if (!added.ok) return { ok: false, message: BACKPACK_FULL_MESSAGE };
   inv.backpack = trial.backpack; inv.keyItems = trial.keyItems;
   return { ok: true, message: `Made ${r.output.qty > 1 ? r.output.qty + " " : ""}${itemDef(r.output.itemId).name}`, output: r.output };
+}
+
+// Mug upgrade: use a weapon part on the equipped mug. The mug is not in the backpack: the recipe consumes it and the better mug takes its place.
+// ctx: { equippedMug() -> game mug id, equipMug(gameMugId), mugName(gameMugId), flagOn, level }. Returns { ok, message }.
+export function upgradeMug(inv, partId, ctx) {
+  const mine = RECIPES.filter((r) => isUpgrade(r) && r.inputs[1].itemId === partId);
+  if (!mine.length) return { ok: false, message: "Nothing happens." };
+  const cur = ctx.equippedMug();
+  const r = mine.find((x) => MUG_FOR[x.inputs[0].itemId] === cur);
+  if (!r) return { ok: false, message: `It doesn't fit your ${ctx.mugName(cur)}.` };
+  if (!unlocked(r, ctx)) return { ok: false, message: "You can't make that yet." };
+  const need = r.inputs[1].qty;
+  if (countOf(inv, partId) < need) return { ok: false, message: `Need ${need} ${itemDef(partId).name}.` };
+  removeItem(inv, partId, need);
+  const to = MUG_FOR[r.output.itemId];
+  ctx.equipMug(to);
+  return { ok: true, message: `Upgraded to ${ctx.mugName(to)}!` };
 }
 
 // ---- use ------------------------------------------------------------------------------------------------------------------
@@ -103,6 +130,7 @@ export function useItem(inv, itemId, ctx) {
     removeItem(inv, itemId, 1);
     return { ok: true, message: `${def.name}: mug topped up (+${n})` };
   }
+  if (def.use.upgrade) return upgradeMug(inv, itemId, ctx);
   return { ok: false, message: "Nothing happens." };
 }
 
@@ -116,12 +144,12 @@ export function sanitizeInventory(raw) {
   if (!raw || typeof raw !== "object") return inv;
   const slots = Array.isArray(raw.backpack) ? raw.backpack.slice(0, BACKPACK_SLOTS) : [];
   slots.forEach((s, i) => {
-    const def = s && typeof s === "object" ? itemDef(s.itemId) : null;
+    const def = s && typeof s === "object" ? itemDef(LEGACY_ITEM_IDS[s.itemId] || s.itemId) : null;
     if (!def || def.keyItem || !Number.isInteger(s.qty) || s.qty < 1) return;
     inv.backpack[i] = { itemId: def.id, qty: Math.min(s.qty, def.maxStack) };
   });
   for (const id of Array.isArray(raw.keyItems) ? raw.keyItems : []) {
-    const def = itemDef(id);
+    const def = itemDef(LEGACY_ITEM_IDS[id] || id);
     if (def && def.keyItem && !inv.keyItems.includes(id)) inv.keyItems.push(id);
   }
   return inv;

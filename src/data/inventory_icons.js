@@ -36,8 +36,8 @@ export const ATLAS_CELLS = {
 export const ICON_FOR = {
   hops: "hops",
   water: "water",
-  fresh_brew: "fresh_foam_refill",        // placeholder pairing: the closest top-up art
-  bitter_brew: "stout_charge_flask",      // placeholder pairing: the closest strong top-up art
+  fresh_foam_refill: "fresh_foam_refill",
+  stout_charge_flask: "stout_charge_flask",
   master_tap_key: "master_tap_key",
   yeast_clump: "yeast_clump", spiced_peat: "spiced_peat", iron_band: "iron_band", brass_tap: "brass_tap", oak_stave: "oak_stave",
   pub_pretzel: "pub_pretzel", chamomile_flask: "chamomile_flask", jameson_shot: "jameson_shot",
