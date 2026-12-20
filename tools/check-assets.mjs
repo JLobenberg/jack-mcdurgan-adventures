@@ -285,6 +285,7 @@ export function checkAssets(root = ".") {
   // 1. file naming
   for (const f of walk(assets)) {
     const name = f.split(/[\\/]/).pop();
+    if (name === "verify.mjs" && relative(assets, f).split(/[\\/]/)[0] === "art-staging") continue; // per-batch validation scripts
     if (!/(^|-)README\.md$/.test(name) && !NAME_RE.test(name)) errors.push(`${relative(root, f)}: file names must be lowercase kebab-case .png/.json/.mp3/.ogg/.wav/.md/.ttf/.woff2/.txt`);
   }
 
