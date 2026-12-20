@@ -9,8 +9,7 @@
   box-shadow: 0 0 0 var(--unit) #221912;
   pointer-events: auto;
   font:
-    calc(6 * var(--unit)) / 1.4 "Meadow Z", "Pixelify Sans",
-    monospace;
+    var(--reading-weight) calc(6.75 * var(--unit)) / 1.35 var(--game-font);
   padding: calc(5 * var(--unit));
   box-sizing: border-box;
 }
@@ -64,7 +63,7 @@
   cursor: pointer;
 }
 #inventory .link {
-  font-size: calc(5.5 * var(--unit));
+  font-size: calc(6 * var(--unit));
   padding: 0.08em 0.35em;
 }
 #journal button[aria-pressed="true"],
@@ -90,7 +89,7 @@
 }
 #lesson strong {
   color: #f1d38a;
-  font-weight: 400;
+  font-weight: 800;
   font-size: 1.1em;
 }
 #lesson div {
@@ -121,7 +120,7 @@
   background: #13271f;
   color: #adffae;
   padding: 0.16em 0.5em;
-  font: calc(6 * var(--unit)) "Meadow Z", monospace;
+  font: calc(6 * var(--unit)) var(--game-font);
 }
 @media (prefers-reduced-motion: no-preference) {
   #hearts[data-restore] .heart {
@@ -155,7 +154,7 @@
 #stage #journal.cartography {
   width: min(96%, calc(310 * var(--unit)));
 }
-#journal.cartography svg { font-family: "Meadow Z", "Pixelify Sans", monospace; }
+#journal.cartography svg { font-family: var(--game-font); }
 #lesson button.pad-selected {
   outline: var(--unit) solid #fff1ca;
   outline-offset: var(--unit);

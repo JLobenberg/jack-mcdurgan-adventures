@@ -22,8 +22,8 @@ test("skinVars maps the art manifest to CSS variables", () => {
   assert.ok(isSkinned(v));
   assert.deepEqual(skinVars(null, url), {}, "no manifest -> plain built-in look");
 });
-test("textBox: 280 px wide, 4 lines of 10 px fit in 40 px", () => {
-  assert.deepEqual(textBox(ui), { width: 280, maxLines: 4 });
+test("textBox: 280 px wide, 3 lines of 13 px fit in 40 px", () => {
+  assert.deepEqual(textBox(ui), { width: 280, maxLines: 3 });
 });
 
 test("wrapping keeps every word, breaks on width, and honours explicit newlines", () => {
@@ -99,14 +99,14 @@ test("only manifest speakers get portraits, with the supplied frame and text ins
   const vars = skinVars(ui, url);
   assert.equal(vars["--portrait-img"], 'url("http://x/portrait-frame.png")');
   assert.equal(vars["--pf-img"], 'url("http://x/prompt-frame.png")');
-  assert.deepEqual(textBox(ui, true), { width: 236, maxLines: 4 });
+  assert.deepEqual(textBox(ui, true), { width: 236, maxLines: 3 });
 });
 
 test("portrait pages keep the speaker and defer choices to the last page", () => {
-  const text = "A".repeat(200);
+  const text = "A".repeat(150);
   const layout = (t, speaker) => {
     const rect = textBox(ui, portraits.has(speaker));
-    return paginate(t, m5, rect.width - 2, rect.maxLines);
+    return paginate(t, m5, rect.width - 5, rect.maxLines);
   };
   assert.equal(expandPages([{ speaker: "Publican", text }], layout).length, 1);
   const pages = expandPages([{ speaker: "Melvin", text }], layout);

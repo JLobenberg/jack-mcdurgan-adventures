@@ -70,7 +70,6 @@ export function createDialogueView(stage, { onAdvance, portraitFor, measure = nu
           if (measure) {
             const w = Math.max(...ch.options.map((t) => measure(t))) + optionPad;
             choicesEl.style.width = `calc(var(--u) * ${Math.ceil(Math.max(64, w))})`;
-            choicesEl.style.height = `calc(var(--u) * ${14 + 10 * ch.options.length})`;
           }
         }
       }

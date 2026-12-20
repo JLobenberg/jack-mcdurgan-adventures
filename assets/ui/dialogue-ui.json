@@ -125,14 +125,14 @@
     "panel": "#243d35"
   },
   "recommendedFont": {
-    "sizePx": 8,
-    "lineHeightPx": 10,
-    "maxVisibleLines": 4
+    "sizePx": 10,
+    "lineHeightPx": 13,
+    "maxVisibleLines": 3
   },
   "integrationNotes": [
     "- Place the 304\u00d764 dialogue frame at (8,108), bottom 8px. Draw the nameplate over the upper border. Hide nameplate when the speaker is not named.",
     "- Default: no portrait, so existing dialogue has maximum room. Add the optional portrait frame later (32\u00d732 transparent portrait art is a separate task). Center speaker names; size or wrap long names rather than clip.",
-    "- Cream text, 8px pixel-style font, 10px line-height, up to four lines in the text rectangle. The engine should measure and paginate longer text by rendered width; never truncate existing dialogue to fit. Text stays live DOM or canvas text, not part of PNG.",
+    "- Cream text, 10px Nunito, 13px line-height, up to three lines in the text rectangle. The engine should measure and paginate longer text by rendered width; never truncate existing dialogue to fit. Text stays live DOM or canvas text, not part of PNG.",
     "- Continue icon only when typing completes and more text remains; alternate atlas cells 0 and 1 every 350ms. End diamond on last page. Respect reduced motion by showing a static arrow. Choice cursor and choice frame are optional for later branching.",
     "- Use nearest-neighbor scaling and align to stage coordinates. Prompt and choice panel can be resized with 7px nine-slice borders; do not stretch their corners.",
     "- E/Space/Enter remain the existing keyboard controls. Mobile touch and sound integration are future work.",

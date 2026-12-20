@@ -151,15 +151,20 @@ if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
   stageEl.classList.add("skinned");
   const px = uiManifest.recommendedFont?.sizePx || 8;
-  try { await document.fonts.load(`${px}px "Meadow Z", "Pixelify Sans"`, "AZz"); } catch { /* falls back to monospace */ }
+  // Use the same typeface and weight as the live text, including fallback fonts.
+  const styles = getComputedStyle(stageEl);
+  const font = styles.getPropertyValue("--game-font");
+  const weight = styles.getPropertyValue("--reading-weight");
+  const readingFont = `${weight} ${px}px ${font}`;
+  try { await document.fonts.load(readingFont); } catch { /* system fallback */ }
   const ctx = document.createElement("canvas").getContext("2d");
-  ctx.font = `${px}px "Meadow Z", "Pixelify Sans", monospace`;
+  ctx.font = readingFont;
   measure = (str) => ctx.measureText(str).width;
   const box = textBox(uiManifest);
   const inset = textBox(uiManifest, true);
   paginateText = (text, speaker) => {
     const rect = portraitFor(speaker) ? inset : box;
-    return paginate(text, measure, rect.width - 2, rect.maxLines);
+    return paginate(text, measure, rect.width - 5, rect.maxLines);
   };
   nameWidth = uiManifest.nameplate ? uiManifest.nameplate.textRect[2] : 0;
 }

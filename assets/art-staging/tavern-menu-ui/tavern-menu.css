@@ -26,7 +26,7 @@
 #stage.tavern-ui #journal,
 #stage.tavern-ui #lesson {
   color: var(--tav-text);
-  font-family: "Meadow Z", "Pixelify Sans", monospace;
+  font-family: var(--game-font, sans-serif);
 }
 #stage.tavern-ui #pause { background: rgba(18, 17, 11, .65); }
 #stage.tavern-ui .menu-overlay .logo {
