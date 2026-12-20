@@ -336,3 +336,18 @@ test("the pub intro plays once through the fall and never enters the meadow rota
     assert.notEqual(id, PUB_MUSIC);
   }
 });
+
+test("a scene can drop the score without restarting playback or changing mute preferences", () => {
+  const { music, made, store } = setup();
+  music.play("a");
+  music.unlock();
+  music.update(1, 0);
+  assert.equal(made[0].volume, 0);
+  assert.equal(made[0].paused, false);
+  music.update(0.1, 0.5);
+  assert.equal(made[0].volume, 0.25);
+  music.update(0.1);
+  assert.equal(made[0].volume, 0.5);
+  assert.equal(made.length, 1);
+  assert.equal(store.size, 0);
+});

@@ -1,8 +1,8 @@
-import { wakeBanter, pieBanter } from "../data/companyLines.js";
+import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
-import { createMemory } from "./melvinMemory.js";
+import { createMemory, memoryBeat } from "./melvinMemory.js";
 import { paintInterior } from "./interior.js";
 
 const knocks = [0, 0.2, 0.72];
@@ -99,6 +99,11 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     isHidden: () => document.hidden
   });
   const recall = state.room.id === "dry_crossing" && !story.get("co_walk") && createMemory(canvas, sound);
+  const impactSound = recall && createSfx({
+    sounds: { thump: "keg-thump.wav" }, volume: 0.63,
+    isMuted: () => music.muted, isHidden: () => document.hidden
+  });
+  let lastMemoryTime = 0;
   let gag = null;
   let audio;
   function unlock() {
@@ -108,6 +113,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   }
   for (const event of ["keydown", "pointerdown"]) window.addEventListener(event, unlock, { once: true });
   function sound(id) {
+    if (id === "thump") return impactSound.play(id);
     if (music.muted || !audio) return;
     const tones = {
       join: [392, 494, 587],
@@ -141,7 +147,10 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     memory(t) {
       const melvin = this.visual.actors.find(c => c.id === "melvin");
       if (!melvin || !recall) return true;
-      const amount = recall(t);
+      const beat = memoryBeat(t, lastMemoryTime);
+      lastMemoryTime = t;
+      this.visual.memory = beat;
+      const amount = recall(t, beat);
       canvas.hidden = amount === null;
       root.classList.toggle("remembering", !canvas.hidden);
       if (canvas.hidden) return true;
@@ -291,6 +300,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       // Stage both speakers above it without moving the simulation.
       if (key === "walk") {
         v.dx = 0.75;
+        if (lines.walk[i][2]?.offer) v.mug = 0.36 * Math.sin(Math.PI * clamp(t / 0.8));
         v.dy = Math.min(0, 15.75 - p.y);
         v.facing = { x: -1, y: 0 };
       }

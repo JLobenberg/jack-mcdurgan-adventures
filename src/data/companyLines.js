@@ -28,6 +28,11 @@ export const pieBanter = [
   ["Melvin", "Yes, Jack. I remember."]
 ];
 
+export const lastPint = [
+  "Oh, I do love the Shamrock Brew at the Dry Tap!",
+  "I've never been so happy in all my li—"
+];
+
 export const lines = {
   pint: [
     ["Jack", "Now THAT is a pint worthy of a respectable gentleman!"],
@@ -83,7 +88,16 @@ export const lines = {
     ["Jack", "Splendid. We'll narrow it down eventually."],
     ["Melvin", "Thank you, Jack."],
     ["Jack", "How did you die, anyway?", { memory: true }],
-    ["Melvin", "I'd rather not talk about it."]
+    ["Melvin", "I'd rather not talk about it."],
+    ["Jack", "Ohhh. Maybe you don't want a beer, so."],
+    ["Melvin", "Thank you for understanding."],
+    ["Jack", "Half a pint?", { offer: true }],
+    ["Melvin", "No."],
+    ["Jack", "Go on. Have a sup of mine.", { offer: true }],
+    ["Melvin", "Jack. How many times must I say no?"],
+    ["Jack", "Three, usually. Then I leave you in peace."],
+    ["Melvin", "No. No. No."],
+    ["Jack", "Grand. What'll you have?", { offer: true }]
   ],
   tap: [
     ["Jack", "Civilization at last!"],

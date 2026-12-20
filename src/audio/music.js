@@ -50,8 +50,8 @@ export function createMusic({
   const shouldRun = () => unlocked && !muted && !hiddenPaused;
 
   // gain 0..1 is linear in time; the audible volume follows a quarter sine so two overlapping
-// tracks (one rising, one falling) always add up to about the same loudness.
-function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2) * t.volume); }
+  // tracks (one rising, one falling) always add up to about the same loudness.
+  function applyVolume(t, mix = 1) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2) * t.volume * mix); }
 
   function start(id, fade = fadeSeconds, loopIt = true) {
     const def = byId.get(id);
@@ -121,12 +121,12 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
       }
     },
     // Advance fades. Call every frame with real elapsed seconds.
-    update(dt) {
+    update(dt, mix = 1) {
       for (const t of [current, ...fading]) {
         if (!t) continue;
         const step = dt / (t.fade || fadeSeconds);
         t.gain = t.gain < t.target ? Math.min(t.target, t.gain + step) : Math.max(t.target, t.gain - step);
-        applyVolume(t);
+        applyVolume(t, mix);
       }
       // Playlist: when the current track is within `fadeOut` seconds of its end (or has ended), fade it out;
       // `gap` seconds of silence after that, start the next one with a fade-in.

@@ -1,3 +1,4 @@
+import { memoryBeat, memoryEnd } from "../src/render/melvinMemory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createState, step, indexDefs, activeColliders } from "../src/sim/index.js";
@@ -30,7 +31,7 @@ function visit(id, story, save, paginate) {
   restoreVictories(state, story);
   const dialogue = createDialogue({ conversations, story, paginate });
   const stage = {
-    memory(t) { return t >= 5.8; },
+    memory(t) { return t >= memoryEnd; },
     sound() {},
     pose() {},
     cue() {},
@@ -40,7 +41,7 @@ function visit(id, story, save, paginate) {
   function advance() {
     dialogue.update(60);
     director.advance();
-    director.update(director.remembering ? 6 : 0.05);
+    director.update(director.remembering ? memoryEnd : 0.05);
   }
   function move(x, y) {
     Object.assign(state.player, { x, y });
@@ -435,7 +436,7 @@ test("Bridge Road holds the last page of Jack's question through the memory and 
   replay.director.update(0.1);
   replay.dialogue.update(1);
   assert.equal(replay.dialogue.view().text, "How did you die, anyway?");
-  director.update(3);
+  director.update(memoryEnd - 3);
   assert.equal(director.remembering, false);
   assert.equal(dialogue.view().text, "");
   dialogue.update(1);
@@ -443,6 +444,32 @@ test("Bridge Road holds the last page of Jack's question through the memory and 
   assert.equal(dialogue.view().text, "I'd rather not talk about it.");
   assert.equal(state.enemies.length, 0);
   advance();
+  dialogue.update(2);
+  assert.match(dialogue.view().text, /don't want a beer/);
+  assert.equal(state.enemies.length, 0);
+  const resumed = visit("dry_crossing", createStory(), makeSave(state, story));
+  resumed.director.update(0.05);
+  resumed.dialogue.update(2);
+  assert.equal(resumed.dialogue.view().text, dialogue.view().text);
+  while (dialogue.view().hasMore) advance();
+  dialogue.update(2);
+  assert.match(dialogue.view().text, /What'll you have/);
+  assert.equal(state.enemies.length, 0);
+  advance();
   assert.equal(story.get("co_walk"), true);
   assert.equal(state.enemies.length, 2);
+});
+
+test("the keg interrupts Melvin mid-sentence, leaves space for the clink and restores the score", () => {
+  const speech = memoryBeat(6.12, 6);
+  assert.match(speech.page.text, /Shamrock Brew at the Dry Tap/);
+  assert.match(speech.page.text, /happy in all my li—$/);
+  assert.equal(speech.music, 1);
+  const hit = memoryBeat(6.25, 6.12);
+  assert.deepEqual(hit.sounds, ["thump"]);
+  assert.equal(hit.page.open, false);
+  assert.equal(hit.music, 0);
+  assert.deepEqual(memoryBeat(6.4, 6.25).sounds, []);
+  assert.deepEqual(memoryBeat(6.9, 6.4).sounds, ["clink"]);
+  assert.equal(memoryBeat(memoryEnd, 8.6).music, 1);
 });

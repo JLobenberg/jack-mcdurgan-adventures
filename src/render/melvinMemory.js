@@ -1,11 +1,28 @@
 import { frameColumn, ROW } from "./anim.js";
+import { lastPint } from "../data/companyLines.js";
 import { handle } from "./tankard.js";
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
-const impact = 3.55;
+const impact = 6.2;
 const landing = impact + 0.64;
-const end = 5.8;
+export const memoryEnd = impact + 2.5;
+
+// Run speech, sound and movement on the same clock. A slow frame can
+// cross the impact once without leaving the caption up over the barrel.
+export function memoryBeat(t, last) {
+  const text = lastPint.map((line, i) => {
+    const start = i ? 3.85 : 1.48;
+    const finish = i ? impact - 0.12 : 3.32;
+    return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
+  }).join("\n").trim();
+  const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
+  return {
+    page: text && t < impact ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
+    music: t < impact ? 1 : ease((t - impact - 1.1) / 1.2),
+    sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
+  };
+}
 
 function sprite(file) {
   const img = new Image();
@@ -72,7 +89,7 @@ export function createMemory(canvas, sound) {
   const mug = sprite("sprites/combat/beer-tankard-game.png");
   const keg = sprite("art-staging/environmental-batch-5/props/brewery-barrel-a.png");
   const oak = sprite("props/valley-oak.png");
-  let last = 0;
+
   function oval(x, y, w, h, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -89,11 +106,11 @@ export function createMemory(canvas, sound) {
     ctx.restore();
   }
   function valley(t) {
-    const fall = clamp((t - impact + 0.53) / 0.53);
+    const fall = clamp((t - impact + 0.105) / 0.105);
     const hit = t - impact;
-    const x = Math.round(74 + 118 * clamp((t - 1.35) / 1.94));
+    const x = Math.round(42 + 150 * clamp((t - 1.35) / (impact - 1.35)));
     ctx.save();
-    if (hit >= 0) ctx.translate(0, Math.round(7 * Math.cos(66 * hit) * Math.exp(-12 * hit)));
+    if (hit >= 0) ctx.translate(0, Math.round(3 * Math.cos(66 * hit) * Math.exp(-23 * hit)));
     ctx.drawImage(back, 0, 0);
     if (oak.naturalWidth) {
       ctx.drawImage(oak, -53, -16, 120, 160);
@@ -101,7 +118,7 @@ export function createMemory(canvas, sound) {
     }
     if (fall) oval(192, 171, 52 * fall, 8 * fall, "#613324aa");
     if (hit < 0) {
-      const frame = frameColumn(x < 192, Math.max(0, t - 1.35));
+      const frame = frameColumn(true, Math.max(0, t - 1.35) * 0.7);
       const bob = frame % 2 * 2;
       oval(x, 171, 25, 5, "#66352599");
       if (man.naturalWidth) {
@@ -136,15 +153,12 @@ export function createMemory(canvas, sound) {
     ctx.fillRect(0, 0, 384, 14);
     ctx.fillRect(0, 202, 384, 14);
   }
-  return t => {
-    for (const [at, cue] of [[0.58, "thought"], [impact, "crash"], [landing, "clink"]]) {
-      if (last < at && t >= at) sound(cue);
-    }
-    last = t;
+  return (t, beat) => {
+    for (const cue of beat.sounds) sound(cue);
     ctx.clearRect(0, 0, 384, 216);
-    if (t >= end) return null;
-    const zoom = ease(t / 0.65) * ease((end - t) / 0.75);
-    const iris = ease((t - 1) / 0.48) * ease((5.05 - t) / 0.46);
+    if (t >= memoryEnd) return null;
+    const zoom = ease(t / 0.65) * ease((memoryEnd - t) / 0.75);
+    const iris = ease((t - 1) / 0.48) * ease((memoryEnd - 0.75 - t) / 0.46);
     ctx.globalAlpha = zoom;
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, 384, 216);

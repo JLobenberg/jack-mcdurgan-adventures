@@ -205,6 +205,9 @@
       content: ""; position: absolute; inset: calc(var(--u) * 5); background: var(--voice); pointer-events: none;
     }
     #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 2) calc(var(--u) * 4); }
+    #stage.remembering #dialogue { top: calc(var(--s) * 19px); bottom: auto; pointer-events: none; }
+    #stage.remembering #dialogue .text { white-space: pre-wrap; }
+    #stage.remembering #dialogue .portrait img { filter: sepia(1); }
     #dialogue .portrait { display: none; }
     #stage.skinned #dialogue.illustrated {
       --tx: var(--portrait-tx); --ty: var(--portrait-ty); --tw: var(--portrait-tw); --th: var(--portrait-th);
