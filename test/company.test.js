@@ -460,31 +460,31 @@ test("Bridge Road holds the last page of Jack's question through the memory and 
   assert.equal(state.enemies.length, 2);
 });
 
-test("the keg interrupts Melvin mid-sentence, leaves space for the clink and restores the score", () => {
-  const speech = memoryBeat(7.56, 7.5);
+test("Melvin finishes the toast before the keg interrupts his next sentence and the pint lands", () => {
+  const toast = memoryBeat(4.16, 4);
+  assert.equal(toast.page.speaker, "Melvin");
+  assert.equal(toast.page.text, "Oh, I do love the Shamrock Brew at the Dry Tap!");
+  assert.deepEqual(memoryBeat(6.14, 6).page, toast.page);
+  const speech = memoryBeat(9.46, 9.4);
   assert.match(speech.page.text, /Shamrock Brew at the Dry Tap/);
   assert.match(speech.page.text, /happy in all my li—$/);
-  assert.equal(speech.music, 1);
   assert.equal(speech.fall, 0);
-  const falling = memoryBeat(7.63, 7.56);
+  const falling = memoryBeat(9.53, 9.46);
   assert.ok(falling.fall > 0 && falling.fall < 1);
   assert.deepEqual(falling.sounds, []);
-  const hit = memoryBeat(7.66, 7.63);
+  const hit = memoryBeat(9.56, 9.53);
   assert.equal(hit.fall, 1);
   assert.deepEqual(hit.sounds, ["thump"]);
   assert.equal(hit.page.open, false);
-  assert.equal(hit.music, 0);
-  assert.deepEqual(memoryBeat(8.4, 7.66).sounds, ["clink"]);
-  assert.equal(memoryBeat(8.8, 8.4).page.open, false);
-  for (const t of [9, 9.9, 10.8]) {
+  assert.deepEqual(memoryBeat(10.3, 9.56).sounds, ["clink"]);
+  assert.equal(memoryBeat(11.3, 10.3).page.open, false);
+  for (const t of [11.4, 12.4, 13.3]) {
     const ow = memoryBeat(t, t - 0.1);
     assert.equal(ow.page.speaker, "Melvin");
     assert.equal(ow.page.text, "Oww.");
-    assert.equal(ow.music, 0);
     assert.deepEqual(ow.sounds, []);
   }
-  assert.equal(memoryBeat(11.3, 10.8).page.open, false);
-  assert.equal(memoryBeat(memoryEnd, 12.8).music, 1);
+  assert.equal(memoryBeat(14.2, 13.3).page.open, false);
 });
 
 test("the flashback cues fire once even when a frame spans the entire keg drop", () => {

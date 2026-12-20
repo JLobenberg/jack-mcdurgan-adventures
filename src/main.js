@@ -833,12 +833,11 @@ function frame(now) {
     pauseView.show(menu);
   }
   const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
-  const memory = stage?.visual.memory;
-  const page = memory?.page ?? dialogue.view();
+  const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
-  music.update(frameSeconds, memory?.music);
+  music.update(frameSeconds);
   const snap = snapshot(state);
   if (stage) snap.company = stage.visual;
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner

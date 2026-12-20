@@ -5,26 +5,26 @@ import { handle } from "./tankard.js";
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const walkStart = 1.35;
-const impact = walkStart + 6.3;
+const impact = walkStart + 8.2;
 const dropDuration = 0.05; // Three frames at 60 Hz, with no warning before the drop.
 const landing = impact + 0.64;
-const owStart = landing + 0.66;
-const owEnd = owStart + 1.9;
-export const memoryEnd = owEnd + 2;
+const owStart = landing + 1.16;
+const owEnd = owStart + 2;
+export const memoryEnd = owEnd + 2.2;
 
 // Run speech, sound and movement on the same clock. A slow frame can
 // cross the impact once without leaving the caption up over the barrel.
 export function memoryBeat(t, last) {
   const text = t < impact ? lastPint.map((line, i) => {
-    const start = i ? 5 : 2.05;
-    const finish = i ? impact - 0.12 : 4.25;
+    // Hold the complete toast for two seconds before the next sentence.
+    const start = i ? 6.15 : 1.9;
+    const finish = i ? impact - 0.18 : 4.15;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
   }).join("\n").trim() : t >= owStart && t < owEnd ? "Oww." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
     fall: clamp(1 + (t - impact) / dropDuration),
-    music: t < impact ? 1 : ease((t - owEnd - 0.5) / 1.5),
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }
