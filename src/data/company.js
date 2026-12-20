@@ -155,7 +155,7 @@ function interior(id, x, y, inn) {
     id,
     cast,
     indoor: inn ? "tap" : "office",
-    musicPlaylist: playlists.valley,
+    musicPlaylist: inn ? playlists.tavern : playlists.valley,
     bounds: { minX: 0, minY: 0, maxX: 24, maxY: 16 },
     playerStart: { x: 12, y: 12 },
     terrain: { rows: Array(16).fill("s".repeat(24)), legend: { s: "stone" } },

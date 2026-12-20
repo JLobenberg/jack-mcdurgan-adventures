@@ -69,7 +69,7 @@
       "id": "mr-farty-pants-magnificent-entrance-take-2",
       "file": "mr-farty-pants-magnificent-entrance-take-2.mp3",
       "title": "Mr. Farty Pants’ Magnificent Entrance (Take 2)",
-      "loop": false,
+      "loop": true,
       "volume": 0.72
     }
   ]

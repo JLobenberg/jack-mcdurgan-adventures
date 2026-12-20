@@ -9,14 +9,13 @@ const woods2 = "a-shortcut-through-the-sillywood-take-2";
 const hills = "beyond-the-burping-hills-take-1";
 const hills2 = "beyond-the-burping-hills-take-2";
 const entrance = "mr-farty-pants-magnificent-entrance-take-1";
-const entrance2 = "mr-farty-pants-magnificent-entrance-take-2";
+export const PUB_MUSIC = "mr-farty-pants-magnificent-entrance-take-2";
 
-export const PUB_MUSIC = entrance2;
-
-// Separate takes across the wraparound too. Both hubs get the full catalogue.
+// Separate takes across the wraparound too. The pub theme is reserved for the opening and taverns.
 export const playlists = {
-  clearing: [roads, entrance, valley2, woods, hills2, entrance2, valley, hills, woods2],
-  valley: [valley, roads, hills, woods2, entrance2, valley2, woods, hills2, entrance],
+  tavern: [PUB_MUSIC],
+  clearing: [roads, entrance, valley2, woods, hills2, valley, hills, woods2],
+  valley: [valley, roads, hills, woods2, valley2, woods, hills2, entrance],
   woods: [woods, roads, woods2, hills],
-  brewery: [hills2, entrance, hills, entrance2]
+  brewery: [hills2, entrance, hills, roads]
 };

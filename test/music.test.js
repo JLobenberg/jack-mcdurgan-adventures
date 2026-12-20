@@ -184,7 +184,7 @@ test("unknown track ids are rejected clearly", () => {
   assert.throws(() => music.play("nope"), /unknown music track "nope"/);
 });
 
-test("every room has a gameplay rotation, with no adjacent takes or title theme", () => {
+test("regional rotations avoid adjacent takes and reserve the title and tavern themes", () => {
   const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
   const theme = tracks.find(t => t.id === TITLE_MUSIC);
   assert.equal(theme.file, "quiet-morning-in-schnitzlefritz.mp3");
@@ -194,7 +194,13 @@ test("every room has a gameplay rotation, with no adjacent takes or title theme"
   assert.notEqual(PUB_MUSIC, companyRooms.dry_arrival.musicPlaylist[0]);
   const used = new Set();
   const song = id => id.replace(/-take-\d+$/, "");
-  for (const { musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {
+  for (const { indoor, musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {
+    if (indoor === "tap") {
+      assert.deepEqual(ids, [PUB_MUSIC]);
+      used.add(PUB_MUSIC);
+      continue;
+    }
+    assert.ok(!ids.includes(PUB_MUSIC));
     assert.ok(ids.length >= 2);
     assert.equal(new Set(ids).size, ids.length);
     for (const [i, id] of ids.entries()) {
@@ -276,4 +282,24 @@ test("a failed regional track gives way to the next song after the gap", () => {
   made[0].error = { code: 4 };
   tick(1.3);
   assert.equal(music.currentId, "b");
+});
+
+test("taverns loop the opening song while the opening itself plays once", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  const made = [];
+  const music = createMusic({ tracks, storage: null, audioFactory(url) {
+    const audio = { url, play() {}, pause() {} };
+    made.push(audio);
+    return audio;
+  } });
+  startRegionMusic(music, companyRooms.dry_arrival, { intro: PUB_MUSIC });
+  assert.equal(made[0].loop, false);
+  startRegionMusic(music, companyRooms.dry_village);
+  startRegionMusic(music, companyRooms.dry_tap);
+  assert.equal(music.currentId, PUB_MUSIC);
+  assert.equal(made.at(-1).url, made[0].url);
+  assert.equal(made.at(-1).loop, true);
+  assert.equal(music.introTime, null);
+  startRegionMusic(music, companyRooms.dry_village);
+  assert.equal(music.currentId, companyRooms.dry_village.musicPlaylist[0]);
 });
