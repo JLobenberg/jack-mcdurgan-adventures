@@ -161,7 +161,7 @@ export function createRenderer(canvas, room, opts = {}) {
   guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
   // Foam Splash ring: 6 frames of a flat ring, 64 px = 4 units across (the splash's reach is a radius of 2 units).
   const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, 4, 4, { flat: true });
-  const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = 100001; scene.add(ringQuad.mesh);
+  const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = LAYER.SHADOW - 20; // a flat ground effect: under every standing thing, trees and walls cover it scene.add(ringQuad.mesh);
   // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
   const hazardMeshes = pool(8, () => {
     const g = new THREE.Group();
@@ -355,7 +355,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const place = (list, items, fn) => list.forEach((m, i) => { const f = items[i]; m.visible = !!f; if (f) fn(m, f); });
         place(foamBits, of("foam"), (m, f) => { m.position.set(f.x, 0.35 + 0.5 * f.t, f.y); m.scale.setScalar(1 - 0.5 * f.t); m.material.opacity = 1 - f.t; });
         place(dropBits, of("droplet"), (m, f) => { m.position.set(f.x, 0.3 + 0.6 * Math.sin(Math.PI * f.t), f.y); m.material.opacity = 1 - 0.6 * f.t; });
-        place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.5, f.y); m.userData.q.setFrame(f.t * 5); });
+        place(splashDiscs, of("splash"), (m, f) => { m.position.set(f.x, 0.5, f.y); m.renderOrder = sortOrder(f.y, true) + 3; m.userData.q.setFrame(f.t * 5); });
         place(shots, snap.projectiles, (m, q) => {
           m.position.set(q.x, 0.45, q.y); m.renderOrder = sortOrder(q.y, true) + 3;
           m.userData.q.setFrame(Math.floor(q.t * 8) % 4); // about 12 frames a second over its flight
@@ -390,7 +390,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const lift = guarding ? (gd.up ? 1 : 0.5) : 0; // blocking: the same mug just rises (half way while the guard is raising)
         tankard.position.set(x + side * 0.42, 0.62 + 0.4 * lift, y + 0.12);
         tankard.rotation.z = 0; tankard.scale.x = side > 0 ? -1 : 1;
-        setGroupOrder(tankard, sortOrder(y + (p.facing.y < -0.5 ? -0.2 : 0.2), true) + 2);
+        setGroupOrder(tankard, sortOrder(y, true) + 2); // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
         const sp = atk && atk.kind === "splash" ? atk : null;
@@ -424,7 +424,7 @@ export function createRenderer(canvas, room, opts = {}) {
           const tilt = atk.phase === "windup" ? -0.4 - 0.9 * u : atk.phase === "active" ? -1.3 + 2.6 * u : 1.3 * (1 - u);
           tankard.scale.x = f.x >= 0 ? -1 : 1;
           tankard.rotation.z = -tilt * (f.x >= 0 ? 1 : -1);
-          setGroupOrder(tankard, sortOrder(y + f.y * ahead, true) + 2);
+          setGroupOrder(tankard, sortOrder(y, true) + 2); // still Jack's feet while it swings: an object in front of Jack covers the mug too
         }
         if (hitRing && atk.hitbox) { hitRing.position.set(atk.hitbox.x, 0.05, atk.hitbox.y); hitRing.scale.setScalar(atk.hitbox.r); }
       }

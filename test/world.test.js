@@ -89,3 +89,13 @@ test("the graph validator catches a one-way link, a missing spawn and an unknown
   assert.ok(validateWorldGraph(g3, rooms).some((m) => m.includes("unknown target")));
   assert.equal(OPPOSITE.north, "south");
 });
+
+// Layering: effect sprites (the tankard, projectile, burst, ring) must be cut-outs, not `transparent` materials: three.js draws every
+// transparent object after every opaque one regardless of renderOrder, which put the mug over trees that hide Jack.
+test("effect strips are opaque cut-outs so they sort with the world; the mug sorts with Jack's feet", () => {
+  const meshes = readFileSync(new URL("../src/render/meshes.js", import.meta.url), "utf8");
+  const mat = meshes.slice(meshes.indexOf("strip.make = "), meshes.indexOf("setFrame(0);"));
+  assert.ok(!/transparent:\s*true/.test(mat), "createEffectStrip material must not be transparent");
+  const r = readFileSync(new URL("../src/render/renderer.js", import.meta.url), "utf8");
+  assert.ok(!/setGroupOrder\(tankard, sortOrder\(y \+/.test(r), "the mug must not sort by its own offset position");
+});

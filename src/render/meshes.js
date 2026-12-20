@@ -102,7 +102,9 @@ export function createEffectStrip(url, frames, worldW, worldH, { flat = false, k
   strip.make = () => {
     const geo = new THREE.PlaneGeometry(worldW, worldH);
     if (flat) geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture, transparent: true, alphaTest: 0.5, depthTest: false, side: THREE.DoubleSide }));
+    // A cut-out like the character sheets, NOT `transparent`: three.js draws transparent objects after every opaque one whatever
+    // their renderOrder, which put the mug over trees that should hide it.
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, depthTest: false, side: THREE.DoubleSide }));
     mesh.visible = false;
     const uv = geo.attributes.uv;
     const setFrame = (i) => {
