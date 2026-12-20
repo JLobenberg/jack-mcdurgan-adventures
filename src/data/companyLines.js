@@ -66,7 +66,14 @@ export const lines = {
     ["Jack", "Upset? This calls for immediate action!"],
     ["Melvin", "The village is the other way."],
     ["Jack", "I knew that."],
-    ["Melvin", "Of course."]
+    ["Melvin", "Of course."],
+    ["Jack", "Here, before I follow you into the wilderness. Jack McDurgan."],
+    ["Melvin", "Melvin."],
+    ["Jack", "Melvin what?"],
+    ["Melvin", "I'd rather hoped you might know."],
+    ["Jack", "Well, Melvin will do nicely. Come on. I'll buy you that drink."],
+    ["Melvin", "Just the one of me, then?"],
+    ["Jack", "Whichever of you knows the way."]
   ],
   walk: [
     ["Jack", "So, Melvin. What did you do before you were dead?"],
@@ -77,7 +84,12 @@ export const lines = {
     ["Melvin", "Thank you, Jack."]
   ],
   tap: [
-    ["Jack", "Civilization at last!"]
+    ["Jack", "Civilization at last!"],
+    ["Melvin", "How can you tell?"],
+    ["Jack", "See that patch of bare earth outside the door?"],
+    ["Melvin", "Yes."],
+    ["Jack", "That's where a man stands while he decides whether he's going home."],
+    ["Melvin", "It's quite a large patch."]
   ],
   pies: [
     ["Mr. Farty Pants", "Ah! Visitors! Come, come, gentlemen! The afternoon is young!"],
@@ -109,7 +121,13 @@ export const lines = {
     ["Jack", "Then come along! We'll restore the beer, solve this blasted mystery, and have ourselves a celebration worthy of kings!"],
     ["Mr. Farty Pants", "Ho ho ho! Now there's a man who speaks my language!"],
     ["Melvin", "And perhaps we'll find my underwear."],
-    ["Jack", "Aye, Melvin. And your underwear."]
+    ["Jack", "Aye, Melvin. And your underwear."],
+    ["Mr. Farty Pants", "A moment, gentlemen. One pie stays here."],
+    ["Jack", "Saving it for later?"],
+    ["Mr. Farty Pants", "For Nell. Drives the brewery cart. She'll come by hungry."],
+    ["Melvin", "How long have you been leaving one out?"],
+    ["Mr. Farty Pants", "This is the nineteenth."],
+    ["Jack", "Right. We'll find Nell as well."]
   ],
   business: [
     ["Mayor McWuzzle", "And what qualifications do you gentlemen possess?"],
@@ -129,39 +147,33 @@ export const lines = {
     ["Jack", "GENTLEMEN! WE HAVE OURSELVES A MISSION!"],
     ["Mr. Farty Pants", "HO HO HO! MAGNIFICENT!"],
     ["Melvin", "Should we ask for directions first?"],
-    ["Jack", "Aye. Good thinking."]
+    ["Jack", "Aye. Good thinking."],
+    ["Mayor McWuzzle", "East. Start at the farms. We found the brewery cart there."],
+    ["Mr. Farty Pants", "And Nell? The woman who drives it?"],
+    ["Mayor McWuzzle", "I sent six of my staff to look for her. I've been setting seven places at supper."],
+    ["Jack", "We'll bring them home."],
+    ["Mayor McWuzzle", "Would you put that in writing?"],
+    ["Jack", "Aye. Where do I sign?"],
+    ["Mayor McWuzzle", "Anywhere. It's a letter to her mum. I've been staring at it since Tuesday."]
   ],
-  ambition: [
-    ["Mr. Farty Pants", "Jack, my boy, what would you do with a brewery of your own?"],
-    ["Jack", "Build another brewery!"],
-    ["Mr. Farty Pants", "Ho ho ho! An entrepreneur!"],
-    ["Melvin", "That seems unnecessarily complicated."]
-  ],
-  last_words: [
-    ["Jack", "Do you remember your last words, Melvin?"],
-    ["Melvin", "Apparently they were ‘That’ll hold.’"]
-  ],
-  home: [
-    ["Melvin", "Have either of you ever forgotten where you live?"],
-    ["Jack", "Only after an exceptionally good evening."],
-    ["Mr. Farty Pants", "Ha ha! Several, in my experience!"],
-    ["Melvin", "How comforting."]
-  ],
-  shoulder: [
-    ["Jack", "Melvin, you've got something on your shoulder."],
-    ["Melvin", "Is it my shoulder?"],
-    ["Jack", "No, a leaf."],
-    ["Melvin", "Oh, good."]
-  ],
-  company: [
-    ["Mr. Farty Pants", "There's something wonderful about a walk with good company."],
-    ["Melvin", "Particularly when nobody is chasing us."],
-    ["Jack", "Give it a minute."]
-  ],
-  blue: [
-    ["Melvin", "I think my underwear might have been blue."],
-    ["Jack", "That's progress!"],
-    ["Mr. Farty Pants", "Ho ho! The investigation advances!"]
+  knocking: [
+    ["Jack", "That's the last of them. Everybody in one piece?"],
+    ["Melvin", "Near enough."],
+    ["Mr. Farty Pants", "Hush."],
+    ["", "Knock. Knock.     Knock."],
+    ["Mr. Farty Pants", "That's Nell! Two for the barrels, one for the pie!"],
+    ["Jack", "Where's it coming from?"],
+    ["Melvin", "Under your feet."],
+    ["Jack", "How in God's name do you know that?"],
+    ["Melvin", "I spent quite a long time knocking from that side."],
+    ["Jack", "Did anyone knock back?"],
+    ["Melvin", "No."],
+    ["", "Jack kneels and taps the earth twice with his tankard. Then once more."],
+    ["", "Knock. Knock.     Knock."],
+    ["Jack", "Right. Whoever you are, we're here."],
+    ["Mr. Farty Pants", "Jack?"],
+    ["Jack", "Aye?"],
+    ["Mr. Farty Pants", "Would you mind terribly if I went and got the pie?"]
   ],
   wake: [
     ["Jack", "Well, at least I've got the important thing."],
@@ -175,7 +187,10 @@ export const lines = {
     ["Jack", "Ha! You've still got a bit of fight in you!"],
     ["Melvin", "Apparently so."],
     ["Jack", "Not bad for a dead man!"],
-    ["Melvin", "That's very kind of you."]
+    ["Melvin", "That's very kind of you."],
+    ["Jack", "Where'd you learn that trick with the elbow?"],
+    ["Melvin", "I think I was trying to wave."],
+    ["Jack", "Well, if you see any more of them, be friendly."]
   ],
   publican: [
     ["Jack", "Your finest pint, my good man!"],
@@ -189,7 +204,11 @@ export const lines = {
     ["Jack", "And now you're telling me there's not a drop of beer in the entire establishment?"],
     ["Publican", "That's correct."],
     ["Jack", "Right. Who's responsible?"],
-    ["Publican", "Nobody knows. Something happened at the brewery. You'll want to speak with Mayor McWuzzle."],
+    ["Publican", "Nobody knows. Ask Mayor McWuzzle. And if you hear two knocks and then a third, come and get me."],
+    ["Jack", "Why?"],
+    ["Publican", "That's Nell with the brewery cart. She always knocks like that."],
+    ["Melvin", "You still have her glass out."],
+    ["Publican", "She brings the beer. I bring the glass. That's the arrangement."],
     ["Publican", "Mind the step on your way out."],
     ["Jack", "Is it attached?"]
   ]

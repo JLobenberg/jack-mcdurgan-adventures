@@ -4,6 +4,7 @@ import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
 import { paintInterior } from "./interior.js";
 
+const knocks = [0, 0.2, 0.72];
 const north = { x: 0, y: -1 },
   south = { x: 0, y: 1 };
 const toward = (a, b) => ({ x: b.x - a.x, y: b.y - a.y });
@@ -113,12 +114,14 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       creak: [233, 254, 208],
       crash: [95, 64, 41],
       slam: [68],
+      knock: [156, 156, 156],
+      answer: [235, 235, 235],
       cluck: [690, 540]
     };
     tones[id].forEach((hz, i) => {
       const osc = audio.createOscillator(),
         amp = audio.createGain(),
-        start = audio.currentTime + i * 0.085;
+        start = audio.currentTime + (id === "knock" || id === "answer" ? knocks[i] : i * 0.085);
       osc.type = id === "join" ? "sine" : "triangle";
       osc.frequency.setValueAtTime(hz, start);
       if (id !== "join") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
@@ -138,6 +141,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       if (name && caption.textContent !== name + " · " + text) caption.textContent = name + " · " + text;
     },
     cue(key, i) {
+      if (key === "knocking" && (i === 3 || i === 12)) sound("knock");
+      if (key === "knocking" && i === 11) sound("answer");
       if (key === "pint" && i === 2) sound("creak");
       if (key === "chicken" && i === 1) sound("cluck");
       gag = createFartCue(fart, key, i, () => voice.play("release"));
@@ -264,12 +269,20 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
           v.mug = 0.45 * bob;
         }
       }
+      if (key === "knocking") {
+        v.hideLoot = true;
+        v.facing = south;
+        if (i === 11) {
+          v.height = 0.78;
+          v.mug = -0.12 - 0.28 * Math.max(...knocks.map(at => Math.max(0, 1 - Math.abs(t - at) * 9)));
+        }
+      }
       if (key === "assist") v.facing = { x: -1, y: 0 };
       if (key === "tap") v.facing = toward(p, { x: 14, y: 14 });
       if (key)
         for (const [index, c] of v.actors.slice(0, party.length).entries()) {
           // Fan out for dialogue so all three faces remain readable at the bar and desk.
-          if (room.indoor || meal || key === "assist") {
+          if (room.indoor || meal || key === "assist" || key === "knocking") {
             c.x = p.x + (index ? 1.8 : -1.8);
             c.y = p.y + 0.24;
             if (meal) c.x = p.x + (p.x < 38 ? -1.65 : 1.65);

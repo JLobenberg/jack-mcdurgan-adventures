@@ -462,6 +462,7 @@ export function createRenderer(canvas, room, opts = {}) {
           m = cell || pickupArt[k.kind] ? iconSprite(cell, pickupArt[k.kind]) : new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
           scene.add(m); pickupMeshes.set(k.id, m);
         }
+        m.visible = !pose.hideLoot; // staged companions can stand on the drops during dialogue
         m.position.set(k.x, 0.3 + 0.08 * Math.sin(snap.tick / 12 + k.x), k.y);
         if (!m.isSprite) m.rotation.y = snap.tick / 30;
         m.renderOrder = sortOrder(k.y, true) + 1;

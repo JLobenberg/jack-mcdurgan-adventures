@@ -12,7 +12,7 @@ const propDefs = {
 import { companyRooms, START } from "../src/data/company.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
-import { createCompany, companyObjective, exchanges } from "../src/story/company.js";
+import { createCompany, companyObjective, exchanges, eligibleExchanges } from "../src/story/company.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
 import { stepParty } from "../src/sim/party.js";
 import { restoreVictories, restoreState } from "../src/sim/state.js";
@@ -162,7 +162,9 @@ test("optional conversations wait through combat and menus, then play once with 
   state.enemies = [];
   director.update(50, true);
   assert.ok(!stage.text);
-  for (const id of exchanges) {
+  const local = eligibleExchanges("dry_village", story);
+  assert.ok(local.includes("last_words"));
+  for (const id of local) {
     director.update(2);
     assert.ok(!stage.text);
     for (let i = 0; i < 85 && !story.get("co_" + id); i++) director.update(1);
@@ -266,4 +268,77 @@ test("saves from before the extra jokes keep their place in both introductions",
   village.move(36, 27);
   village.dialogue.update(60);
   assert.equal(village.dialogue.view().text, "Well, the name checks out.");
+});
+
+test("road talk follows the party, the region and what they have learned", () => {
+  const available = new Set();
+  assert.deepEqual(eligibleExchanges("dry_village", createStory()), []);
+  const duo = { co_affliction: true, co_assist: true };
+  const phases = [duo, { ...duo, co_publican: true }, { ...joined, co_business: false },
+    joined, { ...joined, co_knocking: true }];
+  for (const phase of phases) {
+    const story = createStory(phase);
+    for (const room of ["dry_village", "dry_arrival", "dry_crossing", "dry_orchard", "dry_fields"]) {
+      for (const id of eligibleExchanges(room, story)) available.add(id);
+    }
+  }
+  assert.equal(new Set(exchanges).size, exchanges.length);
+  assert.deepEqual(available, new Set(exchanges));
+  assert.equal(eligibleExchanges("dry_village", createStory(duo))[0], "directions");
+  assert.equal(eligibleExchanges("dry_village", createStory(phases[1]))[0], "scent");
+  assert.equal(eligibleExchanges("dry_village", createStory(phases[2]))[0], "appointment");
+  assert.equal(eligibleExchanges("dry_orchard", createStory(duo))[0], "beds");
+  assert.equal(eligibleExchanges("dry_fields", createStory(phases[4]))[0], "answer");
+});
+
+test("the farm reply waits for combat recovery, resumes mid-scene and plays once", () => {
+  const story = createStory(joined);
+  let run = visit("dry_fields", story);
+  run.director.update(1);
+  assert.equal(run.dialogue.isOpen, false);
+  run.win();
+  run.state.player.attack = { kind: "tankard" };
+  run.director.update(1);
+  assert.equal(run.dialogue.isOpen, false);
+  run.state.player.attack = null;
+  run.director.update(1);
+  assert.ok(run.dialogue.isOpen);
+  for (let i = 0; i < 9; i++) run.advance();
+  run = visit("dry_fields", story, makeSave(run.state, story));
+  run.director.update(0.1);
+  assert.equal(run.dialogue.view().index, 9);
+  run.hear("knocking");
+  assert.match(companyObjective(story, "dry_fields").task, /answered/);
+  run = visit("dry_fields", story);
+  run.director.update(1);
+  assert.equal(run.dialogue.isOpen, false);
+});
+
+test("an unfinished walking exchange survives a save and makes way for story scenes", () => {
+  const story = createStory({ co_affliction: true, co_assist: true });
+  let run = visit("dry_village", story);
+  run.state.player.vx = 1;
+  run.director.update(3);
+  assert.equal(story.get("line_directions"), 1);
+  run = visit("dry_village", story, makeSave(run.state, story));
+  run.state.player.vx = 1;
+  run.director.update(18, false, true);
+  assert.ok(!run.stage.text);
+  run.director.update(17.9);
+  run.director.update(0.2);
+  assert.match(run.stage.text, /jogged your memory/);
+  run.move(14, 16);
+  assert.ok(run.dialogue.isOpen);
+  assert.ok(!run.stage.text);
+  run.hear("tap");
+  run.director.update(4);
+  run.director.update(4);
+  assert.ok(story.get("co_directions"));
+});
+
+test("an older save at the tavern exit retains the step joke", () => {
+  const run = visit("dry_tap", createStory({ co_affliction: true, line_publican: 12 }));
+  run.move(12, 8);
+  run.dialogue.update(30);
+  assert.match(run.dialogue.view().text, /Mind the step/);
 });

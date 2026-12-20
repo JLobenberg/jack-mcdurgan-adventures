@@ -1,10 +1,20 @@
+import { roadTalk } from "../data/roadTalk.js";
 import { defense, textFor } from "../data/tutorials.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { places } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
 
-export const exchanges = ["ambition", "home", "last_words", "shoulder", "company", "blue"];
+const groups = roadTalk.map(({ room, when, lines }) => ({ room, when, ids: Object.keys(lines) }));
+export const exchanges = groups.flatMap(group => group.ids);
+const captions = Object.assign({}, lines, ...roadTalk.map(group => group.lines));
+
+export function eligibleExchanges(room, story) {
+  if (!story.get("co_affliction")) return [];
+  return groups.filter(group => (!group.room || room === group.room) && story.matches(group.when))
+    .flatMap(group => group.ids).filter(id => !story.get(flag(id)));
+}
+
 const route = [
   ["chicken", "dry_arrival", "Find civilization."],
   ["co_first", "dry_arrival", "Defend yourself! Smack or dodge the chicken."],
@@ -22,7 +32,7 @@ export function companyObjective(story, room, padMode = false) {
   const [beat, goal, task] = route.find(([id]) => !story.get(flag(id))) || [
     "farm",
     "dry_fields",
-    "Investigate the increasingly aggressive livestock and discover what is causing their unusual behavior."
+    "Search the eastern farms for Nell, the missing brewery cart driver."
   ];
   const title = done
     ? "Trouble on the Farms"
@@ -41,11 +51,11 @@ export function companyObjective(story, room, padMode = false) {
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
   if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
   if (room === "dry_fields") text = "Investigate the aggressive livestock.";
-  if (room === "dry_fields" && story.get("co_fields_clear")) text = "Part 1 complete · Explore with your company.";
+  if (story.get("co_knocking")) text = "Part 1 complete · Explore with your company.";
   return {
     number: 1,
     title,
-    task: story.get("co_publican") && !done ? "Speak with Mayor McWuzzle to learn what happened to the brewery." : task,
+    task: story.get("co_knocking") ? "Someone answered from beneath the farms. Part 1 complete." : task,
     text,
     location: places[room],
     company: true
@@ -77,6 +87,10 @@ export function nextScene(state, story) {
     case "dry_tap":
       if (!has("publican") && near(12, 6, 3.2)) return "publican";
       break;
+    case "dry_fields":
+      if (has("fields_clear") && has("business") && !has("knocking") &&
+          !p.attack && !p.dodge && !p.knockTicks && !state.hazards.length) return "knocking";
+      break;
     case "dry_office":
       if (has("friends") && !has("business") && near(12, 6, 3.2)) return "business";
       break;
@@ -92,6 +106,14 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     lines: ["Eastern Lane. Follow the washing round the bend to the cottage of Mr. Farty Pants."]
   };
   const id = state.room.id;
+  // Returning from the pub, recruiting a companion and leaving the mayor
+  // each open a short new window for a relevant village exchange.
+  function talkArea() {
+    if (id !== "dry_village") return "talked_" + id;
+    if (story.get("co_business")) return "talked_mayor";
+    if (story.get("co_friends")) return "talked_trio";
+    return story.get("co_publican") ? "talked_pub" : "talked_village";
+  }
   let scene = null,
     pageMap = [],
     lastBeat = -1,
@@ -113,7 +135,8 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       index += wakeBanter.length - 8;
     }
     if (key === "pies" && !story.get("pie_banter") && index >= 11) index += pieBanter.length;
-    return Number.isInteger(index) && lines[key][index] ? index : 0;
+    if (key === "publican" && !story.get("nell_intro") && index >= 12) index += 4;
+    return Number.isInteger(index) && captions[key][index] ? index : 0;
   }
   function begin(key) {
     scene = key;
@@ -148,23 +171,31 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       state.player.attack = null;
       state.enemies = buildEnemies(state.room);
     }
-    if (old === "publican") notify("The Dry Tap Affliction · Speak to Mayor McWuzzle", 3300);
+    if (old === "publican") notify("The Dry Tap Affliction · Follow Eastern Lane", 3300);
     if (old === "business") notify("Quest unlocked · Trouble on the Farms", 3300);
+    // A story scene can change who is travelling or what they know.
+    if (banter && !eligibleExchanges(id, story).includes(banter)) {
+      banter = null;
+      remaining = 0;
+      wait = 0;
+      story.apply({ co_wait: 0 });
+    }
     stage.end(old);
   }
   function speak(key, dt) {
     const k = "line_" + key;
     const i = savedLine(key);
-    const [name, text] = lines[key][i];
+    const [name, text] = captions[key][i];
     if (!remaining) remaining = Math.max(2, 0.7 + text.length / 19);
     stage.caption(name, text);
     remaining = Math.max(0, remaining - dt);
     if (remaining) return;
-    if (i + 1 < lines[key].length) story.apply({ [k]: i + 1 });
+    if (i + 1 < captions[key].length) story.apply({ [k]: i + 1 });
     else {
       story.apply({ [flag(key)]: true, co_wait: 0 });
       stage.caption();
       banter = null;
+      wait = 0;
       if (key === "walk") finish();
     }
   }
@@ -204,6 +235,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
           const progress = { ["line_" + scene]: beat };
           if (scene === "leaf") progress.leaf_banter = 2;
           if (scene === "pies") progress.pie_banter = true;
+          if (scene === "publican") progress.nell_intro = true;
           story.apply(progress);
           stage.cue(scene, beat);
         }
@@ -215,7 +247,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       if (holdBanter) return;
       const p = state.player;
       if (
-        !story.get("co_friends") ||
+        !story.get("co_affliction") ||
         dialogue.isOpen ||
         state.room.indoor ||
         state.enemies.some((e) => e.hp > 0) ||
@@ -227,12 +259,16 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         return;
       if (!banter) {
         if (Math.hypot(p.vx, p.vy) < 0.1) return;
-        const next = exchanges.find((k) => !story.get(flag(k)));
-        if (!next) return;
-        wait += dt;
+        // Count safe walking time only. A new location can offer an exchange
+        // sooner, but never interrupt a saved conversation that still fits.
+        wait = Math.min(18, wait + dt);
         if (Math.floor(wait) > Number(story.get("co_wait"))) story.apply({ co_wait: Math.floor(wait) });
-        const previous = exchanges.some((k) => story.get(flag(k)));
-        if (wait < (previous ? 35 : 6) && !savedLine(next)) return;
+        const area = talkArea();
+        if (wait < (story.get(area) ? 18 : 3)) return;
+        const choices = eligibleExchanges(id, story);
+        const next = choices.find(k => savedLine(k) > 0) || choices[0];
+        if (!next) return;
+        story.apply({ [area]: true, co_wait: 0 });
         banter = next;
         wait = 0;
       }
