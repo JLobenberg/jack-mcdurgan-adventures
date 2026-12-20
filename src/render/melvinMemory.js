@@ -4,24 +4,27 @@ import { handle } from "./tankard.js";
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
-const impact = 6.2;
+const walkStart = 1.35;
+const impact = walkStart + 6.3;
+const dropDuration = 0.05; // Three frames at 60 Hz, with no warning before the drop.
 const landing = impact + 0.64;
-const owStart = landing + 0.4;
-const owEnd = owStart + 0.95;
-export const memoryEnd = owEnd + 1.4;
+const owStart = landing + 0.66;
+const owEnd = owStart + 1.9;
+export const memoryEnd = owEnd + 2;
 
 // Run speech, sound and movement on the same clock. A slow frame can
 // cross the impact once without leaving the caption up over the barrel.
 export function memoryBeat(t, last) {
   const text = t < impact ? lastPint.map((line, i) => {
-    const start = i ? 3.85 : 1.48;
-    const finish = i ? impact - 0.12 : 3.32;
+    const start = i ? 5 : 2.05;
+    const finish = i ? impact - 0.12 : 4.25;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
-  }).join("\n").trim() : t >= owStart && t < owEnd ? "Ow." : "";
+  }).join("\n").trim() : t >= owStart && t < owEnd ? "Oww." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
-    music: t < impact ? 1 : ease((t - owEnd) / 1.2),
+    fall: clamp(1 + (t - impact) / dropDuration),
+    music: t < impact ? 1 : ease((t - owEnd - 0.5) / 1.5),
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }
@@ -107,10 +110,9 @@ export function createMemory(canvas, sound) {
     ctx.drawImage(mug, -32 * handle.x, -31 * handle.y, 32, 31);
     ctx.restore();
   }
-  function valley(t) {
-    const fall = clamp((t - impact + 0.105) / 0.105);
+  function valley(t, fall) {
     const hit = t - impact;
-    const x = Math.round(42 + 150 * clamp((t - 1.35) / (impact - 1.35)));
+    const x = Math.round(42 + 150 * clamp((t - walkStart) / (impact - walkStart)));
     ctx.save();
     if (hit >= 0) ctx.translate(0, Math.round(3 * Math.cos(66 * hit) * Math.exp(-23 * hit)));
     ctx.drawImage(back, 0, 0);
@@ -120,7 +122,7 @@ export function createMemory(canvas, sound) {
     }
     if (fall) oval(192, 171, 52 * fall, 8 * fall, "#613324aa");
     if (hit < 0) {
-      const frame = frameColumn(true, Math.max(0, t - 1.35) * 0.7);
+      const frame = frameColumn(true, Math.max(0, t - walkStart) * 0.55);
       const bob = frame % 2 * 2;
       oval(x, 171, 25, 5, "#66352599");
       if (man.naturalWidth) {
@@ -135,7 +137,7 @@ export function createMemory(canvas, sound) {
       ctx.fillRect(x + 15, 129 - bob, 8, 7);
     }
     if (fall && keg.naturalWidth) {
-      const y = Math.round(-8 + 180 * fall ** 2);
+      const y = Math.round(-8 + 180 * fall);
       ctx.drawImage(keg, 132, y - 120, 120, 120);
     }
     if (hit >= 0) {
@@ -180,7 +182,7 @@ export function createMemory(canvas, sound) {
       ctx.beginPath();
       ctx.arc(268 - 76 * iris, 51 + 57 * iris, 235 * iris + 5, 0, Math.PI * 2);
       ctx.clip();
-      valley(t);
+      valley(t, beat.fall);
       ctx.restore();
     }
     return zoom;

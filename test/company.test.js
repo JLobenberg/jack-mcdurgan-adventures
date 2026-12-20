@@ -461,22 +461,38 @@ test("Bridge Road holds the last page of Jack's question through the memory and 
 });
 
 test("the keg interrupts Melvin mid-sentence, leaves space for the clink and restores the score", () => {
-  const speech = memoryBeat(6.12, 6);
+  const speech = memoryBeat(7.56, 7.5);
   assert.match(speech.page.text, /Shamrock Brew at the Dry Tap/);
   assert.match(speech.page.text, /happy in all my li—$/);
   assert.equal(speech.music, 1);
-  const hit = memoryBeat(6.25, 6.12);
+  assert.equal(speech.fall, 0);
+  const falling = memoryBeat(7.63, 7.56);
+  assert.ok(falling.fall > 0 && falling.fall < 1);
+  assert.deepEqual(falling.sounds, []);
+  const hit = memoryBeat(7.66, 7.63);
+  assert.equal(hit.fall, 1);
   assert.deepEqual(hit.sounds, ["thump"]);
   assert.equal(hit.page.open, false);
   assert.equal(hit.music, 0);
-  assert.deepEqual(memoryBeat(6.4, 6.25).sounds, []);
-  assert.deepEqual(memoryBeat(6.9, 6.4).sounds, ["clink"]);
-  assert.equal(memoryBeat(7.1, 6.9).page.open, false);
-  const ow = memoryBeat(7.6, 7.1);
-  assert.equal(ow.page.speaker, "Melvin");
-  assert.equal(ow.page.text, "Ow.");
-  assert.equal(ow.music, 0);
-  assert.deepEqual(ow.sounds, []);
-  assert.equal(memoryBeat(8.3, 8.1).page.open, false);
-  assert.equal(memoryBeat(memoryEnd, 8.6).music, 1);
+  assert.deepEqual(memoryBeat(8.4, 7.66).sounds, ["clink"]);
+  assert.equal(memoryBeat(8.8, 8.4).page.open, false);
+  for (const t of [9, 9.9, 10.8]) {
+    const ow = memoryBeat(t, t - 0.1);
+    assert.equal(ow.page.speaker, "Melvin");
+    assert.equal(ow.page.text, "Oww.");
+    assert.equal(ow.music, 0);
+    assert.deepEqual(ow.sounds, []);
+  }
+  assert.equal(memoryBeat(11.3, 10.8).page.open, false);
+  assert.equal(memoryBeat(memoryEnd, 12.8).music, 1);
+});
+
+test("the flashback cues fire once even when a frame spans the entire keg drop", () => {
+  for (const fps of [12, 30, 60, 120]) {
+    const sounds = [];
+    for (let frame = 1; frame <= memoryEnd * fps; frame++) {
+      sounds.push(...memoryBeat(frame / fps, (frame - 1) / fps).sounds);
+    }
+    assert.deepEqual(sounds, ["thought", "thump", "clink"]);
+  }
 });
