@@ -11,6 +11,8 @@ const hills2 = "beyond-the-burping-hills-take-2";
 const entrance = "mr-farty-pants-magnificent-entrance-take-1";
 const entrance2 = "mr-farty-pants-magnificent-entrance-take-2";
 
+export const PUB_MUSIC = entrance2;
+
 // Separate takes across the wraparound too. Both hubs get the full catalogue.
 export const playlists = {
   clearing: [roads, entrance, valley2, woods, hills2, entrance2, valley, hills, woods2],

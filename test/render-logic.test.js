@@ -200,3 +200,17 @@ test("each attack has a distinct release, mirrors left, and settles back to the 
     assert.deepEqual(gripPose(p, 0), rest);
   }
 });
+
+import { pubGrip, handle } from "../src/render/tankard.js";
+
+test("the pint stays within reach and settles before the trapdoor opens", () => {
+  assert.deepEqual([handle.x * 50, handle.y * 48], [41, 23]);
+  for (let beat = 0; beat < 4; beat++) {
+    for (let frame = 0; frame <= 180; frame++) {
+      const { x, y, angle } = pubGrip(beat, frame / 60);
+      assert.ok(Math.hypot(x - 16, y - 95) <= 15);
+      assert.ok(angle <= 0 && angle >= -1.05);
+    }
+    if (beat < 3) assert.deepEqual(pubGrip(beat, 3), pubGrip(beat + 1, 0));
+  }
+});

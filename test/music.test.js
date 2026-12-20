@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createMusic } from "../src/audio/music.js";
 import { ROOMS } from "../src/data/rooms.js";
-import { TITLE_MUSIC } from "../src/data/music.js";
+import { TITLE_MUSIC, PUB_MUSIC } from "../src/data/music.js";
 
 const TRACKS = [
   { id: "a", file: "a.mp3", volume: 0.5, loop: true },
@@ -189,6 +189,9 @@ test("every room has a gameplay rotation, with no adjacent takes or title theme"
   const theme = tracks.find(t => t.id === TITLE_MUSIC);
   assert.equal(theme.file, "quiet-morning-in-schnitzlefritz.mp3");
   assert.equal(theme.loop, true);
+  assert.ok(tracks.some(t => t.id === PUB_MUSIC));
+  assert.notEqual(PUB_MUSIC, TITLE_MUSIC);
+  assert.notEqual(PUB_MUSIC, companyRooms.dry_arrival.musicPlaylist[0]);
   const used = new Set();
   const song = id => id.replace(/-take-\d+$/, "");
   for (const { musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {

@@ -55,7 +55,6 @@
 }
 #journal button,
 #lesson button,
-#shortcuts button,
 #inventory .link {
   color: #e8f3e8;
   border: var(--unit) solid #647b62;
@@ -71,17 +70,10 @@
 #journal button[aria-pressed="true"],
 #journal button:hover,
 #lesson button:hover,
-#shortcuts button:hover,
 #inventory .link:hover {
   color: #251912;
   background: #f1d38a;
   border-color: #fff1c7;
-}
-#shortcuts {
-  position: absolute;
-  right: 1.5%;
-  top: 13%;
-  font: calc(5.5 * var(--unit)) monospace;
 }
 #lesson {
   position: absolute;

@@ -17,7 +17,7 @@ import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
-import { TITLE_MUSIC } from "./data/music.js";
+import { TITLE_MUSIC, PUB_MUSIC } from "./data/music.js";
 import { createMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
@@ -93,6 +93,10 @@ const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
 installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
+  if (musicOn && room.id === "dry_arrival" && !loaded?.story.flags.co_pint) music.play(PUB_MUSIC);
+  else startRoomMusic();
+}
+function startRoomMusic() {
   if (playlistMode) music.playlist(room.musicPlaylist, { fadeOutSeconds: room.musicFadeOut, gapSeconds: room.musicGap, fadeInSeconds: room.musicFadeIn });
   else if (musicOn && room.music) music.play(room.music);
 }
@@ -115,9 +119,7 @@ fsButton.addEventListener("click", () => { toggleFullscreen(); fsButton.blur(); 
 const onFsChange = () => { fsButton.title = fsDoc.fullscreenElement ? "Exit fullscreen (F)" : "Fullscreen (F)"; };
 fsDoc.addEventListener("fullscreenchange", onFsChange);
 window.addEventListener("pagehide", () => fsDoc.removeEventListener("fullscreenchange", onFsChange)); // the outer page outlives this frame
-const PAD_HINT = "Stick: move \u00b7 X: smack \u00b7 RB: blast \u00b7 RT: foam \u00b7 B: dodge \u00b7 LB: block \u00b7 A: talk \u00b7 LT: brew \u00b7 Y: drink \u00b7 View: journal \u00b7 Start: menu";
-let padMode = false; // true while the last input came from the gamepad: on-screen text then names pad buttons
-const hintText = () => padMode ? PAD_HINT : `Arrows: move \u00b7 Z: smack \u00b7 X: blast \u00b7 C: foam \u00b7 Space: dodge \u00b7 Shift: block \u00b7 E: talk \u00b7 R: brew \u00b7 Q: drink \u00b7 I: pack \u00b7 Tab: journal \u00b7 M: menu \u00b7 O: music ${music.muted ? "off" : "on"} \u00b7 F: fullscreen`;
+let padMode = false;
 const unlockAudio = () => {
   music.unlock();
   window.removeEventListener("keydown", unlockAudio);
@@ -164,7 +166,7 @@ const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, adventure ? state : null);
 const lessons = createTutorialView(stageEl, {
-  skip: () => fieldGuide.skip(), openPack: openInventory, openJournal: () => journal.toggle()
+  skip: () => fieldGuide.skip(), openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
 });
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -196,7 +198,7 @@ function updateAdventure(dt) {
 }
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
 const hud = createHud(stageEl);
-const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer);
+const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, startRoomMusic);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
@@ -377,7 +379,7 @@ let hintTimer;
 function flash(text, ms = 2500) {
   clearTimeout(hintTimer);
   hint.textContent = text;
-  hintTimer = setTimeout(() => { hint.textContent = hintText(); }, ms);
+  hintTimer = setTimeout(() => { hint.textContent = ""; }, ms);
 }
 
 const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions: () => ({ music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled }) });
@@ -493,7 +495,7 @@ function pauseAction(action) {
   else if (action === "tutorials") journal.help();
   else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
-  else if (action === "music") { music.toggleMute(); hint.textContent = hintText(); }
+  else if (action === "music") { music.toggleMute(); }
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "vibration") { if (rumble.toggle()) rumble.play("hurt"); }
@@ -569,9 +571,9 @@ const keyboard = createKeyboard(window, (action, direction) => {
 window.addEventListener("blur", clearActions);
 
 window.addEventListener("keydown", (e) => {
-  if (e.repeat && !e.code.startsWith("Arrow")) return;
+  if (e.repeat && !e.code.startsWith("Arrow")) { if (e.code === "Tab") e.preventDefault(); return; }
   if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
-  if (started && !pauseOpen && e.code === "KeyK" && fieldGuide.skip()) { e.titleHandled = true; e.preventDefault(); return; }
+  if (started && !pauseOpen && !dialogue.isOpen && e.code === "KeyK" && fieldGuide.skip()) { e.titleHandled = true; e.preventDefault(); return; }
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
 });
 
@@ -584,8 +586,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.code === "KeyI" && !dialogue.isOpen && !state.player.defeated) { e.preventDefault(); openInventory(); return; }
-  if (e.code === "KeyM") { e.preventDefault(); if (journal.open) journal.toggle(); else openPause(); return; }
-  if (e.code === "Escape" && journal.open) { e.preventDefault(); journal.toggle(); return; } // Esc leaves fullscreen in the browser; it only closes the journal
+  if (e.code === "KeyM") { e.preventDefault(); openPause(); return; }
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
   if (dialogue.choosing) { // a choice menu is showing: arrows move, 1-4 pick, E / Space / Enter confirm
     if (e.code === "ArrowUp") { e.preventDefault(); dialogue.moveChoice(-1); sfx.play("move"); return; }
@@ -596,23 +597,21 @@ window.addEventListener("keydown", (e) => {
   // E / Enter talk; Space only advances a conversation that is already open (in play it is the dodge, see keyboard.js)
   if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(); }
   if (e.code === "KeyT" && !company?.active && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
-  if (e.code === "Tab") { e.preventDefault(); if (!company?.active) journal.toggle(); }
+  if (e.code === "Tab") { e.preventDefault(); if (!dialogue.isOpen && !company?.active) journal.toggle(); }
   if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
   if (e.code === "KeyQ" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1);
   const slot = /^Digit([1-4])$/.exec(e.code);
   if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
-  if (e.code === "KeyO") { music.toggleMute(); hint.textContent = hintText(); }
+  if (e.code === "KeyO") { music.toggleMute(); flash(music.muted ? "Sound off" : "Sound on"); }
   if (e.code === "KeyF") toggleFullscreen();
 });
 document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
-hint.textContent = hintText();
 
 // Which device the on-screen text talks about. Any key press switches to keys, any pad input to the pad.
 function setInputMode(pad, mouse = false) {
   device = pad ? "pad" : mouse ? "mouse" : "keys";
   if (pad === padMode) return;
   padMode = pad; setControlsMode(pad ? "pad" : "keys");
-  hint.textContent = hintText();
 }
 window.addEventListener("keydown", () => setInputMode(false), true);
 window.addEventListener("pointermove", () => setInputMode(false, true), true);
@@ -631,7 +630,7 @@ function padPress(b) {
   if (leaving) return;
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
   if (journal.open) { journal.input(code); return; }
-  if (b === "skip") { if (started && !pauseOpen) fieldGuide.skip(); return; }
+  if (b === "skip") { if (started && !pauseOpen && !dialogue.isOpen) fieldGuide.skip(); return; }
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
     if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }
@@ -639,8 +638,8 @@ function padPress(b) {
     if (code) invInput(code); else if (b === "start" || b === "back") closeInventory();
     return;
   }
-  if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
-  if (b === "back") { if (!company?.active) journal.toggle(); return; }
+  if (b === "start") { openPause(); return; }
+  if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
   if (dialogue.choosing) {
     if (b === "up") { dialogue.moveChoice(-1); sfx.play("move"); }
     else if (b === "down") { dialogue.moveChoice(1); sfx.play("move"); }
@@ -651,7 +650,6 @@ function padPress(b) {
   else if (b === "b") {
     if (company?.active) return;
     if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
-    else if (journal.open) journal.toggle();
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
   else if (b === "y" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // Y cycles the drinks (RB is the spill, RT the foam splash, LB the block)
 }
@@ -733,13 +731,14 @@ function frame(now) {
     const lesson = fieldGuide.tick({ blocked, pack: invOpen, picked, device, modes: loadout.drink !== "lager" });
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
-      slot, picked && picked !== lesson?.item);
+      slot, picked && picked !== lesson?.item, DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
   }
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) { const v = titleMenu.view(); titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) {
     const menu = pauseMenu.view();
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
+    if (menu.screen === "main") menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   }
   const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
@@ -757,7 +756,7 @@ function frame(now) {
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
-    DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
+    DRINKS.map((d, i) => ({ key: padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, paused && !company?.active ? 0 : frameSeconds);
   if (guide) {
     guideLabel.hidden = chapter.hidden || story.get("dry_guide");

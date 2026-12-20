@@ -30,9 +30,9 @@
       background: #1a120fd9; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); pointer-events: none; }
     #stage:has(#prompt.show) #chapter { bottom: calc(var(--s) * 32px); }
     #chapter::first-line { color: #f1c76d; }
-    #hint { position: absolute; left: calc(var(--s) * 3px); bottom: calc(var(--s) * 2px);
-            color: #cfe3cf; font: calc(var(--s) * 3px) monospace; opacity: .85;
-            text-shadow: 0 1px 0 #101810; pointer-events: none; }
+    #hint:not(:empty) { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 3;
+      color: #fff1c7; background: #1a120fe6; padding: calc(var(--s) * 3px); text-align: center;
+      font: calc(var(--s) * 6px) "Pixelify Sans", monospace; pointer-events: none; }
     /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
     #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
                 bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
@@ -136,10 +136,14 @@
     #mug .sel { color: #f1d38a; text-decoration: underline; }
     #stage.skinned #mug { font-family: "Pixelify Sans", monospace; font-size: calc(var(--u) * 6); -webkit-font-smoothing: none; }
     /* Ability readout (dodge / foam splash) and the centred message used for waves, cues and "Dungeon Cleared". */
-    #abilities { position: absolute; right: calc(var(--s) * 4px); bottom: calc(var(--s) * 10px); display: flex; flex-direction: column; gap: calc(var(--s) * 1px); align-items: flex-end;
-      pointer-events: none; color: #f2f7f2; font: calc(var(--s) * 4.5px) / 1.3 monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
-    #abilities span { position: relative; display: inline-block; padding: 0 calc(var(--s) * 2px); background: rgba(16, 24, 16, .55); overflow: hidden; }
-    #abilities span b { color: #f1d38a; margin-right: calc(var(--s) * 1px); }
+    #shortcuts { left: calc(var(--s) * 4px); align-items: flex-start; }
+    #abilities { right: calc(var(--s) * 4px); align-items: flex-end; }
+    #shortcuts:not([hidden]), #abilities { position: absolute; bottom: calc(var(--s) * 5px); display: flex; flex-direction: column; gap: calc(var(--s) * 1px);
+      pointer-events: none; color: #f2f7f2; font: calc(var(--s) * 6px) / 1.4 "Pixelify Sans", monospace; text-shadow: 0 calc(var(--s) * 1px) 0 #101810; }
+    #shortcuts button, #abilities span { position: relative; display: inline-block; padding: 0 calc(var(--s) * 2px); background: #101810cf; overflow: hidden; }
+    #shortcuts button { pointer-events: auto; cursor: pointer; border: 0; font: inherit; color: inherit; }
+    #shortcuts button:hover { background: #473217; }
+    #shortcuts b, #abilities span b { color: #f1d38a; margin-right: calc(var(--s) * 1px); }
     #abilities span i { position: absolute; left: 0; bottom: 0; height: calc(var(--s) * 1px); background: #e8b630; }
     #abilities span.ready i { background: #7ed06a; }
     #abilities span.cool { opacity: .6; }
@@ -219,6 +223,9 @@
     #stage .menu-overlay.left .opt.sel i { background: none; }
     #stage .menu-overlay.left .opt.sel i::before { content: "\25b6"; color: #3a2d12; font: normal calc(var(--s) * 5px) / calc(var(--s) * 8px) monospace; }
     #stage .menu-overlay .keys { position: absolute; left: calc(var(--s) * 20px); bottom: calc(var(--s) * 8px); font-size: calc(var(--s) * 5px); color: #cfe3cf; display: none; }
+    #stage #pause .keys:not(:empty) { display: block; left: calc(var(--s) * 6px); white-space: pre;
+      background: #101810cf; padding: calc(var(--s) * 4px); color: #f1d38a; text-align: left;
+      font: calc(var(--s) * 6px) / 1.6 "Pixelify Sans", monospace; }
     #stage .menu-overlay.left .keys { display: block; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
@@ -233,7 +240,7 @@
     <canvas id="game"></canvas>
     <div id="guide-label" hidden></div>
     <div id="chapter" hidden></div>
-    <div id="hint"></div>
+    <div id="hint" role="status"></div>
   </div>
   <script type="module" src="./src/main.js"></script>
 </body>

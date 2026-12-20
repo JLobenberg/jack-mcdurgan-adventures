@@ -1,3 +1,4 @@
+import { drawFist, emptyHandSheet, handle, pubGrip } from "./tankard.js";
 import { paintInterior } from "./interior.js";
 
 const north = { x: 0, y: -1 },
@@ -14,6 +15,8 @@ function pub(canvas) {
   paintInterior(back.getContext("2d"), "opening");
   const jack = new Image(),
     mug = new Image();
+  let sheet;
+  jack.onload = () => { sheet = emptyHandSheet(jack); };
   jack.src = "assets/sprites/jack.png";
   mug.src = "assets/sprites/combat/beer-tankard-game.png";
   return (beat, t) => {
@@ -42,12 +45,25 @@ function pub(canvas) {
     }
     ctx.fillStyle = "#c47b39";
     ctx.fillRect(-20, 116, 40, 4);
-    if (jack.naturalWidth) ctx.drawImage(jack, 0, 0, 24, 32, -30, 51, 60, 80);
-    if (mug.naturalWidth) {
-      const sip = beat === 1 ? Math.sin(Math.PI * clamp(t * 0.7)) : 0;
-      ctx.translate(32 - 17 * sip, 101 + (beat ? 9 : 10 - 13 * clamp(t * 2)) - 21 * sip);
-      ctx.rotate(-0.65 * sip);
-      ctx.drawImage(mug, -21, -20, 43, 41);
+    if (sheet) ctx.drawImage(sheet, 0, 0, 24, 32, -30, 51, 60, 80);
+    if (sheet && mug.naturalWidth) {
+      const grip = pubGrip(beat, t);
+      // Bend from the sleeve to the shared hand/handle pivot.
+      for (const [width, color] of [[11, "#28232a"], [7, "#e7a574"]]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(16, 95);
+        ctx.lineTo(grip.x, grip.y);
+        ctx.stroke();
+      }
+      ctx.translate(grip.x, grip.y);
+      ctx.rotate(grip.angle);
+      ctx.scale(-1, 1);
+      ctx.drawImage(mug, -43 * handle.x, -41 * handle.y, 43, 41);
+      ctx.scale(2, 2);
+      ctx.translate(-3, -3);
+      drawFist(ctx);
     }
     ctx.restore();
     ctx.fillStyle = "rgba(0,0,0," + clamp((fall - 0.75) * 4) + ")";
@@ -55,7 +71,7 @@ function pub(canvas) {
   };
 }
 
-export function createCompanyStage(root, state, story, music, renderer) {
+export function createCompanyStage(root, state, story, music, renderer, startRoomMusic) {
   const canvas = document.createElement("canvas"),
     caption = document.createElement("div");
   canvas.width = 384;
@@ -116,6 +132,7 @@ export function createCompanyStage(root, state, story, music, renderer) {
     end(key) {
       if (key === "pint") {
         sound("crash");
+        startRoomMusic();
         renderer.shake(0.42);
       }
       canvas.hidden = true;

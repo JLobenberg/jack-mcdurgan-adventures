@@ -1,3 +1,4 @@
+import { drawFist, emptyHandSheet, handle } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
 //
@@ -136,10 +137,25 @@ export function createRenderer(canvas, room, opts = {}) {
   const tankStrip = createEffectStrip("./assets/sprites/combat/beer-tankard-game.png", 1, (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, spriteWorldHeight(TANKARD_PX), { key: false, smooth: true });
   {
     const q = tankStrip.make(), w = (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, h = spriteWorldHeight(TANKARD_PX);
-    q.geometry.translate(-0.32 * w, -0.02 * h, 0); // the grip sits at the group's origin, so rotating swings the mug about the hand
+    q.geometry.translate((0.5 - handle.x) * w, (handle.y - 0.5) * h, 0); // the grip sits at the group's origin, so rotating swings the mug about the hand
     q.mesh.visible = true;
     tankard.add(q.mesh);
   }
+  const hand = document.createElement("canvas");
+  hand.width = hand.height = 6;
+  drawFist(hand.getContext("2d"));
+  const fingers = new THREE.CanvasTexture(hand);
+  fingers.colorSpace = THREE.SRGBColorSpace;
+  fingers.magFilter = fingers.minFilter = THREE.NearestFilter;
+  const fist = new THREE.Mesh(new THREE.PlaneGeometry(6 / PIXELS_PER_UNIT, spriteWorldHeight(6)),
+    new THREE.MeshBasicMaterial({ map: fingers, alphaTest: 0.5, depthTest: false, side: THREE.DoubleSide }));
+  tankard.add(fist);
+  const arm = new THREE.Group(), sleeve = new THREE.Vector3();
+  for (const [width, color] of [[5, 0x28232a], [3, 0xe7a574]]) {
+    arm.add(new THREE.Mesh(new THREE.PlaneGeometry(1, spriteWorldHeight(width)),
+      new THREE.MeshBasicMaterial({ color, depthTest: false })));
+  }
+  scene.add(arm);
   tankard.visible = false;
   scene.add(tankard);
   const setGroupOrder = (g, n) => g.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
@@ -233,7 +249,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const sprite = tilted
     ? buildSpriteSheetMesh(
         JACK.url, JACK.frameW, JACK.frameH, COLS, ROWS,
-        JACK.frameW / PIXELS_PER_UNIT, spriteWorldHeight(JACK.frameH))
+        JACK.frameW / PIXELS_PER_UNIT, spriteWorldHeight(JACK.frameH), emptyHandSheet)
     : null;
   const spriteH = spriteWorldHeight(JACK.frameH);
   if (sprite) scene.add(sprite.mesh);
@@ -445,7 +461,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const walking = pose.walking || !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
       const stride = playerStride(x, y, walking);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
-      tankard.visible = carried;
+      arm.visible = tankard.visible = carried && tilted && sprite.loaded && tankStrip.loaded;
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
       if (showGuardBar) {
@@ -462,7 +478,9 @@ export function createRenderer(canvas, room, opts = {}) {
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         tankard.scale.x = -grip.side;
-        setGroupOrder(tankard, sortOrder(y, true) + 2); // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
+        const layer = sortOrder(y, true);
+        setGroupOrder(tankard, layer + 3);
+        fist.renderOrder = layer + 4; // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
         const sp = atk && atk.kind === "splash" ? atk : null;
@@ -520,6 +538,21 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.position.set(x, spriteH * height / 2, y);
         sprite.mesh.rotation.z = p.dodge ? -0.18 * p.dodge.dx * dash : 0;
         sprite.mesh.renderOrder = order;
+        if (arm.visible) {
+          // Project the moving grip into Jack's upright plane (45° camera).
+          // Transform the sleeve with the sprite, including dodge lean and squash.
+          const side = -tankard.scale.x;
+          sleeve.set(side * 6 / PIXELS_PER_UNIT, -1 / PIXELS_PER_UNIT, 0);
+          sprite.mesh.updateMatrix();
+          sleeve.applyMatrix4(sprite.mesh.matrix);
+          const dx = tankard.position.x - sleeve.x;
+          const dy = tankard.position.y - (tankard.position.z - y) - sleeve.y;
+          arm.position.set(sleeve.x + dx / 2, sleeve.y + dy / 2, y);
+          arm.rotation.z = Math.atan2(dy, dx);
+          arm.scale.x = Math.hypot(dx, dy);
+          arm.children[0].renderOrder = order + 1;
+          arm.children[1].renderOrder = order + 2;
+        }
         // Keep the silhouette readable throughout the post-hit grace period.
         const flash = p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0;
         sprite.mesh.material.color.setHex(p.dodge ? 0x8ec8ff : p.knockTicks ? 0xff8686 :

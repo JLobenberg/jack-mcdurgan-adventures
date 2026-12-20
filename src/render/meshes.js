@@ -46,7 +46,7 @@ export function buildPlayer(radius) {
 // Billboarded character sprite from a 5 x 4 sheet (see anim.js). Unlit so the
 // art keeps its own colours. Uses alphaTest (hard alpha) so it depth-sorts
 // correctly against the 3D greybox obstacles.
-export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH) {
+export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, worldH, prepare) {
   let onLoaded = () => {};
   const texture = new THREE.TextureLoader().load(url, () => onLoaded());
   texture.magFilter = THREE.NearestFilter;
@@ -67,7 +67,10 @@ export function buildSpriteSheetMesh(url, frameW, frameH, cols, rows, worldW, wo
     }
   };
   // Show only after load; if the image is missing the caller keeps its fallback.
-  onLoaded = () => { api.loaded = true; };
+  onLoaded = () => {
+    if (prepare) texture.image = prepare(texture.image);
+    api.loaded = true;
+  };
   return api;
 }
 

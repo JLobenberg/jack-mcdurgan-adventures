@@ -168,3 +168,22 @@ test("a brief physical keyboard attack reaches the next tick at common display r
     kb.dispose();
   }
 });
+
+import { intentFromKeys } from "../src/input/keyboard.js";
+import { CONTROLS, PAD_CONTROLS } from "../src/ui/controls.js";
+
+test("combat help lists distinct live bindings for each input device", () => {
+  const names = { attack: "Tankard Smack", ranged: "Beer Blast", splash: "Foam Splash", dodge: "Dodge", block: "Block" };
+  const binding = (rows, name) => rows.find(([label]) => label.startsWith(name))[1];
+  assert.equal(new Set(Object.values(BUTTONS)).size, Object.keys(BUTTONS).length);
+  for (const [action, name] of Object.entries(names)) {
+    const key = binding(CONTROLS, name);
+    const code = key === "Shift" ? "ShiftLeft" : key === "Space" ? key : "Key" + key;
+    const button = BUTTONS[binding(PAD_CONTROLS, name).toLowerCase()];
+    const { g, set } = rig();
+    set(mk([button]));
+    for (const intent of [intentFromKeys(new Set([code])), g.poll().intent]) {
+      assert.deepEqual(Object.keys(names).filter(k => intent[k]), [action]);
+    }
+  }
+});
