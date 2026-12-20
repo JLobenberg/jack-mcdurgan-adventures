@@ -6,7 +6,58 @@ Rename and Delete. Deletion requires confirmation. The original Adventure key
 `jack-mcdurgan.save.v1.adventure` is slot one. Slots two and three append `.2` and `.3`.
 The test campaigns remain separate. An older village save can reach Melvin across the southern bridge.
 
-## Roads
+## Company route and the Part II benchmark
+
+New Adventure slots use `src/data/company.js` and start in `dry_arrival`.
+The graph below still serves earlier Dry Valley slots. Keep its IDs and
+flags separate. The Company route ends its current script with the knock
+at the farms (`co_knocking`). After this beat the north village gate
+opens for optional exploration. No Part II mission depends on this detour.
+
+- From the south fork of the 80 × 64 Rotten Woods, go west through the
+  logging camp to the shrine, or follow the carts northeast to the stone road.
+  A smaller mushroom path rejoins the road. A spur south of the barrels
+  leads to an iron band. Four groups have separate persistent victory flags.
+- Enter the Root Cellar from the east road. Inspect the stump for the
+  optional store key and the sign for instructions. Go north to the pumps.
+  Vent west before draining east. The optional stores are west of the pumps.
+- Return to the entrance and take the east sluice. Clear two waves, then
+  go north to the Guardian. Victory activates the north hoist in both
+  directions. The shortcut is an elevation change at the northern edge
+  of each map. It does not set any legacy rescue, key or ending flags.
+
+### Adding sites
+
+Use `src/data/world/sites.js` to build ordinary room data. Supply the ID,
+dimensions, playlist, opening centers by compass side, entry side, and
+optionally a shared dungeon object. The entry spawn is the retry point.
+For a cellar use `{ id, style: "cellar", completion }` with the entrance
+room ID and a unique completion flag. Attach the Company cast, register
+every room and its name in company.js, and put the entrance on the world
+map in ui/maps.js. All chambers share that discovery. Town buildings
+still use the village door and indoor backdrop conventions.
+
+Use `join` for paired roads with an optional lock on the outbound side,
+or two `link` calls for independent conditions. Add `gate` on a locked
+side for a physical barrier. Leave room to stand at the arrival anchor.
+`inspect` binds a prop to a local conversation with ordinary dialogue
+variants and effects. Use stable, globally unique flags for keys and
+switches. Effects apply on dialogue completion. A full backpack cannot
+block a mechanism. Use unique pickup IDs to prevent repeat loot.
+
+Use `battle(room, flag, first, ...waves)` for a whole-room fight and set
+`clearMessage` for the HUD. Use a unique enemy ID across waves. The slot
+stores health for spawned waves inside the room. Leaving an unfinished
+fight resets it. Completed rooms stay clear on travel, retry and reload.
+For open maps use separate whenDefeated triggers per group. Keep the
+story script separate from optional flags. Add tests in test/sites.test.js
+and run npm test for reachability, spawn clearance, combat and saves.
+
+The pump levers reuse fence-latch art and the store key uses the stump.
+The Guardian uses its existing visual stand-in. Bespoke hoist, pump,
+Guardian and cellar-entrance artwork would improve recognition.
+
+## Legacy Dry Valley roads
 
 The Arrival Clearing is the southern end of Barstool Meadow. The village includes the
 Southern Bridge, Northern Gate and Eastern Lane. Follow the lane south to the adviser’s cottage
