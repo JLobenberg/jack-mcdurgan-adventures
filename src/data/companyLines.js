@@ -16,7 +16,7 @@ export const wakeBanter = [
   ["Jack", "Aye, but who'd have been there to WAKE you?"],
   ["Jack", "OHOHOHOHO! A WAKE! D'you get it? A WAKE!", { laughAt: 0 }],
   ["Melvin", "I was at it."],
-  ["Jack", "BAHAHAHAHA! Oh, sweet suffering Jaysus...", { laughAt: 0 }],
+  ["Jack", "BAHAHAHAHA! Oh, sweet merciful Jaysus...", { laughAt: 0 }],
   ["Melvin", "If you've quite finished, I was looking for something."]
 ];
 
