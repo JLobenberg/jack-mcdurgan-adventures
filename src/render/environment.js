@@ -1,7 +1,7 @@
 import { cellHash, buildTileGrid } from "./terrain.js";
 
 export const isCellar = (room) => room.dungeon?.style === "cellar" || room.id === "brewery_dungeon_01";
-export const wooded = (id) => ["dry_woods", "dry_hollow", "rotten_woods_01", "dry_graves"].includes(id);
+export const wooded = (id) => ["dry_forest", "dry_woods", "dry_hollow", "rotten_woods_01", "dry_graves"].includes(id);
 export function frameAt(clip, seconds, phase = 0) {
   return (Math.floor(seconds * clip.fps) + phase) % clip.frameCount;
 }
@@ -80,6 +80,7 @@ export function dressRoom(room, add) {
       if (forest && seed % 83 === 0) add("leaf-drift-a", x, y);
     }
   }
+  if (room.id === "dry_forest") add("celtic-ground-pulse-a", 28, 11);
   if (room.id === "dry_graves") add("celtic-ground-pulse-a", 16, 7);
 }
 

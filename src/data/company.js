@@ -1,4 +1,5 @@
-import { link } from "./world/sites.js";
+import { rottenWoods } from "./world/woods.js";
+import { link, join } from "./world/sites.js";
 // Separate IDs keep existing Dry Valley saves playable without reinterpreting their flags.
 import { ROOMS } from "./rooms.js";
 import { prop, actor } from "./dryValley.js";
@@ -13,7 +14,8 @@ export const places = {
   dry_tap: "The Dry Tap",
   dry_office: "Village Office",
   dry_orchard: "Abandoned Garden",
-  dry_fields: "Eastern Farms"
+  dry_fields: "Common Fields",
+  dry_forest: "Rotten Woods"
 };
 export const cast = [
   { ...actor("melvin", "Melvin", "melvin", 19, 11.25), homeRoom: START, joinedWhen: "co_affliction" },
@@ -135,7 +137,11 @@ village.interactables = ROOMS.schnitzelfritz_01.interactables
   .filter((i) => ["lane-sign", "laundry"].includes(i.id))
   .map((i) => ({ ...i }));
 village.interactables.find((i) => i.id === "lane-sign").dialogue = "company-lane";
-for (const side of ["north", "west"])
+const forest = rottenWoods();
+forest.cast = cast;
+rooms.push(forest);
+join(village, "north", forest, "south", "co_knocking", "The logging road opens after the trouble at the farms.");
+for (const side of ["west"])
   village.exits.push({
     ...village.portalZones[side],
     id: side,

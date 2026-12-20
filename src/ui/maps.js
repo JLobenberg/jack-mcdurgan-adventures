@@ -6,11 +6,12 @@ import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
 const oldTown = "schnitzelfritz_01";
 const outdoors = (id) => (companyRooms[id]?.indoor ? "dry_village" : id);
 const company = {
-  dry_arrival: [150, 109],
-  dry_orchard: [54, 109],
-  dry_crossing: [150, 67],
-  dry_village: [150, 25],
-  dry_fields: [247, 25]
+  dry_arrival: [150, 116],
+  dry_orchard: [54, 116],
+  dry_crossing: [150, 82],
+  dry_forest: [150, 14],
+  dry_village: [150, 48],
+  dry_fields: [247, 48]
 };
 const legacy = {
   dry_meadow: [150, 109],
