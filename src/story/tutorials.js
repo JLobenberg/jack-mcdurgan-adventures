@@ -1,3 +1,5 @@
+import { capacity } from "../sim/loadout.js";
+import { ATTACKS } from "../sim/attacks.js";
 import { tutorials, textFor, categories } from "../data/tutorials.js";
 import { addItem, countOf } from "../sim/inventory.js";
 
@@ -33,7 +35,8 @@ export function createTutorials(story, definitions = tutorials) {
         return {
           id: t.id,
           title: t.title,
-          item: t.item,
+          item: step.item === "water" && c.picked === "water" ? "hops" : step.item || t.item,
+          practice: step.practice,
           position: index + 1,
           total: t.steps.length,
           target: step.target,
@@ -85,8 +88,18 @@ export function createFieldGuide(state, story) {
     ...lessons,
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
-      if (ev.type === "splash") lessons.discover({ foam: true });
-      if (ev.type === "spill") lessons.discover({ blast: true });
+      const strike =
+        ev.type === "splash"
+          ? "splash"
+          : ev.type === "spill"
+            ? "ranged"
+            : ev.type === "swing" && !ev.ranged && !ev.splash
+              ? "attack"
+              : null;
+      if (strike) {
+        lessons.discover({ foam: strike === "splash", blast: strike === "ranged" });
+        lessons.action({ strike });
+      }
       if (!ongoing()) return;
       if (ev.type === "hurt") {
         story.apply({ lesson_wound: !p.defeated, lesson_victory: false });
@@ -103,7 +116,25 @@ export function createFieldGuide(state, story) {
         !p.dodge &&
         !state.hazards.length &&
         !state.enemies.some((e) => e.hp > 0 && (e.mode !== "idle" || Math.hypot(e.x - p.x, e.y - p.y) < 8));
+      const meadow = state.room.id === "dry_arrival";
+      const has = (id) => countOf(p.inventory, id) > 0;
+      const available = (id) => has(id) || state.pickups.some((k) => k.kind === id);
       const context = {
+        meadow,
+        awake: story.get("co_wake"),
+        chicken: story.get("co_chicken"),
+        gravy: meadow && story.get("co_gravy") && !story.get("co_walk"),
+        canShoot: !p.cooldowns.spill,
+        company: meadow && story.get("co_affliction"),
+        canSplash: p.loadout.fill >= ATTACKS.splash.cost && !p.cooldowns.splash,
+        brewLesson:
+          meadow &&
+          story.get("co_affliction") &&
+          (story.get("lesson_foam") === -1 || p.loadout.fill < ATTACKS.splash.cost),
+        needsDrink: p.loadout.fill < capacity(p.loadout),
+        materials: has("hops") && has("water"),
+        hasRefill: has("fresh_foam_refill"),
+        supplies: meadow && !ui.pack && available("hops") && available("water"),
         ...ui,
         safe,
         injured,

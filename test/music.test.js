@@ -234,3 +234,22 @@ test("controller input and mute toggles cannot restart an ended track in the sil
   tick(0.2);
   assert.equal(music.currentId, "b");
 });
+
+test("the pub song carries across travel, finishes in full, then yields to the regional opener", () => {
+  const { made, music, tick } = listSetup(40);
+  music.playlist(["a", "b"], { intro: "b", offset: 12, gapSeconds: 2 });
+  assert.equal(music.introTime, 12);
+  music.unlock();
+  assert.equal(music.currentId, "b");
+  assert.equal(made[0].loop, false);
+  tick(27);
+  assert.equal(made[0].volume, 1);
+  assert.ok(music.introTime > 38);
+  made[0].ended = true;
+  tick(1);
+  assert.equal(made.length, 1);
+  assert.equal(music.introTime, null);
+  tick(1.5);
+  assert.equal(music.currentId, "a");
+  assert.equal(made.length, 2);
+});

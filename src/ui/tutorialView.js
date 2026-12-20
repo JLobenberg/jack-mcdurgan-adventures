@@ -3,7 +3,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
 export const lessonIcon = (id) => (id ? iconHtml(iconCell(ICON_FOR, id)) : "");
 
-export function createTutorialView(root, { skip, openPack, openJournal, openMenu, brew, drink }) {
+export function createTutorialView(root, { skip, practise, openPack, openJournal, openMenu, brew, drink }) {
   const card = document.createElement("aside"),
     shortcuts = document.createElement("nav");
   card.id = "lesson";
@@ -28,7 +28,10 @@ export function createTutorialView(root, { skip, openPack, openJournal, openMenu
       const button = document.createElement("button");
       const text = pad && label === "Menu" ? "Menu / Inventory" : label;
       button.innerHTML = `<b>${pad ? buttonName : key}</b> ${text}`;
-      button.onclick = () => { button.blur(); action(); };
+      button.onclick = () => {
+        button.blur();
+        action();
+      };
       shortcuts.append(button);
     });
   }
@@ -36,6 +39,7 @@ export function createTutorialView(root, { skip, openPack, openJournal, openMenu
   root.append(card, shortcuts);
   card.onclick = (e) => {
     if (e.target.closest("[data-skip]")) skip();
+    if (e.target.closest("[data-practice]")) practise();
     if (e.target.closest("[data-pack]")) openPack();
   };
   let last = "",
@@ -68,11 +72,17 @@ export function createTutorialView(root, { skip, openPack, openJournal, openMenu
       if (!lesson) return;
       card.classList.toggle("beside", inventory);
       const cancel = device === "pad" ? "B" : device === "mouse" ? "Clear pick" : "Esc";
-      const text = wrong ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
+      const text =
+        wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
       const key = device === "pad" ? "R3 · " : device === "mouse" ? "" : "K · ";
-      card.innerHTML = `<strong>${lesson.title} · ${lesson.position}/${lesson.total}</strong>
+      const button = lesson.practice
+        ? "<button data-practice>Practise</button>"
+        : inventory || (lesson.id === "refill" && lesson.position === 1)
+          ? ""
+          : "<button data-pack>Backpack</button>";
+      card.innerHTML = `<strong>${lesson.title} · ${lesson.practice ? "Paused" : lesson.position + "/" + lesson.total}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
-        ${inventory ? "" : "<button data-pack>Backpack</button>"} <button data-skip>${key}Skip</button>`;
+        ${button} <button data-skip>${key}Skip</button>`;
     }
   };
 }

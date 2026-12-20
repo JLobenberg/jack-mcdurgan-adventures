@@ -56,6 +56,12 @@ meadow.props.push(
   prop("stump-a", 11, 7.4),
   prop("fern-b", 11.6, 7.7)
 );
+// A guaranteed recipe on the north road, collected by walking over each
+// ingredient. These use the same one-time pickup flags as the rest of the game.
+meadow.pickups = [
+  { id: "meadow_hops", kind: "hops", x: 16, y: 9 },
+  { id: "meadow_water", kind: "water", x: 16, y: 8 }
+];
 meadow.encounterSight = 11;
 encounter(meadow, [{ kind: "chicken", id: "poultry", x: 16, y: 12 }], "co_first");
 meadow.interactables = ROOMS.dry_meadow.interactables;

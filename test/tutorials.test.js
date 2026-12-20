@@ -186,3 +186,34 @@ test("each production clip has a distinct event, with no launch during windup", 
   assert.equal(combatSound({ type: "swing", splash: true }), null);
   assert.equal(combatSound({ type: "hit", splash: true }), null);
 });
+
+test("meadow practice waits for successful combat actions, then walks through a backpack refill", () => {
+  const { guide, story, p, inv } = setup();
+  const tick = (ui = {}) => guide.tick({ device: "pad", ...ui });
+  story.apply({ co_wake: true });
+  assert.equal(tick({ blocked: true }), null);
+  assert.equal(tick().practice, "attack");
+  guide.event({ type: "swing", ranged: true });
+  assert.equal(tick().practice, "attack");
+  guide.event({ type: "swing" });
+  assert.equal(tick(), null);
+  story.apply({ co_chicken: true, co_gravy: true });
+  assert.equal(tick().practice, "ranged");
+  guide.event({ type: "spill" });
+  story.apply({ co_affliction: true });
+  assert.equal(tick().practice, "splash");
+  assert.match(tick().text, /RT/);
+  guide.event({ type: "splash" });
+  p.loadout.fill -= 2;
+  addItem(inv, "hops");
+  addItem(inv, "water");
+  assert.equal(tick().position, 2);
+  assert.equal(tick({ pack: true }).position, 3);
+  assert.equal(tick({ pack: true, picked: "water" }).item, "hops");
+  const refill = "fresh_foam_refill";
+  addItem(inv, refill);
+  assert.equal(tick({ pack: true }).position, 5);
+  assert.equal(tick({ pack: true, picked: refill }).position, 6);
+  guide.action({ pack: true, picked: refill, used: refill, hasRefill: true });
+  for (const name of ["smack", "blast", "foam", "refill"]) assert.equal(story.get("lesson_" + name), -1);
+});

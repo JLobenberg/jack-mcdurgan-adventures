@@ -71,10 +71,10 @@ export function createJournal(
     const footer = document.createElement("footer");
     footer.textContent =
       device() === "pad"
-        ? "D-pad ← → Tabs   ↑ ↓ Lessons   B Back"
+        ? "← → Tabs   ↑ ↓ Lessons   LB/RB Scroll   B Back"
         : device() === "mouse"
           ? "Choose a tab or lesson to read it."
-          : "← → Tabs   ↑ ↓ Lessons   Esc Back";
+          : "← → Tabs   ↑ ↓ Lessons   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
         (tab === "world" ? "Visited places" : "Village plan") +
@@ -168,6 +168,10 @@ export function createJournal(
     },
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
+      else if (code === "PageUp" || code === "PageDown") {
+        const area = panel.querySelector("article") || panel;
+        area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;
+      }
       else if (code === "KeyH" || (filter && code === "Enter")) show("library");
       else if (code === "ArrowRight" || code === "ArrowLeft") {
         const delta = code === "ArrowRight" ? 1 : -1;

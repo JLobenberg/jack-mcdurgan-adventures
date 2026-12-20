@@ -117,28 +117,107 @@ export const tutorials = [
     ]
   },
   {
-    id: "blast",
-    category: "drinks",
-    title: "Beer Blast",
-    reference: true,
-    trigger: (c) => c.blast,
+    id: "smack",
+    title: "Tankard Smack",
+    category: "combat",
+    trigger: (c) => c.meadow && c.awake && !c.chicken,
+    available: (c) => !c.pack,
     steps: [
       {
-        keys: "Press X to fire a ranged shot. Beer Blast costs no drink.",
-        pad: "Press RB for a ranged shot. Beer Blast costs no drink."
+        practice: "attack",
+        target: "#abilities",
+        done: (c) => c.strike === "attack",
+        keys: "Face the chicken with the arrows. When it gets close, swing with Z. Try a practice swing now.",
+        pad: "Aim with the stick or D-pad. Press X to swing at close range. Try it now.",
+        mouse: "Swing when the chicken gets close. Click Practise or press Z to try it now."
+      }
+    ]
+  },
+  {
+    id: "blast",
+    title: "Beer Blast",
+    category: "drinks",
+    trigger: (c) => c.gravy || c.blast,
+    available: (c) => !c.pack && c.canShoot,
+    steps: [
+      {
+        practice: "ranged",
+        target: "#abilities",
+        done: (c) => c.strike === "ranged",
+        keys: "Aim with the arrows and press X to shoot. Beer Blast costs no drink. Take a practice shot.",
+        pad: "Aim with the stick or D-pad and press RB to shoot. Beer Blast costs no drink.",
+        mouse: "Click Practise or press X to shoot straight ahead. Beer Blast costs no drink."
       }
     ]
   },
   {
     id: "foam",
-    category: "drinks",
     title: "Foam Splash",
-    reference: true,
-    trigger: (c) => c.foam,
+    category: "drinks",
+    trigger: (c) => c.company || c.foam,
+    available: (c) => !c.pack && c.canSplash,
     steps: [
       {
-        keys: "Press C to splash nearby enemies. Each splash costs two drink.",
-        pad: "Press RT to splash nearby enemies. Each splash costs two drink."
+        practice: "splash",
+        target: "#mug",
+        done: (c) => c.strike === "splash",
+        keys: "Press C to splash enemies all around you. It costs two drink. Pick up hops and water to brew a refill.",
+        pad: "Press RT to splash nearby enemies for two drink. Pick up hops and water to brew a refill.",
+        mouse: "Click Practise or press C to splash nearby enemies for two drink. Hops and water make a refill."
+      }
+    ]
+  },
+  {
+    id: "refill",
+    title: "Brew a foam refill",
+    category: "craft",
+    trigger: (c) => c.brewLesson,
+    available: (c) => (c.materials || c.hasRefill || c.supplies) && c.needsDrink,
+    steps: [
+      {
+        item: "hops",
+        target: "#mug",
+        done: (c) => c.materials || c.hasRefill,
+        keys: "Walk over the green hops and blue water bottle on the meadow’s north road. Enemies can drop them too."
+      },
+      {
+        item: "hops",
+        done: (c) => c.pack,
+        keys: "Press I to open the backpack. One hops and one water make a Fresh Foam Refill.",
+        pad: "Press Start, choose Inventory with A. One hops and one water make a Fresh Foam Refill.",
+        mouse: "Click Backpack. One hops and one water make a Fresh Foam Refill."
+      },
+      {
+        item: "hops",
+        target: "item",
+        done: (c) => c.hasRefill || c.picked === "hops" || c.picked === "water",
+        keys: "Move to Hops with the arrows. Press Enter to pick it.",
+        pad: "Move to Hops with the D-pad. Press A to pick it.",
+        mouse: "Click Hops to pick it."
+      },
+      {
+        item: "water",
+        target: "item",
+        done: (c) => c.hasRefill,
+        keys: "Select the blue partner and press Enter to combine the ingredients.",
+        pad: "Move to the blue partner and press A to combine.",
+        mouse: "Click the blue partner to combine."
+      },
+      {
+        item: "fresh_foam_refill",
+        target: "item",
+        done: (c) => c.picked === "fresh_foam_refill",
+        keys: "Pick Fresh Foam Refill with Enter.",
+        pad: "Pick Fresh Foam Refill with A.",
+        mouse: "Click Fresh Foam Refill."
+      },
+      {
+        item: "fresh_foam_refill",
+        target: "item",
+        done: (c) => c.used === "fresh_foam_refill",
+        keys: "Press Enter again to restore two drink. Close with I.",
+        pad: "Press A again to restore two drink. Close with B.",
+        mouse: "Click the refill again to restore two drink. Close with ×."
       }
     ]
   }

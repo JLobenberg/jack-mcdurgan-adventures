@@ -69,7 +69,7 @@ function pub(canvas) {
   };
 }
 
-export function createCompanyStage(root, state, story, music, renderer, startRoomMusic) {
+export function createCompanyStage(root, state, story, music, renderer) {
   const canvas = document.createElement("canvas"),
     caption = document.createElement("div");
   canvas.width = 384;
@@ -130,7 +130,6 @@ export function createCompanyStage(root, state, story, music, renderer, startRoo
     end(key) {
       if (key === "pint") {
         sound("crash");
-        startRoomMusic();
         renderer.shake(0.42);
       }
       canvas.hidden = true;

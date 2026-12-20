@@ -29,7 +29,7 @@ export function createMusic({
   let current = null;       // { id, audio, gain, target, volume }
   const fading = [];        // outgoing tracks
   let list = null;          // playlist ids (alternating), or null for single-track mode
-  let listIndex = 0;
+  let listIndex = 0, introId = null, introOffset = 0;
   let pendingList = null;   // playlist asked for before the first gesture
   let fadeOut = 3, gap = 2, fadeIn = 3; // playlist: fade-out length, silence between tracks, fade-in length (seconds)
   let nextIn = null;        // seconds until the next playlist track starts (set once the current one begins to fade out)
@@ -44,6 +44,7 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
     const def = byId.get(id);
     if (!def) throw new Error(`unknown music track "${id}"`);
     const audio = audioFactory(`${baseUrl}/${def.file}`);
+    if (listIndex === -1 && introOffset > 0) audio.currentTime = introOffset;
     audio.loop = loopIt && def.loop !== false;
     const t = { id, audio, gain: 0, target: 1, volume: def.volume ?? 0.6, fade, queued: false };
     applyVolume(t);
@@ -61,27 +62,28 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
   const api = {
     // Ask for a track. Safe to call before the player has interacted.
     play(id) {
-      list = null; pendingList = null;
+      list = null; pendingList = null; introId = null; listIndex = 0;
       if (current && current.id === id) return;
       if (!byId.has(id)) throw new Error(`unknown music track "${id}"`);
       if (!unlocked) { pendingId = id; return; }
       start(id);
     },
     // Alternate through these tracks forever: fade out, `gapSeconds` of silence, fade in.
-    playlist(ids, { fadeOutSeconds = 3, gapSeconds = 2, fadeInSeconds = 3 } = {}) {
+    playlist(ids, { intro = null, offset = 0, fadeOutSeconds = 3, gapSeconds = 2, fadeInSeconds = 3 } = {}) {
       for (const id of ids) if (!byId.has(id)) throw new Error(`unknown music track "${id}"`);
       if (!ids.length) return;
       fadeOut = fadeOutSeconds; gap = gapSeconds; fadeIn = fadeInSeconds; nextIn = null;
-      if (ids.length === 1) { api.play(ids[0]); return; } // nothing to alternate with
+      if (intro && !byId.has(intro)) throw new Error("unknown intro track");
+      if (!intro && ids.length === 1) { api.play(ids[0]); return; } // nothing to alternate with
       pendingId = null;
-      list = [...ids]; listIndex = 0;
+      list = [...ids]; introId = intro; introOffset = offset; listIndex = intro ? -1 : 0;
       if (!unlocked) { pendingList = list; return; }
-      start(list[0], fadeSeconds, false);
+      start(introId || list[0], fadeSeconds, false);
     },
     // Call from a real user gesture (keydown / pointerdown).
     unlock() {
       unlocked = true;
-      if (pendingList) { pendingList = null; start(list[0], fadeSeconds, false); }
+      if (pendingList) { pendingList = null; start(introId || list[0], fadeSeconds, false); }
       else if (pendingId) { const id = pendingId; pendingId = null; start(id); }
       else if (current && shouldRun()) run(current);
     },
@@ -117,7 +119,7 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
         if (!current.queued) {
           const known = Number.isFinite(a.duration) && a.duration > 0;
           const out = known ? Math.min(fadeOut, a.duration / 3) : fadeOut; // short tracks: never fade longer than a third
-          if (a.ended || (known && a.duration - a.currentTime <= out)) {
+          if (a.ended || (listIndex >= 0 && known && a.duration - a.currentTime <= out)) {
             current.queued = true;
             current.target = 0; current.fade = out;
             if (a.ended) { current.gain = 0; applyVolume(current); }
@@ -131,6 +133,12 @@ function applyVolume(t) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2
       for (let i = fading.length - 1; i >= 0; i--) {
         if (fading[i].gain <= 0) { fading[i].audio.pause(); fading.splice(i, 1); }
       }
+    },
+    // The one-shot lead-in never joins the region rotation. Carry its playhead
+    // through travel until the song ends.
+    get introTime() {
+      if (listIndex !== -1 || current?.queued) return null;
+      return pendingList ? introOffset : current?.audio.currentTime ?? 0;
     },
     get muted() { return muted; },
     get currentId() { return current ? current.id : null; },

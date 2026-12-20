@@ -36,6 +36,10 @@ export const PAD_CONTROLS = [
   ["Backpack (combine items, use a brew)", "Start menu > Inventory"],
   ["Journal / Tabs", "View / D-pad ← →"],
   ["In pack: Help / Craft Help", "Y / X"],
+  ["Journal scroll / all lessons in Help", "LB or RB / A"],
+  ["Tankard check", "L3"],
+  ["Name cursor / change letter", "Left or Right / LB or RB"],
+  ["Delete letter / space", "X / Y"],
   ["Skip lesson", "R3"],
   ["Menu (pause, save, exit)", "Start"]
 ];

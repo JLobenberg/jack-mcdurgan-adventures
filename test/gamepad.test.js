@@ -43,6 +43,13 @@ test("B, Y, shoulders, triggers, Start and View are reported as presses", () => 
   assert.deepEqual(g.poll().presses.sort(), ["b", "back", "lb", "lt", "rb", "rt", "start", "y"]);
 });
 
+test("stick clicks check the tankard and skip a tutorial once per press", () => {
+  const { g, set } = rig();
+  set(mk([10, 11]));
+  assert.deepEqual(g.poll().presses, ["check", "skip"]);
+  assert.deepEqual(g.poll().presses, []);
+});
+
 test("pad: X = tankard smack, RB = beer blast, RT = foam splash (held states), independent of each other; LB blocks", () => {
   const { g, set } = rig();
   set(mk([BUTTONS.x])); let i = g.poll().intent; assert.deepEqual([i.attack, i.ranged, i.splash], [true, false, false]);

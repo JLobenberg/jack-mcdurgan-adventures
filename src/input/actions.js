@@ -1,6 +1,6 @@
 // Keep one physical press until a simulation tick consumes it. A render frame may run
 // zero ticks (high refresh or hitstop) or several (catch-up). Never repeat a held button.
-const padActions = { b: "dodge", x: "attack", rb: "ranged", rt: "splash" };
+export const padActions = { b: "dodge", x: "attack", rb: "ranged", rt: "splash" };
 export function createActionInput() {
   let pending = null, movement = null;
   return {

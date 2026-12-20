@@ -7,7 +7,7 @@ const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
 export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
-  let screen = "main";
+  let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "";
   let summary = [], summaryTitle = "Pilot Complete";
@@ -23,7 +23,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
     controls: [{ id: "back", label: "Back" }],
     "confirm-exit": [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
     summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }],
-    defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit-now", label: "Return to Main Menu" }]
+    defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit", label: "Return to Main Menu" }]
   })[screen];
   const go = (s, sel = 0) => { screen = s; selected = sel; notice = ""; };
   const api = {
@@ -34,15 +34,13 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
     setNotice(text) { notice = text; },
     move(delta) { const n = items().length; selected = (selected + delta + n) % n; },
     select(i) { if (Number.isInteger(i) && i >= 0 && i < items().length) selected = i; },
-    // `dirty`: there is progress that is not saved (exit then asks first).
-    pick(i = selected, { dirty = false } = {}) {
+    pick(i = selected) {
       api.select(i);
       const id = items()[selected].id;
       if (id === "controls") { go("controls"); return null; }
-      if (id === "back") { const from = screen; go("main"); selected = items().findIndex((x) => x.id === (from === "confirm-exit" ? "exit" : "controls")); return null; }
+      if (id === "back") { const exit = screen === "confirm-exit"; go(exit ? returnScreen : "main"); selected = items().findIndex(x => x.id === (exit ? "exit" : "controls")); return null; }
       if (id === "exit") {
-        if (dirty) { go("confirm-exit"); return null; }
-        return "exit";
+        returnScreen = screen; go("confirm-exit"); return null;
       }
       if (id === "exit-now") return "exit";
       if (id === "save") return "save";
@@ -53,7 +51,7 @@ export function createPauseMenu({ getOptions = () => ({ music: true, fullscreen:
       const v = {
         main: { small: "", big: "Paused", heading: notice, lines: [] },
         controls: { small: "", big: "Controls", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true },
-        "confirm-exit": { small: "", big: "Unsaved progress", heading: notice || "You have changes since your last save.", lines: [] },
+        "confirm-exit": { small: "", big: "Save before leaving?", heading: notice || (returnScreen === "defeat" ? "Save the last checkpoint before defeat?" : "Leaving without saving discards changes since your last save."), lines: [] },
         summary: { small: "", big: summaryTitle, heading: "", lines: summary },
         defeat: { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
       }[screen];

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { createSession } from "../src/save/session.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createState, restoreState, indexDefs, PLAYER_MAX_HP } from "../src/sim/index.js";
@@ -183,4 +184,25 @@ test("slot picker requires a name, defaults deletion to keep and deletes only af
   assert.equal(picker.pick(0), "slot:2");
   picker.pick(2); picker.pick(1);
   assert.equal(adventureSlot(2, storage).occupied, false);
+});
+
+test("travel checkpoints are isolated by slot and run and discard leaves the explicit save intact", () => {
+  const storage = fakeStorage();
+  const durable = createSaveStore({ storage });
+  const state = createState(room, propDefs);
+  const story = createStory();
+  durable.write(makeSave(state, story));
+  const original = durable.read();
+  const session = createSession("adventure.1", "a", storage);
+  story.apply({ lesson_foam: -1 });
+  const next = makeSave(state, story);
+  assert.ok(session.write(next, 23));
+  assert.deepEqual(session.read().save.story.flags, next.story.flags);
+  assert.equal(session.read().introTime, 23);
+  assert.equal(createSession("adventure.2", "a", storage).read(), null);
+  assert.equal(createSession("adventure.1", "replacement", storage).read(), null);
+  session.clear();
+  assert.equal(session.read(), null);
+  assert.ok(original);
+  assert.deepEqual(durable.read(), original);
 });

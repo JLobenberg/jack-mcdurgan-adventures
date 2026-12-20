@@ -140,8 +140,9 @@
   z-index: 29;
   background: #09140f99;
 }
-#journal .library > div {
-  max-height: 19em;
+#journal .library > div,
+#journal article {
+  max-height: 18em;
   overflow-y: auto;
   scrollbar-width: thin;
 }

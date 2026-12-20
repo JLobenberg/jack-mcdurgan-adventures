@@ -26,6 +26,30 @@ export function createTitleView(stage, { id = "title", onPick = () => {}, onHove
   note.after(input);
   let last = "";
   return {
+    editName(button) {
+      if (input.hidden || !["left","right","lb","rb","x","y"].includes(button)) return false;
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -'";
+      const text = input.value;
+      let pos = input.selectionStart;
+      const all = input.selectionEnd - pos > 1;
+      if (button === "left" || button === "right") {
+        pos = Math.max(0, Math.min(text.length, pos + (button === "left" ? -1 : 1)));
+      } else if (button === "x") {
+        if (all) input.value = "";
+        else {
+          if (pos === text.length) pos = Math.max(0,pos-1);
+          input.value = text.slice(0,pos) + text.slice(pos+1);
+        }
+      } else if (pos < input.maxLength) {
+        const index = all || pos === text.length ? (button === "rb" ? -1 : 0) : letters.indexOf(text[pos]);
+        const delta = button === "rb" ? 1 : -1;
+        const char = button === "y" ? " " : letters[(index + delta + letters.length) % letters.length];
+        input.value = all ? char : text.slice(0,pos) + char + text.slice(pos+1);
+      }
+      input.focus();
+      input.setSelectionRange(pos,pos+1);
+      return true;
+    },
     get playerName() { return input.value; },
     show(view) {
       const key = JSON.stringify(view);

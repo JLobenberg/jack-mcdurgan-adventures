@@ -274,7 +274,10 @@ test("the defeat menu offers Retry Room and Return to Main Menu; the summary scr
   assert.equal(m.view().big, "Defeated");
   assert.equal(m.pick(0), "retry");
   m.openDefeat();
-  assert.equal(m.pick(1), "exit");
+  assert.equal(m.pick(1), null);
+  assert.equal(m.view().screen, "confirm-exit");
+  m.back();
+  assert.equal(m.view().screen, "defeat");
   m.openSummary(["x"], "Dungeon Cleared");
   assert.equal(m.view().big, "Dungeon Cleared");
 });

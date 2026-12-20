@@ -239,7 +239,7 @@ test("title: Controls opens a keys screen and Back returns to the same menu", ()
   assert.equal(m.view().screen, "main");
 });
 
-test("pause menu: resume, save, music / fullscreen / screen, controls and exit; exit asks first only when progress is unsaved", () => {
+test("pause menu: resume, save, music / fullscreen / screen, controls and exit; exit always asks first", () => {
   const opts = { music: true, fullscreen: false, display: "auto" };
   const m = createPauseMenu({ getOptions: () => opts });
   m.open();
@@ -257,9 +257,11 @@ test("pause menu: resume, save, music / fullscreen / screen, controls and exit; 
   assert.deepEqual(m.view().items.slice(3, 6), ["Music: Off", "Fullscreen: On", "Screen: Stretch to fill"]);
   assert.equal(m.view().screen, "main");
   assert.equal(m.pick(8), "tutorials");
-  assert.equal(m.pick(9, { dirty: false }), "exit");
+  assert.equal(m.pick(9), null);
+  assert.equal(m.view().screen, "confirm-exit");
+  m.back();
   // unsaved: a confirmation with three ways out
-  assert.equal(m.pick(9, { dirty: true }), null);
+  assert.equal(m.pick(9), null);
   assert.equal(m.view().screen, "confirm-exit");
   assert.deepEqual(m.view().items, ["Save and exit", "Exit without saving", "Cancel"]);
   assert.equal(m.pick(0), "save-exit");
@@ -283,8 +285,10 @@ test("pause menu: the pilot-complete summary offers to keep exploring or leave",
   assert.deepEqual(v.lines, ["Quests completed: 4 of 4"]);
   assert.deepEqual(v.items, ["Keep exploring", "Exit to Main Menu"]);
   assert.equal(m.pick(0), "resume");
-  assert.equal(m.pick(1), "exit");
-  assert.equal(m.pick(1, { dirty: true }), null);
+  assert.equal(m.pick(1), null);
+  m.back();
+  assert.equal(m.view().screen, "summary");
+  assert.equal(m.pick(1), null);
   assert.equal(m.view().screen, "confirm-exit");
   m.setNotice("Save failed");
   assert.equal(m.view().heading, "Save failed");
