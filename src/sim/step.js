@@ -66,6 +66,12 @@ export function step(state, intent, dt) {
     p.vy = p.knockDir.y * KNOCK_SPEED * k;
     p.knockTicks -= 1;
   }
+  // Practice still processes aim, dodge timing and guard reactions. Suppress
+  // displacement only while the opening sparring partner is active.
+  if (state.room.id === "dry_arrival" && state.enemies.some(e => e.drill && e.hp > 0)) {
+    p.vx = p.vy = 0;
+    p.pushTicks = 0;
+  }
   p.x += p.vx * dt;
   p.y += p.vy * dt;
   resolveWorld(p, state.room.bounds, activeColliders(state));

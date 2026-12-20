@@ -306,3 +306,38 @@ test("an early dodge does not count and the yellow peck waits for a fresh dodge"
   run(1, { dodge: true });
   assert.equal(tick().move, "splash");
 });
+
+test("chicken practice holds Jack through turning, recoil and dodge, then releases him", () => {
+  const { p, bird, run, tick } = practiceFight();
+  bird.x += 2; // A diagonal approach must still allow a cardinal shot.
+  const spot = [p.x, p.y];
+  const practice = (n, intent) => {
+    run(n, intent);
+    assert.deepEqual([p.x, p.y], spot);
+  };
+  practice(85, { moveX: 1 });
+  assert.equal(p.facing.x, 1);
+  practice(40, { moveY: -1, attack: true });
+  assert.equal(tick().move, "ranged");
+  practice(55, { moveY: -1 });
+  practice(130, { moveY: -1, ranged: true });
+  assert.equal(tick().move, "block");
+  practice(100, { moveX: -1, block: true });
+  assert.equal(tick().move, "dodge");
+  practice(65, { moveX: 1, dodge: true });
+  assert.equal(tick().move, "splash");
+  practice(45, { splash: true });
+  assert.equal(bird.hp, 0);
+  run(5, { moveX: 1 });
+  assert.ok(p.x > spot[0]);
+});
+
+test("skipping sparring releases movement immediately even with the chicken alive", () => {
+  const { p, run, guide } = practiceFight();
+  const x = p.x;
+  run(10, { moveX: -1 });
+  assert.equal(p.x, x);
+  assert.equal(guide.skip(), true);
+  run(1, { moveX: -1 });
+  assert.ok(p.x < x);
+});

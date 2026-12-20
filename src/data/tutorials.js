@@ -17,8 +17,8 @@ export const defense = {
 export const drills = [
   {
     move: "attack", title: "Tankard Smack", target: "#abilities",
-    keys: "Face the chicken with the arrows. When it comes close, press Z to hit it. Practice is safe.",
-    pad: "Face the chicken with the left stick. Press X to hit it up close. Practice is safe."
+    keys: "Jack stays put for practice. Turn with the arrows. Press Z when the chicken comes close.",
+    pad: "Jack stays put for practice. Turn with the left stick. Press X when the chicken comes close."
   },
   {
     move: "ranged", title: "Beer Blast", target: "#abilities",
@@ -32,8 +32,8 @@ export const drills = [
   },
   {
     move: "dodge", title: "Dodge", target: "#abilities",
-    keys: "Release Shift. Your guard breaks at zero. Dodge with Space + an arrow when the bird turns yellow again.",
-    pad: "Release LB. When the bird turns yellow again, press B and use the left stick to dodge."
+    keys: "Guard breaks at zero. Release Shift. When the bird turns yellow again, press Space to dodge in place.",
+    pad: "Guard breaks at zero. Release LB. When the bird turns yellow again, press B to dodge in place."
   },
   {
     move: "splash", title: "Foam Splash", target: "#mug",

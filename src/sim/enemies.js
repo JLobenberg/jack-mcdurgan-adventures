@@ -92,12 +92,33 @@ export function hurtEnemy(e, fromX, fromY, opts = {}) {
   e.mode = "stun"; e.stun = e.stunMax; e.t = 0; e.hitPlayer = false;
 }
 
+// Jack cannot sidestep to line up a shot during practice. Pick one clear
+// cardinal lane for the bird, favouring its approach from the meadow.
+function practiceLane(state, e) {
+  const p = state.player;
+  const axes = [{x:0,y:-1},{x:0,y:1},{x:1,y:0},{x:-1,y:0}];
+  const score = d => d.x * (e.x-p.x) + d.y * (e.y-p.y);
+  axes.sort((a,b) => score(b) - score(a));
+  const walls = activeColliders(state);
+  for (const range of [3, 2, 1.15]) for (const axis of axes) {
+    let clear = true;
+    for (let i = 1; i <= 12; i++) {
+      const x = p.x + axis.x * range*i/12, y = p.y + axis.y * range*i/12;
+      const probe = { x, y, radius: e.radius };
+      resolveWorld(probe, state.room.bounds, walls);
+      if (probe.x !== x || probe.y !== y) { clear = false; break; }
+    }
+    if (clear) return { ...axis, range };
+  }
+  return { ...axes[0], range: 1.15 };
+}
+
 // The opening bird waits at striking distance. Hold the windup until the
 // player answers it, then play the ordinary impact and recovery animation.
 function spar(state, e, def, dist, dx, dy, dt) {
   const p = state.player;
   const a = def.attack;
-  // Test the dodge against the committed peck before following Jack's dash.
+  // Test the dodge against the committed peck while Jack dodges in place.
   if (e.drill === "dodge" && e.mode === "attack" && !e.hitPlayer && p.dodge?.t === 1) {
     state.events.push({ type: "evadePeck" });
     e.hitPlayer = true;
@@ -114,13 +135,16 @@ function spar(state, e, def, dist, dx, dy, dt) {
   }
   e.facing = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
   const defend = e.drill === "block" || e.drill === "dodge";
-  const range = defend ? def.trigger - 0.05 : e.drill === "ranged" ? 3 : 1.15;
-  if (dist > range + 0.01 || (e.drill === "ranged" && dist < 2.8)) {
-    const stride = Math.min(dist - range, def.speed * dt);
+  const lane = e.lane ??= practiceLane(state, e);
+  const range = defend ? def.trigger - 0.05 : e.drill === "ranged" ? lane.range : 1.15;
+  const tx = dx + lane.x * range, ty = dy + lane.y * range;
+  const remaining = Math.hypot(tx, ty);
+  if (remaining > 0.01) {
+    const stride = Math.min(1, def.speed * dt / remaining);
     e.mode = "chase";
     e.t = 0;
-    e.x += e.facing.x * Math.max(-def.speed * dt, stride);
-    e.y += e.facing.y * Math.max(-def.speed * dt, stride);
+    e.x += tx * stride;
+    e.y += ty * stride;
     return;
   }
   if (!defend) { e.mode = "idle"; return; }
