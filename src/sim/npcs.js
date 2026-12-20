@@ -6,7 +6,7 @@
 // is the speaker name in dialogue; `dialogue` (optional) is a conversation id from
 // assets/dialogue/dialogue.json. `facing` is south | north | west | east.
 
-export const NPC_FOOTPRINT = { w: 0.7, d: 0.5 }; // default collision box, in world units
+export const NPC_FOOTPRINT = { w: 1, d: 0.65 }; // default collision box, in world units
 export const FACINGS = ["south", "north", "west", "east"];
 
 export function validateNpcs(room) {
@@ -27,7 +27,16 @@ export function npcBox(n) {
   return { x: n.x, y: n.y - d / 2, w, h: d };
 }
 
+// Release the stationary footprint before spawning followers or resolving a saved position.
+export function releaseRecruits(state, hasFlag) {
+  if (state.room.cast) state.colliders = state.colliders.filter(b => !b.until || !hasFlag(b.until));
+}
+
 export function buildNpcColliders(room) {
   validateNpcs(room);
-  return (room.npcs || []).map((n) => ({ id: `npc:${n.id}`, kind: "npc", ...npcBox(n) }));
+  const waiting = (room.cast || []).filter(n => n.homeRoom === room.id);
+  return [...(room.npcs || []), ...waiting].map(n => ({
+    id: `npc:${n.id}`, kind: "npc", ...npcBox(n),
+    ...(n.joinedWhen && { until: n.joinedWhen })
+  }));
 }

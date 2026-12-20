@@ -203,7 +203,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         if (party.some((c) => c.id === n.id)) continue;
         const c = {
           ...n,
-          hidden: mel ? !first : room.id !== "dry_village",
+          hidden: n.homeRoom !== room.id,
           facing: { x: 1, y: 0 },
           height: mel ? 1 : 0.82
         };

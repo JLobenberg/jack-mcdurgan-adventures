@@ -11,7 +11,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
   shortcuts.id = "shortcuts";
   const actions = [
     ["M", "Start", "Menu", openMenu],
-    ["I", "RS", "Backpack", openPack],
+    ["I", "Click RS", "Backpack", openPack],
     ["Tab", "View", "Journal", openJournal],
     ["R", "LT", "Brew", brew],
     ["Q", "Y", "Drink", drink]

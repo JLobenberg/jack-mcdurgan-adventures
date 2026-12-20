@@ -84,14 +84,14 @@ export default {
 
   // Things to find (backpack items; collected once, remembered in the save). Scattered by the landmarks; the pack holds 10 slots.
   pickups: [
-    { id: "find_pretzel", kind: "pub_pretzel", x: 17.5, y: 19.8 },        // by the road sign
+    { id: "find_pretzel", kind: "pub_pretzel", x: 18, y: 19.5 },        // by the road sign
     { id: "find_yeast", kind: "yeast_clump", x: 8.5, y: 15.5 },          // behind the west bush
     { id: "find_peat", kind: "spiced_peat", x: 22.5, y: 13.5 },
     { id: "find_stave", kind: "oak_stave", x: 4.5, y: 11.5 },            // under the lone west tree
     { id: "find_iron", kind: "iron_band", x: 31.5, y: 11.8 },            // at the big rock
     { id: "find_tap", kind: "brass_tap", x: 27.5, y: 7.5 },              // north bush
     { id: "find_sock", kind: "mismatched_sock", x: 25.5, y: 26.3 },      // by the south rock
-    { id: "find_pebble", kind: "painted_pebble", x: 39.5, y: 27.3 },
+    { id: "find_pebble", kind: "painted_pebble", x: 39.15, y: 27.45 },
     { id: "find_token", kind: "corkscrew_token", x: 43.5, y: 12.3 }      // under the lone east tree
   ],
 

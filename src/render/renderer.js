@@ -1,3 +1,4 @@
+import { NPC_FOOTPRINT } from "../sim/npcs.js";
 import { drawFist, handle } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
@@ -133,7 +134,7 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       npcSprites.set(n.id, { spr, actions, base: n.facing, portrait, sh, worldH });
     } else {
-      const fp = n.footprint || { w: 0.7, d: 0.5 };
+      const fp = n.footprint || NPC_FOOTPRINT;
       const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
       m.renderOrder = sortOrder(n.y, true);
       scene.add(m);

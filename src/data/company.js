@@ -15,8 +15,8 @@ export const places = {
   dry_fields: "Eastern Farms"
 };
 export const cast = [
-  actor("melvin", "Melvin", "melvin", 19, 11.25),
-  actor("pants", "Mr. Farty Pants", "mr-farty-pants", 38, 27)
+  { ...actor("melvin", "Melvin", "melvin", 19, 11.25), homeRoom: START, joinedWhen: "co_affliction" },
+  { ...actor("pants", "Mr. Farty Pants", "mr-farty-pants", 38, 27), homeRoom: "dry_village", joinedWhen: "co_friends" }
 ];
 function adapt(source, id) {
   const room = structuredClone(ROOMS[source]);
@@ -200,8 +200,8 @@ function interior(id, x, y, inn) {
 }
 interior("dry_tap", 14, 14, true);
 interior("dry_office", 15, 7, false);
-// Apply footprint-compatible variants only to the new rooms. Barrel and
-// pillar placements borrow rock collision shapes and keep their own art.
+// Apply woodland variants only to the new rooms. Custom scenery can
+// override the base rock footprint in sim/props.js.
 const woodland = {
   "rock-small-a": "rock-moss-small-a",
   "rock-large-a": "rock-moss-large-a",

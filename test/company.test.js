@@ -364,3 +364,53 @@ test("portrait page breaks keep the same cue and resume at the saved source line
   assert.equal(resumed.dialogue.view().index, 2);
   assert.match(resumed.dialogue.view().text, /^Another evening/);
 });
+
+test("walking and dodging stop at sign edges, props, villagers and waiting companions", () => {
+  for (const [room, x, y, dialogue] of [
+    [START, 19.7, 5, "dry-north-sign"],
+    [START, 19, 11.25],
+    [START, 20.85, 18.8],
+    ["dry_village", 30, 16],
+    ["dry_village", 38, 27],
+    ["dry_village", 10.1, 7],
+    ["dry_village", 37, 17.75, "company-lane"]
+  ]) {
+    const state = createState(companyRooms[room], propDefs);
+    state.enemies = [];
+    Object.assign(state.player, { x, y: y + 1.25 });
+    for (let i = 0; i < 35; i++) step(state, { moveX: 0, moveY: -1, dodge: i === 0 }, 1 / 60);
+    assert.ok(Math.abs(state.player.y - y - state.player.radius) < 1e-6, room + " at " + x);
+    if (dialogue) assert.equal(findInteractable(state)?.target.dialogue, dialogue);
+  }
+});
+
+test("recruits release their former positions on load and step aside when approached", () => {
+  for (const [room, id, x, y] of [[START, "melvin", 19, 11.25], ["dry_village", "pants", 38, 27]]) {
+    const story = createStory(joined);
+    const initial = createState(companyRooms[room], propDefs);
+    Object.assign(initial.player, { x, y });
+    const { state } = visit(room, story, makeSave(initial, story));
+    assert.ok(!state.colliders.some(b => b.id === "npc:" + id));
+    assert.deepEqual([state.player.x, state.player.y], [x, y]);
+    const c = state.party.find(n => n.id === id);
+    Object.assign(state.player, { x: 15, y: 18 });
+    Object.assign(c, { x: 16, y: 18 });
+    state.enemies = [];
+    for (let i = 0; i < 20; i++) {
+      step(state, { moveX: 1, moveY: 0 }, 1 / 60);
+      assert.ok(Math.hypot(c.x - state.player.x, c.y - state.player.y) >= 0.79);
+    }
+    assert.ok(state.player.x > 16.9);
+  }
+});
+
+test("company pickups have a full player footprint clear of props and barriers", () => {
+  for (const room of Object.values(companyRooms)) {
+    const state = createState(room, propDefs);
+    for (const item of room.pickups || []) {
+      for (const box of activeColliders(state)) {
+        assert.ok(!resolveCircleAabb({ ...item }, state.player.radius, box), room.id + " " + item.id);
+      }
+    }
+  }
+});

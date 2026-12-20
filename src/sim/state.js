@@ -1,5 +1,5 @@
 import { buildColliders, buildTriggers } from "./props.js";
-import { buildNpcColliders } from "./npcs.js";
+import { buildNpcColliders, releaseRecruits } from "./npcs.js";
 import { buildEnemies } from "./enemies.js";
 import { PLAYER_MAX_HP } from "./damage.js";
 import { buildGates, activeColliders } from "./gates.js";
@@ -21,6 +21,7 @@ export function restoreState(state, data) {
   // leaves Jack stuck (wedged between solid pieces), use the room's starting spot instead.
   // Restore gates before collision resolution so an unlocked doorway stays passable.
   for (const gate of state.gates) if (gate.openWhen) gate.open = !!data.story?.flags?.[gate.openWhen];
+  releaseRecruits(state, key => data.story?.flags?.[key]);
   const cols = activeColliders(state);
   resolveWorld(p, state.room.bounds, cols);
   const stuck = cols.some((b) => {

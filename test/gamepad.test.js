@@ -211,7 +211,10 @@ test("How to Play and pause controls switch together while open", () => {
       const bindings = new Map(view.lines);
       assert.equal(bindings.get("Pack help / Craft help"), help);
       assert.equal(bindings.get("Skip a lesson"), skip);
-      if (mode === "pad") assert.match(bindings.get("Open backpack"), /RS/);
+      if (mode === "pad") {
+        assert.match(bindings.get("Open backpack"), /Click right stick .*RS/);
+        assert.match(bindings.get("Tankard check"), /Click left stick .*LS/);
+      }
       assert.ok(bindings.has("Save to this slot"));
       assert.ok(bindings.has("Quests, tutorials and maps"));
     }

@@ -1,3 +1,4 @@
+import { releaseRecruits } from "./npcs.js";
 import { activeColliders } from "./gates.js";
 import { resolveCircleAabb } from "./collision.js";
 import { hurtEnemy } from "./enemies.js";
@@ -18,14 +19,15 @@ function visible(a, b, boxes) {
   return true;
 }
 
-// No health, hurtbox or blocking footprint. The party follows a short trail of
-// Jack's actual steps. Members can leave it to fight only with a clear approach.
+// Recruited members yield to Jack instead of pinning him in a doorway.
+// The party follows Jack’s trail and only leaves it to fight with a clear approach.
 export function syncParty(state, story, scene) {
   if (!state.room.cast) return;
   state.party ||= [];
+  releaseRecruits(state, key => story.get(key));
   const boxes = activeColliders(state);
   for (const [i, n] of state.room.cast.entries()) {
-    if (!story.get(i ? "co_friends" : "co_affliction") || state.party.some((c) => c.id === n.id)) continue;
+    if (!story.get(n.joinedWhen) || state.party.some((c) => c.id === n.id)) continue;
     const p = state.player;
     const spots = [1, -1, 0].map((k) => ({ x: p.x + (i ? 1 : -1) * k, y: p.y + 0.7 }));
     if (scene === (i ? "friends" : "affliction")) spots.unshift(point(n));
@@ -117,5 +119,22 @@ export function stepParty(state, dt) {
     c.x += amount * c.facing.x;
     c.y += amount * c.facing.y;
     c.walk += amount;
+  }
+  // Separate feet after both Jack and his companions have moved. Bias a
+  // head-on contact to the side so we don't push a follower down the road.
+  const gap = p.radius + 0.4;
+  for (const [i, c] of state.party.entries()) {
+    const d = distance(c, p);
+    if (d >= gap) continue;
+    const angle = d ? Math.atan2(c.y - p.y, c.x - p.x) : Math.PI / 2;
+    const ahead = (c.x - p.x) * p.vx + (c.y - p.y) * p.vy > 0;
+    const side = (c.y - p.y) * p.vx - (c.x - p.x) * p.vy || (i ? 1 : -1);
+    const turn = Math.sign(side) * 0.22;
+    for (const offset of [ahead ? turn : 0, 0, -turn, 0.6, -0.6, 1.2, -1.2, Math.PI]) {
+      const q = { x: p.x + gap * Math.cos(angle + offset), y: p.y + gap * Math.sin(angle + offset) };
+      if (!safe(c, q, state, boxes)) continue;
+      Object.assign(c, q);
+      break;
+    }
   }
 }

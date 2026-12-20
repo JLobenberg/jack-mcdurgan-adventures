@@ -22,12 +22,22 @@ function defFor(room, propDefs, placement) {
   return def;
 }
 
+// Several placements reuse a small rock or fence definition for a wider sprite.
+const artFootprints = {
+  "barrel-pair": { w: 2.5, d: 0.9 },
+  "toppled-cart": { w: 2.75, d: 0.9 },
+  "fermentation-vat": { w: 2.5, d: 1.25 },
+  "half-built-stone-wall": { w: 2, d: 1 },
+  "stump-with-key": { w: 1.5, d: 0.75 },
+  "jammed-fence-latch": { w: 1.5, d: 1 }
+};
+
 export function buildColliders(room, propDefs) {
   const out = [];
   (room.props || []).forEach((p, i) => {
     const def = defFor(room, propDefs, p);
     if (!def.blocks) return;
-    const { w, d } = def.footprint;
+    const { w, d } = artFootprints[p.art] || def.footprint;
     out.push({ id: `${p.id}#${i}`, kind: def.category, x: p.x, y: p.y - d / 2, w, h: d });
   });
   return out;

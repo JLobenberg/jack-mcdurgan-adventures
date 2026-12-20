@@ -189,7 +189,7 @@ writeManifestGroup("props", "props", [
   P("fence-h-a", fenceH(), { w: 1.0, d: 0.25 }, true),
   P("fence-v-a", fenceV(), { w: 0.25, d: 1.0 }, true),
   P("wall-stone-a", wall(), { w: 1.0, d: 1.0 }, true),
-  P("sign-a", sign(), { w: 0.25, d: 0.25 }, true)
+  P("sign-a", sign(), { w: 1, d: 0.55 }, true)
 ]);
 writeManifestGroup("buildings", "buildings", [
   P("house-small-a", house(), { w: 4, d: 3 }, true, { doors: [{ id: "front", x: 0, w: 1, d: 0.5, target: "house-small-a-interior" }] })

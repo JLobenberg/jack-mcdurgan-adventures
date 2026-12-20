@@ -112,7 +112,7 @@ export const tutorials = [
     steps: [
       {
         keys: "Press I. Move with the arrows and press Enter to pick an item. Confirm again to use it. Esc backs out.",
-        pad: "Press RS to open the backpack. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
+        pad: "Click the right stick (RS) to open the backpack. Move with the D-pad and press A to pick an item. Press A again to use it. B backs out.",
         mouse: "Click Backpack. Click an item to pick it, then click it again to use it. Click × to close."
       }
     ]
@@ -175,7 +175,7 @@ export const tutorials = [
         item: "hops",
         done: (c) => c.pack,
         keys: "Press I to open the backpack. Combine Hops and Water to make a Fresh Foam Refill.",
-        pad: "Press A on Backpack or press RS. Combine Hops and Water to make a Fresh Foam Refill.",
+        pad: "Press A on Backpack or click the right stick (RS). Combine Hops and Water to make a Fresh Foam Refill.",
         mouse: "Click Backpack. Combine Hops and Water to make a Fresh Foam Refill."
       },
       {
