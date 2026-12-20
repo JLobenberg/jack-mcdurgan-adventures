@@ -248,7 +248,7 @@ test("Melvin holds the leaf until interrupted and returns to idle for the reveal
   assert.equal(dialogueFrame(melvin, "leaf", 2, 0), null);
 });
 
-test("laughter is confined to the four scripted laughs and settles after two cycles", () => {
+test("laughter is confined to the five scripted laughs and settles after two cycles", () => {
   const laugh = actionArt["mr-farty-pants-laugh"];
   for (const [scene, lines] of Object.entries(companyLines)) {
     lines.forEach(([name, text], i) => {
@@ -259,7 +259,7 @@ test("laughter is confined to the four scripted laughs and settles after two cyc
         assert.equal(dialogueFrame(laugh, scene, i, .64), 0);
         assert.equal(dialogueFrame(laugh, scene, i, 1.28), null);
       }
-      assert.equal(frame !== null, ["pies4", "pies18", "friends5", "business15"].includes(scene + i));
+      assert.equal(frame !== null, ["pies4", "pies12", "pies23", "friends5", "business15"].includes(scene + i));
     });
   }
 });
@@ -277,10 +277,10 @@ const [gag] = JSON.parse(readFileSync("assets/art-staging/character-animation-ba
 test("pie scene releases sound and cloud together once, then settles without a loop", () => {
   let plays = 0;
   const play = () => plays++;
-  assert.equal(createFartCue(gag, "pies", 16, play), null);
+  assert.equal(createFartCue(gag, "pies", 21, play), null);
   assert.equal(createFartCue(gag, "friends", 17, play), null);
-  assert.equal(createFartCue(null, "pies", 17, play), null);
-  const cue = createFartCue(gag, "pies", 17, play);
+  assert.equal(createFartCue(null, "pies", 22, play), null);
+  const cue = createFartCue(gag, "pies", 22, play);
   assert.deepEqual(cue(.449), { action: gag.id, frame: 2, cloud: null });
   assert.equal(plays, 0);
   assert.deepEqual(cue(.450), { action: gag.id, frame: 3, cloud: 0 });

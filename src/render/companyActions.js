@@ -1,6 +1,17 @@
+import { pieBanter } from "../data/companyLines.js";
+
+// The supplied sheets use the original pie scene's line numbers. Reuse
+// the first belly laugh for the stiff drink, then resume the old cues.
+export function artLine(scene, line) {
+  if (scene !== "pies" || line < 11) return line;
+  if (line < 11 + pieBanter.length) return line === 12 ? 4 : -1;
+  return line - pieBanter.length;
+}
+
 // Dialogue time is local to a source line, independent of its page breaks.
 // Hold the last pose while reading. Laughter gets two beats before settling.
 export function dialogueFrame(sheet, scene, line, seconds) {
+  line = artLine(scene, line);
   const cue = sheet?.sceneCues[scene];
   if (!cue) return null;
   let ms = Math.round(seconds * 1000);
@@ -55,7 +66,7 @@ function onceFrame(durations, ms) {
 
 // One instance per source line. No timers that can outlive skipped dialogue.
 export function createFartCue(sheet, scene, line, play) {
-  if (!sheet?.sceneCues[scene]?.includes(line)) return null;
+  if (!sheet?.sceneCues[scene]?.includes(artLine(scene, line))) return null;
   let released = false;
   return seconds => {
     const ms = Math.round(seconds * 1000);

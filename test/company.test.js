@@ -253,3 +253,17 @@ test("Melvin's introduction resumes old search lines and new banter without shif
     resumed.hear("leaf");
   }
 });
+
+test("saves from before the extra jokes keep their place in both introductions", () => {
+  const meadow = visit(START, createStory({
+    co_pint: true, co_wake: true, co_chicken: true, co_first: true, co_gravy: true,
+    leaf_banter: true, line_leaf: 12
+  }));
+  meadow.move(17, 12);
+  meadow.dialogue.update(60);
+  assert.match(meadow.dialogue.view().text, /^If you've quite finished/);
+  const village = visit("dry_village", createStory({ co_tap: true, co_publican: true, line_pies: 17 }));
+  village.move(36, 27);
+  village.dialogue.update(60);
+  assert.equal(village.dialogue.view().text, "Well, the name checks out.");
+});

@@ -1,4 +1,4 @@
-import { wakeBanter } from "../data/companyLines.js";
+import { wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
@@ -220,7 +220,13 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
             c.height = 1;
           }
           if (i >= 2 && search < -1) v.mug = 0.4;
-          if (i === 5) v.height = 1 - 0.1 * Math.abs(Math.sin(beat * Math.PI * 3));
+          const laughAt = wakeBanter[i - 5]?.[2]?.laughAt;
+          if (laughAt != null) {
+            const laugh = clamp((t - laughAt) / 0.95);
+            const bounce = Math.sin(laugh * Math.PI * 5);
+            v.height = 1 - 0.13 * Math.abs(bounce);
+            v.dx = 0.07 * bounce;
+          }
           if (i === 2) v.dx = -Math.sign(v.facing.x) * bob * 0.38;
           if (search === 7) v.dx = Math.sin(beat * 12) * 0.1;
         } else if (mel) {
@@ -235,11 +241,11 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
             v.walking = i !== 6 && beat < 1;
           }
         } else {
-          c.facing = toward(c, i === 8 && key === "pies" ? party[0] : p);
+          c.facing = toward(c, key === "pies" && i >= 8 && i < 11 + pieBanter.length ? party[0] : p);
           c.height = key === "pies" && i < 5 ? 0.79 : 1;
           if (key === "pies") {
             if (i === 5) c.x += Math.sign(c.facing.x) * 0.45 * bob;
-            if (i === 17) {
+            if (gag) {
               Object.assign(c, gag?.(t));
               v.facing = toward(p, party[0]);
             }

@@ -1,13 +1,31 @@
-// Act I, Part 1. Each tuple is a speaker and a complete line before pagination.
+// Act I, Part 1. Each tuple is a speaker and a complete line before pagination. Jack’s laugh can specify a delay in seconds.
 export const wakeBanter = [
-  ["Jack", "OHOHOHO! You're dead!"],
+  ["Jack", "OHOHOHO! You're dead!", { laughAt: 0 }],
   ["Melvin", "Yes. I was rather upset about it at the time."],
   ["Jack", "Ah, forgive me. I've a few pints in me. Did you have a good wake?"],
   ["Melvin", "Apparently. I was the last to leave."],
   ["Jack", "Ha! Here, I'll buy the pair of you a drink."],
   ["Melvin", "There's only one of me."],
   ["Jack", "Oh, thank God. I thought the other poor devil was dead as well."],
+  ["Jack", "OHOHOHOHO! Ah, here. What'll you have?", { laughAt: 0 }],
+  ["Melvin", "Nothing, thank you. I haven't had a drop since I died."],
+  ["Jack", "So you're... you're..."],
+  ["Melvin", "Don't."],
+  ["Jack", "DEAD SOBER! OHOHOHOHOHO!", { laughAt: 0.26 }],
+  ["Melvin", "I knew I should've stayed in bed."],
+  ["Jack", "Aye, but who'd have been there to WAKE you?"],
+  ["Jack", "OHOHOHOHO! A WAKE! D'you get it? A WAKE!", { laughAt: 0 }],
+  ["Melvin", "I was at it."],
+  ["Jack", "BAHAHAHAHA! Oh, sweet suffering Jaysus...", { laughAt: 0 }],
   ["Melvin", "If you've quite finished, I was looking for something."]
+];
+
+export const pieBanter = [
+  ["Mr. Farty Pants", "And here I was about to offer you a stiff drink."],
+  ["Mr. Farty Pants", "HO HO HO HO! A STIFF drink!"],
+  ["Melvin", "Oh, good. There are two of you."],
+  ["Jack", "That's what I said to him!"],
+  ["Melvin", "Yes, Jack. I remember."]
 ];
 
 export const lines = {
@@ -73,6 +91,7 @@ export const lines = {
     ["Mr. Farty Pants", "Good heavens, you're a little pale, my friend!"],
     ["Melvin", "I'm dead."],
     ["Mr. Farty Pants", "Ah! That would explain it!"],
+    ...pieBanter,
     ["Jack", "We're investigating the disappearance of beer from this valley."],
     ["Mr. Farty Pants", "A dreadful business, Jack. Simply dreadful."],
     ["Jack", "We're going to put an end to it."],

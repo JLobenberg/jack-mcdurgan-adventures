@@ -1,5 +1,5 @@
 import { defense, textFor } from "../data/tutorials.js";
-import { lines, wakeBanter } from "../data/companyLines.js";
+import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { places } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
@@ -108,7 +108,11 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     // laugh or preserve the exact line once the search had resumed.
     if (key === "leaf" && !story.get("leaf_banter") && index >= 5) {
       index = index < 9 ? 5 : index + wakeBanter.length - 4;
+    } else if (key === "leaf" && story.get("leaf_banter") === true && index >= 12) {
+      // The first version of the wake had eight lines, including Melvin's cutoff.
+      index += wakeBanter.length - 8;
     }
+    if (key === "pies" && !story.get("pie_banter") && index >= 11) index += pieBanter.length;
     return Number.isInteger(index) && lines[key][index] ? index : 0;
   }
   function begin(key) {
@@ -197,7 +201,10 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         if (lastBeat !== beat) {
           lastBeat = beat;
           age = 0;
-          story.apply({ ["line_" + scene]: beat, ...(scene === "leaf" && { leaf_banter: true }) });
+          const progress = { ["line_" + scene]: beat };
+          if (scene === "leaf") progress.leaf_banter = 2;
+          if (scene === "pies") progress.pie_banter = true;
+          story.apply(progress);
           stage.cue(scene, beat);
         }
         age += dt;
