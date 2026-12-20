@@ -25,6 +25,12 @@ export default {
   id: "schnitzelfritz_01",
   bounds: { minX: 0, minY: 0, maxX: W, maxY: H },
   playerStart: { x: 15, y: 21 },
+  // Named arrival points and doorways (the world graph, src/data/world/adventure_graph.js, decides where each portal leads).
+  spawns: { spawn_home: { x: 15, y: 21 } },
+  portalZones: {
+    east: { x: 47.4, y: 18.5, w: 1.2, h: 4 },
+    west: { x: 0.6, y: 18.5, w: 1.2, h: 4 }
+  },
 
   // Music: the title screen loops musicTitle; in game the playlist alternates (ids: assets/audio/music/manifest.json).
   musicTitle: "quiet-morning-in-schnitzlefritz",
@@ -47,7 +53,6 @@ export default {
   // Nothing alive yet: the world is empty on purpose. Add the first NPC or enemy here.
   enemies: [], targets: [], npcs: [], interactables: [], pickups: [], gates: [], obstacles: [],
 
-  // The road continues east and west: link neighbouring rooms here, for example
-  //   { id: "road-east", x: 47, y: 18.5, w: 1.6, h: 2, to: { room: "<next room id>", x: 2, y: 18.5 } }
+  // The east and west ends of the road are portals from the world graph (shut for now). One-off walk-in zones go here.
   exits: []
 };

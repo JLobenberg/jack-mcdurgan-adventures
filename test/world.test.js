@@ -30,13 +30,22 @@ test("Jack's valley room: right size, terrain map matches its bounds, Jack start
 });
 
 // ---- the world graph --------------------------------------------------------------------------------
-import { WORLD_GRAPH } from "../src/data/rooms.js";
+import { WORLD_GRAPHS } from "../src/data/rooms.js";
+const WORLD_GRAPH = WORLD_GRAPHS.valley;
 import { validateWorldGraph, OPPOSITE, applyWorldGraph } from "../src/world/graph.js";
 import { inZone } from "../src/sim/index.js";
 import { createStory } from "../src/story/story.js";
 
-test("the world graph is sound: every active link is symmetrical, has a spawn and a placed doorway", () => {
-  assert.deepEqual(validateWorldGraph(WORLD_GRAPH, ROOMS), []);
+test("every world graph is sound: every active link is symmetrical, has a spawn and a placed doorway", () => {
+  for (const [name, g] of Object.entries(WORLD_GRAPHS)) assert.deepEqual(validateWorldGraph(g, ROOMS), [], name);
+});
+
+test("the real campaign's map is its own graph over its own rooms: the village hub with two shut roads", () => {
+  const g = WORLD_GRAPHS.adventure, v = ROOMS.schnitzelfritz_01;
+  assert.equal(campaignById("adventure").start, g.startingRegion);
+  assert.deepEqual(v.exits.filter((z) => z.blocked).map((z) => z.id).sort(), ["portal-east", "portal-west"]);
+  for (const id of Object.keys(g.regions)) assert.ok(!(id in WORLD_GRAPHS.valley.regions) || WORLD_GRAPHS.valley.regions[id].status === "stub", `${id} must not be an active region of the test map`);
+  for (const id of ["clearing_01", "rotten_woods_01", "brewery_dungeon_01"]) assert.ok(!(id in g.regions), `the test room ${id} stays out of the real map`);
 });
 
 test("the pilot spine is wired through the graph: village <-> woods <-> cellar, gated by the same flags as before", () => {
