@@ -3,7 +3,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
 export const lessonIcon = (id) => (id ? iconHtml(iconCell(ICON_FOR, id)) : "");
 
-export function createTutorialView(root, { skip, practice, openPack, openJournal, openMenu, brew, drink }) {
+export function createTutorialView(root, { upperHud, skip, practice, openPack, openJournal, openMenu, brew, drink }) {
   const card = document.createElement("aside"),
     shortcuts = document.createElement("nav");
   card.id = "lesson";
@@ -36,7 +36,8 @@ export function createTutorialView(root, { skip, practice, openPack, openJournal
     });
   }
   shortcuts.hidden = card.hidden = true;
-  root.append(card, shortcuts);
+  upperHud.append(card);
+  root.append(shortcuts);
   card.onclick = (e) => {
     if (e.target.closest("[data-skip]")) skip();
     if (e.target.closest("[data-practice]")) practice();
@@ -71,7 +72,6 @@ export function createTutorialView(root, { skip, practice, openPack, openJournal
       card.hidden = !lesson;
       if (!lesson) return;
       card.classList.toggle("beside", inventory);
-      card.classList.toggle("below", !!lesson.below);
       const cancel = device === "pad" ? "B" : device === "mouse" ? "Clear pick" : "Esc";
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;

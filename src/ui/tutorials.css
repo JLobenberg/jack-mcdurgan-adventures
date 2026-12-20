@@ -76,22 +76,17 @@
   border-color: #fff1c7;
 }
 #lesson {
-  position: absolute;
-  top: 5%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(158 * var(--unit));
+  position: relative;
+  width: clamp(calc(80 * var(--unit)), calc(128 * var(--unit) - 48px), calc(108 * var(--unit)));
   z-index: 9;
 }
-#lesson.below {
-  top: auto;
-  bottom: 3%;
+/* The backpack hides Party. Use the free strip to its right, below fullscreen. */
+#upper-hud:has(#lesson.beside:not([hidden])) {
+  right: calc(6 * var(--unit));
+  top: max(48px, calc(4 * var(--unit)));
 }
 #lesson.beside {
-  left: 2%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: calc(87 * var(--unit));
+  width: calc(90 * var(--unit));
 }
 #lesson strong {
   color: #f1d38a;

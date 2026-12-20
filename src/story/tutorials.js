@@ -37,7 +37,6 @@ export function createTutorials(story, definitions = tutorials) {
           title: step.title || t.title,
           item: step.item === "water" && c.picked === "water" ? "hops" : step.item || t.item,
           move: step.move,
-          below: step.move && c.below,
           position: index + 1,
           total: t.steps.length,
           target: step.target,
@@ -147,7 +146,6 @@ export function createFieldGuide(state, story) {
       const context = {
         meadow,
         training: !!bird,
-        below: bird && bird.y < p.y,
         drill: drill(),
         brewLesson: meadow && story.get("co_affliction") &&
           (story.get("lesson_sparring") === -1 || story.get("lesson_foam") === -1 || p.loadout.fill < ATTACKS.splash.cost),

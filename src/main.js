@@ -199,7 +199,9 @@ function practiceMove() {
   if (practice === "block") clickBlock = true;
   else actions.press(practice, { moveX: 0, moveY: 0 });
 }
+const upperHud = document.getElementById("upper-hud");
 const lessons = createTutorialView(stageEl, {
+  upperHud,
   skip: skipLesson, practice: practiceMove, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
 });
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
@@ -238,7 +240,7 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
-const renderParty = room.cast && createPartyHud(stageEl, room.cast, portraits);
+const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
