@@ -17,8 +17,8 @@
       "height": 128,
       "opaque": 8192,
       "transparent": 0,
-      "colors": 21,
-      "sha256": "5da7281b038e87615c79e7df340724d983cbe6606a5f153dcdcaeb09c8ebb27a"
+      "colors": 22,
+      "sha256": "74e2c31eed2e265ec90cb2111f4a8c9af9053d7a36a67d9b8000c6f2243f2f91"
     },
     "environment-palette.png": {
       "width": 38,
@@ -33,64 +33,64 @@
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 4,
-      "sha256": "c1ae824ad221edd5ea728900b002b84043ddab87dd4023983f7bb2069de1aaed"
+      "colors": 5,
+      "sha256": "e1b616d75139d96dfd3bbe709bd2abfa775b77ae8f2a7d8836067af7c9016098"
     },
     "tiles/lush-grass-b.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 4,
-      "sha256": "663b2de61a019eefa504f1d6d832bdac7878132398a498cb07904b16074e2e92"
+      "colors": 5,
+      "sha256": "9b492f9907bf27f98e635a91256013e3e36f955e6f1bc5fb11ec7ee41228f021"
     },
     "tiles/lush-grass-c.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 4,
-      "sha256": "db086cc1f241e6d5ce17c3b1bce4421e87f8b52be315e72abf0ae1cc084ccca3"
+      "colors": 5,
+      "sha256": "b28a2c4b318442c5e7171b9cf0d8a64c1fdcce66ec4f7e0422649d6ad263f847"
     },
     "tiles/lush-grass-d.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 4,
-      "sha256": "0b0164a4d083d4c5efd18278f785609cb2af10c701cb4ed088bb707624f2015c"
+      "colors": 5,
+      "sha256": "fd559d442198de2a7191ae04132ee3d592015ab6d03d0f33350b2fe1d4bf6056"
     },
     "tiles/village-grass-a.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 3,
-      "sha256": "660ce794d0801be26ce14311d3ebb77d126a6de8d32916691bb5e7ac44c0384c"
+      "colors": 4,
+      "sha256": "b98ff7b498096d8282983b09fac90c1a0f096111b013564ff60dfa1f2fdb770d"
     },
     "tiles/village-grass-b.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 3,
-      "sha256": "045b527a248328afcf8fce3c7ad9331e1cbf9dff15aabeff06ca0579c6e531e9"
+      "colors": 4,
+      "sha256": "b15c8d60e771ae1b7fe4fdb179ac4c68f574770a89ccfc7bd981ee672f0ea6a7"
     },
     "tiles/village-grass-c.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 3,
-      "sha256": "033bd99e11a143cf4227c3854f2ddea21e8f6b88a50e1263624e4ea7fde1195b"
+      "colors": 4,
+      "sha256": "fe6e744040032874deaeafcd256e024ee1381b26224b200722a46bc212482e88"
     },
     "tiles/village-grass-d.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 3,
-      "sha256": "1a8986ec6b8d5143a79b23b195518f23f89e548ad6bddebc9b0957deace41bf8"
+      "colors": 4,
+      "sha256": "a858463b705daf2973c4bcd8e355e1e5f2a73763f408eb95afd33c03e2074fa3"
     },
     "tiles/woodland-grass-a.png": {
       "width": 16,
@@ -98,7 +98,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "09481d78e81056298d9b52a332b182540671a79923260d383340793d044bf544"
+      "sha256": "a8f1dfc8e3b9d726504ab391276169614e8a0e3d06392d1635fb9900fcd511bc"
     },
     "tiles/woodland-grass-b.png": {
       "width": 16,
@@ -106,7 +106,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "cb67b122c88ef3e417fdf27ec570ce8d475a0db79bb921536c043332a26ccf84"
+      "sha256": "8254e0a9fd7f35704f758491843d44e2f1329716f10dbf5821817d8209059135"
     },
     "tiles/woodland-grass-c.png": {
       "width": 16,
@@ -114,7 +114,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "f63fc84ddfdde64544edcd98c1ac1cd7a2dcc58f1e0216bcb01aa4045f59675c"
+      "sha256": "072f70fe4f1f6957dd82c47f62ed0667fe0a7505aa1ab1de620a7e02696e8302"
     },
     "tiles/woodland-grass-d.png": {
       "width": 16,
@@ -122,39 +122,39 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "85fa63c75608a79918fe2c71de9b57d9d0c57fed5984ad4df225967f1b232280"
+      "sha256": "87fc39ba35c382f9dd6a8c6568d6f5c46123da2a8e39c1fa34fc7bfa0842431b"
     },
     "tiles/clover-grass-a.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 7,
-      "sha256": "e8a4c5cd829618f94ca9f60d94413bedf9ed166584b7c4fa1e868e928daf4983"
+      "colors": 8,
+      "sha256": "7227b551b139d41b32db909271dd80544fca032777076528ffc172cd9ab3c1d2"
     },
     "tiles/clover-grass-b.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 7,
-      "sha256": "bc2ecfda1684bc7bf3d213f105fc3a7f9818f953d25237c735312f89bd72e57d"
+      "colors": 8,
+      "sha256": "0439b6fbaa8042548ada0bc382504f8a8ce4815914a27c430fe33fc95dee3426"
     },
     "tiles/clover-grass-c.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 7,
-      "sha256": "45606d0b1ffe097f6fb9bbcf67aada148ca16cfc2733425bf74e54ee3c142cb1"
+      "colors": 8,
+      "sha256": "3e69409f750886296cc89740746445bafcc72c35d1797ec3b8ef92778ec6356f"
     },
     "tiles/clover-grass-d.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 7,
-      "sha256": "9577824a9666968b63eac28120a60b981ba650b71a2ef93c49affc21932f4ab4"
+      "colors": 8,
+      "sha256": "09a8dd187706bbd5739c4a9062483f438bd167ce56070fd166f5d492b0399428"
     },
     "tiles/mossy-ground-a.png": {
       "width": 16,
@@ -162,7 +162,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "26397a93045ac62daa190811b433c1e73f36b885f4038762aa0433c031a123f2"
+      "sha256": "05057b688c7ffe9678c4f219cefda1814ade8f1367fb6cbecbbdccf7c69478e0"
     },
     "tiles/mossy-ground-b.png": {
       "width": 16,
@@ -170,7 +170,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "e849899c3045e309145e6c83a429f976be82737d2b997bea73e242d8af71ea7b"
+      "sha256": "e20eb848eaf76fbabd21aaa346913ef6da7886d3b5b1088068da78bc26419477"
     },
     "tiles/mossy-ground-c.png": {
       "width": 16,
@@ -178,7 +178,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "5044e1eacd07a5bab9f8216d01aba80f841200ed8c5735f72d0a4ebdd58a1044"
+      "sha256": "bbeac7335f2f4cccb371667d459a991ffbf02f02fcebb355f28f08b931ccbba5"
     },
     "tiles/mossy-ground-d.png": {
       "width": 16,
@@ -186,15 +186,15 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 4,
-      "sha256": "5be10f9b818dcb887a153fcf1e500035b570239cdf79e1b260644938bc4a8c05"
+      "sha256": "89d58e6559ed6af0d7050b9e931da426c80acb4abf7425151746ef0d43eacb5f"
     },
     "tiles/wildflower-grass-a.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 8,
-      "sha256": "ab5a0aabd81d14464cb1e92bcbe77deb56464142e002e38eaeedc1039183db20"
+      "colors": 10,
+      "sha256": "2f8439729b8dde0e4b18a375b681df3a94ef96ae2bf4341abfe6045cd1a63ca1"
     },
     "tiles/wildflower-grass-b.png": {
       "width": 16,
@@ -202,15 +202,15 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 10,
-      "sha256": "2e4ec043266e1473da2c18b883f04de627d018f4688ba62563c1dad23701f41a"
+      "sha256": "0326ab3cee2ce456c31d31f714ab8aae328b36176f7cf1836aff5275396dcd33"
     },
     "tiles/wildflower-grass-c.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 9,
-      "sha256": "073f31eff51ffd825a6002a1bd7c4a1f0c3dd027112c981329623b23ec809b77"
+      "colors": 10,
+      "sha256": "09f24c1cdccad58121d35c72b45b60bd8275d7475b431eea9d8e0e651d30bef5"
     },
     "tiles/wildflower-grass-d.png": {
       "width": 16,
@@ -218,47 +218,47 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 10,
-      "sha256": "a6ae98b2ec7ba2e62d2847d857090137fd89ac68fd2672b5437847de17ddd99b"
+      "sha256": "feaeea82c86ab6afc374afd2a8b90e96bebabe378af888002022319597a58ad6"
     },
     "tiles/tall-grass-a.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 6,
-      "sha256": "97a834b9083f39aa726a77afb345279abd4293453710c72265923c10d1aed41e"
+      "colors": 7,
+      "sha256": "b6adeb74ec2828c0d0f48b3d462d3808b269486a701b4f8f21316e54c0e7ef89"
     },
     "tiles/tall-grass-b.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 6,
-      "sha256": "e680b22dc25ee9126c02fde0d938d0d1e846707e4917336e8ef9de6d931a4d89"
+      "colors": 7,
+      "sha256": "c000096628efe2e0db1d3d2e7753b13cf2e8d90fc2845db471456ac85e676059"
     },
     "tiles/tall-grass-c.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 6,
-      "sha256": "56e4461c7c6697a30ed49424b68199240ada8ba0642ce63ae0d9e9bd44ea9aae"
+      "colors": 7,
+      "sha256": "b902ba43b8159f10f50ec3e076c887c2f757df4fae9e05972a10592f2d56e601"
     },
     "tiles/tall-grass-d.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 6,
-      "sha256": "7c2e512a6d3d2f344cd1099423fe6092baf93818ec9af0ca675da39e337eb4c1"
+      "colors": 7,
+      "sha256": "7a0983dbdb816bc4fac98b888fae2fe5d1ac69e6802ed695769e4e2013911dab"
     },
     "tiles/worn-grass-a.png": {
       "width": 16,
       "height": 16,
       "opaque": 256,
       "transparent": 0,
-      "colors": 5,
-      "sha256": "4f3b51e1c88c120936570647777a9207113c04c56d12be8ab1fb9a57ef830d17"
+      "colors": 6,
+      "sha256": "1c9576185ae8e129e38f4c0938bcdf0ac79f20daaacfc709834e7d8dedbbc498"
     },
     "tiles/worn-grass-b.png": {
       "width": 16,
@@ -266,7 +266,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 6,
-      "sha256": "55bde0fdc3da39808d426318103a428a932af27971e6be60c681f639877f996c"
+      "sha256": "aef5783335d133989e55e9cf0376f852d892f940a0ba443a900b11aacc0c4834"
     },
     "tiles/worn-grass-c.png": {
       "width": 16,
@@ -274,7 +274,7 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 6,
-      "sha256": "2b4ebf7f492f16703aab2d801aca5c8814312925b27cd27fa554df68b0663635"
+      "sha256": "2776bf0f2dba8e3d6db2071ed04fcc1cac7bd30f13967378402ca46b222cf258"
     },
     "tiles/worn-grass-d.png": {
       "width": 16,
@@ -282,47 +282,47 @@
       "opaque": 256,
       "transparent": 0,
       "colors": 6,
-      "sha256": "2755b19e47d89bd79f6f60a4873fb808a3581d75d3d5e816d80e9b0a7bead101"
+      "sha256": "cc6868b15584af24e4ea3ec35090ce64135fc752fc873943df940b0e3a74475e"
     },
     "decals/clover-a.png": {
       "width": 16,
       "height": 16,
-      "opaque": 32,
-      "transparent": 224,
-      "colors": 3,
-      "sha256": "16433d301a7e69e4cdcb2cb250048e4b16b0627f8c34e41b8e0ff453785d0259"
+      "opaque": 39,
+      "transparent": 217,
+      "colors": 4,
+      "sha256": "58602d3e34364d7d0c6a97c00b4bb6083894edb9990c85db30083bcd6d4c3cd5"
     },
     "decals/clover-b.png": {
       "width": 16,
       "height": 16,
-      "opaque": 33,
-      "transparent": 223,
-      "colors": 3,
-      "sha256": "9c22733a7ac0664ca8cd50623ff558d9ebcd44b6abf153e2a59a313ea9892404"
+      "opaque": 38,
+      "transparent": 218,
+      "colors": 4,
+      "sha256": "629c14d406629d1e4c6ba578e31cf2e662d30f18faa3976463ad54e01f715be2"
     },
     "decals/clover-c.png": {
       "width": 16,
       "height": 16,
-      "opaque": 32,
-      "transparent": 224,
-      "colors": 3,
-      "sha256": "b5542373d9ad02535ba0fc175765b90e7f560261b86ed06dcf1795e273623325"
+      "opaque": 54,
+      "transparent": 202,
+      "colors": 4,
+      "sha256": "9dad033bce8d1544de9b82cb8ee942548bcc1c8fb91a2f3ea7411b452efc62ee"
     },
     "decals/clover-d.png": {
       "width": 16,
       "height": 16,
-      "opaque": 33,
-      "transparent": 223,
-      "colors": 3,
-      "sha256": "db51fdd7b55a4f1e8a93a8cbe706ec4d4f2719aa93e2a795b4fa7f8bf3d72e6c"
+      "opaque": 37,
+      "transparent": 219,
+      "colors": 4,
+      "sha256": "1bdad126e9d4d3f6b6b6a9486ee9b5cf797a95977d690118811ab10e1f2e7c94"
     },
     "decals/wildflowers-a.png": {
       "width": 16,
       "height": 16,
-      "opaque": 14,
-      "transparent": 242,
-      "colors": 5,
-      "sha256": "efcaebda93e9ffa8a13aa172291f0606cc5361ee8198871b8703ba6aa9f10452"
+      "opaque": 27,
+      "transparent": 229,
+      "colors": 7,
+      "sha256": "902a875decde45ed956372faa071d045933774fbaafcf4f05d1fdb56bb9034c8"
     },
     "decals/wildflowers-b.png": {
       "width": 16,
@@ -330,55 +330,55 @@
       "opaque": 17,
       "transparent": 239,
       "colors": 7,
-      "sha256": "68405b3a920a9e02afce5340295aecdfb79de8f48a8f72d7ef4084e2b5787a9e"
+      "sha256": "f3b74340869322b3c5e6b2d9a552c2aab956b97a6b930981c864e9a8683bf9c5"
     },
     "decals/wildflowers-c.png": {
       "width": 16,
       "height": 16,
-      "opaque": 13,
-      "transparent": 243,
-      "colors": 6,
-      "sha256": "634238e7b44f09fa8b2797f754c79906123c4a6dad1fa6c6f04430e84ca50034"
+      "opaque": 27,
+      "transparent": 229,
+      "colors": 7,
+      "sha256": "e67ff5b774c4a4a21b0c205eb1a9db0d486edcdf4f67b23ab2eee18dddfae6c4"
     },
     "decals/wildflowers-d.png": {
       "width": 16,
       "height": 16,
-      "opaque": 17,
-      "transparent": 239,
+      "opaque": 31,
+      "transparent": 225,
       "colors": 7,
-      "sha256": "2ac5e38255c153ac75656cc73c8d801043c84eb98cf31ef527825776d3b3b70f"
+      "sha256": "682574c28a4a4e0ae224bb03486159968c5adc30ef8344503141df5d58a6e34c"
     },
     "decals/grass-tuft-a.png": {
       "width": 16,
       "height": 16,
-      "opaque": 25,
-      "transparent": 231,
+      "opaque": 35,
+      "transparent": 221,
       "colors": 5,
-      "sha256": "a9c22ab9f903528739c99eb1782c8564fff90dc99f83c47fa1b0113ef12dd920"
+      "sha256": "94c9defc74a16ff8d35540f86195abd3064e89d5a2c48c2c4762c47cc6b17b11"
     },
     "decals/grass-tuft-b.png": {
       "width": 16,
       "height": 16,
-      "opaque": 24,
-      "transparent": 232,
+      "opaque": 29,
+      "transparent": 227,
       "colors": 5,
-      "sha256": "3b81c99315af20dc0c2b85e5078161bb1acba6b5186d9c3ec4330282e0318c55"
+      "sha256": "4314815128663fb66af48e37ae13dd3ca7e30623aa74f76fd50c0010b34a477f"
     },
     "decals/grass-tuft-c.png": {
       "width": 16,
       "height": 16,
-      "opaque": 26,
-      "transparent": 230,
+      "opaque": 37,
+      "transparent": 219,
       "colors": 5,
-      "sha256": "fade8acaa432fccad51d1c3a0a7dc6694e45a7475f15f0d9c2afa14441785555"
+      "sha256": "21b09f5d59bebc98407804defb781fe164cf4dade086404f0d1361230a8250df"
     },
     "decals/grass-tuft-d.png": {
       "width": 16,
       "height": 16,
-      "opaque": 20,
-      "transparent": 236,
+      "opaque": 31,
+      "transparent": 225,
       "colors": 5,
-      "sha256": "aacedfff2cbde0f706dadb11622241f4d9d66f6288494ce8f5546cb7ee628d29"
+      "sha256": "1e3a6f8f8201da424364cf68234c0128fe0b0c5fbe4c19a0a48b8d9a88edf6a7"
     }
   }
 }

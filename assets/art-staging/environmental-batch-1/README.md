@@ -1,7 +1,15 @@
 # Environmental Batch 1 — Grass & Meadows
 
-Status: **staged for director review; technically validated, not integrated**.
+Status: **revision 2 — staged for director review; technically validated, not integrated**.
 Original art authored directly at 16 × 16 pixels, using deliberately placed square pixel clusters and discrete upper-left highlights. No high-resolution illustration was resampled. This is the foundational environmental palette proposal for Schnitzelfritz Valley.
+
+## Revision 2 — organic ground-cover refinement
+
+- Redrew all 32 native terrain tiles and 12 native decals. The 16 px grid, 64 × 128 atlas, tile IDs, atlas coordinates, decal anchors, and full master palette are unchanged.
+- Replaced prominent recurring edge strokes with quieter compatible edge connectors. The edge pixels themselves changed; all revised files are meant to be used together. The original staged version remains available in Git history (commit `e4273409b22f3446ba38afa7aaf26b3d3a3d838f`).
+- Meadow variants have distinct small blade silhouettes and broad subdued swaths; short village turf is intentionally quieter for combat. Moss cushions use irregular connected lobes with recessed rather than raised-rock shadows. Clover is rendered with separated lobes; daisies and pink blooms have stronger silhouettes, and tall-grass clusters have varied outlines. Worn areas are irregular shallow scuffs.
+- The scale preview adds a few offset ground decals in natural pockets rather than placing all accents on the grid. This is a recommendation for art placement only, not a change to the game renderer.
+- All 20,480 same-group boundary comparisons were re-run on the revised art; zero partial-alpha and off-palette pixels. Full game checker and live playtest remain outside this staged asset review.
 
 ## Repository audit
 
@@ -31,7 +39,8 @@ Reviewed at commit `dfe012c40ae983eb5aaad7e61751db078c97fe08`:
 ## Review at game scale
 
 The previews are separate from production art. All tile and sprite enlargement is integer nearest-neighbor; text and layout are preview-only.
-- [Contact sheet](previews/contact-sheet.png) — all 32 tiles at 6×.
+- [Before/after refinement comparison](previews/refinement-comparison.png) — identical 8×8 variant arrangement for grass, with clover, moss and wildflower strips.
+- [Contact sheet](previews/contact-sheet.png) — all 32 refined tiles at 6×.
 - [Palette preview](previews/palette-preview.png).
 - [8×8 sample fields](previews/tile-fields-8x8.png) — every family tested at high density; flower/worn/tall families are accent tiles, not intended as whole-room base fills.
 - [Seam check](previews/seam-review-8x8.png) — identical tile repeat and mixed lush variants.
@@ -44,7 +53,7 @@ The previews are separate from production art. All tile and sprite enlargement i
 - Use short grass through village combat and walking areas; use lush grass around the clearing and meadows. Decorate sparingly in irregular pockets. Prefer irregular mixed variants, not equally spaced repeated flowers, tufts or worn patches.
 - The six meadow categories share an identical boundary signature. Dark woodland and moss form a distinct mutually compatible boundary group. Meadow-to-woodland transitions are not included; do not place those two groups adjacent in a seamless open field yet.
 - Existing grass coordinates can be mapped to the first atlas row during the eventual integration; this atlas is **not** a drop-in replacement for the active terrain image. Grass-to-dirt, grass-to-stone and grass-to-path masks will need to match the approved grass palette in later batches. No dirt roads, cobblestones, trees, cellar tiles or animated terrain in this delivery.
-- No existing code or assets changed. The staging manifest is not a live terrain manifest. Do not wire it in automatically until the director approves the look and integration strategy.
+- No live code or active assets changed. This revision replaces only its own staged art PNGs and preview/validation documentation. The staging manifest is not a live terrain manifest. Do not wire it in automatically until the director approves the look and integration strategy.
 - Validation: run `node assets/art-staging/environmental-batch-1/verify.mjs` in a repository checkout. It tests the exact file format using the game's own PNG decoder, dimensions, manifest atlas cells, individual/atlas pixel identity, hard alpha, zero off-palette visible pixels, no embedded color metadata, clean decal bounds and every same-group edge pairing. 20,480 comparisons pass. Visual previews were inspected separately. The full game's `npm run check-assets` and playtest were not run from this scratch environment; it is not a complete repository checkout, and the usual checker only visits live assets.
 
 ### Source asset blob IDs used for the audit
