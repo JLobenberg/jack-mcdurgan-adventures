@@ -48,7 +48,7 @@ export function rottenWoods() {
       if (n%2) put(n%7 ? "fern-a" : "rock-moss-small-a",x+1,y+1);
     }
   }
-  put("village-waypost",37.5,59);
+  put("fallen-log-a",36,59);
   inspect(r,prop("sign-a",37,53),"forest-fork","Timber Road","read the fingerpost",[
     {lines:["West · Logging camp and old shrine. East · Brewery carts to the Root Cellar. No racing on the bend."]}]);
   // The logging camp's last delivery is still strapped to the cart.

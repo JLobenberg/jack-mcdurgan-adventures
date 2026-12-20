@@ -145,6 +145,8 @@ export function createFieldGuide(state, story) {
       const bird = train();
       const context = {
         meadow,
+        mechanisms: state.room.id === "dry_root",
+        readPlan: story.get("root_plan") || story.get("root_air"),
         training: !!bird,
         drill: drill(),
         brewLesson: meadow && story.get("co_affliction") &&

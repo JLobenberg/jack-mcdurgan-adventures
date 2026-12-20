@@ -40,6 +40,17 @@ export function link(room, direction, other, entry, flag, message) {
     when: flag ? { [flag]: true } : undefined, lockedMessage: message });
 }
 
+// Keep the physical gate just inside the walk-in zone. A blocked exit
+// also guards against loading a slot behind a closed gate.
+export function gate(room, side, flag) {
+  const { x, y, w, h } = room.portalZones[side];
+  const anchor = room.spawns[side];
+  room.gates.push({ id: side, openWhen: flag,
+    x: w > h ? x : anchor.x + Math.sign(x - anchor.x),
+    y: h > w ? y : anchor.y + Math.sign(y - anchor.y),
+    w: w > h ? w : .5, h: h > w ? h : .5 });
+}
+
 export function join(a, side, b, back, flag, message) {
   link(a, side, b, back, flag, message);
   link(b, back, a, side);

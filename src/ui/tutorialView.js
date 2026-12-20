@@ -95,7 +95,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
       const key = device === "pad" ? (lesson.move ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
-      const button = lesson.move || inventory || (lesson.id === "refill" && lesson.position === 1)
+      const button = lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
         ? ""
         : "<button data-pack>Backpack</button>";
       card.innerHTML = `<strong>${lesson.title} · ${lesson.position + "/" + lesson.total}</strong>

@@ -46,6 +46,15 @@ export const drills = [
 // Guided entries remain queued until their conditions are satisfied.
 export const tutorials = [
   {
+    id: "sluice", category: "movement", title: "Cellar mechanisms",
+    trigger: c => c.mechanisms, available: c => c.mechanisms,
+    steps: [{
+      keys: "Face the cellar plan and press E to read it. Use E on the pump handles to the north. Open gates stay open.",
+      pad: "Face the cellar plan and press A to read it. Use A on the pump handles to the north. Open gates stay open.",
+      done: c => c.readPlan
+    }]
+  },
+  {
     id: "heal",
     category: "health",
     title: "Recover hearts",

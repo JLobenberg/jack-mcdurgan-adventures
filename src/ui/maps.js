@@ -4,12 +4,13 @@ import { companyRooms, places } from "../data/company.js";
 import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
 
 const oldTown = "schnitzelfritz_01";
-const outdoors = (id) => (companyRooms[id]?.indoor ? "dry_village" : id);
+const outdoors = (id) => companyRooms[id]?.dungeon?.id ?? (companyRooms[id]?.indoor ? "dry_village" : id);
 const company = {
   dry_arrival: [150, 116],
   dry_orchard: [54, 116],
   dry_crossing: [150, 82],
   dry_forest: [150, 14],
+  dry_root: [247, 14],
   dry_village: [150, 48],
   dry_fields: [247, 48]
 };
@@ -115,7 +116,7 @@ function world(story, state) {
   ]
     .map(([x, y]) => at(x, y, tree + at(7, 4, tree) + at(13, -2, tree)))
     .join("");
-  return `${paper}${groves}${at(280, 23, compass)}
+  return `${paper}${groves}${at(54, 15, compass)}
     <path fill="none" stroke="#957043" stroke-width="1" d="M12 21l9 -10 7 8 5 -5 7 7M211 68l9 -12 8 8 6 -7 10 12M80 84l8 -10 8 10"/>
     <path d="${path}" stroke="#855328" stroke-width="2" stroke-dasharray="3 2"/>
     ${nodes

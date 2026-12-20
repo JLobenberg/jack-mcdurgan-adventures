@@ -34,7 +34,7 @@ export function companyObjective(story, room, padMode = false) {
     "dry_fields",
     "Search the eastern farms for Nell, the missing brewery cart driver."
   ];
-  const title = done
+  const title = story.get("co_knocking") && room !== "dry_fields" ? places[room] : done
     ? "Trouble on the Farms"
     : story.get("co_publican")
       ? "The Dry Tap Affliction"
@@ -51,7 +51,19 @@ export function companyObjective(story, room, padMode = false) {
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
   if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
   if (room === "dry_fields") text = "Investigate the aggressive livestock.";
-  if (story.get("co_knocking")) text = "Part 1 complete · Explore with your company.";
+  if (story.get("co_knocking")) {
+    text = ({
+      dry_fields: "West to town, then north to the woods.",
+      dry_village: "Explore the woods beyond the north gate.",
+      dry_forest: "Follow the cart road east to the Root Cellar.",
+      dry_root: story.get("root_drain") ? "Take the east sluice to the vats." : "Check the pumps north of the stairs.",
+      dry_pump: story.get("root_drain") ? "South to the stairs. Stores lie west." : "Inspect the two handles by the vats.",
+      dry_stores: "Return east to the pumps.",
+      dry_vats: story.get("root_waves") ? "North to the Guardian’s vault." : "Clear the vat floor.",
+      dry_vault: "Dodge the Guardian’s marked strikes."
+    })[room] || "Part 1 complete · Explore with your company.";
+    if (story.get("root_done")) text = room === "dry_vault" ? "Take the north hoist to the woods." : "Root Cellar clear · Explore the valley.";
+  }
   return {
     number: 1,
     title,

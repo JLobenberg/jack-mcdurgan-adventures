@@ -1,3 +1,4 @@
+import { rootCellar } from "./world/rootCellar.js";
 import { rottenWoods } from "./world/woods.js";
 import { link, join } from "./world/sites.js";
 // Separate IDs keep existing Dry Valley saves playable without reinterpreting their flags.
@@ -140,6 +141,11 @@ village.interactables.find((i) => i.id === "lane-sign").dialogue = "company-lane
 const forest = rottenWoods();
 forest.cast = cast;
 rooms.push(forest);
+for (const room of rootCellar(forest)) {
+  room.cast = cast;
+  places[room.id] = room.name;
+  rooms.push(room);
+}
 join(village, "north", forest, "south", "co_knocking", "The logging road opens after the trouble at the farms.");
 for (const side of ["west"])
   village.exits.push({
