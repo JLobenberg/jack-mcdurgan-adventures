@@ -1,3 +1,4 @@
+import { places } from "../data/company.js";
 import { SLOT_IDS, adventureSlot } from "../save/slots.js";
 import graph from "../data/world/adventure_graph.js";
 
@@ -50,11 +51,11 @@ export function createSlotMenu({ freshSave, input, defaultName = () => "", stora
     },
     view() {
       const entry = screen === "slots" ? slots[selected] : slot;
-      const location = graph.regions[entry?.room]?.name || "";
+      const location = graph.regions[entry?.room]?.name || places[entry?.room] || "";
       const heading = { slots: entry?.occupied ? location : entry ? "New adventure" : "",
         manage: location, create: "Enter your name", rename: "Edit your name",
         delete: `Are you sure you want to delete ${slot?.name}'s save?\nThis cannot be undone.` };
-      return { screen, selected, items: rows(), small: "The Dry Valley",
+      return { screen, selected, items: rows(), small: entry?.occupied && !places[entry.room] ? "The Dry Valley" : "Act I · The Unlikely Company",
         big: screen === "slots" ? "Choose a save" : screen === "delete" ? "Delete slot " + slot.id + "?" : "Slot " + slot.id,
         heading: error || (screen === "manage" ? slot.name + " · " : "") + heading[screen],
         nameInput: screen === "create" ? defaultName(slot.id) : screen === "rename" ? slot.name : undefined };

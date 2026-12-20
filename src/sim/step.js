@@ -1,3 +1,4 @@
+import { stepParty } from "./party.js";
 // The single place simulation state is advanced. One call = one fixed tick.
 import { applyIntent } from "./movement.js";
 import { resolveWorld } from "./collision.js";
@@ -99,6 +100,7 @@ export function step(state, intent, dt) {
   stepProjectiles(state, dt);
 
   if (p.invuln > 0) p.invuln -= 1; // before enemies act, so a fresh hit keeps its full window
+  stepParty(state, dt);
   stepEnemies(state, dt);
   stepHazards(state);
   if (p.dodgeI > 0) p.dodgeI -= 1; // the launch tick is also protected

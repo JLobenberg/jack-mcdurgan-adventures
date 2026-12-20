@@ -14,7 +14,14 @@ export function createJournal(stage, quests, story, resources = () => ({ hops: 0
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task } = objective();
+      const { number, title, text, task, company, location } = objective();
+      if (company) {
+        const party = story.get("co_friends") ? "Jack · Melvin · Mr. Farty Pants" : story.get("co_affliction") ? "Jack · Melvin" : "Jack";
+        el.innerHTML = `<h3>Act I · The Unlikely Company</h3><div class="q"><b>${title}</b>
+          <span>${text} ${text === task ? "" : task}</span></div>
+          <div class="meta">${location}<br>${party}<br>Hops ${hops} · Water ${water}</div>`;
+        return;
+      }
       const clues = [
         ["dry_sample", "Blue residue in the farm water."],
         ["dry_seal", "Someone dug up through the cemetery."],

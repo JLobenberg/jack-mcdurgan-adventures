@@ -1,0 +1,236 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createState, step, indexDefs, activeColliders } from "../src/sim/index.js";
+import { resolveCircleAabb } from "../src/sim/collision.js";
+import { readFileSync } from "node:fs";
+
+const json = (f) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
+const propDefs = {
+  ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"),
+  ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets")
+};
+import { companyRooms, START } from "../src/data/company.js";
+import { createStory } from "../src/story/story.js";
+import { createDialogue } from "../src/dialogue/dialogue.js";
+import { createCompany, companyObjective, exchanges } from "../src/story/company.js";
+import { evaluateTriggers } from "../src/story/triggers.js";
+import { stepParty } from "../src/sim/party.js";
+import { restoreVictories, restoreState } from "../src/sim/state.js";
+import { makeSave, sanitizeSave } from "../src/save/save.js";
+import { findInteractable, inZone } from "../src/sim/index.js";
+
+function visit(id, story, save) {
+  const state = createState(companyRooms[id], propDefs),
+    conversations = {};
+  if (save) {
+    const data = sanitizeSave(save, state.room, 5);
+    story.load(data.story);
+    restoreState(state, data);
+  }
+  restoreVictories(state, story);
+  const dialogue = createDialogue({ conversations, story });
+  const stage = {
+    sound() {},
+    pose() {},
+    cue() {},
+    end() {},
+    caption(name, text) {
+      this.text = text;
+    }
+  };
+  const director = createCompany({ state, story, dialogue, conversations, stage, notify() {} });
+  function advance() {
+    dialogue.update(60);
+    dialogue.advance();
+    director.update(0.05);
+  }
+  function move(x, y) {
+    Object.assign(state.player, { x, y });
+    director.update(0.05);
+  }
+  function hear(key) {
+    director.update(0.05);
+    for (let i = 0; i < 40 && dialogue.isOpen && !story.get("co_" + key); i++) advance();
+    assert.equal(story.get("co_" + key), true, key);
+  }
+  function win() {
+    for (const e of state.enemies) e.hp = 0;
+    assert.equal(evaluateTriggers(state.room.triggers, state.enemies, story), 1);
+    restoreVictories(state, story);
+  }
+  return { state, stage, dialogue, director, advance, move, hear, win };
+}
+
+test("the screenplay resumes on the saved line, recruits once and ends at the farm handoff", () => {
+  const story = createStory();
+  let run = visit(START, story);
+  run.director.update(0.1);
+  assert.equal(run.state.enemies.length, 0);
+  run.advance();
+  run = visit(START, story, makeSave(run.state, story));
+  run.director.update(0.1);
+  assert.equal(run.dialogue.view().index, 1);
+  run.hear("pint");
+  run.hear("wake");
+  run.move(16, 16);
+  run.hear("chicken");
+  assert.equal(run.state.enemies.length, 1);
+  run.win();
+  run.hear("gravy");
+  run.move(17, 12);
+  run.hear("leaf");
+  run.hear("affliction");
+  assert.equal(run.state.party.length, 1);
+  assert.ok(
+    !run.state.colliders.some((box) => resolveCircleAabb({ ...run.state.player }, run.state.player.radius, box))
+  );
+  run = visit("dry_crossing", story);
+  for (let i = 0; i < 6; i++) run.director.update(8);
+  assert.equal(run.state.enemies.length, 2);
+  run.win();
+  run.hear("assist");
+  run = visit("dry_village", story);
+  run.move(36, 27);
+  assert.equal(run.dialogue.isOpen, false);
+  run.move(14, 16);
+  run.hear("tap");
+  run = visit("dry_tap", story);
+  run.move(12, 8);
+  run.hear("publican");
+  run = visit("dry_village", story);
+  assert.equal(companyObjective(story, "dry_village").title, "The Dry Tap Affliction");
+  run.move(36, 27);
+  run.hear("pies");
+  run.hear("friends");
+  assert.equal(run.state.party.length, 2);
+  run = visit("dry_office", story);
+  run.move(12, 8);
+  run.hear("business");
+  assert.equal(companyObjective(story, "dry_village").title, "Trouble on the Farms");
+  for (const [room, x, y] of [
+    [START, 19, 11],
+    ["dry_village", 38, 27],
+    ["dry_office", 12, 8],
+    ["dry_crossing", 16, 9]
+  ]) {
+    run = visit(room, story);
+    run.move(x, y);
+    assert.deepEqual(
+      run.state.party.map((c) => c.id),
+      ["melvin", "pants"]
+    );
+    assert.equal(run.director.active, false);
+    assert.equal(run.state.enemies.length, 0);
+  }
+});
+
+const joined = {
+  co_affliction: true,
+  co_friends: true,
+  co_business: true,
+  co_tap: true,
+  co_publican: true,
+  co_pies: true
+};
+test("both party members engage independently without stealing kills or blocking Jack", () => {
+  const { state } = visit("dry_fields", createStory(joined));
+  const [a, b] = state.party;
+  state.enemies.forEach((e, i) => Object.assign(e, { x: i ? b.x : a.x, y: a.y + 0.6 }));
+  for (let i = 0; i < 200; i++) stepParty(state, 1 / 60);
+  assert.deepEqual(
+    state.enemies.map((e) => e.hp),
+    [1, 1]
+  );
+  assert.equal(state.events.filter((e) => e.type === "hit").length, 2);
+  assert.ok(state.party.every((c) => !("hp" in c)));
+  state.enemies = [];
+  for (let i = 0; i < 160; i++) {
+    step(state, { moveX: 1, moveY: 0 }, 1 / 60);
+    for (const c of state.party)
+      assert.ok(!activeColliders(state).some((box) => resolveCircleAabb({ ...c }, 0.24, box)));
+  }
+  assert.ok(state.party.every((c) => c.x > 8 && c.x < state.player.x));
+});
+
+test("optional conversations wait through combat and menus, then play once with cooldowns", () => {
+  const story = createStory(joined),
+    { state, director, stage } = visit("dry_village", story);
+  state.player.vx = 1;
+  state.enemies = [{ hp: 1 }];
+  director.update(50);
+  assert.ok(!stage.text);
+  state.enemies = [];
+  director.update(50, true);
+  assert.ok(!stage.text);
+  for (const id of exchanges) {
+    director.update(2);
+    assert.ok(!stage.text);
+    for (let i = 0; i < 85 && !story.get("co_" + id); i++) director.update(1);
+    assert.equal(story.get("co_" + id), true);
+  }
+  director.update(80);
+  assert.ok(!stage.text);
+});
+test("Jack can walk from each Company room start to every conversation, clue and exit once gates open", () => {
+  for (const id of Object.keys(companyRooms)) {
+    const room = companyRooms[id],
+      state = createState(room, propDefs);
+    const points = room.interactables;
+    const missing = new Set(points.map((p) => p.dialogue));
+    const exits = room.exits.filter((z) => z.to);
+    const pending = new Set(exits.map((z) => z.id));
+    const queue = [room.playerStart],
+      seen = new Set();
+    const { maxX, maxY } = room.bounds;
+    for (const { x, y } of queue) {
+      const key = x + y * 2 * maxX;
+      if (seen.has(key) || x <= 0 || y <= 0 || x >= maxX || y >= maxY) continue;
+      seen.add(key);
+      if (state.colliders.some((c) => resolveCircleAabb({ x, y }, state.player.radius, c))) continue;
+      for (const z of exits) if (inZone({ x, y }, z)) pending.delete(z.id);
+      for (const p of points)
+        if (missing.has(p.dialogue) && Math.hypot(x - p.x, y - p.y) < 2) {
+          Object.assign(state.player, { x, y, facing: { x: Math.sign(p.x - x), y: Math.sign(p.y - y) } });
+          missing.delete(findInteractable(state)?.target.dialogue);
+        }
+      queue.push({ x: x + 0.5, y }, { x: x - 0.5, y }, { x, y: y + 0.5 }, { x, y: y - 0.5 });
+    }
+    assert.deepEqual([...missing, ...pending], [], id);
+  }
+});
+
+test("the party rounds a solid corner and regroups on the far side", () => {
+  const { state } = visit("dry_fields", createStory(joined));
+  state.enemies = [];
+  state.colliders = [{ x: 6, y: 11, w: 2, h: 4 }];
+  for (const [moveX, moveY, ticks] of [
+    [0, -1, 36],
+    [1, 0, 70],
+    [0, 1, 36],
+    [0, 0, 30]
+  ]) {
+    for (let i = 0; i < ticks; i++) {
+      step(state, { moveX, moveY }, 1 / 60);
+      for (const c of state.party) {
+        assert.ok(!resolveCircleAabb({ ...c }, 0.24, state.colliders[0]), c.id);
+      }
+    }
+  }
+  assert.ok(state.party.every((c) => c.x > 7 && Math.hypot(c.x - state.player.x, c.y - state.player.y) < 3));
+});
+
+test("every Company transition has a safe return route and a clear landing", () => {
+  for (const room of Object.values(companyRooms)) {
+    const destinations = [...room.exits.map((e) => e.to), ...room.interactables.map((e) => e.door)].filter(Boolean);
+    for (const to of destinations) {
+      const other = companyRooms[to.room],
+        dest = createState(other, propDefs);
+      assert.ok(
+        other.exits.some((e) => e.to?.room === room.id) || other.interactables.some((i) => i.door?.room === room.id),
+        room.id
+      );
+      assert.ok(!other.exits.some((e) => inZone(to, e)), room.id);
+      assert.ok(!dest.colliders.some((b) => resolveCircleAabb({ ...to }, dest.player.radius, b)), room.id);
+    }
+  }
+});

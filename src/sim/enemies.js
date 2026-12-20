@@ -128,7 +128,7 @@ export function stepEnemies(state, dt) {
       }
       e.t += 1;
       if (e.t >= attackTotal(a)) { e.mode = "chase"; e.t = 0; e.hitPlayer = false; }
-    } else if (p.defeated || dist > def.sight) {
+    } else if (p.defeated || dist > (state.room.encounterSight ?? def.sight)) {
       e.mode = "idle";
     } else if (dist <= def.trigger) {
       e.mode = "attack"; e.t = 0; e.hitPlayer = false;

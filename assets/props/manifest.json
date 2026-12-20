@@ -407,6 +407,63 @@
       "blocks": true,
       "overhead": false,
       "doors": []
+    },
+    {
+      "id": "pie-table",
+      "file": "pie-table.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 2.8,
+        "d": 0.85
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "tap-board",
+      "file": "tap-board.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "office-board",
+      "file": "office-board.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 0.4,
+        "d": 0.25
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
     }
   ]
 }

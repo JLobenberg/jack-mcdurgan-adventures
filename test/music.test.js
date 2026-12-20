@@ -1,3 +1,4 @@
+import { companyRooms } from "../src/data/company.js";
 // Music player logic with a fake audio element (no browser, no sound).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -190,7 +191,7 @@ test("every room has a gameplay rotation, with no adjacent takes or title theme"
   assert.equal(theme.loop, true);
   const used = new Set();
   const song = id => id.replace(/-take-\d+$/, "");
-  for (const { musicPlaylist: ids } of Object.values(ROOMS)) {
+  for (const { musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {
     assert.ok(ids.length >= 2);
     assert.equal(new Set(ids).size, ids.length);
     for (const [i, id] of ids.entries()) {

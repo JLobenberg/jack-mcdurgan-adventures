@@ -2,6 +2,9 @@ import { adventureSlot, SLOT_IDS } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
+import { companyRooms, START } from "./data/company.js";
+import { createCompany, companyObjective } from "./story/company.js";
+import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
 import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
@@ -62,7 +65,7 @@ if (newGame) {
 }
 const rawSave = newGame ? null : saves.read();
 const debugRoom = ROOMS[params.get("room")];
-const candidate = debugRoom || ROOMS[rawSave && rawSave.room];
+const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || ROOMS[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = loaded || debugRoom ? candidate : ROOMS[campaign.start];
@@ -152,7 +155,7 @@ if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (adventure) restoreVictories(state, story);
-const objective = adventure ? () => dryObjective(story, room.id) : null;
+const objective = room.cast ? () => companyObjective(story, room.id) : adventure ? () => dryObjective(story, room.id) : null;
 const journal = createJournal(stageEl, quests, story, resources, objective);
 const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -165,7 +168,7 @@ function updateAdventure(dt) {
   if (chapterVersion !== story.version) {
     chapterVersion = story.version;
     const { number, title, text } = objective();
-    chapter.textContent = `Ch. ${number} · ${title}\n${text}`;
+    chapter.textContent = room.cast ? title + "\n" + text : `Ch. ${number} · ${title}\n${text}`;
   }
   if (!celebrated && story.get("dry_done") && !pausedForUI()) {
     if (!rumbleTime) { manualSave(); renderer.shake(0.6); rumble.play("kill"); }
@@ -183,6 +186,9 @@ function updateAdventure(dt) {
 }
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
 const hud = createHud(stageEl);
+const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer);
+const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
+  stage, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
 function interact() {
   if (dialogue.isOpen) {
@@ -192,7 +198,17 @@ function interact() {
     return;
   }
   if (state.player.defeated) return;
+  if (company && journal.open) return;
+  if (company?.walking) { company.skipLine(); return; }
+  if (company?.active) return;
   const hit = findInteractable(state);
+  if (hit?.target.door) {
+    if (hit.target.id === "dry_office" && !story.get("co_friends")) {
+      hud.say(story.get("co_publican") ? "Follow Eastern Lane to the cottage first." : "Check the tavern south of here first.", 2700);
+      return;
+    }
+    return goToRoom(hit.target.door);
+  }
   if (!hit || !hit.target.dialogue) return;
   if (!dialogue.open(hit.target.dialogue, hit.target.name || "")) return;
   if (hit.kind === "npc") { // the NPC turns to look at Jack
@@ -324,7 +340,11 @@ function checkZones() {
     if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
     const shut = z.blocked || (z.when && !story.matches(z.when));
     if (shut) { // a doorway that is not open: say why, once per visit to it (world graph: lockedMessage)
-      if (z.lockedMessage) { inside.add(z.id); hud.say(z.lockedMessage, 3800); }
+      if (z.lockedMessage) {
+        inside.add(z.id);
+        const chicken = room.id === START && !story.get("co_first");
+        hud.say(chicken ? "There’s a chicken guarding the bend in the road." : z.lockedMessage, 3800);
+      }
       continue;
     }
     if (z.dialogue) {
@@ -354,7 +374,7 @@ function titleAction(action) {
   if (action === "title") { titleMenu = mainMenu; return; }
   if (action === "slots") {
     titleMenu = createSlotMenu({
-      freshSave: () => makeSave(createState(ROOMS[campaignById("adventure").start], propDefs), createStory()),
+      freshSave: () => makeSave(createState(companyRooms[START], propDefs), createStory({ mug_tier: 2 })),
       defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
     });
@@ -502,7 +522,7 @@ function menuInput(code) {
   return false;
 }
 const actions = createActionInput();
-const pausedForUI = () => document.hidden || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+const pausedForUI = () => document.hidden || (company && journal.open) || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
 function clearActions() {
   actions.clear();
   state.player.queuedAction = null;
@@ -539,8 +559,8 @@ window.addEventListener("keydown", (e) => {
   }
   // E / Enter talk; Space only advances a conversation that is already open (in play it is the dodge, see keyboard.js)
   if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(); }
-  if (e.code === "KeyT" && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
-  if (e.code === "Tab") { e.preventDefault(); journal.toggle(); }
+  if (e.code === "KeyT" && !company?.active && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
+  if (e.code === "Tab") { e.preventDefault(); if (!company?.active) journal.toggle(); }
   if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
   if (e.code === "KeyQ" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1);
   const slot = /^Digit([1-4])$/.exec(e.code);
@@ -578,7 +598,7 @@ function padPress(b) {
     return;
   }
   if (b === "start") { if (journal.open) journal.toggle(); else openPause(); return; }
-  if (b === "back") { journal.toggle(); return; }
+  if (b === "back") { if (!company?.active) journal.toggle(); return; }
   if (dialogue.choosing) {
     if (b === "up") { dialogue.moveChoice(-1); sfx.play("move"); }
     else if (b === "down") { dialogue.moveChoice(1); sfx.play("move"); }
@@ -587,6 +607,7 @@ function padPress(b) {
   }
   if (b === "a") interact();
   else if (b === "b") {
+    if (company?.active) return;
     if (dialogue.isOpen) { dialogue.close(); dialogueClosedBy(); } // leave the conversation (its effects only apply when heard to the end)
     else if (journal.open) journal.toggle();
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
@@ -635,7 +656,7 @@ function frame(now) {
 
   const pad = gamepad.poll(frameSeconds);
   if (pad.presses.length || pad.intent.moveX || pad.intent.moveY || pad.intent.attack) setInputMode(true);
-  if (pad.presses.length) music.unlock();
+  if (pad.presses.length) { music.unlock(); stage?.unlock(); }
   const wasPaused = pausedForUI();
   const closingJournal = journal.open && pad.presses.includes("b");
   for (const b of pad.presses) padPress(b);
@@ -655,10 +676,11 @@ function frame(now) {
   if (started && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && adventure) {
     restoreVictories(state, story);
   }
+  if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving);
   if (started && !paused) roomFeedback(frameSeconds);
   syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (started && !pauseOpen && !invOpen && !leaving) checkZones();
+  if (started && !pauseOpen && !invOpen && !leaving && !company?.active && !(company && journal.open)) checkZones();
   if (adventure) updateAdventure(frameSeconds);
   journal.update();
   if (invOpen) drawInventory();
@@ -669,11 +691,12 @@ function frame(now) {
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
     pauseView.show(menu);
   }
-  const near = dialogue.isOpen || pauseOpen ? null : findInteractable(state);
+  const near = company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   dialogueView.render(dialogue.view(), promptFor(near));
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  if (stage) snap.company = stage.visual;
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
@@ -684,7 +707,7 @@ function frame(now) {
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
-  renderer.draw(snap, alpha, paused ? 0 : frameSeconds);
+  renderer.draw(snap, alpha, paused && !company?.active ? 0 : frameSeconds);
   if (guide) {
     guideLabel.hidden = chapter.hidden || story.get("dry_guide");
     if (!guideLabel.hidden) {

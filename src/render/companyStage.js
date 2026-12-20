@@ -1,0 +1,237 @@
+import { paintInterior } from "./interior.js";
+
+const north = { x: 0, y: -1 },
+  south = { x: 0, y: 1 };
+const toward = (a, b) => ({ x: b.x - a.x, y: b.y - a.y });
+const clamp = (t) => Math.min(1, Math.max(0, t));
+
+function pub(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false;
+  const back = document.createElement("canvas");
+  back.width = 384;
+  back.height = 256;
+  paintInterior(back.getContext("2d"), "opening");
+  const jack = new Image(),
+    mug = new Image();
+  jack.src = "assets/sprites/jack.png";
+  mug.src = "assets/sprites/combat/beer-tankard-game.png";
+  return (beat, t) => {
+    const fall = beat === 3 ? clamp(t * 1.55) : 0;
+    const x = 176 + (beat === 2 ? Math.round(Math.sin(t * 41) * Math.exp(-2 * t) * 3) : 0);
+    ctx.drawImage(back, 64, 0, 256, 144, 0, 0, 384, 216);
+    ctx.fillStyle = "#28171a";
+    ctx.fillRect(125, 124, 128, 48);
+    ctx.fillStyle = "#100d14";
+    ctx.fillRect(128, 127, 122, 42);
+    const panel = Math.round(61 * (1 - clamp(fall * 4)));
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? "#6b3825" : "#894427";
+      for (const a of [128, 250 - panel]) ctx.fillRect(a, 127 + i * 8, panel, 7);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 384, 169);
+    ctx.clip();
+    ctx.translate(x, Math.round(fall * fall * 130));
+    ctx.fillStyle = "#361d15";
+    ctx.fillRect(-22, 115, 44, 10);
+    for (const a of [-18, 11]) {
+      ctx.fillRect(a, 122, 7, 29);
+      ctx.fillRect(a, 148, 9, 4);
+    }
+    ctx.fillStyle = "#c47b39";
+    ctx.fillRect(-20, 116, 40, 4);
+    if (jack.naturalWidth) ctx.drawImage(jack, 0, 0, 24, 32, -30, 51, 60, 80);
+    if (mug.naturalWidth) {
+      const sip = beat === 1 ? Math.sin(Math.PI * clamp(t * 0.7)) : 0;
+      ctx.translate(32 - 17 * sip, 101 + (beat ? 9 : 10 - 13 * clamp(t * 2)) - 21 * sip);
+      ctx.rotate(-0.65 * sip);
+      ctx.drawImage(mug, -21, -20, 43, 41);
+    }
+    ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0," + clamp((fall - 0.75) * 4) + ")";
+    ctx.fillRect(0, 0, 384, 216);
+  };
+}
+
+export function createCompanyStage(root, state, story, music, renderer) {
+  const canvas = document.createElement("canvas"),
+    caption = document.createElement("div");
+  canvas.width = 384;
+  canvas.height = 216;
+  canvas.className = "opening";
+  caption.className = "banter";
+  canvas.hidden = caption.hidden = true;
+  root.append(canvas, caption);
+  const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas) : null;
+  let audio;
+  function unlock() {
+    if (!window.AudioContext) return;
+    audio ||= new AudioContext();
+    if (audio.state === "suspended") audio.resume();
+  }
+  for (const event of ["keydown", "pointerdown"]) window.addEventListener(event, unlock, { once: true });
+  function sound(id) {
+    if (music.muted || !audio) return;
+    const tones = {
+      join: [392, 494, 587],
+      creak: [233, 254, 208],
+      crash: [95, 64, 41],
+      toot: [119, 93],
+      slam: [68],
+      cluck: [690, 540]
+    };
+    tones[id].forEach((hz, i) => {
+      const osc = audio.createOscillator(),
+        amp = audio.createGain(),
+        start = audio.currentTime + i * 0.085;
+      osc.type = id === "join" ? "sine" : id === "toot" ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(hz, start);
+      if (id !== "join") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
+      amp.gain.setValueAtTime(0.075, start);
+      amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+      osc.connect(amp).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + 0.27);
+    });
+  }
+  return {
+    visual: {},
+    sound,
+    unlock,
+    caption(name, text) {
+      caption.hidden = !name;
+      if (name && caption.textContent !== name + " · " + text) caption.textContent = name + " · " + text;
+    },
+    cue(key, i) {
+      if (key === "pint" && i === 2) sound("creak");
+      if (key === "chicken" && i === 1) sound("cluck");
+      if (key === "pies" && i === 17) sound("toot");
+      if (key === "business" && i === 14) {
+        sound("slam");
+        renderer.shake(0.32);
+      }
+    },
+    end(key) {
+      if (key === "pint") {
+        sound("crash");
+        renderer.shake(0.42);
+      }
+      canvas.hidden = true;
+    },
+    pose(key, i, t) {
+      const { player: p, room, party } = state;
+      const first = room.id === "dry_arrival",
+        meeting = key === "leaf" || key === "affliction";
+      const meal = key === "pies" || key === "friends";
+      const v = (this.visual = { actors: party.map((c) => ({ ...c })) });
+      const beat = clamp(t * 2),
+        bob = Math.sin(beat * Math.PI);
+      if (key === "pint") {
+        canvas.hidden = false;
+        opening(i, t);
+      }
+      if (key === "wake") {
+        canvas.hidden = i !== 0 || t > 1;
+        canvas.style.opacity = String(1 - clamp(t));
+        if (!canvas.hidden) {
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "black";
+          ctx.fillRect(0, 0, 384, 216);
+        }
+        v.height = i ? 1 : 0.42 + 0.58 * clamp(t - 0.35);
+        v.mug = i ? 0 : 0.32 * beat;
+        v.facing = i ? { x: 1, y: 0 } : south;
+      }
+      if (first) {
+        const bird = { id: "bird", x: 16, y: 12, hidden: !!story.get("co_chicken"), facing: south };
+        if (key === "chicken") {
+          v.facing = toward(p, bird);
+          bird.facing = toward(bird, p);
+          v.panY = -1;
+          if (i) {
+            const d = Math.hypot(bird.facing.x, bird.facing.y) || 1;
+            bird.x += (0.55 * beat * bird.facing.x) / d;
+            bird.y += (0.55 * beat * bird.facing.y) / d;
+            bird.moving = beat < 1;
+            bird.walk = beat;
+          }
+        } else bird.height = 0.9 + 0.1 * Math.cos(performance.now() / 240);
+        v.actors.push(bird);
+      }
+      if (key === "gravy") {
+        v.mug = i ? 0 : 0.52;
+        v.height = i ? 1 - 0.16 * bob : 1;
+      }
+      for (const n of room.cast) {
+        const mel = n.id === "melvin";
+        if (party.some((c) => c.id === n.id)) continue;
+        const c = { ...n, hidden: mel ? !first : room.id !== "dry_village", facing: { x: 1, y: 0 }, height: 0.82 };
+        v.actors.push(c);
+        if (c.hidden || !(mel ? meeting : meal)) continue;
+        v.facing = toward(p, c);
+        v.panX = v.facing.x * 0.43;
+        v.panY = v.facing.y * 0.43;
+        if (key === "leaf") {
+          if (i >= 2 && (i < 9 || i >= 14)) {
+            c.facing = i === 15 ? north : toward(c, p);
+            c.height = 1;
+          }
+          if (i >= 2 && i < 8) v.mug = 0.4;
+          if (i === 2) v.dx = -Math.sign(v.facing.x) * bob * 0.38;
+          if (i === 16) v.dx = Math.sin(beat * 12) * 0.1;
+        } else if (mel) {
+          c.height = i === 8 ? 1 - bob * 0.32 : 1;
+          c.facing = toward(c, p);
+          if (i === 6) c.facing = north;
+          if (i >= 5) {
+            v.facing = i < 7 ? south : north;
+            const past = c.y - p.y - 1.15;
+            v.dy = i === 5 ? beat : i === 6 ? 1 : i === 7 ? 1 + (past - 1) * beat : past;
+            v.dx = i < 7 ? 0 : (c.x - p.x - 1.25) * (i === 7 ? beat : 1);
+            v.walking = i !== 6 && beat < 1;
+          }
+        } else {
+          c.facing = toward(c, i === 8 && key === "pies" ? party[0] : p);
+          c.height = key === "pies" && i < 5 ? 0.79 : 1;
+          if (key === "pies") {
+            if ([4, 18].includes(i)) c.height += 0.08 * Math.abs(Math.sin(beat * 10));
+            if (i === 5) c.x += Math.sign(c.facing.x) * 0.45 * bob;
+            if (i === 17) {
+              c.height -= 0.27 * bob;
+              v.facing = toward(p, party[0]);
+            }
+          }
+        }
+      }
+      if (key === "business" || key === "publican") {
+        v.facing = north;
+        v.panY = -1;
+        if (key === "publican") {
+          v.mug = i < 5 ? 0.4 : i === 5 ? 0.4 - 0.65 * beat : -0.25;
+          if (i === 7) v.facing = { x: -1, y: 0 };
+        }
+        if (key === "business" && i === 14) {
+          v.dy = -0.6 * bob;
+          v.mug = 0.45 * bob;
+        }
+      }
+      if (key === "assist") v.facing = { x: -1, y: 0 };
+      if (key === "tap") v.facing = toward(p, { x: 14, y: 14 });
+      if (key)
+        for (const [index, c] of v.actors.slice(0, party.length).entries()) {
+          // Fan out for dialogue so all three faces remain readable at the bar and desk.
+          if (room.indoor || meal || key === "assist") {
+            c.x = p.x + (index ? 1.8 : -1.8);
+            c.y = p.y + 0.24;
+            if (meal) c.x = p.x + (p.x < 38 ? -1.65 : 1.65);
+          }
+          c.moving = false;
+          c.swing = 0;
+          c.facing = room.indoor ? north : toward(c, p);
+          if (key === "publican" && i === 7) c.height = 1 + 0.12 * bob;
+        }
+    }
+  };
+}

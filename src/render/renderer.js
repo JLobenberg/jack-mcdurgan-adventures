@@ -76,7 +76,7 @@ export function createRenderer(canvas, room, opts = {}) {
   // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
   // with props and Jack by feet y, and get a contact shadow like Jack.
   const npcSprites = new Map(); // id -> { spr, base }
-  for (const n of room.npcs || []) {
+  for (const n of [...(room.npcs || []), ...(room.cast || []), ...(room.extraCast || [])]) {
     if (tilted) {
       const portrait = scenery[n.character];
       const url = portrait?.url || characters[n.character];
@@ -90,7 +90,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const sh = buildShadow();
       sh.position.set(n.x, 0.02, n.y);
       scene.add(spr.mesh, sh);
-      npcSprites.set(n.id, { spr, base: n.facing, portrait });
+      npcSprites.set(n.id, { spr, base: n.facing, portrait, sh, worldH });
     } else {
       const fp = n.footprint || { w: 0.7, d: 0.5 };
       const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
@@ -297,9 +297,10 @@ export function createRenderer(canvas, room, opts = {}) {
     // alpha in [0,1] interpolates between the previous and current tick.
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
-      const p = snap.player;
-      const x = p.prevX + (p.x - p.prevX) * alpha;
-      const y = p.prevY + (p.y - p.prevY) * alpha;
+      const pose = snap.company || {};
+      const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;
+      const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);
+      const y = p.prevY + (p.y - p.prevY) * alpha + (pose.dy || 0);
 
       if (debug && !overlayAdded) { // ?debug=1: show collision footprints (red) and door triggers (blue)
         overlayAdded = true;
@@ -441,7 +442,7 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       const atk = p.attack;
       const gd = p.guard;
-      const walking = !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
+      const walking = pose.walking || !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
       const stride = playerStride(x, y, walking);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
       tankard.visible = carried;
@@ -458,8 +459,8 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       if (carried) {
         const grip = gripPose(p, stride);
-        tankard.position.set(x + grip.x, grip.height, y + grip.y);
-        tankard.rotation.z = grip.angle;
+        tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
+        tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         tankard.scale.x = -grip.side;
         setGroupOrder(tankard, sortOrder(y, true) + 2); // sorts with JACK'S feet, not the mug's own position: whatever hides Jack hides the mug too
       }
@@ -514,7 +515,7 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.setFrame(p.dodge ? 1 : stride, row);
         const dash = p.dodge ? Math.sin(Math.PI * p.dodge.t) : 0;
         const brace = atk?.phase === "windup" ? atk.progress : 0;
-        const height = 1 - 0.14 * dash - 0.06 * brace;
+        const height = (pose.height || 1) - 0.14 * dash - 0.06 * brace;
         sprite.mesh.scale.set(1 + 0.1 * dash, height, 1);
         sprite.mesh.position.set(x, spriteH * height / 2, y);
         sprite.mesh.rotation.z = p.dodge ? -0.18 * p.dodge.dx * dash : 0;
@@ -536,7 +537,23 @@ export function createRenderer(canvas, room, opts = {}) {
 
       for (const { spr } of npcSprites.values()) spr.mesh.visible = spr.loaded; // show once the image has loaded
 
-      follow.update(x, y, snap.bounds, frameDt);
+      for (const c of pose.actors || []) {
+        const actor = npcSprites.get(c.id);
+        if (!actor) continue;
+        const { spr, sh, worldH } = actor;
+        sh.visible = spr.mesh.visible = !c.hidden && spr.loaded;
+        if (c.hidden) continue;
+        const lunge = Math.sin(Math.PI * (c.swing || 0) / 18);
+        const ax = c.x + c.facing.x * lunge * 0.35, ay = c.y + c.facing.y * lunge * 0.35;
+        const h = c.height || 1;
+        spr.mesh.scale.y = h;
+        spr.mesh.position.set(ax, worldH * h / 2 + lunge * 0.17, ay);
+        spr.mesh.rotation.z = -c.facing.x * lunge * 0.28;
+        sh.position.set(ax, 0.02, ay);
+        spr.mesh.renderOrder = sortOrder(ay, true);
+        spr.setFrame(c.moving ? 1 + Math.floor(c.walk / 0.31) % 4 : 0, facingToRow(c.facing, ROW.south));
+      }
+      follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;
         const k = Math.max(0, shakeLeft / 0.25) * shakeMag, px = 1 / PIXELS_PER_UNIT;

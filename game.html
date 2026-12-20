@@ -12,6 +12,9 @@
     #stage .player-name { user-select: text; -webkit-user-select: text; caret-color: transparent; }
     #stage .player-name:focus { outline: calc(var(--s) * 1px) solid #fff2cb; }
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
+    .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
+    #dialogue { z-index:6; }
+    .banter { position:absolute; top:15%; left:50%; width:56%; transform:translateX(-50%); background:#1b140fef; color:#fff1c7; text-align:center; font: bold calc(var(--s) * 6px)/1.4 monospace; padding:1%; pointer-events:none; }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
     #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;

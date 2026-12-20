@@ -1,3 +1,4 @@
+import { paintInterior } from "./interior.js";
 import { paintEdges, paintTreeline, paintUnderstory } from "./valleyEdges.js";
 // Ground: the whole room's terrain is painted once onto a canvas (16 px per tile),
 // then shown as one textured plane. Falls back to flat green if no atlas is available.
@@ -25,7 +26,10 @@ export function createGround(room, terrainDef, atlasUrl, propDefs) {
   texture.generateMipmaps = false;
   texture.colorSpace = THREE.SRGBColorSpace;
 
-  if (room.terrain && terrainDef && atlasUrl) {
+  if (room.indoor) {
+    paintInterior(ctx, room.indoor);
+    texture.needsUpdate = true;
+  } else if (room.terrain && terrainDef && atlasUrl) {
     const grid = buildTileGrid(room.terrain);
     const img = new Image();
     img.onload = () => {
