@@ -105,7 +105,7 @@ export function listSaves(campaigns, storage = browserStorage()) {
       raw = text ? JSON.parse(text) : null;
     } catch { raw = null; }
     const ok = hasSaveHeader(raw);
-    return { id: c.id, label: c.label, hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
+    return { id: c.id, label: c.label, ...(c.development && { development: true }), hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
   });
 }
 

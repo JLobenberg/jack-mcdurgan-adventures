@@ -37,8 +37,8 @@ test("no projectile before the active phase; it appears on its first tick and fl
   assert.ok(s.projectiles[0].x > a + 0.5 && s.projectiles[0].y === 20, "travels east");
 });
 
-test("it flies in all four directions (and a diagonal) and hits a target placed that way", () => {
-  for (const [name, [dx, dy]] of Object.entries({ ...DIRS, southeast: [Math.SQRT1_2, Math.SQRT1_2] })) {
+test("it flies in all four directions and hits a target placed that way", () => {
+  for (const [name, [dx, dy]] of Object.entries(DIRS)) {
     const s = createState(arena([dummyEnemy("t", 20 + dx * 4, 20 + dy * 4)]), {});
     s.enemies[0].mode = "idle";
     face(s, [dx, dy]);
@@ -100,10 +100,10 @@ test("a projectile hits only the first enemy in its path, only once, then splash
 test("two enemies side by side: two spills (after the cooldown) hit one each", () => {
   const s = createState(arena([dummyEnemy("up", 25, 19.2), dummyEnemy("down", 25, 20.8)]), {});
   s.enemies.forEach((e) => { e.mode = "idle"; });
-  face(s, [Math.cos(0.15), Math.sin(0.15)]); const ev1 = ticks(s, 30, SPILL);
+  s.player.y = 20.8; face(s, DIRS.east); const ev1 = ticks(s, 30, SPILL);
   s.enemies.forEach((e) => { e.x = e.id === "up" ? 25 : 25; e.mode = "idle"; });
   ticks(s, ATTACKS.spill.cooldown); // wait it out
-  face(s, [Math.cos(-0.15), Math.sin(-0.15)]); const ev2 = ticks(s, 40, SPILL);
+  s.player.y = 19.2; face(s, DIRS.east); const ev2 = ticks(s, 40, SPILL);
   const ids = [...ev1, ...ev2].filter((e) => e.type === "hit").map((e) => e.id);
   assert.equal(ids.length, 2);
   assert.equal(new Set(ids).size, 2, "one each");
@@ -203,4 +203,15 @@ test("defeat and respawn clear projectiles and the cooldown", async () => {
   respawn(s);
   assert.equal(s.projectiles.length, 0);
   assert.deepEqual(s.player.cooldowns, {});
+});
+
+test("diagonal walking retains cardinal melee, ranged and guard aim", () => {
+  for (const button of ["attack","ranged","block"]) for (const [moveX,moveY] of Object.values(DIRS)) {
+    const s = createState(arena());
+    step(s,{moveX,moveY},1/60);
+    const diagonal = {moveX:moveX || 1,moveY:moveY || 1};
+    step(s,diagonal,1/60);
+    step(s,{...diagonal,[button]:true},1/60);
+    assert.deepEqual(s.player.facing,{x:moveX,y:moveY});
+  }
 });

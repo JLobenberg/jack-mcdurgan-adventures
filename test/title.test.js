@@ -89,3 +89,19 @@ test("a named Adventure always opens its slot list, even when another campaign w
   menu.pick(1);
   assert.equal(menu.view().screen, "campaign");
 });
+
+test("development tools retain their own continue, erase and back actions", async () => {
+  const {CAMPAIGNS} = await import("../src/data/campaigns.js");
+  const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c=>({...c,hasSave:c.id==="sandbox"})),slotCampaign:"adventure" });
+  assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
+  menu.pick(1);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Back"]);
+  menu.pick(2);
+  assert.equal(menu.pick(0),"continue:sandbox");
+  menu.pick(1);
+  assert.equal(menu.pick(1),"erase:sandbox");
+  menu.back();
+  assert.equal(menu.view().screen,"development");
+  menu.pick(3);
+  assert.equal(menu.view().screen,"main");
+});

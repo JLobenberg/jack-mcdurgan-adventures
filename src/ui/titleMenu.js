@@ -16,8 +16,11 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   let target = null; // the campaign a confirm / campaign screen is about
   const onOff = (v) => (v ? "On" : "Off");
   const byId = (id) => campaigns.find((c) => c.id === id);
+  const tools = campaigns.filter(c => c.development);
+  const campaignItem = c => ({ id: "campaign", label: c.label, campaign: c.id });
   const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
+    if (screen === "development") return [...tools.map(campaignItem), { id: "back", label: "Back" }];
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
     if (screen === "campaign") return [{ id: "continue", label: "Continue" }, { id: "ask-erase", label: "New Game" }, { id: "back", label: "Back" }];
     if (screen === "controls") return [{ id: "back", label: "Back" }];
@@ -26,7 +29,8 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       return [{ id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` }, { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` }, { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` }, { id: "back", label: "Back" }];
     }
     return [...(resume ? [{ id: "continue", label: campaigns.length > 1 ? "Continue · " + (resume.id === "adventure" ? "Adventure" : resume.label) : "Continue", campaign: resume.id }] : []),
-      ...campaigns.map((c) => ({ id: "campaign", label: c.label, campaign: c.id })),
+      ...campaigns.filter(c => !c.development).map(campaignItem),
+      ...(tools.length ? [{ id: "development", label: "Development" }] : []),
       { id: "options", label: "Options" }, { id: "controls", label: "How to Play" }];
   };
   const go = (s, sel) => { screen = s; selected = sel; };
@@ -48,16 +52,22 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       if (id === "continue") return `continue:${item.campaign || target}`;
       if (id === "ask-erase") { go("confirm", 0); return null; } // safe choice is pre-selected
       if (id === "erase") return `erase:${target}`;
-      if (id === "back") { go("main", 0); return null; }
+      if (id === "development") { go("development", 0); return null; }
+      if (id === "back") { api.back(); return null; }
       if (id === "controls") { go("controls", 0); return null; }
       if (id === "options") { go("options", 0); return null; }
       return id;
     },
-    back() { if (screen !== "main") go("main", 0); },
+    back() {
+      if (["campaign","confirm"].includes(screen) && byId(target)?.development)
+        go("development", tools.findIndex(c => c.id === target));
+      else if (screen !== "main") go("main", 0);
+    },
     view() {
       const label = (byId(target) || {}).label || "";
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
         : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: controlsHeading(), lines: controlRows(), scroll: true }
+        : screen === "development" ? { layout: "center", small: SMALL, big: "Development", heading: "", lines: [] }
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };

@@ -1,3 +1,4 @@
+import { cardinal } from "./movement.js";
 import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
 import { swingMods, mugDef } from "./loadout.js";
 
@@ -24,7 +25,8 @@ export function stepActions(state, intent) {
     const len = Math.hypot(x, y);
     p.queuedAction = {
       kind: kinds[press.action], expires: state.tick + BUFFER_TICKS,
-      facing: len ? { x: x / len, y: y / len } : { ...p.facing }
+      facing: press.action === "dodge" && len ? { x: x / len, y: y / len } :
+        cardinal(len ? x : p.facing.x, len ? y : p.facing.y, p.aim || p.facing)
     };
   }
   const next = p.queuedAction;
@@ -53,6 +55,7 @@ export function stepActions(state, intent) {
     return;
   }
   // Resolve the direction before latching the attack. No movement during windup.
+  p.aim = { ...facing };
   p.facing = facing;
   const mods = kind === "tankard" ? swingMods(p.loadout) :
     { damage: mugDef(p.loadout.mug).damage * ATTACKS[kind].damageMul };

@@ -18,6 +18,13 @@ export function applyIntent(player, intent) {
   const dy = iy / len;
   player.vx = dx * player.speed;
   player.vy = dy * player.speed;
+  player.aim = cardinal(ix, iy, player.aim || player.facing);
   player.facing.x = dx;
   player.facing.y = dy;
+}
+
+// On a diagonal, keep the axis Jack was already showing in the walk art.
+export function cardinal(x, y, previous) {
+  const horizontal = Math.abs(x) > Math.abs(y) || (Math.abs(x) === Math.abs(y) && previous?.x);
+  return horizontal ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) };
 }

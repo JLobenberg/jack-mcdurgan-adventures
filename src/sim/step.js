@@ -1,3 +1,4 @@
+import { cardinal } from "./movement.js";
 import { stepParty } from "./party.js";
 // The single place simulation state is advanced. One call = one fixed tick.
 import { applyIntent } from "./movement.js";
@@ -51,7 +52,7 @@ export function step(state, intent, dt) {
   // Holding the guard up keeps Jack facing the way he raised it, so he can back away (or strafe) from an attacker without turning his shield away.
   const guardFacing = p.blocking && !locked ? { x: p.facing.x, y: p.facing.y } : null;
   applyIntent(p, locked ? STILL : intent);
-  if (guardFacing) { p.facing.x = guardFacing.x; p.facing.y = guardFacing.y; }
+  if (guardFacing) p.facing = cardinal(guardFacing.x, guardFacing.y, p.aim);
   if (p.blocking) { p.vx *= GUARD.moveMul; p.vy *= GUARD.moveMul; } // guarding: slow, careful steps
   if (p.pushTicks > 0) { const k = p.pushTicks / GUARD.pushTicks; p.vx += p.pushDir.x * GUARD.pushSpeed * k; p.vy += p.pushDir.y * GUARD.pushSpeed * k; p.pushTicks -= 1; } // the shove from a blocked hit
   if (p.dodge) { // the dash: fixed direction and speed; collisions still apply below
