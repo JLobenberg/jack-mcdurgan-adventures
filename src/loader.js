@@ -15,7 +15,8 @@ async function getJson(url, optional = false) {
 export async function loadAssetDefs(base = "./assets") {
   const valley = `${base}/art-staging/valley-batches-1-2`;
   const batch = (n) => `${base}/art-staging/environmental-batch-${n}`;
-  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops] = await Promise.all([
+  const actionRoot = `${base}/art-staging/character-animation-batch-7`;
+  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops, actions] = await Promise.all([
     getJson(`${base}/props/manifest.json`),
     getJson(`${base}/buildings/manifest.json`, true),
     getJson(`${batch(3)}/integration/terrain.json`),
@@ -24,7 +25,8 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${batch(4)}/props/manifest.json`),
     getJson(`${batch(5)}/props/manifest.json`),
     getJson(`${batch(5)}/tiles/cellar-atlas.json`),
-    getJson(`${batch(6)}/manifest.json`)
+    getJson(`${batch(6)}/manifest.json`),
+    getJson(`${actionRoot}/manifest.json`, true)
   ]);
   const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
   const sprites = await getJson(`${base}/sprites/manifest.json`, true);
@@ -32,6 +34,7 @@ export async function loadAssetDefs(base = "./assets") {
   const ui = await getJson(`${base}/ui/dialogue-ui.json`, true); // UI art is optional
   const quests = await getJson(`${base}/story/quests.json`, true); // story/journal data is optional
   return {
+    companyArt: Object.fromEntries((actions?.sheets || []).map(s => [s.id, { ...s, url: `${actionRoot}/${s.file}` }])),
     uiManifest: ui,
     quests: (quests && quests.quests) || [],
     ...(sprites ? indexCharacters(sprites, `${base}/sprites`) : { sheet: null, characters: {} }),

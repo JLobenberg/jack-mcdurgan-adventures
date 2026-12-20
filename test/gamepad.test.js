@@ -194,3 +194,27 @@ test("combat help lists distinct live bindings for each input device", () => {
     }
   }
 });
+
+import { createTitleMenu } from "../src/ui/titleMenu.js";
+import { createPauseMenu } from "../src/ui/pauseMenu.js";
+
+test("How to Play and pause controls switch together while open", () => {
+  const title = createTitleMenu(), pause = createPauseMenu();
+  title.pick(title.view().items.indexOf("How to Play"));
+  pause.open();
+  pause.pick(pause.view().items.indexOf("Controls"));
+  try {
+    for (const [mode, help, skip] of [["pad", "Y / X", "R3"], ["keys", "H / C", "K"]]) {
+      setControlsMode(mode);
+      const view = title.view();
+      assert.deepEqual(view.lines, pause.view().lines);
+      const bindings = new Map(view.lines);
+      assert.equal(bindings.get("Pack help / Craft help"), help);
+      assert.equal(bindings.get("Skip a lesson"), skip);
+      assert.ok(bindings.has("Save to this slot"));
+      assert.ok(bindings.has("Quests, tutorials and maps"));
+    }
+  } finally {
+    setControlsMode("keys");
+  }
+});

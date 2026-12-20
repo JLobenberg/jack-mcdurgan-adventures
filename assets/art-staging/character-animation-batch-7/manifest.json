@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "batch": "7-opening-character-actions",
-  "status": "staged-not-wired",
+  "status": "integrated",
   "sourceCharacterManifest": "assets/sprites/manifest.json",
   "rowsConvention": "south, north, west, east (unless scene-specific single south row)",
   "sheets": [
@@ -283,9 +283,9 @@
       }
     }
   ],
-  "auditCommit": "2bcabcc40fd4048018a049f0da4ffc75b1f23837",
+  "auditCommit": "bf33a8185763b366c09959a43f6b46aa840b6bd9",
   "sourceCharacterBlobs": {
-    "jack": "f108f9f1d241f3c810b4279d4984a7e8e6679d09",
+    "jack": "b83c07c49fcb98de26803f48a43e04a6f62026a1",
     "melvin": "eed9685dc91ed4ad5b198dde1e84e4889d9185a7",
     "mr-farty-pants": "2e32a08e13c879361c9eac9f7453d2bb30ef4a70"
   },

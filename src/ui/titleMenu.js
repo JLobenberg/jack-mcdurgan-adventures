@@ -2,7 +2,7 @@
 // "campaign" (a campaign that has a save: Continue / New Game), "confirm" (starting over would erase that campaign's
 // save), "controls" (How to Play) and "options". view() is plain data for the DOM (title layout: the logo on the left
 // over the art). `getOptions()` -> { music: bool, fullscreen: bool, display: "auto" | "stretch", vibration: bool } supplies the current settings for the labels.
-import { controlsLines } from "./controls.js";
+import { controlsHeading, controlRows } from "./controls.js";
 
 const SMALL = "The Adventures of";
 const FOOTER = "Up / Down  Navigate   \u2022   Enter  Select";
@@ -57,7 +57,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
     view() {
       const label = (byId(target) || {}).label || "";
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
-        : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: "Up / Down to scroll", lines: controlsLines(), scroll: true }
+        : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: controlsHeading(), lines: controlRows(), scroll: true }
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };

@@ -1,54 +1,55 @@
-// The control scheme, in one place: shown on the title screen, in the pause menu for the active input device. [what it does, keys]
-export const CONTROLS = [
-  ["Move", "Arrow keys"],
-  ["Tankard Smack (melee)", "Z"],
-  ["Beer Blast (ranged, unlimited)", "X"],
-  ["Foam Splash (area, spends 2 drink)", "C"],
-  ["Dodge (dash, brief invulnerability)", "Space"],
-  ["Block (hold; absorbs hits from the front until the guard breaks)", "Shift"],
-  ["Talk / inspect / continue", "E or Enter (Space also continues)"],
-  ["Pick a dialogue choice", "Up / Down, then E or Enter; or 1-4"],
-  ["Brew a top-up (1 hops + 1 water)", "R"],
-  ["Switch drink (once unlocked)", "Q for next, or 1 - 4"],
-  ["Backpack (combine items, use a brew)", "I"],
-  ["Journal / Tabs", "Tab / Left or Right"],
-  ["In pack: Help / Craft Help", "H / C"],
-  ["Skip lesson", "K"],
-  ["Tankard check", "T"],
-  ["Menu (pause, save, exit)", "M (Esc also backs out of menus)"],
-  ["Quick save", "F9"],
-  ["Music and effects on / off", "O"],
-  ["Fullscreen", "F"]
+// One list feeds both How to Play and the pause menu. Context matters:
+// C casts in the field but opens recipe help inside the backpack.
+const bindings = [
+  // Action, keyboard, standard controller, optional section heading
+  ["Move and aim", "Arrow keys", "Left stick or D-pad", "Exploration"],
+  ["Talk / inspect / continue", "E or Enter", "A"],
+  ["Advance dialogue", "Space", null],
+  ["Leave optional dialogue", null, "B"],
+  ["Dialogue choices", "Up / Down then Enter, or 1–4", "Up / Down then A"],
+  ["Tankard check", "T", "L3"],
+  ["Tankard Smack (close range)", "Z", "X", "Combat"],
+  ["Beer Blast (free shot)", "X", "RB"],
+  ["Foam Splash (costs 2 drink)", "C", "RT"],
+  ["Dodge", "Space", "B"],
+  ["Block (hold facing the attacker)", "Shift", "LB"],
+  ["Switch unlocked drinks", "Q or 1–4", "Y"],
+  ["Skip a lesson", "K", "R3"],
+  ["Brew with 1 hops + 1 water", "R", "LT", "Backpack and crafting"],
+  ["Open backpack", "I", "Start → Inventory"],
+  ["Move / pick an item", "Arrows / Enter", "D-pad / A"],
+  ["Use selected item", "Enter or click again", "A again"],
+  ["Combine with blue partner", "Enter or click", "A"],
+  ["Pack help / Craft help", "H / C", "Y / X"],
+  ["Clear pick / back", "Esc", "B"],
+  ["Open journal", "Tab", "View", "Journal and maps"],
+  ["Quests, tutorials and maps", "Left / Right", "D-pad left / right"],
+  ["Select lesson", "Up / Down", "D-pad up / down"],
+  ["Scroll text", "Page Up / Page Down", "LB / RB"],
+  ["All lessons from Help", "Enter", "A"],
+  ["Pause, save or exit", "M (Esc also backs out of menus)", "Start", "Menus and saves"],
+  ["Navigate / select / back", "Up or Down / Enter / Esc", "D-pad / A / B"],
+  ["Save to this slot", "F9 or Menu → Save Game", "Start → Save Game"],
+  ["Exit without saving", "Keep last save only", "Keep last save only"],
+  ["Sound / fullscreen", "O / F", "Start → Music or Fullscreen"],
+  ["Name cursor / change letter", null, "Left or Right / LB or RB"],
+  ["Delete letter / space", null, "X / Y"]
 ];
 
-// The same actions on an Xbox-style pad. Shown instead of the keyboard list while a pad is the active input.
-export const PAD_CONTROLS = [
-  ["Move", "Left stick or D-pad"],
-  ["Tankard Smack (melee)", "X"],
-  ["Beer Blast (ranged, unlimited)", "RB"],
-  ["Foam Splash (area, spends 2 drink)", "RT"],
-  ["Talk / inspect / continue", "A"],
-  ["Pick a dialogue choice", "Up / Down, then A"],
-  ["Dodge (in play) / close a conversation, go back", "B"],
-  ["Brew a top-up (1 hops + 1 water)", "LT"],
-  ["Block (hold)", "LB"],
-  ["Switch drink (once unlocked)", "Y"],
-  ["Backpack (combine items, use a brew)", "Start menu > Inventory"],
-  ["Journal / Tabs", "View / D-pad ← →"],
-  ["In pack: Help / Craft Help", "Y / X"],
-  ["Journal scroll / all lessons in Help", "LB or RB / A"],
-  ["Tankard check", "L3"],
-  ["Name cursor / change letter", "Left or Right / LB or RB"],
-  ["Delete letter / space", "X / Y"],
-  ["Skip lesson", "R3"],
-  ["Menu (pause, save, exit)", "Start"]
-];
+const forDevice = (index) => bindings.filter((row) => row[index]).map((row) => [row[0], row[index], row[3]]);
+export const CONTROLS = forDevice(1);
+export const PAD_CONTROLS = forDevice(2);
 
 // "keys" or "pad": which scheme the on-screen text shows. main.js flips it when the player switches device.
 let mode = "keys";
-export const setControlsMode = (m) => { mode = m === "pad" ? "pad" : "keys"; };
+export const setControlsMode = (m) => {
+  mode = m === "pad" ? "pad" : "keys";
+};
 export const controlsMode = () => mode;
 // The key to name in prompts: "E" with a keyboard, "A" with a pad.
 export const talkKey = () => (mode === "pad" ? "A" : "E");
 
-export const controlsLines = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS).map(([what, keys]) => `${what}: ${keys}`);
+export const controlRows = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS);
+export const controlsHeading = () =>
+  mode === "pad" ? "Controller · D-pad up / down to scroll" : "Keyboard · Up / Down or mouse wheel to scroll";
+export const controlsLines = () => controlRows().map(([what, keys]) => `${what}: ${keys}`);

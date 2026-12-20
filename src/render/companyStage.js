@@ -1,3 +1,4 @@
+import { dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
 import { paintInterior } from "./interior.js";
 
@@ -6,7 +7,7 @@ const north = { x: 0, y: -1 },
 const toward = (a, b) => ({ x: b.x - a.x, y: b.y - a.y });
 const clamp = (t) => Math.min(1, Math.max(0, t));
 
-function pub(canvas) {
+function pub(canvas, sheet) {
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   const back = document.createElement("canvas");
@@ -15,6 +16,8 @@ function pub(canvas) {
   paintInterior(back.getContext("2d"), "opening");
   const jack = new Image(),
     mug = new Image();
+  const drink = new Image();
+  if (sheet) drink.src = sheet.url;
   jack.src = "assets/sprites/jack.png";
   mug.src = "assets/sprites/combat/beer-tankard-game.png";
   return (beat, t) => {
@@ -43,17 +46,24 @@ function pub(canvas) {
     }
     ctx.fillStyle = "#c47b39";
     ctx.fillRect(-20, 116, 40, 4);
-    if (jack.naturalWidth) ctx.drawImage(jack, 0, 0, 24, 32, -30, 51, 60, 80);
-    if (jack.naturalWidth && mug.naturalWidth) {
-      const grip = pubGrip(beat, t);
-      // Bend from the sleeve to the shared hand/handle pivot.
-      for (const [width, color] of [[11, "#28232a"], [7, "#e7a574"]]) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.beginPath();
-        ctx.moveTo(16, 95);
-        ctx.lineTo(grip.x, grip.y);
-        ctx.stroke();
+    const posed = drink.naturalWidth && mug.naturalWidth;
+    const grip = posed ? drinkPose(sheet, beat, t) : pubGrip(beat, t);
+    if (posed) ctx.drawImage(drink, grip.frame * 24, 0, 24, 32, -30, 51, 60, 80);
+    else if (jack.naturalWidth) ctx.drawImage(jack, 0, 0, 24, 32, -30, 51, 60, 80);
+    if (posed || (jack.naturalWidth && mug.naturalWidth)) {
+      // Only the movement-sheet fallback needs a procedural forearm.
+      if (!posed) {
+        for (const [width, color] of [
+          [11, "#28232a"],
+          [7, "#e7a574"]
+        ]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.moveTo(16, 95);
+          ctx.lineTo(grip.x, grip.y);
+          ctx.stroke();
+        }
       }
       ctx.translate(grip.x, grip.y);
       ctx.rotate(grip.angle);
@@ -69,7 +79,7 @@ function pub(canvas) {
   };
 }
 
-export function createCompanyStage(root, state, story, music, renderer) {
+export function createCompanyStage(root, state, story, music, renderer, art = {}) {
   const canvas = document.createElement("canvas"),
     caption = document.createElement("div");
   canvas.width = 384;
@@ -78,7 +88,7 @@ export function createCompanyStage(root, state, story, music, renderer) {
   caption.className = "banter";
   canvas.hidden = caption.hidden = true;
   root.append(canvas, caption);
-  const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas) : null;
+  const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   let audio;
   function unlock() {
     if (!window.AudioContext) return;
@@ -181,7 +191,12 @@ export function createCompanyStage(root, state, story, music, renderer) {
       for (const n of room.cast) {
         const mel = n.id === "melvin";
         if (party.some((c) => c.id === n.id)) continue;
-        const c = { ...n, hidden: mel ? !first : room.id !== "dry_village", facing: { x: 1, y: 0 }, height: 0.82 };
+        const c = {
+          ...n,
+          hidden: mel ? !first : room.id !== "dry_village",
+          facing: { x: 1, y: 0 },
+          height: mel ? 1 : 0.82
+        };
         v.actors.push(c);
         if (c.hidden || !(mel ? meeting : meal)) continue;
         v.facing = toward(p, c);
@@ -210,7 +225,6 @@ export function createCompanyStage(root, state, story, music, renderer) {
           c.facing = toward(c, i === 8 && key === "pies" ? party[0] : p);
           c.height = key === "pies" && i < 5 ? 0.79 : 1;
           if (key === "pies") {
-            if ([4, 18].includes(i)) c.height += 0.08 * Math.abs(Math.sin(beat * 10));
             if (i === 5) c.x += Math.sign(c.facing.x) * 0.45 * bob;
             if (i === 17) {
               c.height -= 0.27 * bob;
@@ -246,6 +260,16 @@ export function createCompanyStage(root, state, story, music, renderer) {
           c.facing = room.indoor ? north : toward(c, p);
           if (key === "publican" && i === 7) c.height = 1 + 0.12 * bob;
         }
+      if (key === "leaf" || meal || key === "business") {
+        const search = key === "leaf";
+        const action = search ? "melvin-search" : "mr-farty-pants-laugh";
+        const frame = dialogueFrame(art[action], key, i, t);
+        const actor = v.actors.find((c) => c.id === (search ? "melvin" : "pants"));
+        if (actor && frame !== null) {
+          actor.action = action;
+          actor.frame = frame;
+        }
+      }
     }
   };
 }

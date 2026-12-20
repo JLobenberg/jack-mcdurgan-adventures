@@ -49,7 +49,7 @@ import { PICKUP_ITEMS, COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, ite
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
-const { propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
+const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, quests } = await loadAssetDefs();
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
 
@@ -90,7 +90,7 @@ if (started) beginSession();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = new URLSearchParams(location.search).get("view") || "tilted";
 const debug = new URLSearchParams(location.search).get("debug") === "1"; // ?debug=1 shows footprints
-const renderer = createRenderer(canvas, room, { view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters });
+const renderer = createRenderer(canvas, room, { companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters });
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // Music: browsers only allow audio after a key press or click, so it starts then.
@@ -218,7 +218,7 @@ function updateAdventure(dt) {
 }
 const dialogueView = createDialogueView(stageEl, { measure, nameWidth, optionPad: 14 + 8 + 2 + 6 });
 const hud = createHud(stageEl);
-const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer);
+const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open

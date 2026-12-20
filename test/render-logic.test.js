@@ -214,3 +214,59 @@ test("the pint stays within reach and settles before the trapdoor opens", () => 
     if (beat < 3) assert.deepEqual(pubGrip(beat, 3), pubGrip(beat + 1, 0));
   }
 });
+
+import { dialogueFrame, drinkPose, punchFrame } from "../src/render/companyActions.js";
+import { lines as companyLines } from "../src/data/companyLines.js";
+
+const batch7 = JSON.parse(readFileSync("assets/art-staging/character-animation-batch-7/manifest.json", "utf8"));
+const actionArt = Object.fromEntries(batch7.sheets.map(s => [s.id, s]));
+
+test("the toast, sip and fall share the canonical handle pivot across all eight frames", () => {
+  const jack = actionArt["jack-drink"];
+  assert.deepEqual(jack.attachment.sourceGripUV, [handle.x, handle.y]);
+  assert.equal(jack.attachment.file, "assets/sprites/combat/beer-tankard-game.png");
+  const poses = [[0,0], [0,.13], [0,.25], [1,.30], [1,.46], [1,.78], [1,.94], [1,1.08]];
+  for (const [i, [line, t]] of poses.entries()) {
+    const { frame, x, y, angle } = drinkPose(jack, line, t);
+    assert.equal(frame, i);
+    const [gx, gy] = jack.attachment.gripFramePx[i];
+    assert.ok(Math.abs(x + 30 - 2.5 * gx) < 1e-6);
+    assert.equal(y, 51 + 2.5 * gy);
+    assert.equal(angle, jack.attachment.rotationDegrees[i] * Math.PI / 180);
+  }
+  for (let line = 0; line < 3; line++) {
+    assert.deepEqual(drinkPose(jack, line, 10), drinkPose(jack, line + 1, 0));
+  }
+});
+
+test("Melvin holds the leaf until interrupted and returns to idle for the reveal", () => {
+  const melvin = actionArt["melvin-search"];
+  assert.equal(dialogueFrame(melvin, "leaf", 0, .34), 2);
+  assert.equal(dialogueFrame(melvin, "leaf", 0, 8), 4);
+  assert.equal(dialogueFrame(melvin, "leaf", 1, 0), 4);
+  assert.equal(dialogueFrame(melvin, "leaf", 1, .34), 5);
+  assert.equal(dialogueFrame(melvin, "leaf", 2, 0), null);
+});
+
+test("laughter is confined to the four scripted laughs and settles after two cycles", () => {
+  const laugh = actionArt["mr-farty-pants-laugh"];
+  for (const [scene, lines] of Object.entries(companyLines)) {
+    lines.forEach(([name, text], i) => {
+      const frame = dialogueFrame(laugh, scene, i, 0);
+      if (frame !== null) {
+        assert.equal(name, "Mr. Farty Pants");
+        assert.match(text, /^H[ao] h/i);
+        assert.equal(dialogueFrame(laugh, scene, i, .64), 0);
+        assert.equal(dialogueFrame(laugh, scene, i, 1.28), null);
+      }
+      assert.equal(frame !== null, ["pies4", "pies18", "friends5", "business15"].includes(scene + i));
+    });
+  }
+});
+
+test("the companion punch starts at contact and uses six three-tick poses", () => {
+  const fight = actionArt["mr-farty-pants-fight"];
+  for (let tick = 0; tick < 18; tick++) assert.equal(punchFrame(fight, 18 - tick), Math.floor(tick / 3));
+  assert.equal(punchFrame(fight, 0), null);
+  assert.equal(punchFrame(null, 18), null);
+});

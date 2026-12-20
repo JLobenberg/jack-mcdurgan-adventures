@@ -8,6 +8,7 @@ import { drawFist, handle } from "./tankard.js";
 import * as THREE from "three";
 import { createFollowCamera, spriteWorldHeight } from "./camera.js";
 import { PIXELS_PER_UNIT, INTERNAL_W, INTERNAL_H, computeView } from "./viewport.js";
+import { punchFrame } from "./companyActions.js";
 import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPropSprite, buildFootprintOverlay, createEffectStrip } from "./meshes.js";
 import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
@@ -100,6 +101,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
   // with props and Jack by feet y, and get a contact shadow like Jack.
+  const art = opts.companyArt || {};
   const npcSprites = new Map(); // id -> { spr, base }
   for (const n of [...(room.npcs || []), ...(room.cast || []), ...(room.extraCast || [])]) {
     if (tilted) {
@@ -115,7 +117,16 @@ export function createRenderer(canvas, room, opts = {}) {
       const sh = buildShadow();
       sh.position.set(n.x, 0.02, n.y);
       scene.add(spr.mesh, sh);
-      npcSprites.set(n.id, { spr, base: n.facing, portrait, sh, worldH });
+      const actions = {};
+      if (room.cast?.includes(n)) {
+        for (const action of Object.values(art)) {
+          if (action.character !== n.character) continue;
+          const pose = buildSpriteSheetMesh(action.url, ...action.frameSize, action.frameCount, action.rows.length, w / PIXELS_PER_UNIT, worldH);
+          actions[action.id] = pose;
+          scene.add(pose.mesh);
+        }
+      }
+      npcSprites.set(n.id, { spr, actions, base: n.facing, portrait, sh, worldH });
     } else {
       const fp = n.footprint || { w: 0.7, d: 0.5 };
       const m = buildObstacle({ kind: "npc", x: n.x, y: n.y - fp.d / 2, w: fp.w, h: fp.d });
@@ -593,15 +604,22 @@ export function createRenderer(canvas, room, opts = {}) {
         player.group.visible = !sprite.loaded; // box only until the art has loaded
       }
 
-      for (const { spr } of npcSprites.values()) spr.mesh.visible = spr.loaded; // show once the image has loaded
+      for (const { spr, actions } of npcSprites.values()) {
+        spr.mesh.visible = spr.loaded;
+        for (const alt of Object.values(actions)) alt.mesh.visible = false;
+      }
 
       for (const c of pose.actors || []) {
         const actor = npcSprites.get(c.id);
         if (!actor) continue;
-        const { spr, sh, worldH } = actor;
+        const { sh, worldH, actions } = actor;
+        const punch = actions["mr-farty-pants-fight"] ? punchFrame(art["mr-farty-pants-fight"], c.swing) : null;
+        const alt = actions[punch !== null ? "mr-farty-pants-fight" : c.action];
+        const spr = alt?.loaded ? alt : actor.spr;
+        actor.spr.mesh.visible = false;
         sh.visible = spr.mesh.visible = !c.hidden && spr.loaded;
         if (c.hidden) continue;
-        const lunge = Math.sin(Math.PI * (c.swing || 0) / 18);
+        const lunge = spr === alt ? 0 : Math.sin(Math.PI * (c.swing || 0) / 18);
         const ax = c.x + c.facing.x * lunge * 0.35, ay = c.y + c.facing.y * lunge * 0.35;
         const h = c.height || 1;
         spr.mesh.scale.y = h;
@@ -609,7 +627,12 @@ export function createRenderer(canvas, room, opts = {}) {
         spr.mesh.rotation.z = -c.facing.x * lunge * 0.28;
         sh.position.set(ax, 0.02, ay);
         spr.mesh.renderOrder = sortOrder(ay, true);
-        spr.setFrame(c.moving ? 1 + Math.floor(c.walk / 0.31) % 4 : 0, facingToRow(c.facing, ROW.south));
+        const row = facingToRow(c.facing, ROW.south);
+        // AI can turn back toward Jack before recoil ends. Keep the contact facing.
+        if (punch === null) actor.punchRow = null;
+        else actor.punchRow ??= row;
+        if (spr === alt) spr.setFrame(punch ?? c.frame, punch === null ? row : actor.punchRow);
+        else spr.setFrame(c.moving ? 1 + Math.floor(c.walk / 0.31) % 4 : 0, row);
       }
       follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp

@@ -67,9 +67,29 @@ export function createTitleView(stage, { id = "title", onPick = () => {}, onHove
       big.textContent = view.big || "";
       el.classList.toggle("left", view.layout === "left"); // the title layout: logo and buttons on the left, art on the right
       keys.textContent = view.footer || "";
-      note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
-      note.classList.toggle("scroll", !!view.scroll); // long text (the controls) scrolls instead of running under the buttons
-      note.scrollTop = 0;
+      const scroll = view.scroll && note.classList.contains("scroll") ? note.scrollTop : 0;
+      note.classList.toggle("scroll", !!view.scroll);
+      if (view.scroll) {
+        note.replaceChildren();
+        const hint = document.createElement("div");
+        hint.className = "scroll-help";
+        hint.textContent = view.heading;
+        note.append(hint);
+        for (const [action, binding, section] of view.lines) {
+          if (section) {
+            const group = document.createElement("h3");
+            group.textContent = section;
+            note.append(group);
+          }
+          const row = document.createElement("div");
+          row.className = "binding";
+          const keys = document.createElement("span");
+          keys.textContent = binding;
+          row.append(action, keys);
+          note.append(row);
+        }
+      } else note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
+      note.scrollTop = scroll;
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");
         row.className = "opt" + (i === view.selected ? " sel" : "");
