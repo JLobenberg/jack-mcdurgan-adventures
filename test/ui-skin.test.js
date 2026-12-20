@@ -114,3 +114,29 @@ test("portrait pages keep the speaker and defer choices to the last page", () =>
     d.advance();
   }
 });
+
+test("party HUD follows recruitment and restored membership without rebuilding portraits", async () => {
+  const { createPartyHud } = await import("../src/ui/hud.js");
+  const { cast } = await import("../src/data/company.js");
+  const ownerDocument = {
+    createElement() {
+      return { children: [], append(el) { this.children.push(el); }, setAttribute() {} };
+    }
+  };
+  const stage = { ...ownerDocument.createElement(), ownerDocument };
+  const render = createPartyHud(stage, cast, portraits);
+  const [panel] = stage.children;
+  const labels = () => panel.children.filter(card => !card.hidden).map(card => card.children[1].textContent);
+  assert.ok(panel.hidden);
+  render([], true);
+  assert.deepEqual(labels(), ["Jack"]);
+  render([{ id: "melvin" }], true);
+  assert.deepEqual(labels(), ["Jack", "Melvin"]);
+  render([], false);
+  assert.ok(panel.hidden);
+  render([{ id: "pants" }, { id: "melvin" }], true);
+  assert.deepEqual(labels(), ["Jack", "Melvin", "Mr. Farty Pants"]);
+  assert.deepEqual(panel.children.map(card => card.children[0].src), labels().map(name => portraits.get(name)));
+  render([], true);
+  assert.deepEqual(labels(), ["Jack"]);
+});

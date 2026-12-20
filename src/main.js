@@ -27,7 +27,7 @@ import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
-import { createHud } from "./ui/hud.js";
+import { createHud, createPartyHud } from "./ui/hud.js";
 import { createDialogueView } from "./ui/dialogueView.js";
 import { createTitleMenu } from "./ui/titleMenu.js";
 import { createTitleView } from "./ui/titleView.js";
@@ -239,6 +239,7 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
+const renderParty = room.cast && createPartyHud(stageEl, room.cast, portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
@@ -808,6 +809,7 @@ function frame(now) {
   const snap = snapshot(state);
   if (stage) snap.company = stage.visual;
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
+  renderParty?.(state.party, started && !pauseOpen && !invOpen && !journal.open && !leaving);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },

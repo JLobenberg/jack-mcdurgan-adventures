@@ -130,6 +130,25 @@
     #inventory .msg { min-height: calc(var(--s) * 8px); color: #f1d38a; }
     #inventory .hint { margin-top: calc(var(--s) * 2px); color: #7f957f; }
     /* Health hearts (top-left) and the defeat message, sized in picture px like everything else. */
+    /* Keep the party inside the stage and clear of the fixed fullscreen button. */
+    #party:not([hidden]) {
+      --unit: calc(var(--s) * 1px);
+      position: absolute; top: calc(4 * var(--unit)); right: max(48px, calc(4 * var(--unit)));
+      display: flex; margin: 0; padding: 0; list-style: none; pointer-events: none;
+      border: calc(3.5 * var(--unit)) solid #a66b39;
+      border-image: var(--cf-img) 7 fill / 1 stretch; image-rendering: pixelated;
+      color: #fff1c7; text-shadow: 0 1px #120e09;
+      font: 500 max(10px, calc(6.5 * var(--unit)))/1.15 "Meadow Z", "Pixelify Sans", monospace;
+    }
+    #party li:not([hidden]) {
+      display: flex; flex-direction: column; align-items: center; gap: var(--unit);
+      min-width: calc(24 * var(--unit)); padding: 0 calc(2 * var(--unit)); white-space: nowrap;
+    }
+    #party li + li { border-left: max(1px, calc(.5 * var(--unit))) solid #b0864e; }
+    #party img {
+      width: calc(16 * var(--unit)); height: calc(16 * var(--unit)); image-rendering: pixelated;
+      padding: calc(2.5 * var(--unit)); background: var(--portrait-img) center / contain no-repeat;
+    }
     #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
     #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }
     #hearts .heart svg { width: 100%; height: 100%; display: block; }

@@ -3,6 +3,41 @@
 
 const HEART = `<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="HEARTCOLOR" d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>`;
 
+// Build the cards once. Recruitment, travel and restored saves all use the
+// same live follower list, so nearby story actors never appear prematurely.
+export function createPartyHud(stage, cast, portraits) {
+  const doc = stage.ownerDocument;
+  const panel = doc.createElement("ul");
+  panel.id = "party";
+  panel.setAttribute("aria-label", "Current party");
+  panel.hidden = true;
+  const cards = [{ id: "jack", name: "Jack" }, ...cast].map(({ id, name }) => {
+    const card = doc.createElement("li");
+    const src = portraits.get(name);
+    if (src) {
+      const image = doc.createElement("img");
+      image.alt = "";
+      image.src = src;
+      card.append(image);
+    }
+    const label = doc.createElement("span");
+    label.textContent = name;
+    card.append(label);
+    panel.append(card);
+    return { id, card };
+  });
+  stage.append(panel);
+  return (party, visible) => {
+    const hidden = !visible;
+    if (panel.hidden !== hidden) panel.hidden = hidden;
+    if (!visible) return;
+    for (const { id, card } of cards) {
+      const absent = id !== "jack" && !party.some(member => member.id === id);
+      if (card.hidden !== absent) card.hidden = absent;
+    }
+  };
+}
+
 export function createHud(stage) {
   const hearts = document.createElement("div");
   hearts.id = "hearts";
