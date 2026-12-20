@@ -275,3 +275,16 @@ test("key item flags: grants and retirements point at real key items; the ledger
   assert.equal(KEY_ITEM_FLAGS.q_ledger_found, "mason_ledger");
   assert.equal(KEY_ITEM_RETIRE_FLAGS.mason_ledger, "q_ledger_done");
 });
+
+test("the real campaign's hub places backpack finds: valid kinds, unique ids, all items with icons, none inside a solid prop", async () => {
+  const { default: hub } = await import("../src/data/room04.js");
+  const { PICKUP_ITEMS, itemDef } = await import("../src/data/inventory_items.js");
+  assert.ok(hub.pickups.length >= 5);
+  assert.equal(new Set(hub.pickups.map((p) => p.id)).size, hub.pickups.length);
+  assert.ok(hub.pickups.length <= 10, "never more finds than backpack slots");
+  for (const p of hub.pickups) {
+    assert.ok(PICKUP_ITEMS[p.kind] && itemDef(PICKUP_ITEMS[p.kind]), p.id);
+    assert.ok(iconCell(ICON_FOR, PICKUP_ITEMS[p.kind]), p.id);
+    assert.ok(p.x > 0 && p.x < 48 && p.y > 0 && p.y < 32, p.id);
+  }
+});

@@ -33,7 +33,14 @@ export const itemDef = (id) => ITEMS.find((i) => i.id === id) || null;
 
 // Enemy drops / world pickups that become backpack items: pickup kind -> item id. (Pickups not listed here, like the
 // forgotten pint and the beer refill, act on the mug at once and never take a slot.)
-export const PICKUP_ITEMS = { hops: "hops", water: "water" };
+// The Batch 1.5 finds are pickups whose kind is the item id. Not listed (no pickup, story-only or locked): the key items
+// (cellar_deed, mason_ledger, melvins_underwear) and jameson_shot.
+export const PICKUP_ITEMS = {
+  hops: "hops", water: "water",
+  yeast_clump: "yeast_clump", spiced_peat: "spiced_peat", iron_band: "iron_band", brass_tap: "brass_tap", oak_stave: "oak_stave",
+  pub_pretzel: "pub_pretzel", chamomile_flask: "chamomile_flask",
+  mismatched_sock: "mismatched_sock", painted_pebble: "painted_pebble", corkscrew_token: "corkscrew_token"
+};
 
 // Story counters that dialogue effects can still add to (the toppled cart gives hops and water): the game moves them into the
 // backpack as room allows, so conversations did not have to change.

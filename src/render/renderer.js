@@ -11,6 +11,8 @@ import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPro
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, frameColumn } from "./anim.js";
 import { LAYER, sortOrder } from "./layers.js";
+import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
+import { PICKUP_ITEMS } from "../data/inventory_items.js";
 
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
@@ -181,6 +183,15 @@ export function createRenderer(canvas, room, opts = {}) {
   // Pickups (placeholder cubes): hops green, water blue, forgotten pint gold. Bob gently.
   const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a, beer_refill: 0xff9a2e };
   const pickupMeshes = new Map();
+  // Backpack finds are drawn with their icon art (one atlas cell on an opaque cut-out sprite, nearest filtering; the other pickups stay cubes).
+  const iconAtlas = new THREE.TextureLoader().load(ICON_ATLAS.file);
+  iconAtlas.magFilter = THREE.NearestFilter; iconAtlas.minFilter = THREE.NearestFilter; iconAtlas.colorSpace = THREE.SRGBColorSpace;
+  const iconSprite = (cell) => {
+    const t = iconAtlas.clone(); t.needsUpdate = true;
+    t.repeat.set(1 / ICON_ATLAS.cols, 1 / ICON_ATLAS.rows); t.offset.set(cell[0] / ICON_ATLAS.cols, 1 - (cell[1] + 1) / ICON_ATLAS.rows);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: 0.5, depthTest: false }));
+    sp.scale.set(0.8, 0.8, 1); return sp;
+  };
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
   if (hitRing) { hitRing.visible = false; hitRing.renderOrder = 200000; scene.add(hitRing); }
 
@@ -325,14 +336,15 @@ export function createRenderer(canvas, room, opts = {}) {
         seen.add(k.id);
         let m = pickupMeshes.get(k.id);
         if (!m) {
-          m = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
+          const cell = PICKUP_ITEMS[k.kind] ? iconCell(ICON_FOR, PICKUP_ITEMS[k.kind]) : null;
+          m = cell ? iconSprite(cell) : new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshLambertMaterial({ color: PICKUP_COLOR[k.kind] ?? 0xffffff, depthTest: false }));
           scene.add(m); pickupMeshes.set(k.id, m);
         }
         m.position.set(k.x, 0.3 + 0.08 * Math.sin(snap.tick / 12 + k.x), k.y);
-        m.rotation.y = snap.tick / 30;
+        if (!m.isSprite) m.rotation.y = snap.tick / 30;
         m.renderOrder = sortOrder(k.y, true) + 1;
       }
-      for (const [id, m] of pickupMeshes) if (!seen.has(id)) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); pickupMeshes.delete(id); }
+      for (const [id, m] of pickupMeshes) if (!seen.has(id)) { scene.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); pickupMeshes.delete(id); }
       puddleMeshes.forEach((m, i) => {
         const u = snap.puddles[i];
         m.visible = !!u;

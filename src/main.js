@@ -32,7 +32,7 @@ import { createJournal } from "./ui/journal.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
 import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
-import { COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } from "./data/inventory_items.js";
+import { PICKUP_ITEMS, COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } from "./data/inventory_items.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
@@ -195,7 +195,7 @@ function syncMug() {
     if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
     if (ev.type !== "pickup") continue;
     if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
-    flash(PICKUP_TEXT[ev.kind] || "Picked up");
+    flash(PICKUP_TEXT[ev.kind] || (PICKUP_ITEMS[ev.kind] ? `Picked up: ${itemDef(PICKUP_ITEMS[ev.kind]).name}` : "Picked up"));
   }
   const tap = Number(story.get("tap_refill")) || 0;
   if (tap !== lastTap) { lastTap = tap; loadout.fill = capacity(loadout); flash("The mug is full"); }
