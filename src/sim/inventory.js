@@ -104,19 +104,25 @@ export function craft(inv, a, b, gate = null, recipeId = null) {
   return { ok: true, message: `Made ${r.output.qty > 1 ? r.output.qty + " " : ""}${itemDef(r.output.itemId).name}`, output: r.output };
 }
 
-// Mug upgrade: use a weapon part on the equipped mug. The mug is not in the backpack: the recipe consumes it and the better mug takes its place.
+// Mug upgrade: use a weapon part on the equipped mug. Keep the original vessel. Only the part is consumed.
 // ctx: { equippedMug() -> game mug id, equipMug(gameMugId), mugName(gameMugId), flagOn, level }. Returns { ok, message }.
 export function upgradeMug(inv, partId, ctx) {
   const mine = RECIPES.filter((r) => isUpgrade(r) && r.inputs[1].itemId === partId);
   if (!mine.length) return { ok: false, message: "Nothing happens." };
   const cur = ctx.equippedMug();
   const r = mine.find((x) => MUG_FOR[x.inputs[0].itemId] === cur);
-  if (!r) return { ok: false, message: `It doesn't fit your ${ctx.mugName(cur)}.` };
+  if (!r) {
+    const base = mine.find(x => ctx.ownsWeapon?.(MUG_FOR[x.inputs[0].itemId]) && unlocked(x,ctx));
+    if (base) return { ok:false, message:`Equip ${ctx.mugName(MUG_FOR[base.inputs[0].itemId])} in Weapons first.` };
+    return { ok: false, message: `It doesn't fit your ${ctx.mugName(cur)}.` };
+  }
   if (!unlocked(r, ctx)) return { ok: false, message: "You can't make that yet." };
+  const to = MUG_FOR[r.output.itemId];
+  if (ctx.ownsWeapon?.(to) && (to !== "pewter_stein" || ctx.ownsWeapon("hopglass_decanter")))
+    return { ok:false, message:"Already collected. Select Weapons to equip it." };
   const need = r.inputs[1].qty;
   if (countOf(inv, partId) < need) return { ok: false, message: `Need ${need} ${itemDef(partId).name}.` };
   removeItem(inv, partId, need);
-  const to = MUG_FOR[r.output.itemId];
   ctx.equipMug(to);
   return { ok: true, message: `Upgraded to ${ctx.mugName(to)}!` };
 }

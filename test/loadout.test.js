@@ -3,11 +3,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createState, step, snapshot, restoreState, PLAYER_MAX_HP, ENEMIES, indexDefs, activeColliders } from "../src/sim/index.js";
-import { createLoadout, swapVessel, setMugTier, setDrink, topUp, capacity, swingMods, slowFactor } from "../src/sim/loadout.js";
+import { readWeapons, equipWeapon, vessels, createLoadout, swapVessel, setMugTier, setDrink, topUp, capacity, swingMods, slowFactor } from "../src/sim/loadout.js";
 import { resolveCircleAabb } from "../src/sim/collision.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { makeSave, makeTransitionSave, sanitizeSave } from "../src/save/save.js";
+import { createInventoryMenu } from "../src/ui/inventoryMenu.js";
+import { addItem, countOf, createInventory, upgradeMug } from "../src/sim/inventory.js";
+import { canRelease } from "../src/sim/groundItems.js";
 import * as items from "../src/data/items.js";
 import { ROOMS } from "../src/data/rooms.js";
 
@@ -46,7 +49,7 @@ test("items data: five mug tiers, four drinks, resources, and the ranged shot st
 // ---- the mug ------------------------------------------------------------------------------
 test("a new loadout is a full chipped pub glass of lager; a better mug arrives full", () => {
   const l = createLoadout();
-  assert.deepEqual(l, { mug: "chipped_pub_glass", drink: "lager", fill: 6 });
+  assert.deepEqual(l, { ownedWeapons:["chipped_pub_glass"], mug: "chipped_pub_glass", drink: "lager", fill: 6 });
   l.fill = 1;
   assert.equal(setMugTier(l, 1), false, "same tier: nothing changes");
   assert.equal(l.fill, 1);
@@ -310,7 +313,7 @@ test("tier three trades melee and guard for Blast reach without a refill or a st
     const l = s.player.loadout;
     setMugTier(l, 2);
     assert.equal(swapVessel(l), false);
-    setMugTier(l, 3);
+    setMugTier(l, 3, true);
     l.fill = 3;
     setDrink(l, "stout");
     if (decanter) assert.ok(swapVessel(l));
@@ -329,4 +332,96 @@ test("tier three trades melee and guard for Blast reach without a refill or a st
   assert.ok(close.melee.damage > far.melee.damage && close.melee.reach > far.melee.reach);
   assert.equal(far.shot.range, close.shot.range * 1.25);
   assert.equal(far.shot.damage, close.shot.damage);
+});
+
+test("legacy grants preserve actual routes, including skipped tiers and independent fittings", () => {
+  const old = (tier, flags={}, equippedWeapon) => readWeapons({equippedWeapon},{mug_tier:tier,...flags});
+  assert.deepEqual(old(2,{},"chipped_pub_glass").ownedWeapons,["wooden_tankard"]);
+  assert.deepEqual(old(2,{cart_salvaged:true}).ownedWeapons,["chipped_pub_glass","wooden_tankard"]);
+  assert.deepEqual(old(3).ownedWeapons,["pewter_stein"]);
+  assert.deepEqual(old(4,{wild_pint:true,dry_paid:true}).ownedWeapons,["wooden_tankard","copper_brewmaster_mug"]);
+  const copper = old(4,{cart_salvaged:true,brewery_gate_unlocked:true});
+  assert.deepEqual(copper.ownedWeapons,["chipped_pub_glass","wooden_tankard","copper_brewmaster_mug"]);
+  const story = old(4,{dry_job:true,dry_map:true,dry_paid:true});
+  assert.deepEqual(story.ownedWeapons,items.MUGS.slice(0,4).map(m=>m.id));
+  const pair = old(3,{co_fittings:true,co_decanter:true});
+  assert.equal(pair.mug,"hopglass_decanter");
+  assert.deepEqual(pair.ownedWeapons,["wooden_tankard","pewter_stein","hopglass_decanter"]);
+  const modern = readWeapons({ownedWeapons:["bogus","wooden_tankard","wooden_tankard"],equippedWeapon:"royal_keg_mug"},{});
+  assert.deepEqual(modern,{mug:"wooden_tankard",ownedWeapons:["wooden_tankard"]});
+});
+
+test("older equipment stays selected across saves and doors with no refill, spill reversal or tier loss", () => {
+  const room = arena(), s = createState(room,{}), story = createStory({mug_tier:5});
+  const l = s.player.loadout = createLoadout(2);
+  setMugTier(l,4);
+  setMugTier(l,5);
+  setDrink(l,"ipa");
+  assert.equal(equipWeapon(l,"pewter_stein"),false);
+  assert.equal(equipWeapon(l,"wooden_tankard"),true);
+  assert.equal(l.fill,8);
+  equipWeapon(l,"royal_keg_mug");
+  assert.equal(l.fill,8);
+  l.fill=1;
+  equipWeapon(l,"wooden_tankard");
+  for (const save of [makeSave(s,story),makeTransitionSave(s,story,{room:room.id,x:15,y:15})]) {
+    const clean = sanitizeSave(JSON.parse(JSON.stringify(save)),room,5);
+    const loaded = createState(room,{});
+    restoreState(loaded,clean);
+    assert.deepEqual(loaded.player.loadout,l);
+    assert.equal(clean.story.flags.mug_tier,5);
+    assert.ok(loaded.player.inventory.backpack.every(slot=>!slot));
+  }
+  assert.ok(vessels.every(m=>!canRelease(m.id)));
+});
+
+test("fittings are crafted once, keep their input, and cannot be farmed by switching back", () => {
+  const l=createLoadout(2), inv=createInventory();
+  const ctx={equippedMug:()=>l.mug,ownsWeapon:id=>l.ownedWeapons.includes(id),
+    equipMug:id=>setMugTier(l,items.MUGS.find(m=>m.id===id).tier,true),flagOn:id=>id==="co_help",mugName:id=>id};
+  addItem(inv,"iron_band",2);
+  setMugTier(l,3);
+  assert.equal(swapVessel(l),false);
+  l.fill=2;
+  equipWeapon(l,"wooden_tankard");
+  assert.ok(upgradeMug(inv,"iron_band",ctx).ok);
+  assert.ok(swapVessel(l));
+  assert.equal(l.fill,2);
+  equipWeapon(l,"wooden_tankard");
+  assert.equal(upgradeMug(inv,"iron_band",ctx).ok,false);
+  assert.equal(countOf(inv,"iron_band"),1);
+  assert.equal(l.fill,2);
+  assert.equal(l.ownedWeapons.length,3);
+});
+
+test("weapon focus isolates stack and grid actions, backs out to the header and restores the column", () => {
+  const inv=createInventory(), l=createLoadout(2);
+  setMugTier(l,4);
+  addItem(inv,"hops",3);
+  const menu=createInventoryMenu(inv,{equippedMug:()=>l.mug,ownsWeapon:id=>l.ownedWeapons.includes(id),
+    weapons:()=>vessels.filter(m=>l.ownedWeapons.includes(m.id)),selectWeapon:id=>equipWeapon(l,id)});
+  menu.move(2,0);
+  menu.move(0,-1);
+  assert.ok(menu.view().header);
+  menu.confirm();
+  assert.equal(menu.view().weapons.length,2);
+  menu.clickSlot(0);
+  menu.stackAction("open");
+  assert.equal(menu.managing,false);
+  assert.equal(menu.picked,null);
+  menu.selectWeapon("royal_keg_mug");
+  assert.equal(menu.view().focus,"copper_brewmaster_mug");
+  menu.move(0,-1);
+  assert.equal(menu.confirm().changed,true);
+  assert.equal(menu.confirm().changed,false);
+  assert.equal(l.mug,"wooden_tankard");
+  assert.ok(menu.cancel());
+  assert.ok(menu.view().header);
+  menu.move(0,1);
+  assert.ok(menu.view().slots[2].cursor);
+  assert.equal(countOf(inv,"hops"),3);
+  menu.setCursor(0);
+  menu.stackAction("open");
+  menu.openWeapons();
+  assert.equal(menu.weaponsOpen,false);
 });

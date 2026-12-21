@@ -42,7 +42,7 @@ import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
-import { otherVessel, swapVessel } from "./sim/loadout.js";
+import { createLoadout, equipWeapon, otherVessel, vessels } from "./sim/loadout.js";
 import { guardCapacity } from "./sim/attacks.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
@@ -193,10 +193,10 @@ const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
 if (loaded) { story.load(loaded.story); }
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
-// The mug's tier is a story counter (mug_tier); the pickups already taken are story flags (got_<id>).
+// Starter kits replace the default glass. Restore saved equipment separately
+// from the highest story tier before clamping the shared drink reservoir.
+if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));
 const loadout = state.player.loadout;
-setMugTier(loadout, Number(story.get("mug_tier")) || 1);
-if (story.get("co_fittings") && story.get("co_decanter")) swapVessel(loadout);
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
 if (!loaded && campaign.kit) {
@@ -208,7 +208,12 @@ if (sandbox) {
 }
 const mechanisms = room.dungeon || room.mechanisms;
 if (mechanisms) installMechanisms(state,story);
-if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
+if (loaded) {
+  restoreState(state, loaded);
+  // Repair legacy slots whose last crafted fitting overwrote a higher reward.
+  const highest = Math.max(...loadout.ownedWeapons.map(id => mugDef(id).tier));
+  if (!sandbox && highest > (Number(story.get("mug_tier")) || 1)) story.apply({ mug_tier:highest });
+}
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
@@ -438,7 +443,12 @@ function syncMug() {
   const tap = Number(story.get("tap_refill")) || 0;
   if (tap !== lastTap) { lastTap = tap; loadout.fill = capacity(loadout); flash("The mug is full"); }
   const tier = Number(story.get("mug_tier")) || 1;
-  if (tier !== lastTier) { lastTier = tier; setMugTier(loadout, tier); flash(`New mug: ${mugDef(loadout.mug).name}`); }
+  if (tier !== lastTier) {
+    const changed = setMugTier(loadout, tier);
+    if (!sandbox && tier < lastTier) story.apply({ mug_tier:lastTier });
+    else lastTier = tier;
+    if (changed) flash(`New mug: ${mugDef(loadout.mug).name}`);
+  }
   syncInventory();
 }
 // Things the story hands over (a conversation's effects, the Combat Test's starter kit, an old save's counters) reach the backpack here:
@@ -566,7 +576,11 @@ function titleAction(action) {
   if (action === "title") { titleMenu = mainMenu; return; }
   if (action === "slots") {
     titleMenu = createSlotMenu({
-      freshSave: () => makeSave(createState(companyRooms[PROLOGUE_START], propDefs), createStory({ mug_tier: 2 })),
+      freshSave: () => {
+        const fresh = createState(companyRooms[PROLOGUE_START], propDefs);
+        fresh.player.loadout = createLoadout(2);
+        return makeSave(fresh, createStory({ mug_tier: 2 }));
+      },
       defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
     });
@@ -626,12 +640,21 @@ const invCtx = {
   flagOn: (f) => !!story.get(f), level: () => Number(story.get("level")) || 0, // no level system yet: recipes that need a level stay locked
   mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n),
   equippedMug: () => loadout.mug, mugName: (id) => mugDef(id).name,
-  // A mug upgrade replaces the equipped mug: the story's mug_tier counter is the source of truth, so it moves with it (and into the save).
-  equipMug: (id) => {
-    lastTier = mugDef(id).tier;
-    story.apply({ mug_tier: lastTier });
-    if (id === "pewter_stein") story.apply({ co_fittings: true, co_decanter: false });
-    setMugTier(loadout, lastTier);
+  ownsWeapon: id => loadout.ownedWeapons.includes(id),
+  weapons: () => vessels.filter(m => invCtx.ownsWeapon(m.id)),
+  selectWeapon(id) {
+    if (!equipWeapon(loadout,id)) return false;
+    if (story.get("co_fittings")) story.apply({ co_decanter:id === "hopglass_decanter" });
+    state.player.guard = Math.min(state.player.guard,guardCapacity(state.player));
+    return true;
+  },
+  equipMug(id) {
+    const tier = mugDef(id).tier;
+    lastTier = Math.max(lastTier,tier);
+    story.apply({ mug_tier:lastTier, co_decanter:false });
+    if (id === "pewter_stein") story.apply({ co_fittings:true });
+    setMugTier(loadout,tier,id === "pewter_stein");
+    state.player.guard = Math.min(state.player.guard,guardCapacity(state.player));
   }
 };
 const invMenu = createInventoryMenu(state.player.inventory, invCtx);
@@ -654,17 +677,20 @@ function packHelp(kind) {
   journal.help(kind === "craft" ? ["craft"] : ["health", "pack"]);
 }
 function changeVessel() {
-  if (!invOpen || journal.open || !story.get("co_fittings") || !swapVessel(loadout)) return;
-  story.apply({ co_decanter: loadout.mug === "hopglass_decanter" });
-  state.player.guard = Math.min(state.player.guard, guardCapacity(state.player));
-  invMenu.reset();
-  sfx.play("select");
-  saveNow();
+  if (!invOpen || journal.open || market || invMenu.managing || invMenu.choosing) return;
+  const next = otherVessel(loadout);
+  if (!next || !invCtx.selectWeapon(next.id)) return;
+  if (invMenu.weaponsOpen) invMenu.focusEquipped();
+  else invMenu.reset();
+  invSound({ changed:true, sound:"select" });
 }
 const invView = createInventoryView(stageEl, {
   onMarket: action => market?.select(action),
   onStack: action => { if (invOpen) invSound(invMenu.stackAction(action)); },
   onSwap: changeVessel,
+  onWeapons: id => {
+    if (invOpen && !market && !journal.open) invSound(id ? invMenu.selectWeapon(id) : invMenu.openWeapons());
+  },
   onClickSlot: i => { if (invOpen) invSound(invMenu.clickSlot(i)); },
   onClickChoice: i => { if (invOpen) invSound(invMenu.clickChoice(i)); },
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
@@ -684,6 +710,7 @@ function invInput(code) {
     if (discardShown) invSound(invMenu.stackAction("destroy"));
     return true;
   }
+  if (invMenu.weaponsOpen && ["KeyH","KeyC"].includes(code)) return true;
   if (invMenu.managing && ["KeyH", "KeyC", "KeyV"].includes(code)) return true;
   if (code === "KeyV") { changeVessel(); return true; }
   if (code === "KeyH" || code === "KeyC") { packHelp(code === "KeyH" ? "pack" : "craft"); return true; }
@@ -711,7 +738,7 @@ function drawInventory() {
     effect: loadout.fill ? liquid.summary : "Dry · Half melee damage, no drink effect"
   };
   if (wallet) header.coins = balance(story);
-  if (story.get("co_fittings")) header.alternate = otherVessel(loadout)?.name;
+  if (!v.choice) header.alternate = otherVessel(loadout)?.name;
   const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
   const sig = JSON.stringify([v, header, keys, device]);
   if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
@@ -893,7 +920,7 @@ function padPress(b) {
     return;
   }
   if (practice && !invOpen && b === "a") return;
-  if (!(invOpen && invMenu.managing) && lessons.visible && !lessons.field && !practice && b === "b") {
+  if (!(invOpen && (invMenu.managing || invMenu.weaponsOpen)) && lessons.visible && !lessons.field && !practice && b === "b") {
     skipLesson();
     closeInventory();
     return;
@@ -906,6 +933,7 @@ function padPress(b) {
     }
   }
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (invMenu.weaponsOpen && ["x","y","lt"].includes(b)) return;
     if (b === "lt") { invInput("KeyG"); return; }
     if (invMenu.warning && b === "y") { invInput("Delete"); return; }
     if (invMenu.managing && ["x","y","rb"].includes(b)) return;

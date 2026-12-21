@@ -163,6 +163,17 @@
     #inventory .panel { box-sizing: border-box; width: calc(var(--s) * 176px); padding: calc(var(--s) * 5px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; }
     #inventory h3 { display: flex; justify-content: space-between; margin: 0 0 calc(var(--s) * 2px); font-size: calc(var(--s) * 8px); color: #f1d38a; font-weight: 800; }
     #inventory .x { all: unset; cursor: pointer; color: #cfe3cf; padding: 0 calc(var(--s) * 2px); }
+    #inventory .vessel {
+      all: unset; display: flex; box-sizing: border-box; align-items: center; width: 100%; cursor: pointer;
+      padding: var(--unit) calc(3 * var(--unit)); margin: calc(2 * var(--unit)) 0; gap: calc(3 * var(--unit));
+      background: #201a12; border: var(--unit) solid #775335;
+    }
+    #inventory .vessel .ic { --cs: calc(16 * var(--unit)); }
+    #inventory .vessel small { display: block; font-size: calc(6 * var(--unit)); color: #e4cfac; }
+    #inventory .vessel b { margin-left: auto; font-size: calc(6 * var(--unit)); color: #f1d38a; }
+    #inventory .vessel[aria-pressed=true] { background: #183d30; }
+    #inventory .vessel.cur, #inventory .link.cur { outline: var(--unit) solid #ffdb83; }
+    #inventory .vessel:hover { border-color: #ffdb83; }
     #inventory .eq { color: #cfe3cf; margin-bottom: calc(var(--s) * 3px); }
     #inventory .grid { display: grid; gap: calc(var(--s) * 2px); }
     #inventory .slot { all: unset; box-sizing: border-box; position: relative; height: calc(var(--s) * 26px); cursor: pointer; background: #0e1a0e;

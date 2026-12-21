@@ -1,7 +1,7 @@
 // Crafting recipes (director/Gemini spec "recipes" v1; a .js module rather than recipes.json, like the rest of src/data, so browser and
 // tests import it the same way). Shape: { id, name, inputs: [{ itemId, qty }, { itemId, qty }], output: { itemId, qty }, category,
 //   autoEquip?, requiresUnlockFlag? (story flag), requiresMinLevel? (story counter `level`; there is no level system yet, so these stay locked) }
-// category "weapon_upgrade": inputs[0] is Jack's EQUIPPED MUG (it sits outside the backpack) and is consumed and replaced by the output
+// category "weapon_upgrade": inputs[0] is Jack's EQUIPPED MUG (it sits outside the backpack) and is retained alongside the output
 // (autoEquip); inputs[1] is a part from the backpack, applied by using the part (pick it, confirm again). Every other category combines
 // two backpack items. Two recipes may share the same pair (yeast + water); when both are unlocked the screen asks which to make.
 export const RECIPES = [

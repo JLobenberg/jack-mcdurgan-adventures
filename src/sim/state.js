@@ -42,7 +42,12 @@ export function restoreState(state, data) {
     state.waves.next += 1;
   }
   for (const e of state.enemies) if (Object.hasOwn(data.enemies, e.id)) { e.hp = data.enemies[e.id]; if (e.hp <= 0) { e.mode = "dead"; e.dropped = true; } }
-  if (data.loadout) { // the mug tier comes from the story; the drink and how full it is come from the save
+  if (data.weapons) {
+    p.loadout.mug = data.weapons.mug;
+    p.loadout.ownedWeapons = [...data.weapons.ownedWeapons];
+    p.loadout.fill = capacity(p.loadout);
+  }
+  if (data.loadout) {
     if (isDrink(data.loadout.drink)) p.loadout.drink = data.loadout.drink;
     p.loadout.fill = Math.min(capacity(p.loadout), Math.max(0, data.loadout.fill));
   }

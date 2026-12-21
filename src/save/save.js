@@ -16,6 +16,7 @@ export const LEGACY_CAMPAIGN = "test";
 // counters into the backpack).
 export const SAVE_VERSION = 2;
 const READABLE_VERSIONS = [1, 2];
+import { readWeapons } from "../sim/loadout.js";
 import { readGround } from "../sim/groundItems.js";
 import { DRINKS } from "../data/items.js";
 import { serializeInventory, sanitizeInventory } from "../sim/inventory.js";
@@ -29,7 +30,7 @@ function browserStorage() {
 }
 
 // The inventory as saved: the container plus the equipped weapon (the mug) and active drink mode (both live in the loadout).
-const inventoryBlock = (p) => ({ equippedWeapon: p.loadout.mug || DEFAULT_WEAPON, activeDrinkMode: p.loadout.drink || DEFAULT_DRINK_MODE, ...serializeInventory(p.inventory) });
+const inventoryBlock = (p) => ({ ownedWeapons: [...p.loadout.ownedWeapons], equippedWeapon: p.loadout.mug || DEFAULT_WEAPON, activeDrinkMode: p.loadout.drink || DEFAULT_DRINK_MODE, ...serializeInventory(p.inventory) });
 
 // Game state -> plain object (null if there is nothing worth saving right now).
 export function makeSave(state, story, now = Date.now()) {
@@ -94,7 +95,8 @@ export function sanitizeSave(raw, room, maxHp) {
     const loadout = lo && typeof lo.drink === "string" && DRINK_IDS.includes(lo.drink) && Number.isInteger(lo.fill) && lo.fill >= 0 && lo.fill <= 99
       ? { drink: lo.drink, fill: lo.fill } : null;
     const inventory = raw.inventory && typeof raw.inventory === "object" ? sanitizeInventory(raw.inventory) : null; // old saves: none
-    return { story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, inventory, ground: readGround(raw.ground, room), enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
+    const weapons = readWeapons(raw.inventory, flags);
+    return { weapons, story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, inventory, ground: readGround(raw.ground, room), enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
   } catch { return null; }
 }
 

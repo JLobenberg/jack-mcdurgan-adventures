@@ -3,38 +3,80 @@
 // effect; a dry mug swings at half damage with no effect.
 import { DECANTER, MUGS, DRINKS, DRINK_TUNING } from "../data/items.js";
 
-const vessels = [...MUGS, DECANTER];
+export const vessels = [...MUGS, DECANTER].sort((a,b) => a.tier - b.tier);
 const mugOf = (id) => vessels.find((m) => m.id === id) || MUGS[0];
 export const mugDef = mugOf;
 export const drinkDef = (id) => DRINKS.find((d) => d.id === id) || DRINKS[0];
 export const capacity = (l) => mugOf(l.mug).capacity;
 export const isDrink = (id) => DRINKS.some((d) => d.id === id);
 
-export function createLoadout() {
-  return { mug: MUGS[0].id, drink: "lager", fill: MUGS[0].capacity };
+const tierMug = tier => MUGS[Math.min(MUGS.length, Math.max(1, Math.floor(tier) || 1)) - 1];
+
+export function createLoadout(tier = 1) {
+  const m = tierMug(tier);
+  return { mug:m.id, ownedWeapons:[m.id], drink:"lager", fill:m.capacity };
 }
 
-// Switch to the mug of the given tier (1..5). A better mug arrives full.
-export function setMugTier(l, tier) {
-  const m = MUGS[Math.min(MUGS.length, Math.max(1, Math.floor(tier) || 1)) - 1];
-  if (l.mug === m.id) return false;
-  l.mug = m.id;
-  l.fill = m.capacity;
+// A starter kit is a single vessel. Legacy saves recorded equipment but no
+// collection. Recover only documented grants and their necessary inputs.
+export function readWeapons(inv, flags) {
+  const tier = tierMug(flags.mug_tier);
+  const current = inv?.equippedWeapon;
+  const modern = Array.isArray(inv?.ownedWeapons);
+  const owned = new Set(modern ? inv.ownedWeapons : []);
+  if (!modern) {
+    if (flags.mug_tier || !vessels.some(m => m.id === current)) owned.add(tier.id);
+    if (flags.cart_salvaged || flags.dry_job) owned.add("chipped_pub_glass");
+    if (flags.cart_salvaged || flags.dry_job || flags.wild_crossed || flags.wild_pint) owned.add("wooden_tankard");
+    if (flags.dry_map) owned.add("pewter_stein");
+    if (flags.dry_paid) owned.add("copper_brewmaster_mug");
+    if (flags.co_fittings || current === DECANTER.id) {
+      owned.add("wooden_tankard");
+      owned.add("pewter_stein");
+      owned.add(DECANTER.id);
+    }
+    // The old named-run initializer wrote a placeholder glass before the
+    // tier-two starter was applied on first load.
+    if (current && !(current === MUGS[0].id && tier.tier === 2)) owned.add(current);
+    if (owned.has("royal_keg_mug")) owned.add("copper_brewmaster_mug");
+    if (owned.has("copper_brewmaster_mug") && flags.brewery_gate_unlocked && !flags.dry_paid)
+      owned.add("wooden_tankard");
+  }
+  const ownedWeapons = vessels.filter(m => owned.has(m.id)).map(m => m.id);
+  if (!ownedWeapons.length) ownedWeapons.push(tier.id);
+  const legacy = flags.co_fittings && flags.co_decanter && tier.tier === 3 ? DECANTER.id : tier.id;
+  const saved = !modern && legacy === DECANTER.id ? legacy : current;
+  const mug = ownedWeapons.includes(saved) ? saved : ownedWeapons.includes(legacy) ? legacy : ownedWeapons[0];
+  return { mug, ownedWeapons };
+}
+
+export function equipWeapon(l, id) {
+  if (l.mug === id || !l.ownedWeapons.includes(id)) return false;
+  l.mug = id;
+  l.fill = Math.min(l.fill, capacity(l));
   return true;
 }
 
-// Swapping fittings is reversible. Never grant a free refill.
+// Only a first acquisition arrives full. Recipe fittings are independent
+// of the story stein and use a single shared reservoir.
+export function setMugTier(l, tier, fittings = false) {
+  const m = tierMug(tier);
+  const fresh = !l.ownedWeapons.includes(m.id);
+  if (fresh) l.ownedWeapons.push(m.id);
+  if (fittings && m.id === "pewter_stein" && !l.ownedWeapons.includes(DECANTER.id))
+    l.ownedWeapons.push(DECANTER.id);
+  const changed = equipWeapon(l, m.id);
+  if (fresh) l.fill = m.capacity;
+  return changed;
+}
+
 export function otherVessel(l) {
-  if (l.mug === "pewter_stein") return DECANTER;
-  return l.mug === DECANTER.id ? mugOf("pewter_stein") : null;
+  const next = l.mug === "pewter_stein" ? DECANTER : l.mug === DECANTER.id ? mugOf("pewter_stein") : null;
+  return next && l.ownedWeapons.includes(next.id) ? next : null;
 }
 
 export function swapVessel(l) {
-  const next = otherVessel(l);
-  if (!next) return false;
-  l.mug = next.id;
-  l.fill = Math.min(l.fill, next.capacity);
-  return true;
+  return equipWeapon(l, otherVessel(l)?.id);
 }
 
 export function setDrink(l, id) {

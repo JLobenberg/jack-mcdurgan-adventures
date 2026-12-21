@@ -1,6 +1,7 @@
 // Inventory screen DOM (the logic is in inventoryMenu.js). A centred panel inside the stage: title, the equipped weapon and drink mode,
 // a five-column grid (icon, stack count), key items, a tooltip line and a hint line. Mouse: click a slot to pick / combine / use.
 // One atlas cell as a CSS sprite (CSS picks the cell from --c / --r; pixelated). Falls back to the letter chip when there is no art.
+import { iconCell, MUG_ICON_FOR } from "../data/inventory_icons.js";
 import { marketHtml } from "./market.js";
 function iconHtml(icon, color, mark) {
   if (icon?.file) return `<u class="ic" style="background:url(${icon.file}) center/contain no-repeat"></u>`;
@@ -8,7 +9,7 @@ function iconHtml(icon, color, mark) {
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }
 export { iconHtml };
-export function createInventoryView(stage, { onMarket, onStack, onSwap, onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
+export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwap, onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
   const el = document.createElement("div");
   el.id = "inventory";
   stage.append(el);
@@ -20,6 +21,8 @@ export function createInventoryView(stage, { onMarket, onStack, onSwap, onClickS
       onMarket(/^\d+$/.test(key) ? Number(key) : key);
       return;
     }
+    const weapon = e.target.closest("[data-weapon]");
+    if (weapon) { onWeapons(weapon.dataset.weapon); return; }
     const stack = e.target.closest("[data-stack]");
     if (stack) { onStack(stack.dataset.stack); return; }
     if (e.target.closest("[data-swap]")) { onSwap(); return; }
@@ -42,6 +45,24 @@ export function createInventoryView(stage, { onMarket, onStack, onSwap, onClickS
         return;
       }
       const prefix = (key, pad) => device === "mouse" ? "" : (device === "pad" ? pad : key) + " · ";
+      if (v.weapons) {
+        const rows = v.weapons.map(m => {
+          const equipped = m.id === v.equipped;
+          const bonus = m.blastRange ? " · Blast range +" + Math.round(100*(m.blastRange-1)) + "%" :
+            m.id === "pewter_stein" ? " · Guard +1" : "";
+          return `<button class="vessel${m.id === v.focus ? " cur" : ""}" data-weapon="${m.id}" aria-pressed="${equipped}">
+            ${iconHtml(iconCell(MUG_ICON_FOR,m.id),"#725736",m.name[0])}
+            <span><strong>${esc(m.name)}</strong><small>Hit ×${m.damage} · Reach ×${m.reach} · Holds ${m.capacity}${bonus}</small></span>
+            <b>${equipped ? "Equipped" : "Equip"}</b></button>`;
+        }).join("");
+        el.innerHTML = `<div class="panel bag weapons" role="dialog" aria-label="Weapons">
+          <h3>Weapons <button class="link" data-cancel>${prefix("Esc","B")}Backpack</button></h3>
+          <div class="eq">${esc(header.drink)} · ${esc(header.fill)} charges · Excess spills in smaller mugs</div>
+          ${rows}<div class="hint">${device === "mouse" ? "Select a vessel to equip" : "↑ ↓ Choose · "+prefix("Enter","A")+"Equip"+(header.alternate ? " · "+prefix("V","RB")+"Swap" : "")}</div>
+        </div>`;
+        el.querySelector(".cur")?.scrollIntoView({block:"nearest"});
+        return;
+      }
       const m = v.manage;
       if (m) {
         const button = (action, text) => `<button data-stack="${action}" class="${m.active === action ? "cur" : ""}">${text}</button>`;
@@ -65,15 +86,17 @@ export function createInventoryView(stage, { onMarket, onStack, onSwap, onClickS
       el.innerHTML = `<div class="panel bag"><h3>Backpack <button class="link" data-help="pack">${device==="pad"?"Y · ":device==="mouse"?"":"H · "}Help</button>
         <button class="link" data-help="craft">${device==="pad"?"X · ":device==="mouse"?"":"C · "}Craft Help</button>
         <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
+        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} ${v.choice ? "" : `<button class="link${v.header ? " cur" : ""}" data-weapon="">${device === "mouse" ? "" : "↑ "}Weapons</button>`}</div>`
         + (header.coins !== undefined ? `<div class="purse"><span class="coin">${header.coins} Schnitzel Coin</span> · ${v.slots.filter(s=>s.qty).length} / ${v.slots.length} slots used</div>` : "")
-        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} \u00b7 ${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}<br>${esc(header.effect)}</div>`
+        + `<div class="eq">${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}<br>${esc(header.effect)}</div>`
         + (header.alternate ? `<div class="eq"><button class="link" data-swap>${device === "pad" ? "RB · " : device === "mouse" ? "" : "V · "}Equip ${esc(header.alternate)}</button>
-          <br>Stein +1 guard, harder hits · Decanter +25% Blast range</div>` : "")
+          </div>` : "")
         + `<div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${cells}</div>`
         + `<div class="keys">${v.releasable ? `<button class="link" data-stack="open">${prefix("G","LT")}Drop / Discard</button>` : v.tooltip && !v.choice ? "<em>Protected</em>" : ""}<em>Key items</em> ${kitems}</div>`
         + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`
         + `<div class="tip">${tip}</div><div class="msg">${v.slots.some(s=>s.picked)?'<button class="link" data-cancel>Clear pick</button> ':""}${v.message ? esc(v.message) : "&nbsp;"}</div>`
         + `<div class="hint">${esc(keys)}</div></div>`;
+      el.querySelector(".cur")?.scrollIntoView({block:"nearest"});
     },
     hide() { shown = false; el.classList.remove("show"); }
   };

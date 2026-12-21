@@ -19,6 +19,8 @@ const bindings = [
   ["Brew (Hops + Water, 1 each)", "R", "LT", "Backpack and crafting"],
   ["Open backpack", "I", "Click right stick (RS) or Start → Inventory"],
   ["Move / pick an item", "Arrows / Enter", "D-pad / A"],
+  ["Weapons / equip", "Up from top row, then Enter", "D-pad up from top row, then A"],
+  ["Swap owned Stein / Decanter", "V", "RB"],
   ["Use selected item", "Enter or click again", "A again"],
   ["Combine with blue partner", "Enter or click", "A"],
   ["Drop / discard stack", "G, then ← / → for amount", "LT, then left / right for amount"],
