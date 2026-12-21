@@ -122,9 +122,7 @@ const debugRoom = registry[params.get("room")];
 const candidate = debugRoom || (adventure && world[rawSave?.room]) || registry[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start], {
-  testDungeon: campaign.development && campaign.dungeon
-});
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start]);
 const state = createState(room, propDefs);
 if (started) beginSession();
 
@@ -148,7 +146,7 @@ const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
 const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const gamepad = createGamepad({ filterSnapback: !!campaign.development });
+const gamepad = createGamepad({ filterSnapback: adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
 let dialogueWasOpen = false;
@@ -1017,7 +1015,8 @@ function releaseShot(source, direction) {
     }
   });
 }
-const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+const menuOpen = () => !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
+const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {
   shoot.cancel();
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
@@ -1305,21 +1304,21 @@ function frame(now) {
   });
 
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
-  dialogue.update(frameSeconds);
+  if (!menuOpen()) dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
+  if (!paused && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);
   }
-  if (started && company && !daybreak) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
+  if (started && company && !daybreak) company.update(frameSeconds, menuOpen() || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
-  if (!journal.open) syncMug();
-  if (started && wallet && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
+  if (!menuOpen()) syncMug();
+  if (!menuOpen() && wallet && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;
     if (earned) flash("+" + earned + " Schnitzel Coin");
   }
-  for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (!daybreak && started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
+  if (!menuOpen()) for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
+  if (!pausedForUI() && !practice && !company?.active) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
@@ -1396,7 +1395,7 @@ function frame(now) {
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
-  renderer.draw(snap, alpha, paused && !company?.active ? 0 : frameSeconds);
+  renderer.draw(snap, alpha, menuOpen() || (paused && !company?.active) ? 0 : frameSeconds);
   if (!aimMark.hidden) {
     const picked = chooseAim(aimList(),shoot.selected);
     const p = state.player, f = shootFacing();

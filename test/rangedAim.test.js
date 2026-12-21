@@ -394,23 +394,22 @@ test("Adventure and Development share battle rules on entry, restore and retry w
 
   for (const typed of [...Object.values(companyRooms), ...Object.values(sandboxRooms),
     ...DUNGEON_TEMPLATES.flatMap(t=>t.rooms)]) {
-    assert.equal(make(typed,{testDungeon:true}).eightWayTankard,true,typed.id);
+    assert.equal(make(typed).eightWayTankard,true,typed.id);
   }
   for (const id of ["wild_halls","wild_depths"]) {
     const floor=companyRooms[id];
     for (const x of [-1,1]) for (const y of [-1,1]) {
-      const state=createState(make(floor,{testDungeon:true}),props);
+      const state=createState(make(floor),props);
       step(state,{press:{action:"attack",moveX:x,moveY:y}},dt);
       assert.deepEqual(state.player.attack.facing,{x:x*Math.SQRT1_2,y:y*Math.SQRT1_2});
     }
-    assert.equal(make(floor).eightWayTankard,false);
   }
 
   for (const source of [companyRooms,sandboxRooms,templateRegistry("dungeon-crawl")]) {
     let brewhands=0;
     for(const typed of Object.values(source)){
       const r=make(typed);
-      assert.equal(r.eightWayTankard,!typed.plan?.wild);
+      assert.equal(r.eightWayTankard,true);
       assert.equal(r.foamSplashRadiusScale,1.2);
       assert.equal(stretch(typed),10.5);
       for (const group of [r,...r.waves||[]]) for(const e of buildEnemies(group)) {
