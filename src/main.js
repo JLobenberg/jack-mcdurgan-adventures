@@ -25,7 +25,8 @@ import { createSlotMenu } from "./ui/slotMenu.js";
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { PROLOGUE_START } from "./data/world/prologue.js";
 import { passageRemarks } from "./story/passageRemarks.js";
-import { passageOpen, ledgerCue } from "./story/ledgerCompass.js";
+import { passageOpen } from "./story/ledgerCompass.js";
+import { createObjectiveCompass } from "./ui/objectiveCompass.js";
 import { companyRooms, places } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
@@ -309,17 +310,10 @@ const guide = originalStory && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
-const compass = document.createElement("div");
-compass.id = "ledger-compass";
-compass.hidden = true;
-const needle = document.createElement("i");
-const destination = document.createElement("span");
-compass.append(needle, destination);
-if (storyRun && room.cast) stageEl.append(compass);
-let cue = null;
+const compass = storyRun && objective ? createObjectiveCompass(stageEl, world, room, story, objective) : null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
-let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
+let celebrated = story.get("dry_done"), rumbleTime = 0;
 let journalStamp = journalStepKey(objective?.(false)), journalVersion = story.version;
 let journalTracked = !!story.get("track_nell"), lastBoutClear = false;
 let testJournalIntro = !!testGoalKind && newGame;
@@ -355,21 +349,6 @@ function updateJournalProgress() {
 }
 
 function updateAdventure(dt) {
-  const obscured = pausedForUI() || !!practice || !!company?.active;
-  if (chapterVersion !== story.version || chapterPad !== padMode) {
-    chapterPad = padMode;
-    chapterVersion = story.version;
-    cue = ledgerCue(world, room, story, objective());
-    if (cue) {
-      needle.hidden = !!cue.search;
-      destination.textContent = cue.search ? "Search this area" : places[cue.room];
-    }
-  }
-  compass.hidden = !cue || obscured || state.player.defeated;
-  if (!compass.hidden && !cue.search) {
-    const angle = Math.atan2(cue.y - state.player.y, cue.x - state.player.x);
-    needle.style.transform = `rotate(${angle}rad)`;
-  }
   if (!celebrated && story.get("dry_done") && !pausedForUI()) {
     if (!rumbleTime) { saveNow(); renderer.shake(0.6); rumble.play("kill"); }
     rumbleTime += dt;
@@ -744,10 +723,11 @@ function flash(text, ms = 2500) {
 }
 
 function getOptions() {
-  return { ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
+  return { compass: compass?.enabled, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
 }
 function toggleOption(action) {
-  if (action === "music") music.toggleMute();
+  if (action === "compass") compass?.toggle();
+  else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
@@ -1434,6 +1414,7 @@ function frame(now) {
     lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
       slot, picked && picked !== lesson?.item && !lesson?.combining, DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
   }
+  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market);
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {
     const v = titleMenu.view();

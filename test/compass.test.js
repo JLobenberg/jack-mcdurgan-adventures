@@ -1,0 +1,192 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createStory } from "../src/story/story.js";
+import { companyObjective } from "../src/story/company.js";
+import { dryObjective } from "../src/story/dryValley.js";
+import { buildLastRound, roundGoal } from "../src/data/lastRound.js";
+import { companyRooms } from "../src/data/company.js";
+import { ROOMS } from "../src/data/rooms.js";
+import { objectiveCue } from "../src/story/ledgerCompass.js";
+import { createObjectiveCompass } from "../src/ui/objectiveCompass.js";
+
+const round = buildLastRound();
+const roundCue = (story, id, pad = false) => objectiveCue(round, round[id], story, roundGoal(story, round[id], pad));
+const oldCue = (story, id) => objectiveCue(companyRooms, companyRooms[id], story, companyObjective(story, id));
+const bridge = { co_first: true, co_seal: true, co_assist: true };
+
+test("Last Round routes each authored step independently of Nell and stops after supper", () => {
+  const story = createStory({ track_nell: true, nell_ledger: true, dock_trail: true });
+  for (const [id, room] of [
+    ["co_first", "dry_arrival"], ["co_seal", "dry_arrival"], ["co_assist", "dry_crossing"],
+    ["co_publican", "dry_tap"], ["co_friends", "dry_village"], ["co_recipe", "dry_fields"],
+    ["co_route", "dry_office"], ["round_hops", "dry_forest"], ["round_water", "dry_forest"],
+    ["co_manifest", "uw_1"], ["co_brew", "dry_village"], ["round_offering", "dry_forest"],
+    ["co_supper", "dry_tap"]
+  ]) {
+    const before = story.toJSON();
+    const cue = roundCue(story, "dry_village");
+    assert.equal(cue?.key, "main:" + id + ":" + room);
+    const local = roundCue(story, room);
+    assert.ok(local.search && local.key === cue.key && !("x" in local) && !("y" in local));
+    assert.deepEqual(story.toJSON(), before);
+    story.apply({ [id]: true });
+  }
+  assert.equal(roundCue(story, "dry_tap"), null);
+});
+
+test("the Dry Tap trip keeps one identity across clues, controls, intervening rooms and arrival", () => {
+  const story = createStory(bridge);
+  const door = roundCue(story, "dry_village");
+  assert.deepEqual([door.x, door.y, door.label], [14, 14, "The Dry Tap"]);
+  story.apply({ co_tap: true, round_tasting: true, round_linen: true, visited_dry_village: true });
+  assert.deepEqual(roundCue(story, "dry_village", true), door);
+  const road = roundCue(story, "dry_crossing");
+  assert.equal(road.key, door.key);
+  assert.equal(road.room, "dry_village");
+  assert.equal(road.label, door.label);
+  assert.equal(roundCue(story, "dry_tap").key, door.key);
+  story.apply({ co_publican: true });
+  const out = roundCue(story, "dry_tap");
+  assert.notEqual(out.key, door.key);
+  assert.equal(out.room, "dry_village");
+  assert.equal(out.y, round.dry_tap.exits[0].y);
+});
+
+test("Underworks guidance follows unlocked floors, then the hoist and the return road", () => {
+  const story = createStory({ ...bridge, co_publican: true, co_friends: true, co_recipe: true,
+    co_route: true, round_water: true, round_hops: true });
+  const cue = id => roundCue(story, id);
+  assert.equal(cue("dry_forest").room, "uw_1");
+  assert.ok(cue("uw_1").search);
+  story.apply({ uw_twin: true });
+  assert.equal(cue("uw_1").room, "uw_2");
+  assert.ok(cue("uw_2").search);
+  story.apply({ uw_regulator: true });
+  assert.equal(cue("uw_2").room, "uw_3");
+  assert.ok(cue("uw_3").search);
+  story.apply({ uw_seal: true });
+  assert.equal(cue("uw_3").room, "uw_1");
+  assert.equal(cue("uw_3").y, round.uw_3.interactables.find(i => i.id === "uw_hoist").y);
+  assert.equal(cue("uw_2").room, "uw_1");
+  story.apply({ co_manifest: true });
+  assert.equal(cue("uw_1").room, "dry_forest");
+  assert.equal(cue("dry_forest").room, "dry_village");
+});
+
+test("locked and concealed passages never get a direction, even with a stale objective", () => {
+  const story = createStory();
+  const cue = room => objectiveCue(round, round.dry_village, story, { navigation: { id: "trip", room } });
+  for (const id of ["dry_office", "dry_forest", "uw_1", "dry_fields", "missing"]) assert.equal(cue(id), null);
+  const door = round.dry_village.interactables.find(i => i.id === "dry_tap");
+  const village = { ...round.dry_village, interactables: [{ ...door, revealWhen: "hidden" }] };
+  assert.equal(objectiveCue(round, village, story, { navigation: { id: "pub", room: "dry_tap" } }), null);
+  assert.equal(objectiveCue(round, village, story, null), null);
+  assert.equal(objectiveCue(round, village, story, { test: true }), null);
+});
+
+test("Wild Labyrinth stays neutral for local puzzles, then uses the stairs and unlocked Echo arch", () => {
+  const story = createStory({ wl_seen_hub: true, wl_stone: true });
+  assert.ok(roundCue(story, "wild_halls").search);
+  story.apply({ wl_flame: true });
+  const step = roundCue(story, "wild_halls");
+  assert.deepEqual([step.x, step.y], [65, 53]);
+  assert.equal(roundCue(story, "wild_depths").key, step.key);
+  assert.ok(roundCue(story, "wild_depths").search);
+  story.apply({ wl_echo: true });
+  const arch = round.wild_depths.interactables.find(i => i.id === "wl_arch");
+  assert.equal(roundCue(story, "wild_depths").y, arch.y);
+  assert.ok(roundCue(story, "wild_halls").search);
+});
+
+test("backtracking the original Labyrinth does not select an earlier quest", () => {
+  const story = createStory({ wild_stone: true, wild_clear: true });
+  const goal = oldCue(story, "wild_fork");
+  assert.ok(goal.search);
+  assert.equal(oldCue(story, "wild_grove").key, goal.key);
+  assert.equal(oldCue(story, "wild_grove").room, "wild_pass");
+  assert.equal(oldCue(story, "wild_pass").room, "wild_fork");
+});
+
+test("older quests use the existing pub, ledger, dock and Dry Valley routes", () => {
+  const story = createStory({ ...bridge, co_chicken: true, co_affliction: true, co_walk: true });
+  assert.equal(oldCue(story, "dry_village").room, "dry_tap");
+  story.apply({ co_publican: true, co_friends: true });
+  assert.equal(oldCue(story, "dry_village").room, "dry_office");
+  story.apply({ co_knocking: true, nell_trail: true, track_nell: true });
+  const goal = { ...companyObjective(story, "dry_village"), navigation: { id: "pub", room: "dry_tap" } };
+  assert.equal(objectiveCue(companyRooms, companyRooms.dry_village, story, goal).room, "dry_forest");
+  assert.ok(oldCue(story, "dry_root").search);
+  story.apply({ track_nell: false });
+  assert.equal(objectiveCue(companyRooms, companyRooms.dry_village, story, goal).room, "dry_tap");
+  assert.equal(oldCue(story, "dry_village"), null);
+  story.apply({ track_nell: true, nell_ledger: true, root_done: true });
+  assert.equal(oldCue(story, "dry_vault").room, "dry_dock");
+  story.apply({ dock_trail: true });
+  assert.equal(oldCue(story, "dry_dock"), null);
+  const valley = createStory({ dry_hens: true, dry_guide: true });
+  const home = ROOMS.dry_meadow;
+  assert.equal(objectiveCue(ROOMS, home, valley, dryObjective(valley, home.id)).room, "schnitzelfritz_01");
+});
+
+test("only a real destination or authored local search can produce a compass cue", () => {
+  const village = round.dry_village;
+  const story = createStory(bridge);
+  const get = navigation => objectiveCue(round, village, story, { navigation });
+  assert.equal(get({ id: "missing", label: "Nearby" }), null);
+  assert.equal(get({ id: "missing", room: "unknown", label: "Nearby" }), null);
+  assert.equal(get({ id: "locked", room: "dry_office" }), null);
+  assert.equal(objectiveCue(round, village, story, { complete: true, navigation: { room: "dry_tap" } }), null);
+  const broken = { ...village, exits: [], interactables: [{ door: { room: "dry_tap" } }] };
+  assert.equal(objectiveCue(round, broken, story, { navigation: { room: "dry_tap" } }), null);
+});
+
+test("the label stays under the same active cue until its objective changes or disappears", t => {
+  const ownerDocument = {
+    createElement() {
+      const attributes = new Map();
+      return {
+        style: {}, classList: { toggle() {} },
+        append(...children) { this.children = children; },
+        setAttribute: (name, value) => attributes.set(name, value),
+        getAttribute: name => attributes.get(name),
+        removeAttribute: name => attributes.delete(name)
+      };
+    }
+  };
+  const stage = { ...ownerDocument.createElement(), ownerDocument };
+  const story = createStory(bridge);
+  const room = round.dry_village;
+  const compass = createObjectiveCompass(stage, round, room, story, () => roundGoal(story, room));
+  const [root] = stage.children;
+  const [arrow, label] = root.children;
+  const player = { x: 24, y: 20 };
+  let now = 1;
+  t.mock.method(Date, "now", () => now);
+  const draw = (obscured = false) => compass.draw(player, obscured);
+  draw();
+  assert.match(root.getAttribute("aria-label"), /The Dry Tap.*northwest/);
+  assert.equal(label.textContent, "The Dry Tap");
+  const direction = arrow.style.transform;
+  now += 60000;
+  draw();
+  assert.ok(!root.hidden && !label.hidden);
+  assert.equal(label.textContent, "The Dry Tap");
+  player.x = 8;
+  draw();
+  assert.notEqual(arrow.style.transform, direction);
+  assert.match(root.getAttribute("aria-label"), /The Dry Tap.*northeast/);
+  draw(true);
+  assert.ok(root.hidden);
+  story.apply({ co_publican: true });
+  draw();
+  assert.ok(!root.hidden && !label.hidden);
+  assert.equal(label.textContent, "Schnitzelfritz Village");
+  assert.equal(arrow.style.transform, "");
+  assert.match(root.getAttribute("aria-label"), /Schnitzelfritz Village.*Search/);
+  story.apply({ co_friends: true, co_recipe: true, co_route: true, round_hops: true,
+    round_water: true, co_manifest: true, co_brew: true, round_offering: true, co_supper: true });
+  draw();
+  assert.ok(root.hidden);
+  assert.equal(label.textContent, "");
+  assert.equal(root.getAttribute("aria-label"), undefined);
+});

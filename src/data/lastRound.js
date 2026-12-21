@@ -185,20 +185,30 @@ export function roundScene(state,story) {
 export const director={scripts,nextScene:roundScene,effects:{manifest:{round_vessel:true}}};
 
 const steps=[
-  ["co_first","Face the chicken at the bend in Barstool Meadow."],
-  ["co_seal","Meet Melvin by the bushes just east of the bend. Examine the tankard together."],
-  ["co_assist","Follow Bridge Road north and clear the crossing with Melvin."],
-  ["co_publican","Cross into the village. Show the hare seal at the Dry Tap under the tankard sign."],
-  ["co_friends","Follow Eastern Lane southeast to Mr. Farty Pants at the cottage."],
-  ["co_recipe","Take the east road into the Common Fields. Clear both flocks to recover the family recipe."],
-  ["co_route","Check the delivery number with the mayor at the Village Office north of the pub."],
-  ["round_hops","North to the Rotten Woods. Clear the western logging camp and search its cart for wild hops."],
-  ["round_water","Visit the shrine north of the logging camp. Ask the spring’s custodian for water."],
-  ["co_manifest","Take the eastern freight road in the Woods. Recover the serving jug from the Great Freight Lift."],
-  ["co_brew","Follow the woods road south to the village. Brew at the eastern cottage."],
-  ["round_offering","Take the first pour north to the woodland shrine above the logging camp."],
-  ["co_supper","Return south to the village. Bring the jug to the publican at the Dry Tap."]
+  ["co_first","Face the chicken at the bend in Barstool Meadow.","dry_arrival"],
+  ["co_seal","Meet Melvin by the bushes just east of the bend. Examine the tankard together.","dry_arrival"],
+  ["co_assist","Follow Bridge Road north and clear the crossing with Melvin.","dry_crossing"],
+  ["co_publican","Cross into the village. Show the hare seal at the Dry Tap under the tankard sign.","dry_tap"],
+  ["co_friends","Follow Eastern Lane southeast to Mr. Farty Pants at the cottage.","dry_village"],
+  ["co_recipe","Take the east road into the Common Fields. Clear both flocks to recover the family recipe.","dry_fields"],
+  ["co_route","Check the delivery number with the mayor at the Village Office north of the pub.","dry_office"],
+  ["round_hops","North to the Rotten Woods. Clear the western logging camp and search its cart for wild hops.","dry_forest"],
+  ["round_water","Visit the shrine north of the logging camp. Ask the spring’s custodian for water.","dry_forest"],
+  ["co_manifest","Take the eastern freight road in the Woods. Recover the serving jug from the Great Freight Lift.","uw_1"],
+  ["co_brew","Follow the woods road south to the village. Brew at the eastern cottage.","dry_village"],
+  ["round_offering","Take the first pour north to the woodland shrine above the logging camp.","dry_forest"],
+  ["co_supper","Return south to the village. Bring the jug to the publican at the Dry Tap.","dry_tap"]
 ];
+// Keep the authored step and its destination together. The lift quest
+// leads down only as far as the opened stairs, then back to the lift.
+function roundNavigation(step, story) {
+  if (!step) return null;
+  const [id, , room] = step;
+  if (id !== "co_manifest" || story.get("uw_seal")) return { id, room };
+  if (story.get("uw_regulator")) return { id, room: "uw_3" };
+  return { id, room: story.get("uw_twin") ? "uw_2" : room };
+}
+
 export function roundGoal(story,room,padMode){
   if(room.plan?.wild) return companyObjective(story,room.id,padMode,room);
   const step=steps.find(([key])=>!story.get(key));
@@ -226,7 +236,7 @@ export function roundGoal(story,room,padMode){
     ["round_water","Spring water for a first pour and a shared supper."],
     ["co_manifest","Serving jug and delivery slip signed by Melvin."]
   ].filter(([key])=>story.get(key)).map(([,note])=>note).slice(-3);
-  return {company:true,number:1,sides:roundSides(story),
+  return {company:true,number:1,sides:roundSides(story),navigation:roundNavigation(step,story),
     clues:story.get("co_brew")?["Melvin signed for the jug. His place at supper is set."]:clues,
     title:step?"The Last Round":"The Last Round · Complete",
     location:room.name || places[room.id],local,

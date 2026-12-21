@@ -185,8 +185,13 @@
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: .45em;
-  padding: .28em .65em;
+  flex-direction: column;
+  max-width: 32%;
+  box-sizing: border-box;
+  text-align: center;
+  overflow-wrap: anywhere;
+  gap: .36em;
+  padding: .4em .8em;
   border: var(--unit) solid #ae8146;
   border-radius: 1.25em;
   background: #14271fee;
@@ -199,6 +204,12 @@
   background: linear-gradient(#ffe19b 50%, #d69742 50%);
   clip-path: polygon(0 6%, 100% 50%, 0 94%, 25% 50%);
 }
+#ledger-compass i.local {
+  clip-path: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe19b 22%, transparent 25% 45%, #efbe6c 48% 68%, transparent 71%);
+}
+#stage.remembering #ledger-compass { visibility: hidden; }
 /* Leave the upper right free for the cellar lesson and party. */
 #stage:has(#lesson:not([hidden])) #ledger-compass {
   left: 36%;

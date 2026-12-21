@@ -1,6 +1,6 @@
 // In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Controls / Exit to Main
 // Menu), "controls", "confirm-exit" (unsaved changes), "summary" (pilot / dungeon cleared), "defeat" (0 hp: Retry Room / Return to Main Menu).
-// pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "vibration" | "exit" | "save-exit" | "retry" | null.
+// pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "vibration" | "compass" | "exit" | "save-exit" | "retry" | null.
 import { controlsHeading, controlRows } from "./controls.js";
 
 const onOff = (v) => (v ? "On" : "Off");
@@ -19,6 +19,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
+        ...(o.compass !== undefined ? [{ id: "compass", label: `Compass: ${onOff(o.compass)}` }] : []),
         { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }];
     })(),
     party: [{id:"back", label:"Back"}],

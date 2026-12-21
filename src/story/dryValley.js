@@ -39,13 +39,14 @@ function direction(from, to, story) {
 }
 
 export function dryObjective(story, room) {
-  const [number, , target, task] = steps.find(([, flag]) => !story.get(flag)) ||
+  const [number, id, target, task] = steps.find(([, flag]) => !story.get(flag)) ||
     [8, null, room, "Act I complete · The Master Tap Key is yours."];
+  const navigation = id ? { id, room: target, label: graph.regions[target].name } : null;
   // Older Adventure saves start in the village, north of the opening encounter.
   if (number === 1 && room === village) {
-    return { number, title: chapters[0], text: "Cross the south bridge to find Melvin.", task };
+    return { number, navigation, title: chapters[0], text: "Cross the south bridge to find Melvin.", task };
   }
   const way = room !== target && direction(room, target, story);
   const text = way ? `Go ${way} to ${graph.regions[graph.regions[room].portals[way].target].name}.` : task;
-  return { number, title: chapters[number - 1], text, task };
+  return { number, navigation, title: chapters[number - 1], text, task };
 }

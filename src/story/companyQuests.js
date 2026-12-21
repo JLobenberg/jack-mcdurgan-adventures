@@ -62,15 +62,15 @@ export function rescueQuest(story, room, inCellar = false) {
         task: "Search Root Cellar for Nell’s dispatch ledger.",
         why: "It lists every stop on her last run. The six may have followed her route." };
     }
-    return { ...main, text, task: "Someone answered beneath the farms. Follow the searchers’ mark to Timber Road in the Rotten Woods." };
+    return { ...main, navigation: { id: "nell_trail", room: "dry_forest" }, text, task: "Someone answered beneath the farms. Follow the searchers’ mark to Timber Road in the Rotten Woods." };
   }
-  if (requested) return { ...main,
+  if (requested) return { ...main, navigation: { id: "co_knocking", room: "dry_fields" },
     text: back || (room === "dry_fields" ? story.get("co_fields_clear") ? "Listen for Nell’s knock." : "Clear the hens from the fields." : "Follow the east road to the farms."),
     task: "Six searchers went after Nell. Check the eastern farms for their trail." };
-  if (story.get("co_friends")) return { ...main,
+  if (story.get("co_friends")) return { ...main, navigation: { id: "co_business", room: "dry_office" },
     text: room === "dry_office" ? "Approach McWuzzle’s desk." : back || "Meet the mayor north of the pub.",
     task: "Ask the mayor who went looking for Nell." };
-  return { ...main, text: back || "Follow Eastern Lane to the pies.",
+  return { ...main, navigation: { id: "co_friends", room: "dry_village" }, text: back || "Follow Eastern Lane to the pies.",
     task: "Nell is missing. Ask her friend at the eastern cottage." };
 }
 

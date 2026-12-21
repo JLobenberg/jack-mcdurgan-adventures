@@ -49,11 +49,27 @@ export function companyObjective(story, room, padMode = false, area = companyRoo
     else if(has("song_misses")>=2) clues.push("Hint · The Archive tablet describes what the vessel received.");
     if(has("echo")) clues.push("The Echo arch links the Sentinel Chamber to the Rotunda.");
     const task=found.length?"Seals recovered · "+found.join(" · "):"Search the ruins.";
-    return {number:0,title:"Escape the Labyrinth",location:area.name,task,text,clues,company:true};
+    // Stay neutral while seals can be searched for locally. Only direct
+    // travel to another floor once the objective calls for it.
+    const navigation = story.get("wild_guard") ? { id: "wild_threshold", room: "dry_arrival" } :
+      has("echo") ? { id: "wl_return", room: "wild_halls" } :
+      has("seen_hub") && has("stone") && has("flame") ? { id: "wl_echo", room: "wild_depths" } :
+      { id: "wl_search", search: true, label: "Wild Labyrinth" };
+    return {navigation,number:0,title:"Escape the Labyrinth",location:area.name,task,text,clues,company:true};
   }
   if (area?.objectives) {
     const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));
-    return { number: 0, title: area.name, location: area.name, task: text, text, company: true };
+    // Original Labyrinth is a single northbound chain. Backtracking
+    // changes the next exit, not which clearing still needs attention.
+    let clearing = companyRooms.wild_grove;
+    while (clearing) {
+      const north = clearing.exits.find(e => e.id === "north");
+      if (!north?.to || !story.matches(north.when)) break;
+      clearing = companyRooms[north.to.room];
+    }
+    const navigation = story.get("wild_guard") ? { id: "wild_threshold", room: "dry_arrival" } :
+      { id: "wild_path", room: clearing?.id };
+    return { navigation, number: 0, title: area.name, location: area.name, task: text, text, company: true };
   }
   let local = area?.plan?.rootV2 ? area.hints.find(([flag])=>story.get(flag))?.[1] || area.hint : undefined;
   if (area?.dungeon?.id === "dry_root") {
@@ -95,7 +111,9 @@ export function companyObjective(story, room, padMode = false, area = companyRoo
   }
   if (beat === "co_first") text = story.get("lesson_sparring") > 0 ? "Practice with the chicken." : textFor(defense, padMode ? "pad" : "keys");
   if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
-  return { ...base, title: "The Unlikely Company", text, task };
+  // The sign and the publican are one trip, even before the sign's scene plays.
+  const navigation = beat === "tap" ? { id: "co_publican", room: "dry_tap" } : { id: flag(beat), room: goal };
+  return { ...base, title: "The Unlikely Company", text, task, navigation };
 }
 
 export function nextScene(state, story) {
