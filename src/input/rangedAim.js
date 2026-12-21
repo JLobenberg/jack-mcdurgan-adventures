@@ -1,3 +1,4 @@
+import { canTargetEnemy } from "../sim/enemies.js";
 import { rayHitsBox } from "../sim/collision.js";
 
 // Beer Blast tap/hold controller. A cancelled press never becomes a shot.
@@ -26,7 +27,7 @@ export function createRangedAim() {
 export function aimCandidates(player, facing, targets, walls, range, radius, {muzzle = 0} = {}) {
   const options = [];
   for (const target of targets) {
-    if (target.hp <= 0) continue;
+    if (target.hp <= 0 || !canTargetEnemy(target,player)) continue;
     const x = target.x-player.x, y = target.y-player.y, distance = Math.hypot(x,y);
     if (distance <= muzzle || distance > range+muzzle) continue;
     const dx = x/distance, dy = y/distance;

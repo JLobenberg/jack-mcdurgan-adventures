@@ -1,7 +1,7 @@
 import { releaseRecruits } from "./npcs.js";
 import { activeColliders } from "./gates.js";
 import { resolveCircleAabb } from "./collision.js";
-import { hurtEnemy } from "./enemies.js";
+import { hurtEnemy, canTargetEnemy } from "./enemies.js";
 import { addFx } from "./fx.js";
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -58,7 +58,7 @@ export function stepParty(state, dt) {
       best = 5;
     for (const e of state.enemies) {
       const d = distance(c, e);
-      if (e.hp > 1 && d < best && distance(e, p) < 5 && visible(c, e, boxes)) {
+      if (e.hp > 1 && canTargetEnemy(e, p) && d < best && distance(e, p) < 5 && visible(c, e, boxes)) {
         target = e;
         best = d;
       }

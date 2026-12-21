@@ -2,6 +2,7 @@ import { floorWalls } from "./world/freightFloor.js";
 import { insideRect } from "../sim/freight.js";
 
 const gallery=[65,71,78,78];
+const approach=[78,74,82,77];
 const guardId="tc3_bitter_steward";
 
 // Build on the private copy only after acceptance. Leave all authored
@@ -72,7 +73,7 @@ export function openVault(r) {
     {lines:["The bolt’s linked to the notebook locker."]}
   ],"tc3_bitter_bolt");
   r.enemies.push({id:guardId,kind:"brewhand",duel:true,hp:6,noDrops:true,x:72,y:75,
-    sight:10,zone:gallery,requires:"tc3_bitter_calibrated"});
+    sight:10,zone:gallery,targetZones:[gallery,approach],requires:"tc3_bitter_calibrated"});
   r.bossReward={id:guardId,flag:"tc3_bitter_fight",message:"The steward yields. Check the locker to the west."};
 }
 
@@ -87,7 +88,8 @@ export function tendVault(state){
   // after he counters or the opportunity expires.
   if(guard.duelOpening && guard.mode==="attack")
     for(const ally of state.party || []) ally.cooldown=Math.max(ally.cooldown,2);
-  if(!insideRect(state.player,gallery) && !insideRect(state.player,[78,74,82,77])){
+  // The approach is part of a running duel. A fresh engagement starts in the gallery.
+  if(!insideRect(state.player,gallery) && !(guard.provoked && insideRect(state.player,approach))){
     guard.disabled=true;
     guard.provoked=false;
     if(!insideRect(guard,gallery)){

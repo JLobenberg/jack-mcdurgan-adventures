@@ -8,7 +8,7 @@ import { stepActions } from "./actions.js";
 import { hitMultiplier, tickAttack, ATTACKS, DODGE, GUARD, guardCapacity, phaseAt } from "./attacks.js";
 import { onHit, onKill, stepPuddles } from "./loadout.js";
 import { spawnDrops, stepPickups } from "./pickups.js";
-import { stepEnemies, hurtEnemy } from "./enemies.js";
+import { stepEnemies, hurtEnemy, canTargetEnemy } from "./enemies.js";
 import { KNOCK_TICKS, KNOCK_SPEED } from "./damage.js";
 import { respawn } from "./state.js";
 import { activeColliders } from "./gates.js";
@@ -85,7 +85,7 @@ export function step(state, intent, dt) {
   resolveWorld(p, state.room.bounds, activeColliders(state));
 
   if (p.attack) p.attack.tickNow = state.tick;
-  const living = state.enemies.filter((e) => e.hp > 0);
+  const living = state.enemies.filter((e) => e.hp > 0 && canTargetEnemy(e, p));
   const swing = p.attack; // tickAttack clears it on the last tick, so keep a reference
   const swingT = swing ? swing.t : -1;
   const phase = swing ? phaseAt(ATTACKS[swing.kind], swingT) : null;

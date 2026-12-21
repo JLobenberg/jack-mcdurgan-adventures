@@ -3,7 +3,7 @@
 // disappears; it also disappears at its maximum range or when it hits a wall or prop.
 import { rayHitsBox } from "./collision.js";
 import { ATTACKS } from "./attacks.js";
-import { hurtEnemy } from "./enemies.js";
+import { hurtEnemy, canTargetEnemy } from "./enemies.js";
 import { activeColliders } from "./gates.js";
 import { addFx, splashAt, jitter } from "./fx.js";
 
@@ -14,7 +14,8 @@ export function spawnProjectile(state, atk) {
     id: state.projSeq, x: p.x + atk.facing.x * d.muzzle, y: p.y + atk.facing.y * d.muzzle,
     dx: atk.facing.x, dy: atk.facing.y, speed: d.speed, radius: d.radius, range: atk.range ?? d.range,
     ...(atk.exactRange && {exactRange:true}),
-    travelled: 0, damage: atk.damage, hit: []
+    // A shot fired from safety stays ineligible even if Jack reenters before impact.
+    travelled: 0, damage: atk.damage, hit: state.enemies.filter(e => !canTargetEnemy(e,p)).map(e => e.id)
   });
   state.events.push({ type: "spill", x: p.x, y: p.y });
 }
@@ -27,7 +28,7 @@ const overlapsBox = (x, y, r, b) => {
 // Advance every projectile one tick. Returns nothing; hits are reported through state.events / fx.
 export function stepProjectiles(state, dt) {
   if (!state.projectiles.length) return;
-  const targets = [...state.targets, ...state.enemies.filter((e) => e.hp > 0)];
+  const targets = [...state.targets, ...state.enemies.filter((e) => e.hp > 0 && canTargetEnemy(e, state.player))];
   const walls = activeColliders(state).filter((b) => b.kind !== "target");
   const b = state.room.bounds;
   state.projectiles = state.projectiles.filter((pr) => {

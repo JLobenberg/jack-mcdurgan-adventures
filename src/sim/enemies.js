@@ -74,12 +74,19 @@ const duelAttack = { ...ENEMIES.brewhand.attack, recovery:18 };
 const duelOpened = { ...duelAttack, recovery:46 };
 const attackFor = e => e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack;
 
+// Only bounded duels opt in. Check Jack’s current position at impact as
+// well as at aim time, since movement can cross the boundary in one tick.
+export function canTargetEnemy(enemy, player) {
+  return !enemy.targetZones || (!enemy.disabled && enemy.targetZones.some(rect => insideRect(player, rect)));
+}
+
 export function buildEnemies(room) { return (room.enemies || []).map(buildEnemy); }
 
 export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.targetZones && {targetZones:spec.targetZones}),
       ...(spec.zone && { zone:spec.zone, sight:spec.sight, requires:spec.requires, boss:spec.boss }),
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       ...(spec.kind === "brewhand" && spec.duel && spec.tankardReceiverPad
