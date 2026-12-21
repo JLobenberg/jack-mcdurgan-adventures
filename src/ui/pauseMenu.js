@@ -14,7 +14,7 @@ export function createPauseMenu({ sessionOnly = false, panel = null, party = nul
   const items = () => ({
     main: (() => {
       const o = getOptions();
-      return [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
+      return [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:typeof retry==="string"?retry:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
         ...(party ? [{ id: "party", label: "Party" }] : []),
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },

@@ -2,6 +2,7 @@ import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
+import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
 import { createSession } from "./save/session.js";
@@ -73,10 +74,11 @@ const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
 const forkPilot = campaign.id === BREWHAND_FORK;
+const dungeonTemplate = !!campaign.template;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 // Temporary development runs share Company rooms and objectives, never its slot store.
-const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot);
-const registry = forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate);
+const registry = dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -655,7 +657,7 @@ const partyRoster = room.cast && (() => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ]);
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -805,6 +807,7 @@ function pauseAction(action) {
     if (message !== "Game saved") pauseMenu.setNotice(message);
     else exitToTitle();
   }
+  else if (dungeonTemplate && action === "retry") { leave(campaignUrl("newgame=1"),true); }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
   else toggleOption(action);
@@ -1130,10 +1133,12 @@ function frame(now) {
         (padMode ? "X Smack · LB Block · B Dodge" : "Z Smack · Shift Block · Space Dodge");
     hud.showJournalNotice(!pausedForUI() && !state.player.defeated);
   }
-  if (sandbox && started) {
+  if ((sandbox || dungeonTemplate) && started) {
     chapter.hidden = pausedForUI();
     chapter.classList.toggle("above",state.player.y>12);
-    const hint = room.name+"\n"+(room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint);
+    const message = dungeonTemplate && story.get(room.dungeon.completion) ? "Complete · Restart from the pause menu"
+      : room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint;
+    const hint = room.name+"\n"+message;
     if (chapter.textContent !== hint) chapter.textContent = hint;
   }
   journal.update();

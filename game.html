@@ -371,6 +371,16 @@
     #stage #title:not(.left) .small { font-size: calc(var(--s) * 7px); }
     #stage #title:not(.left) .note { max-width: 94%; overflow-wrap: anywhere; }
     #stage #title .player-name { max-width: 86%; }
+    #stage #title.dungeon-menu { padding-right: 48vw; }
+    #stage #title.dungeon-menu .menu {
+      width: min(96%, 360px); max-height: 76dvh; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
+      box-sizing: border-box; border: 1px solid #b88f55; border-image: none; background: #11261ef6; padding: 5px 8px;
+    }
+    #stage #title.dungeon-menu .opt { min-height: 36px; white-space: normal; font-size: max(13px, 1em); }
+    @media (max-width: 700px) {
+      #stage #title.dungeon-menu { padding: 5px 0; }
+      #stage #title.dungeon-menu .menu { max-height: 74dvh; }
+    }
     #stage #title:has(.scroll) { padding-right: 48vw; }
     #stage #title .note.scroll { width: 100%; }
     #stage #title:not(.left) .note:not(.scroll):not(:empty) { background: #0f1c15d9; padding: .2em .4em; }

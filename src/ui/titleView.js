@@ -98,6 +98,8 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         }
       } else note.textContent = [view.heading, ...(view.lines || [])].filter(Boolean).join("\n");
       note.scrollTop = scroll;
+      const menuTop = view.scrollItems && el.classList.contains("dungeon-menu") ? menu.scrollTop : 0;
+      el.classList.toggle("dungeon-menu",!!view.scrollItems);
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");
         row.className = "opt" + (i === view.selected ? " sel" : "");
@@ -110,6 +112,15 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY) onHover(i); });
         return row;
       }));
+      if (view.scrollItems) {
+        menu.scrollTop=menuTop;
+        const active=menu.children[view.selected];
+        if (active) {
+          const box=menu.getBoundingClientRect(), row=active.getBoundingClientRect();
+          if (row.bottom>box.bottom) menu.scrollTop+=row.bottom-box.bottom+4;
+          if (row.top<box.top) menu.scrollTop-=box.top-row.top+4;
+        }
+      }
     },
     // Scroll the text area (Up / Down, stick) one step; dir -1 up, +1 down. No effect when the text fits.
     scrollText(dir) { note.scrollBy({ top: dir * Math.max(24, note.clientHeight * 0.35), behavior: "smooth" }); },

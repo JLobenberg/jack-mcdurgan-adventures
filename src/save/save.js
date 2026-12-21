@@ -112,14 +112,14 @@ export function hasSaveHeader(raw) {
 // Peek at each campaign's save file for the title screen: [{ id, label, hasSave, savedAt, room }]. Never throws.
 export function listSaves(campaigns, storage = browserStorage()) {
   return campaigns.map((c) => {
-    if (c.sessionOnly) return { id: c.id, label: c.label, development: c.development, hasSave: false, savedAt: null, room: null };
+    if (c.sessionOnly) return { id: c.id, label: c.label, development: c.development, ...(c.dungeon && {dungeon:true}), hasSave: false, savedAt: null, room: null };
     let raw;
     try {
       const text = storage && (storage.getItem(saveKey(c.id)) || (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
       raw = text ? JSON.parse(text) : null;
     } catch { raw = null; }
     const ok = hasSaveHeader(raw);
-    return { id: c.id, label: c.label, ...(c.development && { development: true }), hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
+    return { id: c.id, label: c.label, ...(c.development && { development: true }), ...(c.dungeon && {dungeon:true}), hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
   });
 }
 

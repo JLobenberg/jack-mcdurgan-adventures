@@ -146,3 +146,86 @@ test("full packs leave the hidden chest sealed, collection survives reload",()=>
   use(back,loaded,1);
   assert.equal(countOf(back.player.inventory,"brass_tap"),1);
 });
+
+
+test("development templates have distinct isolated room sets and open landing points", async()=>{
+  const {DUNGEON_TEMPLATES,templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const {campaignById,listSaves}=await Promise.all([import("../src/data/campaigns.js"),import("../src/save/save.js")]).then(parts=>({...parts[0],...parts[1]}));
+  for (const [i,template] of DUNGEON_TEMPLATES.entries()) {
+    const c=campaignById(template.id), registry=templateRegistry(c.id);
+    assert.equal(c.sessionOnly,true);
+    assert.equal(c.template,true);
+    assert.equal(listSaves([c],{getItem:()=>JSON.stringify({v:2,room:template.start})})[0].hasSave,false);
+    assert.equal(Object.keys(registry).length,[3,2,3][i]);
+    assert.ok(registry[c.start]);
+    for (const r of Object.values(registry)) {
+      assert.ok(!rooms[r.id] && !ROOMS[r.id] && !companyRooms[r.id]);
+      const s=createState(r,defs);
+      assert.ok(!activeColliders(s).some(b=>resolveCircleAabb({...r.playerStart},.4,b)),r.id+" entry");
+      for (const {to} of r.exits) {
+        assert.ok(registry[to.room],r.id+" exit");
+        const dst=createState(registry[to.room],defs);
+        assert.ok(!activeColliders(dst).some(b=>resolveCircleAabb({...to},.4,b)),r.id+" to "+to.room);
+      }
+    }
+  }
+  assert.equal(templateRegistry("adventure"),null);
+});
+
+test("the three templates deliver a one-time reward only after their distinct gates", async()=>{
+  const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const {passageOpen}=await import("../src/story/ledgerCompass.js");
+  const s=(reg,id,story)=>{
+    const state=createState(reg[id],defs);
+    installMechanisms(state,story);
+    return state;
+  };
+  const activate=(state,story,id)=>useDevice(state,story,state.interactables.find(i=>i.id===id));
+  const exit=(state,id)=>state.room.exits.find(e=>e.id===id);
+  {
+    const r=templateRegistry("dungeon-type-1"), story=createStory();
+    const entry=s(r,"dev_loop_entry",story), bend=s(r,"dev_loop_gallery",story), cache=s(r,"dev_loop_cache",story);
+    assert.ok(passageOpen(exit(entry,"north"),story) && passageOpen(exit(bend,"east"),story));
+    assert.equal(passageOpen(exit(entry,"east"),story),false);
+    assert.equal(activate(cache,story,"dev_loop_done"),"Unbolt the shortcut first.");
+    activate(cache,story,"dev_loop_bolt");
+    assert.ok(passageOpen(exit(entry,"east"),story) && passageOpen(exit(cache,"south"),story));
+    const completion=activate(cache,story,"dev_loop_done");
+    assert.match(completion,/complete/i);
+    assert.equal(activate(cache,story,"dev_loop_done"),"Already collected");
+    assert.equal(countOf(cache.player.inventory,"oak_stave"),1);
+  }
+  {
+    const r=templateRegistry("dungeon-type-2"), story=createStory();
+    const floor=s(r,"dev_pumps_floor",story), store=s(r,"dev_pumps_store",story);
+    assert.match(activate(floor,story,"dev_pumps_drain"),/Vent the west pipe/);
+    assert.equal(passageOpen(exit(floor,"north"),story),false);
+    assert.ok(floor.gates.find(g=>g.id==="dev_pumps_channel" && !g.open));
+    activate(floor,story,"dev_pumps_vent");
+    activate(floor,story,"dev_pumps_drain");
+    assert.ok(passageOpen(exit(floor,"north"),story));
+    const data=sanitizeSave(makeSave(floor,story),floor.room,5), restored=s(r,floor.room.id,story);
+    restoreState(restored,data);
+    assert.ok(restored.gates.find(g=>g.id==="dev_pumps_channel" && g.open));
+    activate(store,story,"dev_pumps_done");
+    assert.equal(countOf(store.player.inventory,"brass_tap"),1);
+  }
+  {
+    const r=templateRegistry("dungeon-type-3"), story=createStory();
+    const porch=s(r,"dev_guard_porch",story), ward=s(r,"dev_guard_ward",story), boss=s(r,"dev_guard_boss",story);
+    assert.equal(passageOpen(exit(ward,"north"),story),false);
+    activate(porch,story,"dev_guard_key");
+    tickMechanisms(ward,story);
+    assert.equal(passageOpen(exit(ward,"north"),story),false);
+    for (const e of ward.enemies) e.hp=0;
+    evaluateTriggers(ward.room.triggers,ward.enemies,story,wavesCleared(ward));
+    tickMechanisms(ward,story);
+    assert.equal(passageOpen(exit(ward,"north"),story),true);
+    assert.equal(activate(boss,story,"dev_guard_done"),"The Guardian bars the reward.");
+    for (const e of boss.enemies) e.hp=0;
+    evaluateTriggers(boss.room.triggers,boss.enemies,story,wavesCleared(boss));
+    activate(boss,story,"dev_guard_done");
+    assert.equal(countOf(boss.player.inventory,"cellar_apron"),1);
+    assert.equal(story.get("dev_guard_done"),true);
+  }
+});

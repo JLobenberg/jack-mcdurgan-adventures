@@ -3,6 +3,7 @@ import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
 import { BREWHAND_PILOT } from "./world/brewhandPilot.js";
 import { BREWHAND_FORK } from "./world/brewhandFork.js";
+import { DUNGEON_TEMPLATES } from "./world/dungeonTemplates.js";
 
 const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
   co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
@@ -15,23 +16,25 @@ export const CAMPAIGNS = [
   { id: "test", development: true, label: "Test Campaign", start: START_ROOM },
   // Dev shortcut: jump straight into the Brewery cellar combat test with a decent kit (own save slot, so it never
   // touches the Test Campaign). `initial` = story flags set on a fresh start: a pewter stein, stout and IPA unlocked, a little hops and water.
-  { id: "combat", development: true, label: "Combat Test", start: "brewery_dungeon_01",
+  { id: "combat", development: true, dungeon: true, label: "Combat Test", start: "brewery_dungeon_01",
     initial: { mug_tier: 3, drink_stout: true, drink_ipa: true, hops: 3, water: 3 } },
-  { id: "sandbox", development: true, label: "Dungeon Sandbox", start: "lab_prep",
+  { id: "sandbox", development: true, dungeon: true, label: "Dungeon Sandbox", start: "lab_prep",
     initial: { mug_tier: 3, drink_stout: true, drink_ipa: true, drink_shandy: true } },
-  { id: "labyrinth", development: true, sessionOnly: true, label: "Wild Labyrinth", start: PROLOGUE_START,
+  { id: "labyrinth", development: true, dungeon: true, sessionOnly: true, label: "Wild Labyrinth", start: PROLOGUE_START,
     initial: { mug_tier: 2, co_pint: true, co_wake: true } },
   // Match the party at the farm handoff. All cellar progress starts empty.
-  { id: "cellar", development: true, sessionOnly: true, label: "Root Cellar", start: "dry_root",
+  { id: "cellar", development: true, dungeon: true, sessionOnly: true, label: "Root Cellar", start: "dry_root",
     kit: { pub_pretzel: 2, hops: 3, water: 3, yeast_clump: 1, iron_band: 1 },
     initial: { ...farmHandoff } },
-  { id: "dock", development: true, sessionOnly: true, label: "Receiving Dock", start: "dry_dock",
+  { id: "dock", development: true, dungeon: true, sessionOnly: true, label: "Receiving Dock", start: "dry_dock",
     initial: { ...farmHandoff, root_air:true, root_drain:true, root_waves:true, root_settled:true,
       root_guardian_key:true, root_done:true, nell_ledger:true } },
   { id: BREWHAND_PILOT, development:true, sessionOnly:true, label:"Combat Test · Brewhand Pilot",
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
-  { id: BREWHAND_FORK, development:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
+  { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },
+  ...DUNGEON_TEMPLATES.map(({id,label,start})=>({id,label,start,development:true,dungeon:true,
+    sessionOnly:true,template:true,initial:{mug_tier:2}})),
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;

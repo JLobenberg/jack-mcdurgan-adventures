@@ -90,27 +90,36 @@ test("a named Adventure always opens its slot list, even when another campaign w
   assert.equal(menu.view().screen, "campaign");
 });
 
-test("development tools retain their own continue, erase and back actions", async () => {
+test("Development groups only dungeons and keeps nested Continue, erase and Back behavior", async () => {
   const {CAMPAIGNS} = await import("../src/data/campaigns.js");
-  const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c=>({...c,hasSave:c.id==="sandbox"})),slotCampaign:"adventure" });
+  const {listSaves,saveKey} = await import("../src/save/save.js");
+  const storage={getItem:k=>k===saveKey("sandbox") ? JSON.stringify({v:2,room:"lab_prep"}) : null};
+  const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar","Receiving Dock","Combat Test · Brewhand Pilot","Combat Test · Labyrinth Fork","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","Dungeons","Back"]);
+  assert.equal(menu.pick(1),"new:brewhand-pilot");
   menu.pick(2);
+  assert.equal(menu.view().screen,"dungeons");
+  assert.deepEqual(menu.view().items,["Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar",
+    "Receiving Dock","Combat Test · Labyrinth Fork","Type 1 · Shortcut Loop","Type 2 · Pumpworks",
+    "Type 3 · Guardian Route","Back"]);
+  menu.pick(1);
   assert.equal(menu.pick(0),"continue:sandbox");
   menu.pick(1);
   assert.equal(menu.pick(1),"erase:sandbox");
   menu.back();
+  assert.equal(menu.view().screen,"dungeons");
+  assert.equal(menu.view().selected,1);
+  for (const [i,id] of [[2,"labyrinth"],[3,"cellar"],[4,"dock"],[5,"brewhand-fork"],
+    [6,"dungeon-type-1"],[7,"dungeon-type-2"],[8,"dungeon-type-3"]]) {
+    assert.equal(menu.pick(i),"new:"+id);
+    assert.ok(CAMPAIGNS.find(c=>c.id===id).sessionOnly);
+  }
+  menu.pick(9);
   assert.equal(menu.view().screen,"development");
-  assert.equal(menu.pick(3),"new:labyrinth");
-  assert.equal(menu.pick(4),"new:cellar");
-  assert.equal(menu.pick(5),"new:dock");
-  assert.ok(CAMPAIGNS.find(c=>c.id==="dock").sessionOnly);
-  assert.equal(menu.pick(6),"new:brewhand-pilot");
-  assert.ok(CAMPAIGNS.find(c=>c.id==="brewhand-pilot").sessionOnly);
-  assert.equal(menu.pick(7),"new:brewhand-fork");
-  assert.ok(CAMPAIGNS.find(c=>c.id==="brewhand-fork").sessionOnly);
-  menu.pick(8);
+  assert.equal(menu.view().items[menu.view().selected],"Dungeons");
+  menu.back();
   assert.equal(menu.view().screen,"main");
 });
 
@@ -125,7 +134,8 @@ test("Wild Labyrinth always starts at the playable grove, even with stale save d
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.move(1);
   menu.pick();
-  menu.move(-6);
+  menu.pick(2);
+  menu.select(2);
   assert.equal(menu.view().items[menu.view().selected], "Wild Labyrinth");
   assert.equal(menu.pick(), "new:labyrinth");
   const shortcut = campaignById("labyrinth");
@@ -161,9 +171,9 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   const storage = { getItem: () => JSON.stringify({ v: 2, room: "dry_vault" }) };
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.pick(1);
+  menu.pick(2);
   assert.equal(menu.view().items.filter(label => label === "Root Cellar").length, 1);
-  menu.move(-5);
-  assert.equal(menu.pick(), "new:cellar");
+  assert.equal(menu.pick(3), "new:cellar");
   const c = campaignById("cellar");
   assert.ok(c.development && c.sessionOnly);
   const hall = companyRooms[c.start], story = createStory(c.initial);
