@@ -3,6 +3,7 @@ import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { activeColliders } from "./gates.js";
 import { enterPatrolArea } from "./patrols.js";
+import {jitter} from "./fx.js";
 import { addHazard } from "./hazards.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
@@ -65,7 +66,8 @@ export function tickMechanisms(state, story) {
   for(const t of state.targets) if(t.loot && story.get(t.breakFlag)) {
     const id=t.id+"_loot";
     if(!story.get("got_"+id) && !state.collected.has(id) && !state.pickups.some(k=>k.id===id))
-      state.pickups.push({id,kind:t.loot,x:t.x,y:t.y});
+      state.pickups.push({id,kind:Array.isArray(t.loot)
+        ? t.loot[Math.floor((jitter(t.x,t.y)+1)*t.loot.length/2)] : t.loot,x:t.x,y:t.y});
   }
   if (state.interactables.some(i => i.hideWhen && story.get(i.hideWhen)))
     state.interactables = state.interactables.filter(i => !i.hideWhen || !story.get(i.hideWhen));

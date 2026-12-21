@@ -6,12 +6,12 @@ import {ICON_FOR,iconCell} from "../src/data/inventory_icons.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {underworks} from "../src/data/world/underworks.js";
-import {createState,restoreState,respawn,activeColliders,step,createLoadout} from "../src/sim/index.js";
+import {createState,restoreState,respawn,step,createLoadout} from "../src/sim/index.js";
 import {roomForCombatProfile} from "../src/sim/combatProfile.js";
 import {installMechanisms,tickMechanisms,useDevice,checkpointBattle} from "../src/sim/mechanisms.js";
 import {makeSave,sanitizeSave} from "../src/save/save.js";
 import {createStory} from "../src/story/story.js";
-import {resolveCircleAabb} from "../src/sim/collision.js";
+import {walkable} from "./walkable.js";
 import {floorMap} from "../src/ui/floorMap.js";
 import {testJournalGoal} from "../src/story/journalGuidance.js";
 import {cartPose} from "../src/sim/freight.js";
@@ -35,22 +35,6 @@ function run(n,save) {
     return result;
   };
   return {s,story,use,tick};
-}
-
-// Flood-fill half-tile centers with Jack's actual collision radius.
-function walkable(s) {
-  const boxes=activeColliders(s);
-  const w=s.room.bounds.maxX*2,h=s.room.bounds.maxY*2;
-  const marks=new Uint8Array(w*h);
-  for(const b of boxes)
-    for(let x=Math.floor(2*b.x-b.w)-1;x<=Math.ceil(2*b.x+b.w)+1;x++)
-      for(let y=Math.floor(2*b.y-b.h)-1;y<=Math.ceil(2*b.y+b.h)+1;y++)
-        if(x>=0 && y>=0 && x<w && y<h && resolveCircleAabb({x:x/2,y:y/2},.4,b)) marks[y*w+x]=1;
-  const q=[s.player.y*2*w+s.player.x*2];
-  assert.equal(marks[q[0]],0);
-  marks[q[0]]=2;
-  for(const a of q) for(const i of [a+w,a-w,a-1,a+1]) if(marks[i]===0) {marks[i]=2;q.push(i);}
-  return (x,y)=>marks[y*2*w+x*2]===2;
 }
 
 test("Receiving Halls: independent wings, no gate bypass, map discovery, safe lift retry",()=>{

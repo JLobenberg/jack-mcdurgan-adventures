@@ -90,7 +90,7 @@ visited chambers. The survey desk adds documented areas on each floor.
   optional journal clue appears after two misses.
 - V2 loads the B through H manifests from `assets/art-staging/forgotten-underworks/`
   via `src/render/underworksArt.js`. Keep the PNGs and manifests together when
-  deploying. The exterior entrances in A are reserved for overworld use.
+  deploying. Wild Labyrinth also loads the monumental gateway from A.
   Static tile layers decode before painting. Nearby sheets use the simulation
   clock, native frame anchors and manifest timing. Restored broken casks
   display settled debris without replaying the burst.
@@ -114,3 +114,27 @@ visited chambers. The survey desk adds documented areas on each floor.
 4. Check reload, defeat and backtracking at each stage. Run
    `node --test test/underworks.test.js` for geometry, puzzle and boss
    regression tests and `npm test` for the full suite.
+
+## Wild Labyrinth V2
+
+New Adventure slots enter `wild_halls` after the pub scene. Development →
+Wild Labyrinth starts at the awakening chamber with a separate temporary
+session. Preserve the seven old Wild room IDs for existing slots and the
+Fork combat test. Both versions use the same Valley reveal and meadow.
+
+The two maps in `src/data/world/wildHalls.js` share the floor compiler,
+survey, collision, regional encounters, checkpoints and machinery with
+Underworks. Seal items live in the key pocket. The corresponding story
+flags drive the sockets and north gate. Check both floors in the journal
+after reading the survey. Hidden rooms appear only after a visit.
+
+### Prototype route (spoilers)
+
+- Smash the cask north of the starting point. Break into the west survey
+  passage if desired. All three wings are accessible from the Rotunda.
+- West, uncover the lever behind three casks and push the rail cask east
+  five times. Either mechanism can be operated first.
+- East, light the four braziers. Below, ring dusk, dawn and noon in order.
+  These two trials are provisional pending the rest of the design brief.
+- Take each vault seal. Return to the Rotunda, defeat the Guardian to
+  the north and interact with the arch. Jack meets Melvin after the reveal.

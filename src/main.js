@@ -112,7 +112,7 @@ function beginSession() {
   history.replaceState(null, "", url);
   // The fullscreen shell outlives each floor. Refresh should read the
   // current tab checkpoint even when the run started through the menu.
-  if (room.plan && window.parent !== window && window.frameElement?.id==="game-frame")
+  if (room.plan && !room.plan.wild && window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", "?campaign="+campaign.id+"&skiptitle=1&playing=1");
 }
 const debugRoom = registry[params.get("room")];
@@ -126,7 +126,7 @@ if (started) beginSession();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
-if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number);
+if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
 const renderer = createRenderer(canvas, room, {
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard ? "./assets/sprites/jack-eight-way.png" : null
@@ -224,7 +224,7 @@ else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a 
 // from the highest story tier before clamping the shared drink reservoir.
 if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));
 const loadout = state.player.loadout;
-if (room.plan && !loaded) loadout.ownedWeapons.push("wooden_tankard","hopglass_decanter");
+if (room.plan && !room.plan.wild && !loaded) loadout.ownedWeapons.push("wooden_tankard","hopglass_decanter");
 if (shootTest && !loaded) {
   loadout.ownedWeapons.push("hopglass_decanter");
   equipWeapon(loadout,"hopglass_decanter");
@@ -432,7 +432,8 @@ function interact(choice, space = false) {
     if (machinerySfx && previous !== story.version) {
       const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
       const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
-      machinerySfx.play(rejected || heavy ? "clunk" : "chain");
+      if(room.plan.wild && !rejected && (device.control==="sequence" || device.flag==="wl_echo")) stage.sound("echo");
+      else machinerySfx.play(rejected || heavy ? "clunk" : "chain");
       if(device.flag===room.dungeon.completion && story.get(device.flag)) renderer.shake(.5);
     }
     else sfx.play("select");
@@ -454,7 +455,7 @@ function interact(choice, space = false) {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => hit?.target.device?.item && story.get(hit.target.device.flag) ? "Chest opened" : (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
+const promptFor = (hit) => hit?.target.device?.item && story.get(hit.target.device.flag) ? (hit.target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened") : (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 function chooseDrink(n) {
@@ -702,7 +703,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:room.plan ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -715,7 +716,7 @@ function manualSave() {
 }
 function exitToTitle() {
   session.clear();
-  if (room.plan && window.parent !== window && window.frameElement?.id==="game-frame")
+  if (room.plan && !room.plan.wild && window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname);
   leave(location.pathname + "?returnToTitle=1", false);
 }

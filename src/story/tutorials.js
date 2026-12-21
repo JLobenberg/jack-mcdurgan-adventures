@@ -121,7 +121,7 @@ export function createFieldGuide(state, story) {
     },
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
-      if (state.room.id === "wild_fork") {
+      if (["wild_fork","wild_halls"].includes(state.room.id)) {
         if (ev.type === "dodge") story.apply({wild_dodged:true});
         if (ev.type === "splash") story.apply({wild_splash:true});
       }
@@ -155,11 +155,11 @@ export function createFieldGuide(state, story) {
       const has = (id) => countOf(p.inventory, id) > 0;
       const available = (id) => has(id) || state.pickups.some((k) => k.kind === id);
       const bird = train();
-      if (state.room.id === "wild_grove" && (p.vx || p.vy) && !story.get("wild_moved")) story.apply({wild_moved:true});
-      if (state.room.id === "wild_fork" && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
+      if (["wild_grove","wild_halls"].includes(state.room.id) && (p.vx || p.vy) && !story.get("wild_moved")) story.apply({wild_moved:true});
+      if (["wild_fork","wild_halls"].includes(state.room.id) && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
       const context = {
         room: state.room.id,
-        flags: state.room.dungeon?.style === "wild" ? story.snapshot() : null,
+        flags: state.room.plan?.wild || state.room.dungeon?.style === "wild" ? story.snapshot() : null,
         meadow,
         mechanisms: state.room.id === "dry_root",
         readPlan: story.get("root_plan") || story.get("root_air"),
@@ -181,7 +181,7 @@ export function createFieldGuide(state, story) {
         fought: story.get("co_chicken")
       };
       if (!ui.blocked && safe && injured && context.wounded && context.victory && !story.get("lesson_heal")) {
-        if (!countOf(p.inventory, "pub_pretzel") && (state.room.dungeon?.style === "wild" || !addItem(p.inventory, "pub_pretzel").ok)) context.victory = false;
+        if (!countOf(p.inventory, "pub_pretzel") && (state.room.plan?.wild || state.room.dungeon?.style === "wild" || !addItem(p.inventory, "pub_pretzel").ok)) context.victory = false;
       }
       context.hasFood = countOf(p.inventory, "pub_pretzel") > 0;
       const lesson = lessons.update(context);

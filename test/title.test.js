@@ -142,7 +142,7 @@ test("Wild Labyrinth always starts at the playable grove, even with stale save d
   const shortcut = campaignById("labyrinth");
   assert.equal(shortcut.sessionOnly, true);
   const room = companyRooms[shortcut.start];
-  assert.equal(room.id, "wild_grove");
+  assert.equal(room.id, "wild_halls");
   assert.equal(nextScene({ room, player: room.playerStart }, createStory(shortcut.initial)), null);
   assert.deepEqual(openingMusic(room, shortcut.initial), {});
 });

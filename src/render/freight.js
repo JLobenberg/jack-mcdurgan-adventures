@@ -54,10 +54,19 @@ export async function paintMasonry(ctx,plan,kit) {
   for(const c of plan.chambers) {
     const [l,t,r,b]=c.rect;
     const light=ctx.createRadialGradient((l+r)*8,(t+b)*8,4,(l+r)*8,(t+b)*8,Math.max(r-l,b-t)*9);
-    light.addColorStop(0,plan.number===2?"#32938926":"#ffbf6726");
+    light.addColorStop(0,plan.number===2 && !plan.wild?"#32938926":"#ffbf6726");
     light.addColorStop(1,"#0a07142e");
     ctx.fillStyle=light;
     for(let y=t;y<b;y++) for(let x=l;x<r;x++) if(rows[y][x]===".") ctx.fillRect(x*16,y*16,16,16);
+  }
+  if(plan.bridge) {
+    const {x,y,w,h}=plan.bridge;
+    for(let j=0;j<h;j++) for(let i=-5;i<w+5;i++) {
+      const side=i<0||i>=w;
+      const tile=side?(j===0?"pit-n":j===h-1?"pit-s":"pit-center"):"stone-bridge-ns";
+      kit.draw(ctx,tile,(x+i)*16,(y+j)*16);
+    }
+    for(const left of [x-3,x+w+1]) kit.draw(ctx,"stone-parapet",left*16,(y+h)*16);
   }
   for(const cart of plan.carts) {
     const rail=image(trap("trap-rail")); await rail.decode();
@@ -111,6 +120,15 @@ export function freightLayer(room,ctx,kit) {
   const broken=new Map();
   const {doors}=plan;
   const draw=(name,x,y,time)=>kit.draw(ctx,name,x,y,time);
+  function torch(x,y,on,tick) {
+    if(on) {
+      const glow=ctx.createRadialGradient(x,y-16,1,x,y-16,38);
+      glow.addColorStop(0,"#ffab395c");glow.addColorStop(1,"#ed902300");
+      ctx.fillStyle=glow;ctx.fillRect(x-38,y-54,76,76);
+    }
+    draw(on?"torch-loop":"torch-unlit",x,y,tick);
+  }
+  const symbols={wl_stone:"warden-seal-world",wl_flame:"ancient-brass-component-world",wl_echo:"wheel-emblem-world"};
   let last=-1;
   return (snap,mesh)=>{
     const frame=Math.floor(snap.tick/4);
@@ -166,6 +184,10 @@ export function freightLayer(room,ctx,kit) {
           const key=i?"wheel":"hook";
           draw("emblem-"+key+(f["uw_"+key]?"-active":"-inactive"),x-w/2+sx+8,y+8-h+sy+16);
         });
+      } else if(g.id==="library") {
+        draw("secret-bookshelf-"+(g.open?"open":"closed"),x,y+8);
+      } else if(g.art==="bars" && g.w>g.h && !g.open) {
+        for(let i=0;i<g.w;i++) draw("wall-cap-10",x-g.w*8+16*i,y-8);
       } else if(g.art==="bars" && !g.open) {
         for(let n=-g.h*8;n<g.h*8;n+=16) draw("chain-vertical",x-8,y+n);
       }
@@ -174,7 +196,36 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(k==="desk" || k==="bridge") continue;
-      if(k==="chest") {
+      if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
+      else if(k==="westMark") {
+        if(!on) draw("thick-wall-block",x,y+8);
+        draw("hook-emblem-world",x,y-6);
+      }
+      else if(k==="signStone") draw("warden-seal-world",x,y);
+      else if(k==="signFlame") draw("ancient-brass-component-world",x,y);
+      else if(k==="signEcho") draw("wheel-emblem-world",x,y);
+      else if(k==="fallen") draw("broken-wall-end",x,y+20);
+      else if(k==="brokenPillar") draw("broken-wall-end",x,y);
+      else if(k==="alcove") draw("recessed-alcove",x,y);
+      else if(k==="portal") draw("monumental-gateway-"+(f.wild_guard?"open":f.wl_bound?"activated":"closed"),x,y+8);
+      else if(k==="sack") draw(on?"satchel-open":"satchel-closed",x-12,y-12);
+      else if(k==="hint") {
+        if(!on) draw("protruding-lever-tip",x-8,y-20);
+        draw("hook-emblem-world",x,y-42);
+        draw("scratched-mark",x-8,y+21);
+      } else if(k==="bottle") {
+        draw("cracked-wall-intact",x,y+8);
+        box(x-2,y-17,4,6,brass);box(x-4,y-11,8,10,brass);box(x-2,y-9,4,5,wood);
+      } else if(k==="socketWild" || k==="relic") {
+        const lit=k==="relic"?!on:on;
+        if(k==="socketWild" && o.flag==="wl_stone" && lit) draw("warden-guardian-statue",x,y-16);
+        if(o.flag==="wl_flame") for(const dx of [-26,26]) torch(x+dx,y,lit,snap.tick);
+        draw("warden-seal-plinth-"+(lit?"activated":"empty"),x,y+8);
+        if(k==="socketWild" || lit) {
+          ctx.globalAlpha=lit?1:.52;draw(symbols[o.flag],x,y-21);ctx.globalAlpha=1;
+        }
+      } else if(k==="brazier") torch(x,y+8,on,snap.tick);
+      else if(k==="chest") {
         if(!on && ["uw_pool_chest","uw_vault"].includes(o.flag))
           draw("reservoir-treasure-"+(f.uw_drain?"exposed":"submerged"),x-12,y-16);
       } else if(k==="weight") {

@@ -29,6 +29,15 @@ const route = [
 const flag = (id) => (id.startsWith("wild_") || id.startsWith("co_") ? id : "co_" + id);
 export function companyObjective(story, room, padMode = false) {
   const area = companyRooms[room];
+  if (area?.plan?.wild) {
+    const missing=["stone","flame","echo"].filter(k=>!story.get("wl_"+k)).map(k=>({stone:"Stone",flame:"Flame",echo:"Echoes"})[k]);
+    const text=story.get("wild_guard")?"Open the ancient gateway.":
+      !story.get("wl_seen_hub")?"Find a way out. Follow the passage north.":
+      missing.length?"Recover the missing seals · "+missing.join(" · "):"Return to the gateway and face the Guardian.";
+    const task=area.plan.sequence && story.get("wl_song_misses")>=2 && !story.get("wl_song")?area.plan.sequence.hint:
+      story.get("wl_seen_hub")?"Return all three seals to the Rotunda.":"Search the ruins.";
+    return {number:0,title:"Escape the Labyrinth",location:area.name,task,text,company:true};
+  }
   if (area?.objectives) {
     const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));
     return { number: 0, title: area.name, location: area.name, task: text, text, company: true };
@@ -82,6 +91,8 @@ export function nextScene(state, story) {
   const near = (x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
   switch (room.id) {
     case "wild_grove":
+    case "wild_halls":
+      if (room.plan?.wild && has("wake") && story.get("wl_seen_hub") && !has("wild_inscription")) return "wild_inscription";
       if (!has("pint")) return "wild_pint";
       if (!has("wake")) return "wild_wake";
       break;

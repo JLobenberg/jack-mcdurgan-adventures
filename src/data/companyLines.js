@@ -53,6 +53,10 @@ export const lines = {
     ["Stranger", "I trust you’ll enjoy the journey."],
     ["Jack", "The journey? OHOHO! There’s not a man alive could drink Jack McDurgan under the—"]
   ],
+  wild_inscription: [
+    ["Jack", "‘Three seals bind the passage. Three paths conceal the truth. Return what was taken.’"],
+    ["Jack", "Right. And would it have killed somebody to leave a map?"]
+  ],
   wild_wake: [
     ["Jack", "Well. This isn’t the pub."],
     ["Jack", "Still got me tankard. That’s the expensive bit."]

@@ -3,8 +3,9 @@ import { trail } from "./woods.js";
 import { playlists } from "../music.js";
 import { prop } from "../dryValley.js";
 
-export const PROLOGUE_START = "wild_grove";
-const dungeon = { id: PROLOGUE_START, style: "wild", completion: "wild_crossed" };
+import {halls,depths} from "./wildHalls.js";
+export const PROLOGUE_START = "wild_halls";
+const dungeon = { id: "wild_grove", style: "wild", completion: "wild_crossed" };
 function clearing(id, name, w, h, north, south, objectives) {
   const doors = { ...(north && { north }), ...(south && { south }) };
   const r = site("wild_" + id, w, h, playlists.woods, doors, south ? "south" : "north", dungeon);
@@ -245,5 +246,5 @@ export function prologue(meadow) {
     prompt: "restore the Vessel Seal",
     device: { when: { wild_guard: true, wild_fitting: true }, lockedMessage: "Defeat the Guardian first.", to: { room: meadow.id, ...meadow.playerStart, set: { wild_crossed: true, wild_restored: true } } }
   });
-  return [grove, pass, fork, mill, court, basin, gateRoom];
+  return [halls(meadow),depths(),grove, pass, fork, mill, court, basin, gateRoom];
 }

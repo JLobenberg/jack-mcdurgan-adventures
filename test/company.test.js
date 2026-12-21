@@ -247,7 +247,7 @@ test("every Company transition has a safe return route and a clear landing", () 
       const other = companyRooms[to.room],
         dest = createState(other, propDefs);
       assert.ok(
-        (room.id === "wild_gate" && to.room === "dry_arrival" && to.set?.wild_crossed) ||
+        (["wild_gate","wild_halls"].includes(room.id) && to.room === "dry_arrival" && to.set?.wild_crossed) ||
         other.exits.some((e) => e.to?.room === room.id) || other.interactables.some((i) => i.door?.room === room.id),
         room.id
       );

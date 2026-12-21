@@ -54,11 +54,11 @@ export function freightFloor(number,name,w,h,x,y,chambers,passages) {
     r.interactables.push({id,x,y:y+.5,w:1.5,d:1,prompt,device,...visibility});
     r.barriers.push({kind:"fitting",x,y,w:1.25,h:.85});
   }
-  function gate(id,x,y,w,h,openWhen,art="bars") {
+  function gate(id,x,y,w,h,openWhen,art="bars",family) {
     r.gates.push({id,x,y,w,h,openWhen,art,water:art==="water"});
     // Native apertures in tiles, checked against the C pack by the floor tests.
     // Only the middle opens. The jambs join the artwork to the corridor walls.
-    const family={supply:"key",twin:"twin",store:"secret",regulator:"freight",oath:"boss"}[id];
+    family ??= {supply:"key",twin:"twin",store:"secret",regulator:"freight",oath:"boss"}[id];
     if(!family) return;
     plan.doors[id]=family;
     const aperture=family==="key"?1.625:family==="secret"?1.75:2.375;

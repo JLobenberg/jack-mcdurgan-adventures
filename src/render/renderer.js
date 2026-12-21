@@ -346,7 +346,7 @@ export function createRenderer(canvas, room, opts = {}) {
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
-  const boltStrip = tilted && (room.id === "wild_gate" || room.enemies?.some(e=>e.boss==="warden")) && createEffectStrip(
+  const boltStrip = tilted && (room.plan?.wild || room.id === "wild_gate" || room.enemies?.some(e=>e.boss==="warden")) && createEffectStrip(
     vesselBolt.file, vesselBolt.cols, 1, spriteWorldHeight(16), { key: false });
   const bolts = boltStrip && hazardMeshes.map(() => {
     const q = boltStrip.make();

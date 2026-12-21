@@ -1,3 +1,7 @@
+import {walkable} from "./walkable.js";
+import {floorMap} from "../src/ui/floorMap.js";
+import {resolveCircleAabb} from "../src/sim/collision.js";
+
 import { boltPose, vesselBolt } from "../src/render/enemyArt.js";
 import { decodePng } from "../tools/png.mjs";
 import { stepEnemies } from "../src/sim/enemies.js";
@@ -395,4 +399,76 @@ test("an early final pint confirm waits for the animation and never advances Jac
   assert.ok(!second.get("co_wake"));
   assert.equal(fast.dialogue.view().index, 0);
   assert.equal(fast.dialogue.view().complete, false);
+});
+
+test("Halls and Depths have walkable approaches, no vault bypass and no spawns in walls",()=>{
+  const story=createStory({co_pint:true,co_wake:true});
+  const s=enter(PROLOGUE_START,story);
+  for(const id of ["wild_halls","wild_depths"]) {
+    const state=enter(id,story);
+    for(const e of state.enemies)
+      assert.ok(!activeColliders(state).some(b=>resolveCircleAabb({...e},e.radius,b)),e.id);
+    for(const g of state.gates) g.open=true;
+    const can=walkable(state);
+    for(const target of state.interactables) {
+      const {x,y}=target;
+      assert.ok([.5,1,1.5].some(d=>can(x,y+d)||can(x,y-d)||can(x-d,y)||can(x+d,y)),target.id);
+    }
+  }
+  assert.ok(!walkable(s)(52,46));
+  s.gates.find(g=>g.id==="wild_broken").open=true;
+  const can=walkable(s);
+  for(const [x,y] of [[52,46],[65,53],[10.5,55],[14,33],[76,50],[86,28],[76,34],[86,45]]) assert.ok(can(x,y),[x,y].join(","));
+  for(const [x,y] of [[16,10],[87,10],[52,18],[23,74],[87,76],[7,74]]) assert.ok(!can(x,y));
+  const below=enter("wild_depths",story), depths=walkable(below);
+  assert.ok(depths(13,21)&&depths(63,21)&&depths(38,28)&&depths(38,56));
+  assert.ok(!depths(38,10));
+  assert.doesNotMatch(floorMap(story,s),/Gallery/);
+  story.apply({wl_survey:true});
+  assert.match(floorMap(story,s),/Gallery/);
+  assert.match(floorMap(story,below),/Belfry/);
+  assert.doesNotMatch(floorMap(story,s),/Treasury|Reliquary/);
+});
+
+test("all six seal orders survive reload and stairs with a full backpack, then require the Guardian",()=>{
+  for(const order of ["sfe","sef","fse","fes","esf","efs"]) {
+    const story=createStory({co_pint:true,co_wake:true,wild_broken:true});
+    let s=enter(PROLOGUE_START,story);
+    s.player.inventory.backpack.fill({itemId:"pub_pretzel",qty:5});
+    function tick(){
+      tickMechanisms(s,story);
+      for(const g of s.gates) g.open=!!story.get(g.openWhen);
+    }
+    function use(id){
+      const target=s.interactables.find(t=>t.id===id);
+      assert.ok(target,id);
+      useDevice(s,story,target);tick();
+    }
+    for(const which of order){
+      assert.ok(!story.get("wl_bound"));
+      if(which==="s") {
+        use("wl_hide_10");use("wl_handle");
+        for(let i=0;i<5;i++){use("wl_rail");s=reload(s,story);}
+        use("wl_stone");
+      } else if(which==="f"){
+        for(const n of [3,0,2,1]) use("wl_fire"+n);
+        use("wl_flame");
+      } else {
+        s=travel(s,story,s.room.exits[0].to);
+        use("wl_bell_noon");assert.equal(story.get("wl_song_misses"),1);
+        for(const key of ["dusk","dawn","noon"]) use("wl_bell_"+key);
+        use("wl_echo");
+        s=travel(s,story,s.room.exits[0].to);
+      }
+      s=reload(s,story);tick();
+    }
+    assert.deepEqual(s.player.inventory.keyItems.sort(),["wl_echo","wl_flame","wl_stone"]);
+    assert.ok(story.get("wl_bound"));
+    const exit=s.interactables.find(i=>i.id==="wild_threshold").device;
+    assert.ok(!story.matches(exit.when));
+    s.enemies.find(e=>e.id==="wild_keeper").hp=0;tick();
+    assert.ok(story.matches(exit.when));
+    assert.equal(travel(s,story,exit.to).room.id,"dry_arrival");
+    assert.equal(story.get("wild_crossed"),true);
+  }
 });

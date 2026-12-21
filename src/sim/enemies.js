@@ -283,7 +283,7 @@ export function stepEnemies(state, dt) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
-        if (e.boss==="warden" || (state.room.id === "wild_gate" && e.id === "wild_keeper")) {
+        if (e.boss==="warden" || (["wild_halls","wild_gate"].includes(state.room.id) && e.id === "wild_keeper")) {
           castSeal(state, e);
         } else if (state.room.pressure) {
           // At half health, adjacent pipes join the warning. Alternate rows

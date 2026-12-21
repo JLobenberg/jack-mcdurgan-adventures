@@ -1,3 +1,4 @@
+import {companyRooms} from "../data/company.js";
 import {floorMap} from "./floorMap.js";
 import { renderMap } from "./maps.js";
 import { categories } from "../data/tutorials.js";
@@ -25,8 +26,10 @@ export function createJournal(
   stage.append(shade, panel);
   shade.onclick = close;
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
+  const otherFloor=mapState?.room.plan?.wild && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
+  if(otherFloor) tabs.splice(2,0,"otherFloor");
   if (mapState?.room.dungeon?.id === "dry_root") tabs.splice(2,0,"cellar");
-  const labels = { floor:"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  const labels = { otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let tab = "quests",
     filter = null,
     selected = 0;
@@ -43,13 +46,19 @@ export function createJournal(
   }
   function render() {
     drawn = key();
-    const map = tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
+    const map = tab === "otherFloor" || tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
     panel.classList.toggle("cartography", map);
     panel.classList.toggle("quest-log", tab === "quests" && !!objective);
     panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
     panel.append(el);
     if (tab==="floor") el.innerHTML=floorMap(story,mapState);
+    else if(tab==="otherFloor") {
+      const room=companyRooms[otherFloor];
+      el.innerHTML=story.get(room.plan.survey) || room.plan.chambers.some(c=>story.get(c.visit))
+        ? floorMap(story,{room,gates:room.gates.map(g=>({...g,open:story.get(g.openWhen)}))})
+        : "<p>Uncharted. Explore this floor or find the survey.</p>";
+    }
     else if (map) el.innerHTML = renderMap(tab, story, mapState);
     else if (tab === "quests") draw();
     else {
@@ -84,7 +93,7 @@ export function createJournal(
         device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
-        (tab === "floor" ? "Underworks" : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
+        ((tab === "floor" || tab==="otherFloor") ? (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks") : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"

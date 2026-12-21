@@ -5,13 +5,17 @@ const root="./assets/art-staging/forgotten-underworks/";
 
 // Only V2 loads the manifests. Static tiles must be decoded before the one-shot
 // ground pass. Nearby props and sheets are requested on their first use.
-export async function loadUnderworksArt(floor) {
+export async function loadUnderworksArt(floor,wild=false) {
   const defs={};
-  await Promise.all(packs.map(async pack=>{
+  await Promise.all((wild?["A-entrances",...packs]:packs).map(async pack=>{
     const base=root+pack+"/";
     const {assets}=await (await fetch(base+"manifest.json")).json();
     for(const asset of assets) defs[asset.id.slice(6)]={...asset,url:base+asset.file};
   }));
+  if(wild) for(const state of ["loop","unlit"]) {
+    defs["torch-"+state]={url:"./assets/art-staging/dark-dungeon-starter/underkeep-torch-"+state+".png",
+      size:[16,24],anchor:[8,24],...(state==="loop" && {frames:6,timingMs:100,loop:true})};
+  }
   function bitmap(name) {
     const def=defs[name];
     if(!def.image) {
@@ -20,8 +24,8 @@ export async function loadUnderworksArt(floor) {
     }
     return def.image;
   }
-  await Promise.all(Object.keys(defs).filter(n=>n==="barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
-    (floor===2 && n.startsWith("reservoir-"))).map(n=>bitmap(n).decode()));
+  await Promise.all(Object.keys(defs).filter(n=>(wild && floor===2 && /^(pit-|stone-bridge-|stone-parapet)/.test(n)) || n==="barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
+    (!wild && floor===2 && n.startsWith("reservoir-"))).map(n=>bitmap(n).decode()));
   function draw(ctx,name,x,y,ticks=0) {
     const img=bitmap(name);
     if(!img.naturalWidth) return;

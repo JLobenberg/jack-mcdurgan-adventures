@@ -10,6 +10,9 @@ export const DEFAULT_WEAPON = "chipped_pub_glass"; // the equipped weapon is the
 export const DEFAULT_DRINK_MODE = "lager";
 
 export const ITEMS = [
+  ...[["stone","Stone","#bda781"],["flame","Flame","#ff9245"],["echo","Echoes","#84cfdd"]].map(([key,name,color])=>({
+    id:"wl_"+key,name:"Seal of "+name,keyItem:true,maxStack:1,color,mark:name[0],tip:"Bound to the ancient gateway."
+  })),
   {id:"uw_keeper_key",name:"Keeper’s Key",keyItem:true,maxStack:1,color:"#dda944",mark:"K",tip:"Unlocks the supply niche south of the Guardroom."},
   {id:"uw_regulator_key",name:"Regulator Key",keyItem:true,maxStack:1,color:"#dda944",mark:"R",tip:"Operates the lower lift in Regulator Hall."},
   {id:"uw_warden_seal",name:"Warden’s Seal",keyItem:true,maxStack:1,color:"#dda944",mark:"S",tip:"Fits the Great Freight Lift on Floor I."},

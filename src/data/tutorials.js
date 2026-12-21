@@ -49,12 +49,18 @@ function fieldLesson(id, category, title, room, steps) {
     id, category, title, field: true,
     trigger: c => c.room === room,
     available: c => c.room === room && !c.pack,
-    retire: c => room === "wild_fork" && c.flags?.wild_fork_clear,
+    retire: c => room === "wild_halls" ? c.flags?.wl_seen_hub : room === "wild_fork" && c.flags?.wild_fork_clear,
     steps: steps.map(([flag, keys, pad]) => ({ keys, pad, done: c => !!c.flags?.[flag] }))
   };
 }
 
 const fieldLessons = [
+  fieldLesson("wl_arrival","movement","Awakening","wild_halls",[
+    ["wild_moved","Arrows to walk. Face an object and press E to inspect.","Move with LS. Face an object and press A to inspect."],
+    ["wild_broken","Face the middle barrel. Z swings your tankard. Walk over loot to collect it.","Face the middle barrel. X swings your tankard. Walk over loot to collect it."],
+    ["wild_raised","Fight up, down, left or right. Hold Shift to guard.","Fight up, down, left or right. Hold LB to guard."],
+    ["wild_dodged","Move and press Space to dodge. X fires Beer Blast.","Move and press B to dodge. RB fires Beer Blast."]
+  ]),
   fieldLesson("wild_steps", "movement", "On your feet", "wild_grove", [
     ["wild_moved", "Walk with the arrows. Follow the worn path north.",
       "Walk with the left stick or D-pad. Follow the worn path north."],

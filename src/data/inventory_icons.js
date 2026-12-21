@@ -34,6 +34,7 @@ export const ATLAS_CELLS = {
 };
 
 export const ICON_FOR = {
+  wl_stone:"corkscrew_token",wl_flame:"corkscrew_token",wl_echo:"corkscrew_token",
   uw_keeper_key:"master_tap_key", uw_regulator_key:"master_tap_key", uw_warden_seal:"corkscrew_token",
   root_guardian_key: "master_tap_key", root_stores_key: "master_tap_key",
   hops: "hops",
@@ -56,7 +57,7 @@ export const MUG_ICON_FOR = {
 export const DRINK_ICON_FOR = { lager: "lager", stout: "stout", ipa: "ipa", shandy: "shandy" };
 
 // [col, row] of the art for one of our ids in a map, or null.
-const objectives={uw_keeper_key:"ordinary-dungeon-key",uw_regulator_key:"regulator-key",uw_warden_seal:"warden-seal"};
+const objectives={wl_stone:"warden-seal",wl_flame:"ancient-brass-component",wl_echo:"wheel-emblem",uw_keeper_key:"ordinary-dungeon-key",uw_regulator_key:"regulator-key",uw_warden_seal:"warden-seal"};
 export function iconCell(map, id) {
   if(map===ICON_FOR && objectives[id]) return {file:"./assets/art-staging/forgotten-underworks/H-objectives/png/under-"+objectives[id]+"-icon.png"};
   if (map === MUG_ICON_FOR && ["pewter_stein", "hopglass_decanter"].includes(id)) return { file: `./assets/ui/${id.replaceAll("_","-")}.png` };

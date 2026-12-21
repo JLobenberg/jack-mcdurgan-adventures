@@ -5,6 +5,7 @@ import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
 
 const oldTown = "schnitzelfritz_01";
 const wild = {
+  wild_halls: [150, 88], wild_depths: [150, 36],
   wild_grove: [54, 110],
   wild_pass: [150, 110],
   wild_fork: [246, 110],

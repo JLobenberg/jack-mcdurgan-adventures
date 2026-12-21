@@ -129,7 +129,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.hidden = true;
   root.append(canvas);
   let title, skip, lastReveal = 0;
-  const opening = ["wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
+  const opening = ["wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voice = fart && createSfx({
     sounds: { release: fart.audio.existingDiscreet },
@@ -155,6 +155,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     if (id === "thump") return impactSound.play(id);
     if (music.muted || !audio) return;
     const tones = {
+      echo: [110, 165, 220],
       join: [392, 494, 587],
       thought: [523, 659, 784],
       clink: [1175],
@@ -169,14 +170,15 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       const osc = audio.createOscillator(),
         amp = audio.createGain(),
         start = audio.currentTime + (id === "knock" || id === "answer" ? knocks[i] : i * 0.085);
-      osc.type = id === "join" ? "sine" : "triangle";
+      const sustain=id==="echo"?1.1:.26;
+      osc.type = id === "join" || id === "echo" ? "sine" : "triangle";
       osc.frequency.setValueAtTime(hz, start);
-      if (id !== "join") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
+      if (id !== "join" && id !== "echo") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
       amp.gain.setValueAtTime(0.075, start);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+      amp.gain.exponentialRampToValueAtTime(0.0001, start + sustain);
       osc.connect(amp).connect(audio.destination);
       osc.start(start);
-      osc.stop(start + 0.27);
+      osc.stop(start + sustain + .01);
     });
   }
   return {

@@ -86,7 +86,7 @@ export function freightAction(state,story,a) {
     const key=sequence.flag+"_step", n=Number(story.get(key));
     if(sequence.order[n]!==a.symbol) {
       story.apply({[key]:0,[sequence.flag+"_misses"]:{add:1},...Object.fromEntries(sequence.order.map(id=>[sequence.prefix+id,false]))});
-      return "The seals fall dark. Read the oath again.";
+      return sequence.miss || "The seals fall dark. Read the oath again.";
     }
     const done=n+1===sequence.order.length;
     story.apply({[key]:n+1,[a.flag]:true,[sequence.flag]:done});
@@ -121,9 +121,9 @@ export function tickFreight(state,story) {
   if(!reward) return;
   const boss=state.enemies.find(e=>e.id===reward.id);
   if(boss && boss.hp<=0 && !story.get(reward.flag)) {
-    addItem(p.inventory,reward.item);
+    if(reward.item) addItem(p.inventory,reward.item);
     story.apply({[reward.flag]:true});
-    state.events.push({type:"mechanism",message:reward.name+" defeated · "+itemDef(reward.item).name+" secured"});
+    state.events.push({type:"mechanism",message:!reward.item?reward.name+" defeated · Open the gateway.":reward.name+" defeated · "+itemDef(reward.item).name+" secured"});
   }
   if(boss && story.get(reward.flag)) {boss.hp=0;boss.dropped=true;}
 }
