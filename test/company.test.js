@@ -1,3 +1,4 @@
+import { ledgerCue } from "../src/story/ledgerCompass.js";
 import { stepWaves, WAVE_DELAY, wavesCleared } from "../src/sim/waves.js";
 import { spawnDrops } from "../src/sim/pickups.js";
 import { settlePayments } from "../src/sim/market.js";
@@ -1011,4 +1012,30 @@ test("Common Fields resumes old partial saves, retreats and retries without mixi
   for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
   assert.equal(state.enemies.length, 0);
   assert.ok(story.get("paid_fields"));
+});
+
+test("the post-knock publican offers a saved pipe clue without needing the cart", () => {
+  const story = createStory({ ...joined, co_knocking:true });
+  assert.equal(story.get("cart_note"), false);
+  const pub = visit("dry_tap", story);
+  const target = pub.state.interactables.find(o => o.id === "knock_followup");
+  assert.ok(target && pub.dialogue.open(target.dialogue, target.name));
+  assert.equal(story.get("co_pipe_lead"), false);
+  while (pub.dialogue.isOpen) pub.advance();
+  assert.ok(story.get("co_pipe_lead"));
+  assert.ok(companyObjective(story, "dry_tap").clues.some(line => /share a pipe/.test(line)));
+  assert.equal(story.get("co_delivery"), false);
+  const noKnock = visit("dry_tap", createStory({ ...joined, co_knocking:false }));
+  assert.ok(!noKnock.state.interactables.some(o => o.id === "knock_followup"));
+});
+
+test("the completed dock has a preview endpoint and a separate return route", () => {
+  const old = createStory({ ...joined, nell_ledger:true, track_nell:true });
+  assert.equal(companyObjective(old, "dry_dock").trackDock, true);
+  old.apply({dock_trail:true});
+  const goal = companyObjective(old, "dry_dock");
+  assert.match(goal.text, /end of this preview/i);
+  assert.match(goal.returnText, /vault.*hoist/i);
+  assert.equal(goal.trackDock, undefined);
+  assert.equal(ledgerCue(companyRooms, companyRooms.dry_dock, old, goal), null);
 });

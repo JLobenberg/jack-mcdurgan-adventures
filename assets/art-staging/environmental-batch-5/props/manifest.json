@@ -227,6 +227,177 @@
       "blocks": true,
       "overhead": false,
       "doors": []
+    },
+    {
+      "id": "brewery-wheel",
+      "file": "brewery-wheel.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-wheel-open",
+      "file": "brewery-wheel-open.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-lever",
+      "file": "brewery-lever.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-lever-open",
+      "file": "brewery-lever-open.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-crank",
+      "file": "brewery-crank.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-crank-open",
+      "file": "brewery-crank-open.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-bolt",
+      "file": "brewery-bolt.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-bolt-open",
+      "file": "brewery-bolt-open.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        16,
+        24
+      ],
+      "footprint": {
+        "w": 1.5,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
+    },
+    {
+      "id": "brewery-fallen-landing",
+      "file": "brewery-fallen-landing.png",
+      "size": [
+        48,
+        32
+      ],
+      "anchor": [
+        24,
+        32
+      ],
+      "footprint": {
+        "w": 2,
+        "d": 1
+      },
+      "blocks": true,
+      "overhead": false,
+      "doors": []
     }
   ]
 }

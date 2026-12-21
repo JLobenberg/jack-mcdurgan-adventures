@@ -129,7 +129,7 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location, sides = [], local, why, trackLedger, trackDock, clues: trail = [] } = objective();
+      const { number, title, text, task, company, location, sides = [], local, why, returnText, trackLedger, trackDock, clues: trail = [] } = objective();
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
@@ -143,6 +143,7 @@ export function createJournal(
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
           ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
+          ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
           ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
           ${sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>SIDE · ${q.title}${q.done ? " · Done" : ""}</b><span>${q.text}</span></div>`).join("")}
           <div class="meta">${local || why ? "" : location + " · "}${party}<br>Hops ${hops} · Water ${water}</div>`;

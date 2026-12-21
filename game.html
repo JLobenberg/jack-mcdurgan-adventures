@@ -276,6 +276,14 @@
     #say { position: absolute; left: 0; right: 0; top: calc(var(--s) * 38px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s;
       white-space: pre-line; color: #fff3c8; font: var(--reading-weight) calc(var(--s) * 9px) / 1.15 var(--game-font); text-shadow: 0 calc(var(--s) * 1px) 0 #101810, 0 0 calc(var(--s) * 4px) #000; padding: 0 calc(var(--s) * 48px); }
     #say.show { opacity: 1; }
+    #journal-notice { position:absolute; left:50%; bottom:calc(var(--s) * 27px); transform:translateX(-50%);
+      max-width:75%; width:max-content; box-sizing:border-box; text-align:center; pointer-events:none;
+      padding:.25em .65em; background:#14271fee; border:var(--unit) solid #ae8146; border-radius:.4em;
+      color:#ffe6ad; font:700 max(11px, calc(5.5 * var(--unit)))/1.25 var(--game-font);
+      opacity:0; transition:opacity .25s; }
+    #journal-notice.show:not([hidden]) { opacity:1; }
+    #stage:has(#prompt.show) #journal-notice { bottom:calc(var(--s) * 43px); }
+    #stage.remembering #journal-notice { visibility:hidden; }
     #defeat { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(10, 0, 0, .45);
               color: #f2dada; font: var(--reading-weight) calc(var(--s) * 12px) / 1 var(--game-font); pointer-events: none; }
     #defeat.show { display: flex; }

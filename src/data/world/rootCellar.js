@@ -64,9 +64,9 @@ export function rootCellar(woods) {
     {when:{nell_marks:false,nell_ledger:false},lines:[
       "Six chalk strokes beside an arrow. ‘Nell’s dispatch ledger. Deep Vault.’",
       {speaker:"Melvin",text:"They counted themselves in. I wish they’d counted themselves out."},
-      "Survey Office south. Pumps north. Vent west, drain east. Follow the sluice to the vats."
+      "Survey Office south. Pumps north. The flagstone channel runs east to the vats."
     ],set:{root_plan:true,nell_marks:true}},
-    {lines:["Survey Office south. Pumps north. East sluice to the vats and settling tank. Bleed the west pipe before opening the east drain."],set:{root_plan:true}}]);
+    {lines:["Survey Office south. Pumps north. East sluice to the vats and settling tank. The west pipe leads to the sealed drain."],set:{root_plan:true}}]);
   for (const x of [8,10,14,16]) survey.props.push(prop("rock-small-a",x,13,"brewery-bottle-rack-a"));
   inspect(survey,prop("rock-small-a",12,9,"barrel-pair"),"survey-roll","Surveyor’s desk","unroll the cellar survey",[
     {when:{root_survey:true},lines:["The route is copied into your journal. North to the entrance hall."]},
@@ -74,12 +74,11 @@ export function rootCellar(woods) {
       {speaker:"Jack",text:"Ah, poor things. Never even got a chance."},
       "Deep Vault · Dispatch records. Six chalk strokes by the door on the plan. Map copied to the Cellar tab."],set:{root_survey:true,nell_marks:true}}]);
   cue(pump,5,9,"Bonded Stores · Keeper’s key in the entrance hall",{root_key:false});
-  cue(pump,12,13,"West vent first · East drain second",{root_drain:false});
   for (const x of [8,16]) pump.obstacles.push({kind:"vat",x,y:5,w:2.5,h:1.5});
-  inspect(pump,prop("rock-small-a",8,8,"jammed-fence-latch"),"root-vent","West vent","pull the vent lever",[
+  inspect(pump,{...prop("rock-small-a",8,8,"brewery-lever"),mechanismFlag:"root_air"},"root-vent","West vent","pull the vent lever",[
     {when:{root_air:true},lines:["Only a faint hiss now."]},
     {lines:["Air whistles out of the west pipe. The east handle drops into reach."],set:{root_air:true}}]);
-  inspect(pump,prop("rock-small-a",16,8,"jammed-fence-latch"),"root-drain","East drain","turn the drain handle",[
+  inspect(pump,{...prop("rock-small-a",16,8,"brewery-crank"),mechanismFlag:"root_drain"},"root-drain","East drain","turn the drain handle",[
     {when:{root_drain:true},lines:["The vat floor is dry."]},
     {when:{root_air:true},lines:["Water roars down the grate. Back in the entrance hall, the east sluice lifts."],set:{root_drain:true}},
     {lines:["Too much pressure. A warning is scratched into the brass. ‘VENT WEST FIRST.’"]}]);
@@ -102,7 +101,7 @@ export function rootCellar(woods) {
   cue(vat,4,9,"Use the gaps between vats. Keep moving when the kegs fly.");
   channel(basin,15,9,7,5,"root_settled");
   basin.obstacles.push({kind:"vat",x:8,y:5,w:2.5,h:1.5});
-  inspect(basin,prop("rock-small-a",8,8,"jammed-fence-latch"),"settle","Return pipe","divert the return pipe",[
+  inspect(basin,{...prop("rock-small-a",8,8,"brewery-lever"),mechanismFlag:"root_settled"},"settle","Return pipe","divert the return pipe",[
     {when:{root_settled:true},lines:["Only silt in the tank now."]},
     {lines:["The last of the water runs back to the pumps. Something brass catches the light in the tank."],set:{root_settled:true}}]);
   inspect(basin,prop("rock-small-a",15,9,"stump-with-key"),"guardian-key","Valve spindle","take the Guardian Key",[
@@ -111,7 +110,7 @@ export function rootCellar(woods) {
     {lines:["The spindle is submerged."]}]);
   basin.props.at(-1).cover = "root_settled";
   basin.interactables.at(-1).revealWhen = "root_settled";
-  inspect(basin,prop("rock-small-a",4,7,"jammed-fence-latch"),"service","Service bolt","lift the service bolt",[
+  inspect(basin,{...prop("rock-small-a",4,7,"brewery-bolt"),mechanismFlag:"root_return"},"service","Service bolt","slide the service bolt",[
     {when:{root_return:true},lines:["West to the pumps."]},
     {lines:["The bolt slides free. The Pump House is just through here."],set:{root_return:true}}]);
   cue(basin,5,9,"Service bolt · West to Pump House",{root_return:false});

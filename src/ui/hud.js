@@ -66,8 +66,12 @@ export function createHud(stage) {
   abilities.id = "abilities";
   const say = document.createElement("div"); // big centred message (waves, cues, "Dungeon Cleared")
   say.id = "say";
-  stage.append(hearts, mug, abilities, say, banner);
-  let last = "", lastMug = "", lastAb = "", sayTimer = null;
+  const journalNotice = document.createElement("div");
+  journalNotice.id = "journal-notice";
+  journalNotice.setAttribute("role", "status");
+  journalNotice.hidden = true;
+  stage.append(hearts, mug, abilities, say, journalNotice, banner);
+  let last = "", lastMug = "", lastAb = "", sayTimer = null, noticeTimer = null;
   return {
     // loadout: { name, drink, fill, capacity }; res: { hops, water }; drinks: [{ key, name, unlocked, selected }]
     renderLoadout(loadout, res, drinks) {
@@ -92,6 +96,13 @@ export function createHud(stage) {
       clearTimeout(sayTimer);
       sayTimer = setTimeout(() => say.classList.remove("show"), ms);
     },
+    journalNotice(text, ms) {
+      journalNotice.textContent = text;
+      journalNotice.classList.add("show");
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => journalNotice.classList.remove("show"), ms);
+    },
+    showJournalNotice(visible) { journalNotice.hidden = !visible; },
     render(player, showBanner = true) {
       const key = `${player.hp}/${player.maxHp}/${player.defeated}/${showBanner}`;
       if (key === last) return;

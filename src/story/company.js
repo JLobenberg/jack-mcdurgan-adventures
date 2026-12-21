@@ -132,6 +132,19 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       name:"Publican", prompt:"ask about Nell’s rounds", x:12, y:7.25, w:4, d:1 }];
   }
   if (id === "dry_tap" && story.get("co_delivery")) offerLead();
+  if (id === "dry_tap" && story.get("co_publican") && story.get("co_knocking")) {
+    conversations.knock_followup = { variants: [
+      { when: { co_pipe_lead:true }, lines:["Farm and brewery share a pipe. Follow the searchers’ mark to Timber Road."] },
+      { set:{ co_pipe_lead:true }, lines:[
+        {speaker:"Jack",text:"Two knocks, then one. There’s someone under the fields."},
+        "Hear that? I can tap the pipe under this bar and the cellar hears it. The old brewery line runs right under the farm.",
+        "Follow the searchers’ mark north to Timber Road. If you hear it again, stop and listen."
+      ] }
+    ] };
+    // Adjacent bar stations keep the optional cart conversation independent.
+    state.interactables = [...state.interactables, {id:"knock_followup",dialogue:"knock_followup",name:"Publican",
+      prompt:"tell the publican about the knock",x:15.5,y:7.25,w:2,d:1}];
+  }
   // Returning from the pub, recruiting a companion and leaving the mayor
   // each open a short new window for a relevant village exchange.
   function talkArea() {
@@ -208,8 +221,6 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       offerLead();
       dialogue.open("delivery_followup", "Publican");
     }
-    if (old === "publican") notify("Find Nell · Follow Eastern Lane", 3300);
-    if (old === "business") notify("Find Nell and the six · East to the farms", 3300);
     stage.end(old);
   }
   function roadScene(dt) {

@@ -20,12 +20,13 @@ export function receivingDock(vault) {
     dock.obstacles.push({kind:"pillar",x,y,w:1,h:1});
   for (const y of [5,13]) dock.obstacles.push({kind:"vat",x:4,y,w:2.5,h:1.5});
   put("toppled-cart",20,6);
-  dock.props.push(prop("rock-large-a",24,7,"cellar-arch-ruin-a"));
+  // No portal: the rubble occupies the ruined landing, not an authored exit.
+  dock.props.push(prop("rock-large-a",24,7,"brewery-fallen-landing"));
   put("brewery-tapped-barrel-a",21,12);
   put("brewery-barrel-a",23,12);
   // Keep the far bank completely inaccessible until the crossing drains.
   dock.gates.push({ id:"dock-channel", x:14,y:9,w:4,h:18,water:true,openWhen:"dock_drained" });
-  inspect(dock,prop("rock-small-a",8,6,"jammed-fence-latch"),"dock-drain","Freight sluice","divert the water",[
+  inspect(dock,{...prop("rock-small-a",8,6,"brewery-wheel"),mechanismFlag:"dock_drained"},"dock-drain","Freight sluice","divert the water",[
     {when:{dock_drained:true},lines:["The water runs under the loading floor now."]},
     {lines:["The handle turns. Water rushes down a side pipe, exposing the crossing to the east."],
       set:{dock_drained:true}}

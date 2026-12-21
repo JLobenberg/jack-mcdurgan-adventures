@@ -31,7 +31,11 @@ const artFootprints = {
   "fermentation-vat": { w: 2.5, d: 1.25 },
   "half-built-stone-wall": { w: 2, d: 1 },
   "stump-with-key": { w: 1.5, d: 0.75 },
-  "jammed-fence-latch": { w: 1.5, d: 1 }
+  "jammed-fence-latch": { w: 1.5, d: 1 },
+  "brewery-lever": { w: 1.5, d: 1 },
+  "brewery-crank": { w: 1.5, d: 1 },
+  "brewery-bolt": { w: 1.5, d: 1 },
+  "brewery-wheel": { w: 1.5, d: 1 }
 };
 
 export function buildColliders(room, propDefs) {

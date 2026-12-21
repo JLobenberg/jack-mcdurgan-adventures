@@ -49,7 +49,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
   const textures = new Map();
-  const covered = [];
+  const covered = [], machinery = [];
   const channels = [];
   const sceneryFor = { vat: "fermentation-vat", pillar: "celtic-pillar", barrel: "barrel-pair",
     "house-small-a": "irish-cottage", "sign-a": "crooked-signpost" };
@@ -104,6 +104,11 @@ export function createRenderer(canvas, room, opts = {}) {
       } else {
         const mesh = placeArt(art, p.x, p.y);
         if (p.cover) covered.push({mesh,flag:p.cover});
+        if (p.mechanismFlag && cellar?.[p.art + "-open"]) {
+          const active = placeArt(cellar[p.art + "-open"], p.x, p.y);
+          active.visible = false;
+          machinery.push({idle:mesh, active, flag:p.mechanismFlag});
+        }
         if (art.id === "irish-cottage") ambient.add("chimney-smoke-a", p.x + 1, p.y - 58 / 16);
       }
     } else if (def.blocks) {
@@ -471,6 +476,10 @@ export function createRenderer(canvas, room, opts = {}) {
 
       const revealed = flag => !flag || snap.gates.some(g => g.openWhen === flag && g.open);
       for (const item of covered) item.mesh.visible = revealed(item.flag);
+      for (const item of machinery) {
+        item.active.visible = !!snap.mechanisms?.[item.flag];
+        item.idle.visible = !item.active.visible;
+      }
       for (const water of channels) {
         const dry = snap.gates.find(g => g.id === water.id).open;
         const frame = dry ? -1 : Math.floor(snap.tick/8) % water.ctx.canvas.width;

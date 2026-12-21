@@ -364,3 +364,11 @@ test("baking teaches either pickup order and ends on crafting even at full healt
     assert.equal(story.get("lesson_heal"), false);
   }
 });
+
+test("the cellar mechanism reference remains in the journal without covering the plan", () => {
+  for (const flags of [{}, {lesson_sluice:1}]) {
+    const guide = createTutorials(createStory(flags));
+    assert.equal(guide.update({safe:true, mechanisms:true, device:"keys"}), null);
+    assert.ok(guide.pages("keys").some(page => page.id === "sluice"));
+  }
+});

@@ -4,6 +4,7 @@ const clues = [
   ["co_publican", "Nell, the brewery cart driver, missed her round."],
   ["co_business", "The mayor sent six people after her. None returned."],
   ["co_knocking", "Two knocks, then one. Something answered under the farms."],
+  ["co_pipe_lead", "The publican says the farm and old brewery share a pipe."],
   ["nell_trail", "Timber Road · Six names and a slip diverting Nell’s run to the cellar."],
   ["nell_marks", "Six chalk strokes mark the Deep Vault records."],
   ["nell_ledger", "Dispatch ledger · The six followed Nell’s marks beneath the old brewery."],
@@ -35,7 +36,8 @@ export function rescueQuest(story, room, inCellar = false) {
   if (knocked) {
     if (ledger) {
       if (story.get("dock_trail")) return { ...main,
-        text:room === "dry_dock" ? "West to the vault · Hoist north." : "Explore the valley or revisit the dock.",
+        text:"End of this preview. You can still explore.",
+        returnText:room === "dry_dock" ? "West to the Deep Vault, then north by the hoist." : null,
         task:"Nell and the six are still missing. The stairs to the lower malt store have collapsed. That route isn’t playable yet." };
       const why = "Nell signed for her last delivery at this dock. The six followed her marks below.";
       if (room === "dry_dock") return { ...main, why, trackDock:true,

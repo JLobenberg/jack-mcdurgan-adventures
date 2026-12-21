@@ -88,7 +88,9 @@ export const tutorials = [
   ...fieldLessons,
   {
     id: "sluice", category: "movement", title: "Cellar mechanisms",
-    trigger: c => c.mechanisms, available: c => c.mechanisms && !c.pack,
+    // The physical plan and panel lived in the same screen space. Keep a
+    // reviewable reference for both new slots and legacy pending lessons.
+    reference: true, trigger: c => c.mechanisms, available: () => false,
     steps: [{
       keys: "Face the cellar plan and press E to read it. Use E on the pump handles to the north. Open gates stay open.",
       pad: "Face the cellar plan and press A to read it. Use A on the pump handles to the north. Open gates stay open.",

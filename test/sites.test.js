@@ -290,3 +290,30 @@ test("Bridge Road case waits for victory and pack space, remains optional and pa
   assert.equal(claim(), "Already collected");
   assert.equal(countOf(inv, "iron_band"), 0);
 });
+
+test("brewery machinery keeps the existing blocking footprints and gate flags", () => {
+  const root = "assets/art-staging/environmental-batch-5";
+  const cellar = indexDefs(JSON.parse(readFileSync(root + "/props/manifest.json")), "props", root);
+  for (const [roomId, id, art, flag] of [
+    ["dry_dock","dock-drain","brewery-wheel","dock_drained"],
+    ["dry_pump","root-vent","brewery-lever","root_air"],
+    ["dry_pump","root-drain","brewery-crank","root_drain"],
+    ["dry_settling","settle","brewery-lever","root_settled"],
+    ["dry_settling","service","brewery-bolt","root_return"]
+  ]) {
+    const room = companyRooms[roomId], target = room.interactables.find(i => i.id === id);
+    const state = createState(room, defs);
+    assert.ok(state.colliders.some(c => c.x === target.x && c.y === target.y - .5 && c.w === 1.5 && c.h === 1));
+    assert.ok(room.props.some(p => p.art === art && p.mechanismFlag === flag && p.x === target.x && p.y === target.y));
+    for (const sprite of [art, art + "-open"]) {
+      assert.deepEqual(cellar[sprite].anchor, [16,24]);
+      assert.deepEqual(cellar[sprite].size, [32,24]);
+      const png = readFileSync(cellar[sprite].url);
+      assert.equal(png.readUInt32BE(16), 32);
+      assert.equal(png.readUInt32BE(20), 24);
+    }
+  }
+  const dock = companyRooms.dry_dock;
+  assert.deepEqual(dock.exits.map(exit => exit.id), ["west"]);
+  assert.ok(dock.props.some(prop => prop.art === "brewery-fallen-landing"));
+});
