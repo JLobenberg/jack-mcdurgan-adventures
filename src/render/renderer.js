@@ -1,3 +1,4 @@
+import {cacheSkins,paintReservoir,artFrame} from "./underworksArt.js";
 import {freightLayer} from "./freight.js";
 import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
 import { paintChannel, steamStrip } from "./channel.js";
@@ -49,6 +50,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   scene.add(createGround(room, terrainDef, atlasUrl, propDefs, environment));
   const ambient = tilted && createAmbient(scene, room, environment.loops);
+  const kit=environment.underworks?.defs;
   const cellar = isCellar(room) && environment.cellar;
 
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
@@ -70,8 +72,8 @@ export function createRenderer(canvas, room, opts = {}) {
     const art = scenery[sceneryFor[o.kind]];
     const feet = o.y + o.h / 2;
     if (tilted && cellar && o.kind === "vat") ambient.add("vat-bubbles-a", o.x, feet);
-    else if (tilted && cellar && o.kind === "pillar") placeArt(cellar["cellar-pillar-knot-a"], o.x, feet);
-    else if (tilted && cellar && o.kind === "barrel") placeArt(cellar["brewery-barrel-a"], o.x, feet);
+    else if (tilted && cellar && o.kind === "pillar") placeArt(kit?.["load-bearing-pillar"] || cellar["cellar-pillar-knot-a"], o.x, feet);
+    else if (tilted && cellar && o.kind === "barrel") placeArt(kit?.["barrel-reinforced-intact"] || cellar["brewery-barrel-a"], o.x, feet);
     else if (tilted && art) placeArt(art, o.x, feet, o.kind === "barrel" ? 0.5 : 1);
     else {
       const m = buildObstacle(o);
@@ -197,7 +199,7 @@ export function createRenderer(canvas, room, opts = {}) {
     }
     if (room.plan && ["bars","crack"].includes(g.art)) { gateMeshes.set(g.id,[]); continue; }
     if (room.plan && g.art==="barrel") {
-      gateMeshes.set(g.id,[placeArt(cellar["brewery-barrel-a"],g.x,g.y+.5)]);
+      gateMeshes.set(g.id,[placeArt(kit["barrel-small-intact"],g.x,g.y+.5)]);
       continue;
     }
     if (tilted && g.art === "crate") {
@@ -352,7 +354,9 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(q.mesh);
     return q;
   });
-  const steam = tilted && (room.pressure || room.plan) && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false});
+  const jet=kit?.["steam-fx"];
+  const steam = tilted && (jet ? createEffectStrip(jet.url,jet.frames,jet.frameSize[0]/PIXELS_PER_UNIT,spriteWorldHeight(jet.frameSize[1]),{key:false})
+    : room.pressure && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false}));
   const plumes = steam && hazardMeshes.map(() => {
     const puff = steam.make();
     scene.add(puff.mesh);
@@ -478,13 +482,25 @@ export function createRenderer(canvas, room, opts = {}) {
     texture.generateMipmaps=false;
     const layer=inlay(0,0,48,32,0xffffff,9);
     Object.assign(layer.material,{map:texture,alphaTest:.5,opacity:1});
-    const update=freightLayer(room,canvas.getContext("2d"));
-    const caches=room.plan.fixtures.filter(o=>o.kind==="chest").map(o=>({
-      flag:o.flag,shut:placeArt(treasureArt(false),o.x,o.y+.5),open:placeArt(treasureArt(true),o.x,o.y+.5)
-    }));
+    const update=freightLayer(room,canvas.getContext("2d"),environment.underworks);
+    const caches=[];
+    for(const o of room.plan.fixtures) {
+      const prop=name=>placeArt(kit[name],o.x,o.y+.5);
+      if(o.kind==="weight" && room.plan.number===3) prop("warden-guardian-statue");
+      if(o.kind==="desk" && !o.flag) prop("surveyor-desk-collected");
+      if(o.kind!=="chest" && !(o.kind==="desk" && o.flag)) continue;
+      const skins=o.kind==="desk"?["surveyor-desk-occupied","surveyor-desk-collected"]:cacheSkins(o.flag);
+      const flooded=["uw_pool_chest","uw_vault"].includes(o.flag);
+      caches.push({flag:o.flag,flooded,
+        shut:skins?prop(skins[0]):flooded?null:placeArt(treasureArt(false),o.x,o.y+.5),
+        open:skins?prop(skins[1]):placeArt(treasureArt(true),o.x,o.y+.5)});
+    }
     drawFreight=snap=>{
       update(snap,layer);
-      for(const c of caches) { c.open.visible=!!snap.mechanisms[c.flag];c.shut.visible=!c.open.visible; }
+      for(const c of caches) {
+        c.open.visible=!!snap.mechanisms[c.flag] && (!c.flooded || snap.mechanisms.uw_drain);
+        if(c.shut) c.shut.visible=!c.open.visible;
+      }
     };
   }
   for (const rail of room.blocks || []) {
@@ -573,10 +589,11 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       for (const water of channels) {
         const dry = snap.gates.find(g => g.id === water.id).open;
-        const frame = dry ? -1 : Math.floor(snap.tick/8) % water.ctx.canvas.width;
+        const frame = dry ? -1 : kit ? 0 : Math.floor(snap.tick/8) % water.ctx.canvas.width;
         if (water.frame === frame) continue;
         water.frame = frame;
-        paintChannel(water.ctx,dry,frame,water.fitting);
+        if(kit) paintReservoir(water.ctx,water.id,dry,environment.underworks);
+        else paintChannel(water.ctx,dry,frame,water.fitting);
         water.map.needsUpdate = true;
       }
       for (const chest of treasure) {
@@ -826,7 +843,7 @@ export function createRenderer(canvas, room, opts = {}) {
           const puff = plumes[i];
           puff.mesh.visible = !!(steam.loaded && h?.kind === "steam" && h.active);
           if (puff.mesh.visible) {
-            puff.setFrame((h.age-h.delay-1)/3);
+            puff.setFrame(jet?artFrame(jet,Math.max(0,h.age-h.delay-1)):(h.age-h.delay-1)/3);
             puff.mesh.position.set(h.x,spriteWorldHeight(16),h.y);
             puff.mesh.renderOrder = sortOrder(h.y)-1;
           }

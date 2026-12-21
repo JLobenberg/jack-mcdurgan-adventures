@@ -48,7 +48,7 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
   if(room.plan) {
     ctx.fillStyle="#111217";
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    paintMasonry(ctx,room.plan).then(()=>{texture.needsUpdate=true;});
+    paintMasonry(ctx,room.plan,env.underworks).then(()=>{texture.needsUpdate=true;});
   } else if (room.indoor) {
     paintInterior(ctx, room.indoor);
     texture.needsUpdate = true;

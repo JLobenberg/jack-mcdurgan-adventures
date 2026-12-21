@@ -6,7 +6,7 @@ import { site } from "./sites.js";
 export function freightFloor(number,name,w,h,x,y,chambers,passages) {
   const r=site("uw_"+number,w,h,playlists.brewery,{},null,
     {id:"underworks",style:"cellar",completion:"uw_complete"});
-  const plan={number,chambers:[],passages:[],fixtures:[],pipes:[],carts:[]};
+  const plan={doors:{},number,chambers:[],passages:[],fixtures:[],pipes:[],carts:[]};
   Object.assign(r,{name,plan,playerStart:{x,y},props:[],barriers:[],lights:[],rules:[],emitters:[],
     keepEncounter:true,retryOnDefeat:true,localDefeatRetry:true});
   const rows=Array.from({length:h},()=>Array(w).fill("#"));
@@ -50,12 +50,21 @@ export function freightFloor(number,name,w,h,x,y,chambers,passages) {
   }
   function device(id,x,y,kind,prompt,action={},visibility={}) {
     const device={flag:kind==="note"?null:id,...action};
-    fixture(kind,x,y,device.flag,{...visibility,label:action.label,control:action.control});
+    fixture(kind,x,y,device.flag,{deviceId:id,...visibility,label:action.label,control:action.control});
     r.interactables.push({id,x,y:y+.5,w:1.5,d:1,prompt,device,...visibility});
     r.barriers.push({kind:"fitting",x,y,w:1.25,h:.85});
   }
   function gate(id,x,y,w,h,openWhen,art="bars") {
     r.gates.push({id,x,y,w,h,openWhen,art,water:art==="water"});
+    // Native apertures in tiles, checked against the C pack by the floor tests.
+    // Only the middle opens. The jambs join the artwork to the corridor walls.
+    const family={supply:"key",twin:"twin",store:"secret",regulator:"freight",oath:"boss"}[id];
+    if(!family) return;
+    plan.doors[id]=family;
+    const aperture=family==="key"?1.625:family==="secret"?1.75:2.375;
+    const side=(w-aperture)/2;
+    for(const sign of [-1,1])
+      r.barriers.push({kind:"jamb",x:x+sign*(w-side)/2,y,w:side,h});
   }
   function breakable(id,x,y,art="crate",loot) {
     gate(id,x,y,1,1,id,art);

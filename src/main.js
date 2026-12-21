@@ -29,6 +29,7 @@ import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
 import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
+import {loadUnderworksArt} from "./render/underworksArt.js";
 import { createRenderer } from "./render/renderer.js";
 import { loadAssetDefs } from "./loader.js";
 import { TITLE_MUSIC, openingMusic } from "./data/music.js";
@@ -125,6 +126,7 @@ if (started) beginSession();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
+if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number);
 const renderer = createRenderer(canvas, room, {
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard ? "./assets/sprites/jack-eight-way.png" : null

@@ -88,11 +88,17 @@ visited chambers. The survey desk adds documented areas on each floor.
 - Ordered devices share a flag, prefix and ordered symbols. The step,
   mistakes and socket lights are independent of earlier floors. The
   optional journal clue appears after two misses.
-- Keep new fixture artwork in the presentation layer. `src/render/freight.js`
-  draws temporary symbols, gauges, lift, chains and rail cargo. Underkeep
-  masonry, cellar tiles, animated torches, trap kit, existing enemies,
-  chest, steam and seal effects are reused. Two one-shot sound cues use
-  the game's mute settings. Campaign progression remains independent.
+- V2 loads the B through H manifests from `assets/art-staging/forgotten-underworks/`
+  via `src/render/underworksArt.js`. Keep the PNGs and manifests together when
+  deploying. The exterior entrances in A are reserved for overworld use.
+  Static tile layers decode before painting. Nearby sheets use the simulation
+  clock, native frame anchors and manifest timing. Restored broken casks
+  display settled debris without replaying the burst.
+- `freightFloor.js` defines solid doorposts around each aperture. The existing
+  gate flag releases the passage. Check the aperture against both door states
+  when changing families. The lift remains a solid landmark on completion.
+  Cart warnings, scale readings and the valve path overlay stay tied to the
+  simulation. Campaign progression remains independent.
 
 ### Regression route (spoilers)
 

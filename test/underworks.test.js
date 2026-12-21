@@ -1,3 +1,8 @@
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {artFrame,packs,cacheSkins,paintReservoir} from "../src/render/underworksArt.js";
+import {ICON_FOR,iconCell} from "../src/data/inventory_icons.js";
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import {underworks} from "../src/data/world/underworks.js";
@@ -198,4 +203,65 @@ test("both bosses can fall to the starter glass with a full pack and no shutoffs
       entry.use("uw_complete");assert.equal(entry.story.get("uw_complete"),true);
     }
   }
+});
+
+const artRoot=new URL("../assets/art-staging/forgotten-underworks/",import.meta.url);
+const sprites={};
+for(const pack of packs) {
+  const {assets}=JSON.parse(readFileSync(new URL(pack+"/manifest.json",artRoot)));
+  for(const a of assets) sprites[a.id.slice(6)]={...a,path:new URL(pack+"/"+a.file,artRoot)};
+}
+
+test("Underworks native asset dimensions, checksums, cache pairs and inventory icons",()=>{
+  for(const a of Object.values(sprites)) {
+    const png=readFileSync(a.path);
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],a.size,a.id);
+    assert.equal(createHash("sha256").update(png).digest("hex"),a.sha256,a.id);
+    if(a.frames) assert.deepEqual(a.size,[a.frames*a.frameSize[0],a.frameSize[1]]);
+  }
+  for(const room of underworks.rooms) for(const o of room.plan.fixtures) {
+    const skins=cacheSkins(o.flag);
+    if(skins) assert.deepEqual(sprites[skins[0]].size,sprites[skins[1]].size);
+  }
+  for(const id of ["uw_keeper_key","uw_regulator_key","uw_warden_seal"])
+    assert.ok(readFileSync(iconCell(ICON_FOR,id).file).length);
+});
+
+test("Underworks gate posts match the open artwork and leave the center clear",()=>{
+  for(const room of underworks.rooms) for(const [id,family] of Object.entries(room.plan.doors)) {
+    const gate=room.gates.find(g=>g.id===id);
+    const {aperture}=sprites["door-"+family+"-open"];
+    const jambs=room.barriers.filter(b=>b.kind==="jamb" && b.y===gate.y && Math.abs(b.x-gate.x)<gate.w/2);
+    assert.equal(jambs.length,2);
+    for(const b of jambs) {
+      assert.equal(Math.abs(b.x-gate.x)-b.w/2,aperture/2);
+      assert.equal(Math.abs(b.x-gate.x)+b.w/2,gate.w/2);
+    }
+  }
+});
+
+test("Underworks one-shot debris ends while steam and machinery loop on the sim clock",()=>{
+  for(const id of ["barrel-break-fx","waterwheel-loop","steam-fx","interlocking-gears-loop"]) {
+    const art=sprites[id];
+    for(let n=0;n<4;n++) assert.equal(artFrame(art,Math.ceil(n*art.timingMs*.06)),n);
+    assert.equal(artFrame(art,Math.ceil(4*art.timingMs*.06)),id==="barrel-break-fx"?null:0);
+  }
+});
+
+test("Reservoir exposes the same walkway when drained and clears flooded tiles",()=>{
+  const ctx={canvas:{width:448,height:288},clearRect(){}};
+  const paths=[false,true].map(dry=>{
+    const tiles=[];
+    paintReservoir(ctx,"pool",dry,{draw(_,name,x,y){
+      assert.ok(sprites[name]);
+      if(name.includes("walkway")) {
+        assert.equal(name,dry?"reservoir-walkway-exposed":"reservoir-walkway-flooded");
+        tiles.push([x,y]);
+      }
+      if(dry) assert.doesNotMatch(name,/deep|shallow|variation/);
+    }});
+    return tiles;
+  });
+  assert.ok(paths[0].length);
+  assert.deepEqual(...paths);
 });

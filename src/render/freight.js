@@ -1,5 +1,6 @@
 import {insideRect,cartPose} from "../sim/freight.js";
-import {cellHash} from "./terrain.js";
+import {artFrame} from "./underworksArt.js";
+import {cellHash,neighbourMask} from "./terrain.js";
 
 function image(url) {
   const img=new Image();
@@ -9,11 +10,13 @@ function image(url) {
 const underkeep=name=>"./assets/art-staging/dark-dungeon-starter/underkeep-"+name+".png";
 const trap=name=>"./assets/art-staging/dungeon-trap-kit/"+name+".png";
 
-export async function paintMasonry(ctx,plan) {
+export async function paintMasonry(ctx,plan,kit) {
   const tiles=["floor-a","floor-b","floor-c","wall-repeat","wall-left-end","wall-right-end"].map(n=>image(underkeep(n)));
   const atlas=image("./assets/art-staging/environmental-batch-5/tiles/cellar-atlas.png");
   await Promise.all([...tiles,atlas].map(i=>i.decode()));
   const {rows}=plan;
+  const grid={w:rows[0].length,h:rows.length,cells:rows};
+  const corners=[[3,1,-1,"ne"],[6,1,1,"se"],[12,-1,1,"sw"],[9,-1,-1,"nw"]];
   ctx.fillStyle="#111217";
   ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
   rows.forEach((row,y)=>{
@@ -37,10 +40,14 @@ export async function paintMasonry(ctx,plan) {
       } else if(rows[y+1]?.[x]==="."){
         const index=row[x-1]==="."?4:row[x+1]==="."?5:3;
         ctx.drawImage(tiles[index],x*16,y*16-16);
-      } else if(row[x-1]==="." || row[x+1]==="." || rows[y-1]?.[x]==="."){
-        ctx.fillStyle="#37393e";ctx.fillRect(x*16,y*16,16,16);
-        ctx.fillStyle="#555554";ctx.fillRect(x*16+1,y*16+1,14,2);
-        ctx.fillStyle="#262832";ctx.fillRect(x*16,y*16+14,16,2);
+      } else {
+        const mask=neighbourMask(grid,x,y,"#");
+        if(mask!==15 && x && y && x<grid.w-1 && y<grid.h-1) kit.draw(ctx,"wall-cap-"+String(mask).padStart(2,"0"),x*16,y*16);
+        for(const [bits,dx,dy,side] of corners) {
+          if((mask&bits)!==bits || rows[y+dy]?.[x+dx]!==".") continue;
+          if(mask===15) kit.draw(ctx,"wall-cap-15",x*16,y*16);
+          kit.draw(ctx,"wall-inner-"+side,x*16,y*16);
+        }
       }
     }
   });
@@ -59,10 +66,14 @@ export async function paintMasonry(ctx,plan) {
 }
 
 // Only upload the nearby animated machinery, never a whole floor per tick.
-export function freightLayer(room,ctx) {
+export function freightLayer(room,ctx,kit) {
   const {plan}=room;
   const art=Object.fromEntries(["trap-carriage-idle","trap-carriage-armed-a","trap-carriage-armed-b",
-    "trap-carriage-reset","trap-shutoff-off","trap-shutoff-on","barred-gate-closed","barred-gate-open"].map(n=>[n,image(trap(n))]));
+    "trap-carriage-reset","trap-shutoff-off","trap-shutoff-on"].map(n=>[n,image(trap(n))]));
+  for(const control of ["lever","wheel","crank"]) for(const state of ["","-open"]) {
+    const id="brewery-"+control+state;
+    art[id]=image("./assets/art-staging/environmental-batch-5/props/"+id+".png");
+  }
   const ink="#1b191e",brass="#d78a38",shine="#ffe09a",live="#71ffe1",wood="#734228";
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
   function line(x,y,X,Y,c,w=2) {
@@ -81,44 +92,40 @@ export function freightLayer(room,ctx) {
     box(x-s.length*3-3,y-10,s.length*6+6,13,ink);
     ctx.fillStyle=shine;ctx.fillText(s,x,y);
   }
-  function emblem(kind,x,y,on,frame,size=2) {
+  function emblem(kind,x,y,on) {
     const metal=on?live:shine;
-    if(kind==="wheel" || kind==="valve") {
-      const r=size*6;
+    if(kind==="valve") {
       for(let i=0;i<8;i++) {
-        const a=i*Math.PI/4+(on?frame*.09:0);
-        line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),wood,4);
-        line(x,y,x+r*Math.cos(a),y+r*Math.sin(a),brass,1);
-        box(x+(r+1)*Math.cos(a)-2,y+(r+1)*Math.sin(a)-2,6,6,ink);
+        const a=i*Math.PI/4;
+        line(x,y,x+12*Math.cos(a),y+12*Math.sin(a),brass,2);
       }
-      ring(x,y,r-1,wood,4);ring(x,y,r,metal);
-      box(x-3,y-3,6,6,brass);
-      if(kind==="valve") line(x,y,x+(on?8:-8),y-8,metal,4);
-    } else if(kind==="bell") {
-      ring(x,y-8,3,brass);
-      box(x-5,y-6,11,3,metal);box(x-7,y-3,15,8,brass);
-      box(x-5,y-3,3,8,metal);box(x-10,y+5,21,3,metal);box(x-2,y+8,5,3,brass);
-    } else if(kind==="cask") {
-      box(x-8,y-9,17,19,wood);
-      for(let i=-6;i<=6;i+=4) box(x+i,y-8,2,18,brass);
-      for(let i of [-6,5]) box(x-9,y+i,19,3,metal);
-    } else if(kind==="hook") {
-      line(x,y-9,x,y+7,metal,3);line(x,y+7,x-7,y+4,metal,3);box(x-8,y,3,5,metal);
-      ring(x,y-8,3,metal);
+      ring(x,y,12,metal);
+      line(x,y,x+(on?8:-8),y-8,metal,4);
     } else if(kind==="balance") {
       box(x-1,y-9,3,18,brass);line(x-10,y+(on?0:-4),x+10,y+(on?0:4),metal);
       for(const i of [-1,1]) box(x+i*10-4,y+(on?0:i*4)+3,9,3,metal);
-    } else if(kind==="key") {
-      ring(x-5,y-5,4,metal,3);line(x-2,y-2,x+7,y+7,metal,3);box(x+7,y+2,4,3,metal);
     } else {
       ring(x,y,8,metal);ring(x,y,5,brass);box(x-2,y-2,5,5,on?live:ink);
     }
   }
+  const broken=new Map();
+  const {doors}=plan;
+  const draw=(name,x,y,time)=>kit.draw(ctx,name,x,y,time);
   let last=-1;
   return (snap,mesh)=>{
     const frame=Math.floor(snap.tick/4);
     const crossing=plan.carts.some(c=>Math.abs(snap.player.y-c.y)<10 && Math.abs(snap.player.x-c.x)<27);
-    const sample=crossing?snap.tick:frame*4;
+    // Track edges even off camera. A restored broken cask starts as debris.
+    let bursting=false;
+    for(const g of snap.gates) if(g.art==="barrel") {
+      if(!g.open) broken.set(g.id,null);
+      else if(broken.get(g.id)===null) broken.set(g.id,snap.tick);
+      const start=broken.get(g.id);
+      if(start!=null && artFrame(kit.defs["barrel-break-fx"],snap.tick-start)!==null) bursting=true;
+    }
+    const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
+      Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
+    const sample=crossing||running||bursting?snap.tick:frame*4;
     if(last===sample) return;
     last=sample;
     const f=snap.mechanisms, W=ctx.canvas.width,H=ctx.canvas.height;
@@ -131,76 +138,97 @@ export function freightLayer(room,ctx) {
       const active=path.every((n,i)=>Number(f[plan.circuit.nodes[i]]||0)===n);
       for(let i=1;i<points.length;i++){
         const [x,y]=points[i-1].map(v=>v*16),[X,Y]=points[i].map(v=>v*16);
+        if(Math.min(x,X)>cx*16+W/2+8 || Math.max(x,X)<cx*16-W/2-8 ||
+           Math.min(y,Y)>cy*16+H/2+8 || Math.max(y,Y)<cy*16-H/2-8) continue;
         line(x,y,X,Y,ink,8);line(x,y,X,Y,brass,6);line(x,y,X,Y,active?"#198885":wood,4);
         const d=Math.hypot(X-x,Y-y);
-        for(let k=0;k<d;k+=16) box(x+k*(X-x)/d-3,y+k*(Y-y)/d-3,7,7,wood);
+        for(let k=8;k<d;k+=16) draw(x===X?"pipe-ns":"pipe-ew",x+k*(X-x)/d-8,y+k*(Y-y)/d-8);
+        if(active) line(x,y,X,Y,"#136663",4);
         if(active) for(let k=frame*2%16;k<d;k+=16) box(x+k*(X-x)/d-1,y+k*(Y-y)/d-1,3,3,live);
       }
     }
     for(const g of snap.gates) if(near(g.x,g.y)) {
       const x=g.x*16,y=g.y*16;
-      if(g.art==="bars") {
-        if(g.w>g.h) for(let n=-g.w/2+1;n<g.w/2;n+=2) stamp(g.open?"barred-gate-open":"barred-gate-closed",x+16*n,y+8);
-        else if(!g.open) for(let n=-g.h*8;n<g.h*8;n+=8) {
-          box(x-6,y+n,12,8,ink);box(x-4,y+n,8,6,"#737889");box(x-1,y+n,2,4,brass);
+      if(g.art==="barrel" && g.open) {
+        draw("barrel-small-destroyed",x,y+8);
+        if(broken.has(g.id)) draw("barrel-break-fx",x,y+8,snap.tick-broken.get(g.id));
+      } else if(doors[g.id]) {
+        const name="door-"+doors[g.id]+(g.open?"-open":"-closed");
+        const {size:[w,h],overlaySockets}=kit.defs[name];
+        for(let n=0;n<(g.w*16-w)/2;n+=8) for(const sign of [-1,1]) {
+          const left=x+sign*(w/2+n+4)-4;
+          box(left,y-10,8,18,ink);
+          box(left,y-9,8,15,"#454755");
+          box(left,y-9,8,2,"#697884");
         }
-      }
-      if(g.art==="crack" && !g.open) {
-        box(x-24,y-12,48,20,"#53525a");
-        for(let i=0;i<3;i++) box(x-23+i*16,y-11,14,8,"#34353b");
-        line(x-3,y-12,x+3,y-3,shine);line(x+3,y-3,x-4,y+7,brass);
+        draw(name,x,y+8);
+        overlaySockets?.forEach(([sx,sy],i)=>{
+          const key=i?"wheel":"hook";
+          draw("emblem-"+key+(f["uw_"+key]?"-active":"-inactive"),x-w/2+sx+8,y+8-h+sy+16);
+        });
+      } else if(g.art==="bars" && !g.open) {
+        for(let n=-g.h*8;n<g.h*8;n+=16) draw("chain-vertical",x-8,y+n);
       }
     }
     for(const o of plan.fixtures) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
-      if(k==="chest") continue;
-      if(k==="weight") {
-        const drop=on?30:0;
-        for(let j=-42;j<drop;j+=6) ring(x,y+j,3,brass);
-        box(x-17,y+drop,34,37,ink);box(x-14,y+drop+2,28,32,"#555760");
-        for(const i of [4,29]) box(x-16,y+drop+i,32,4,brass);
-        box(x-4,y+drop+13,8,8,on?live:wood);
+      if(k==="desk" || k==="bridge") continue;
+      if(k==="chest") {
+        if(!on && ["uw_pool_chest","uw_vault"].includes(o.flag))
+          draw("reservoir-treasure-"+(f.uw_drain?"exposed":"submerged"),x-12,y-16);
+      } else if(k==="weight") {
+        if(plan.number===3) continue;
+        const drop=on?32:0;
+        for(let j=-64;j<drop;j+=16) draw("chain-vertical",x-8,y+j);
+        draw("suspended-counterweight",x,y+drop+24);
       } else if(k==="sockets") {
         for(let i=0;i<plan.sequence.order.length;i++) {
           const dx=x-24+16*i;
-          box(dx-5,y-38,11,10,ink);box(dx-3,y-36,7,6,i<on?live:wood);
+          box(dx-5,y-72,11,10,ink);box(dx-3,y-70,7,6,i<on?live:wood);
         }
       } else if(k==="stairs") {
-        for(let i=0;i<6;i++) {box(x-23,y-16+i*5,46,5,ink);box(x-22,y-16+i*5,44,2,"#ae9a7b");}
-        if(o.label) label(o.label,x,y-19);
+        if(o.flag && !on) continue;
+        draw(o.label==="Down"?"stone-stair-down":"stone-stair-up",x-16,y-24);
+        if(o.label) label(o.label,x,y-26);
       } else if(k==="chain") {
-        for(let i=0;i<4;i++) ring(x,y-8+i*4,2,brass,1);
-        for(let i=-1;i<=1;i++) line(x+i*9,y+27,x+i*9+5,y+24,"#c1a380",1);
-      } else if(k==="lift" || k==="bridge") {
-        const w=k==="bridge"?25:o.flag===room.dungeon.completion?64:23,h=k==="bridge"?144:w;
-        box(x-w,y-h,2*w,2*h,ink);
-        for(let n=-h+2;n<h-2;n+=8) {
-          const offset=on && k==="lift"?frame%8:0;
-          box(x-w+2,y+n+offset,2*w-4,7,wood);box(x-w+3,y+n+offset,2*w-6,1,"#aa7741");
-          for(const i of [-1,1]) box(x+i*(w-6),y+n+2,2,2,brass);
+        draw("concealed-chain-trace",x-8,y-10);
+        draw("secret-drag-marks",x-16,y+33);
+      } else if(k==="lift" && o.flag===room.dungeon.completion) {
+        for(let j=0;j<8;j++) for(let i=0;i<8;i++) {
+          const v=j===0?"n":j===7?"s":"",u=i===0?"w":i===7?"e":"";
+          draw("pit-"+(v&&u?"corner-"+v+u:v||u||"center"),x-64+16*i,y-64+16*j);
         }
-        if(k==="bridge") {if(!on) box(x-w,y-h,w*2,h*2,"#1a597dcc");continue;}
-        for(const i of [-1,1]) {
-          box(x+i*(w-8)-5,y-h,12,2*h,ink);
-          for(let j=-h;j<h;j+=8) ring(x+i*(w-8),y+j+(on?frame%8:0),3,brass);
-        }
-        emblem("socket",x,y,on,frame);
+        draw("lift-frame-"+(on?"raised":"lowered"),x,y+32);
+        draw(on?"freight-lift-platform":"freight-lift-platform-lowered",x-48,y+(on?-20:10));
+      } else if(k==="lift") draw("warden-emergency-hoist",x,y+10);
+      else if(k==="socket") draw("lift-seal-pedestal-"+(on?"activated":"empty"),x,y+8);
+      else if(k==="seal") {
+        draw("warden-floor-centerpiece",x-32,y-32);
+        draw("warden-seal-plinth-"+(on?"activated":"empty"),x,y+8);
       } else if(k==="vent") {
-        box(x-10,y-6,20,12,ink);
-        for(let n=-8;n<10;n+=4) box(x+n,y-5,2,10,on?"#686961":brass);
-      } else if(k==="note" || k==="desk") {
-        box(x-13,y-10,26,19,ink);box(x-12,y-9,24,14,wood);box(x-6,y-10,13,12,shine);
-        for(let i=0;i<3;i++) box(x-4,y-8+i*3,8-i,1,wood);
-      } else if(k==="lever") stamp(on?"trap-shutoff-off":"trap-shutoff-on",x,y+8);
-      else {
-        if(k==="key" && on) continue;
-        if(o.scene) {
-          if(k==="hook") emblem("cask",x,y+12,false,frame);
-          if(k==="bell") stamp("barred-gate-open",x+22,y+7);
-          if(k==="wheel") for(let i=-20;i<=16;i+=4) ring(x-12,y+i,2,brass,1);
-          if(k==="cask") box(x-19,y+10,39,5,brass);
-        }
+        draw("pressure-outlet-"+(on?"closed":"released"),x,y+8);
+      } else if(k==="note") {
+        draw(o.deviceId==="uw_diagram"?"engineering-blueprint-world":"dispatch-ledger-world",x,y+8);
+      } else if(o.deviceId==="uw_hook" || o.deviceId==="uw_wheel") {
+        stamp("brewery-"+(k==="hook"?"lever":"wheel")+(on?"-open":""),x,y+8);
+        draw(k+"-emblem-world",x,y-17);
+      } else if(o.deviceId==="uw_drain") stamp(on?"brewery-crank-open":"brewery-crank",x,y+8);
+      else if(k==="lever") stamp(on?"trap-shutoff-off":"trap-shutoff-on",x,y+8);
+      else if(k==="key") {
+        if(!on) draw("ordinary-dungeon-key-world",x,y+8);
+      } else if(k==="wheel" && o.size) {
+        const wheel=o.size===7;
+        draw((wheel?"waterwheel":"interlocking-gears")+(on?"-loop":"-idle"),x,y+(wheel?20:0),snap.tick);
+        if(plan.number===2) draw("pressure-gauge-"+(on?"pressure":"idle"),x+36,y+10);
+      } else if(["hook","wheel","cask","bell"].includes(k)) {
+        if(o.scene && k==="hook") draw("barrel-small-intact",x,y+20);
+        if(o.scene && k==="wheel") draw("chain-vertical",x-24,y-12);
+        if(k==="bell") draw("warden-mechanical-bell",x,y+8);
+        else if(k==="cask") draw("barrel-large-intact",x,y+8);
+        else draw(k+"-emblem-world",x,y+2);
+        box(x-11,y+7,22,3,on?live:brass);
+      } else {
         if(k==="balance" && o.control==="weigh") {
           const load=snap.blocks.reduce((v,b)=>v+(b.n===b.steps?b.weight:0),0);
           label(load+" / "+plan.scale.goal,x,y-21);
@@ -209,7 +237,7 @@ export function freightLayer(room,ctx) {
           box(x+Math.max(-15,Math.min(15,(load-plan.scale.goal)*3)),y+11,3,5,load>plan.scale.goal?"#ff7661":live);
         }
         box(x-12,y-13,25,24,ink);box(x-11,y+8,23,2,on?live:brass);
-        if(k!=="cargo") emblem(k,x,y-3,on,frame,o.size);
+        if(k!=="cargo") emblem(k,x,y-3,on);
         if(o.label) label(o.label,x,k==="cargo"?y+1:y-21);
       }
     }

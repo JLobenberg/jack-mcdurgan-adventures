@@ -56,7 +56,9 @@ export const MUG_ICON_FOR = {
 export const DRINK_ICON_FOR = { lager: "lager", stout: "stout", ipa: "ipa", shandy: "shandy" };
 
 // [col, row] of the art for one of our ids in a map, or null.
+const objectives={uw_keeper_key:"ordinary-dungeon-key",uw_regulator_key:"regulator-key",uw_warden_seal:"warden-seal"};
 export function iconCell(map, id) {
+  if(map===ICON_FOR && objectives[id]) return {file:"./assets/art-staging/forgotten-underworks/H-objectives/png/under-"+objectives[id]+"-icon.png"};
   if (map === MUG_ICON_FOR && ["pewter_stein", "hopglass_decanter"].includes(id)) return { file: `./assets/ui/${id.replaceAll("_","-")}.png` };
   if (map === ICON_FOR && id === "cellar_apron") return { file: "./assets/ui/cellar-apron.png" };
   const art = map[id];
