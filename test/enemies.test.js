@@ -323,3 +323,72 @@ test("an early or exhausted block never grants the special clash opening",async(
     assert.ok(!s.events.some(e=>e.type==="duelOpening"));
   }
 });
+
+test("the Fork combat shortcut is the authored layout with both exact posts and only one opted-in enemy", async () => {
+  const {brewhandForkRooms,BREWHAND_FORK}=await import("../src/data/world/brewhandFork.js");
+  const {companyRooms}=await import("../src/data/company.js");
+  const {campaignById}=await import("../src/data/campaigns.js");
+  const {combatCues}=await import("../src/audio/sfx.js");
+  const original=companyRooms.wild_fork, fork=brewhandForkRooms[original.id];
+  const campaign=campaignById(BREWHAND_FORK);
+  assert.equal(campaign.sessionOnly,true);
+  assert.equal(campaign.start,original.id);
+  assert.equal(campaign.initial.mug_tier,2);
+  for (const key of ["bounds","playerStart","props","terrain","obstacles","gates","lights"])
+    assert.equal(fork[key],original[key],key);
+  const selected=fork.enemies.filter(e=>e.duel);
+  assert.deepEqual(selected, [{...original.enemies.find(e=>e.id==="wild_hand"),duel:true}]);
+  assert.deepEqual(fork.enemies.map(({duel,...enemy})=>enemy),original.enemies);
+  assert.ok(!original.enemies.some(e=>e.duel) && original.exits.length && original.clearFlag);
+  assert.equal(fork.exits.length,0);
+  assert.equal(fork.clearFlag,undefined);
+  assert.deepEqual(combatCues([{type:"duelBrace"},{type:"duelStrike"}]).sort(),["heavy","swing"]);
+
+  const defs=indexDefs(json("assets/props/manifest.json"),"props");
+  const path=[[19,26],[26.2,22],[28,19.6]];
+  const d=v=>Math.abs(v)>.08?Math.sign(v):0;
+  function replay(room,tactic) {
+    const s=createState(room,defs);
+    s.player.loadout=createLoadout(2);
+    let waypoint=0, didHit=false;
+    const events=[];
+    for (let tick=0;tick<600&&!s.player.defeated&&s.enemies[0].hp>0;tick++) {
+      const p=s.player, [e]=s.enemies;
+      let intent={moveX:0,moveY:0};
+      if (waypoint<path.length) {
+        intent={moveX:d(path[waypoint][0]-p.x),moveY:d(path[waypoint][1]-p.y)};
+        if (!intent.moveX&&!intent.moveY) waypoint++;
+      } else {
+        const dx=e.x-p.x,dy=e.y-p.y, distance=Math.hypot(dx,dy);
+        const approach={moveX:Math.abs(dx)>.24?Math.sign(dx):0,moveY:Math.abs(dy)>.24?Math.sign(dy):0};
+        if (tactic==="rush"||!didHit||e.duelOpening) {
+          intent=approach;
+          if(distance<1.65&&!p.attack) intent.press={action:"attack",...intent};
+        } else if (e.mode==="attack"&&e.duelCommit) {
+          if (tactic==="block"&&e.t>=32&&!e.duelOpening) intent.block=true;
+          if (tactic==="dodge"&&e.t===34) intent={moveX:-1,moveY:0,press:{action:"dodge",moveX:-1,moveY:0}};
+        } else if (distance>1.86) intent=approach;
+      }
+      step(s,intent,DT);
+      for (const ev of s.events.splice(0)) {
+        if (ev.type==="hit"&&ev.id===e.id) didHit=true;
+        events.push({...ev,tick,playerHP:p.hp});
+      }
+    }
+    assert.equal(waypoint,path.length);
+    return {s,events};
+  }
+  const vanilla=replay(original,"rush"), rush=replay(fork,"rush"), dodge=replay(fork,"dodge");
+  assert.equal(vanilla.s.player.hp,5);
+  assert.equal(rush.s.player.hp,4);
+  assert.equal(dodge.s.player.hp,5);
+  for (const run of [vanilla,rush,dodge]) assert.equal(run.s.enemies[0].hp,0);
+  assert.ok(!vanilla.events.some(event=>event.type==="duelStrike"));
+  assert.ok(rush.events.some(ev=>ev.type==="duelStrike"&&ev.id==="wild_hand"));
+  assert.ok(!rush.events.some(ev=>ev.type==="duelCounter"));
+  const guarded=replay(fork,"block");
+  for (const run of [dodge,guarded]) {
+    assert.ok(run.events.some(ev=>ev.type==="duelOpening"&&ev.id==="wild_hand"&&ev.blocked===(run===guarded)));
+    assert.ok(run.events.some(ev=>ev.type==="duelCounter"&&ev.id==="wild_hand"&&ev.playerHP===5));
+  }
+});

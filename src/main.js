@@ -1,6 +1,7 @@
 import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
+import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
 import { createSession } from "./save/session.js";
@@ -71,10 +72,11 @@ const campaign = campaignById(params.get("campaign")) || campaignById(lastCampai
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
-const combatPilot = campaign.id === BREWHAND_PILOT;
+const forkPilot = campaign.id === BREWHAND_FORK;
+const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot);
-const registry = combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const registry = forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -1123,8 +1125,9 @@ function frame(now) {
   if (combatPilot) {
     chapter.hidden = pausedForUI();
     chapter.textContent = state.enemies.every(e => e.hp <= 0)
-      ? "Brewhand defeated · Retry from the pause menu"
-      : "Brewhand Pilot · " + (padMode ? "X Smack · LB Block · B Dodge" : "Z Smack · Shift Block · Space Dodge");
+      ? (forkPilot ? "Fork clear" : "Brewhand defeated") + " · Retry from the pause menu"
+      : (forkPilot ? "Labyrinth Fork · Eastern ruins\n" : "Brewhand Pilot · ") +
+        (padMode ? "X Smack · LB Block · B Dodge" : "Z Smack · Shift Block · Space Dodge");
     hud.showJournalNotice(!pausedForUI() && !state.player.defeated);
   }
   if (sandbox && started) {
