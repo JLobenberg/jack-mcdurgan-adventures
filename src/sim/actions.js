@@ -1,4 +1,4 @@
-import { cardinal } from "./movement.js";
+import { cardinal, octant } from "./movement.js";
 import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
 import { swingMods, mugDef } from "./loadout.js";
 
@@ -26,7 +26,9 @@ export function stepActions(state, intent) {
     p.queuedAction = {
       kind: kinds[press.action], expires: state.tick + BUFFER_TICKS,
       immediate: !!(state.room.aimPractice && press.action === "ranged" && press.prototypeShot),
-      facing: state.room.aimPractice && press.action === "ranged" && press.shotDirection ? press.shotDirection : press.action === "dodge" && len ? { x: x / len, y: y / len } :
+      facing: state.room.aimPractice && press.action === "ranged" && press.shotDirection ? press.shotDirection :
+        press.action === "dodge" && len ? { x: x / len, y: y / len } :
+        press.action === "attack" && state.room.eightWayTankard ? octant(len ? x : p.facing.x,len ? y : p.facing.y) :
         cardinal(len ? x : p.facing.x, len ? y : p.facing.y, p.aim || p.facing)
     };
   }

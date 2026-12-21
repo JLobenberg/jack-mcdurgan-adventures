@@ -28,3 +28,13 @@ export function cardinal(x, y, previous) {
   const horizontal = Math.abs(x) > Math.abs(y) || (Math.abs(x) === Math.abs(y) && previous?.x);
   return horizontal ? { x: Math.sign(x), y: 0 } : { x: 0, y: Math.sign(y) };
 }
+
+// Choose one of the walking headings, including intentional diagonal swings.
+// Use exact cardinals rather than tiny sine residuals at cardinal angles.
+const D = Math.SQRT1_2;
+const OCTANTS = [[1,0],[D,D],[0,1],[-D,D],[-1,0],[-D,-D],[0,-1],[D,-D]];
+export function octant(x,y) {
+  if (!x && !y) return {x:0,y:1};
+  const [dx,dy] = OCTANTS[(Math.round(Math.atan2(y,x)/(Math.PI/4))+8)%8];
+  return {x:dx,y:dy};
+}

@@ -5,6 +5,7 @@ export const RANGED_AIM_TEST = "ranged-aim-test";
 export const RANGED_AIM_LABEL = "4-Axis Combat";
 const room = site(RANGED_AIM_TEST, 16, 14, playlists.brewery, {}, null,
   { id:RANGED_AIM_TEST, style:"cellar" });
+room.eightWayTankard = true;
 room.name = RANGED_AIM_LABEL;
 room.aimPractice = true;
 room.playerStart = {x:8,y:7};

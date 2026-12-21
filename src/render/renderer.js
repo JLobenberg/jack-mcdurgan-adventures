@@ -708,6 +708,13 @@ export function createRenderer(canvas, room, opts = {}) {
       const stride = playerStride(x, y, walking);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
       row = facingToRow(p.facing, row);
+      const walkingPose = !atk && !p.dodge && !gd.up && !gd.raising && !gd.broken &&
+        !p.knockTicks && !p.defeated && !pose.trip;
+      const diagonalSmack = room.eightWayTankard && atk?.kind === "tankard";
+      const diag = walkingPose || diagonalSmack ? jackDiagonalRow(atk?.facing || p.facing) : null;
+      const image = jackWalk?.mesh.material.map.image;
+      const useDiagonal = diag !== null && jackWalk?.loaded && image?.width === 120 && image?.height === 256;
+      const visibleRow = useDiagonal ? diag : row;
       tankard.visible = carried && tilted && sprite.loaded && tankStrip.loaded;
       swingArm.visible = tankard.visible && atk?.kind === "tankard";
       arm.visible = tankard.visible && !swingArm.visible;
@@ -728,7 +735,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const side = pose.trip && pose.actors.find(c => c.id === "melvin")?.x < x ? -1 : 1;
       const trip = side * (pose.trip || 0) * (walking ? .75 : 1.38);
       if (carried) {
-        const grip = gripPose(atk === p.attack ? p : {...p,attack:atk}, stride, row);
+        const grip = gripPose(atk === p.attack ? p : {...p,attack:atk}, stride, visibleRow);
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         if (trip) {
@@ -840,9 +847,9 @@ export function createRenderer(canvas, room, opts = {}) {
         if (tankard.visible) {
           // Project the moving grip into Jack's upright plane (45° camera).
           const gripY = tankard.position.y - (tankard.position.z - y);
-          const layers = gripLayers(order, row);
+          const layers = gripLayers(order, visibleRow);
           if (swingArm.visible) {
-            drawSwingArm(limbCtx, row, height, (tankard.position.x - x) * PIXELS_PER_UNIT,
+            drawSwingArm(limbCtx, visibleRow, height, (tankard.position.x - x) * PIXELS_PER_UNIT,
               gripY * PIXELS_PER_UNIT);
             pixels.needsUpdate = true;
             swingArm.position.set(x, spriteWorldHeight(limb.height / 2), y);
@@ -873,12 +880,6 @@ export function createRenderer(canvas, room, opts = {}) {
           sprite.mesh.position.y = spriteH / 2 - 0.44 * fall;
           sprite.mesh.material.color.setHex(0xaaa0a0);
         }
-        const walkingPose = !atk && !p.dodge && !gd.up && !gd.raising && !gd.broken &&
-          !p.knockTicks && !p.defeated && !trip;
-        const diag = walkingPose ? jackDiagonalRow(p.facing) : null;
-        const image = jackWalk?.mesh.material.map.image;
-        const useDiagonal = diag !== null && jackWalk?.loaded &&
-          image?.width === 120 && image?.height === 256;
         if (jackWalk) {
           jackWalk.mesh.visible = !!useDiagonal;
           if (useDiagonal) {

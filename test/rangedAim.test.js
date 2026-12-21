@@ -193,3 +193,34 @@ test("Decanter prototype releases facing on the next tick, without redirecting t
   assert.deepEqual(normal.player.facing,right);
   assert.equal(snapshot(normal).player.attack.freeTurn,undefined);
 });
+
+test("tankard swing preserves all four diagonals in the two test rooms, without broadening reach", async () => {
+  const {brewhandPilotRooms,BREWHAND_PILOT}=await import("../src/data/world/brewhandPilot.js");
+  const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props"), dt=1/60;
+  for (const room of [rangedAimRooms[RANGED_AIM_TEST],brewhandPilotRooms[BREWHAND_PILOT]]) {
+    for(const [x,y] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+      for(const activeDirection of [false,true]) {
+        const s=createState(room,props), d={x:x*Math.SQRT1_2,y:y*Math.SQRT1_2};
+        const p=s.player; p.facing=activeDirection ? {x:0,y:1} : {...d};
+        if(p.loadout.mug!=="wooden_tankard") {
+          p.loadout.ownedWeapons.push("wooden_tankard");
+          equipWeapon(p.loadout,"wooden_tankard");
+        }
+        step(s,{press:{action:"attack",moveX:activeDirection?x:0,moveY:activeDirection?y:0}},dt);
+        assert.deepEqual(p.attack.facing,d);
+        assert.equal(p.attack.radius,ATTACKS.tankard.radius);
+        const reach=p.attack.reach;
+        for(let i=0;i<ATTACKS.tankard.windup;i++)step(s,{},dt);
+        const h=snapshot(s).player.attack.hitbox;
+        assert.ok(Math.abs(h.x-p.x-d.x*reach)<1e-8 && Math.abs(h.y-p.y-d.y*reach)<1e-8);
+        for(let i=0;i<30;i++)step(s,{},dt);
+        assert.deepEqual(p.facing,d);
+        step(s,{moveY:-1},dt);
+        assert.deepEqual(p.facing,{x:0,y:-1});
+      }
+    }
+  }
+  const stock=createState({...rangedAimRooms[RANGED_AIM_TEST],eightWayTankard:false},props);
+  step(stock,{press:{action:"attack",moveX:1,moveY:-1}},dt);
+  assert.deepEqual(stock.player.attack.facing,{x:0,y:-1});
+});

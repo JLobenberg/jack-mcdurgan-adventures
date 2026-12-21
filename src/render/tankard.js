@@ -25,8 +25,8 @@ export function pubGrip(beat, t) {
 // Art pixels relative to the feet. The side rows have a narrower shoulder
 // than the front row. Keep the elbow low as the wrist cocks upward.
 export function swingJoints(row, height, x, y) {
-  const side = row === ROW.west ? -1 : 1;
-  const shoulder = (row === ROW.east || row === ROW.west ? 5 : 7) * side;
+  const side = row === ROW.west || row === 5 || row === 7 ? -1 : 1;
+  const shoulder = (row === ROW.east || row === ROW.west ? 5 : row >= 4 ? 6 : 7) * side;
   return {
     shoulder: [shoulder, 14 * height],
     elbow: [shoulder + (x - shoulder) * 0.36, 9 * height + (y - 9) * 0.18],

@@ -387,3 +387,17 @@ test("combat overlay takes receiver, side padding, active sweep and projectile s
   equal(width(after[2],1),.6);
   assert.deepEqual(after[3].points,[[6.6,8],[7,8]]);
 });
+
+test("diagonal tankard grip sweeps forward along the latched attack and layers from the correct shoulder", async () => {
+  const {gripPose,gripLayers,jackDiagonalRow}=await import("../src/render/anim.js");
+  const {swingJoints}=await import("../src/render/tankard.js");
+  for (const [x,y] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+    const f={x:x*Math.SQRT1_2,y:y*Math.SQRT1_2}, row=jackDiagonalRow(f);
+    const p={facing:f,attack:{kind:"tankard",phase:"active",progress:.36,reach:.945,facing:f}};
+    const grip=gripPose(p,0,row);
+    assert.ok(Math.abs(grip.x*f.x+grip.y*f.y-p.attack.reach*.78)<1e-8);
+    assert.equal(grip.side,x);
+    assert.equal(Math.sign(swingJoints(row,1,0,12).shoulder[0]),x);
+    assert.equal(gripLayers(10,row).mug<10,y<0);
+  }
+});
