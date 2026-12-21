@@ -95,8 +95,9 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   const {listSaves,saveKey} = await import("../src/save/save.js");
   const storage={getItem:k=>k===saveKey("sandbox") ? JSON.stringify({v:2,room:"lab_prep"}) : null};
   const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
-  assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
-  menu.pick(1);
+  assert.deepEqual(menu.view().items,["Start the Adventure","Dungeon Smash","Development","Options","How to Play"]);
+  assert.equal(menu.pick(1),"new:smash");
+  menu.pick(2);
   assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Campaign 2","Test Campaign 3","Test Dungeons","Wild Labyrinth","Tasting Vault · Practice","Back"]);
   assert.equal(menu.pick(7),"taste");
   assert.equal(menu.pick(6),"new:labyrinth");
@@ -138,7 +139,7 @@ test("Wild Labyrinth always starts in the Halls, even with stale save data", asy
   const { listSaves } = await import("../src/save/save.js");
   const storage = { getItem: () => JSON.stringify({ v: 2, room: "wild_gate" }) };
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
-  menu.move(1);
+  menu.move(2);
   menu.pick();
   menu.pick(5);
   menu.select(2);
@@ -176,7 +177,7 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   const { createInventory, addItem } = await import("../src/sim/inventory.js");
   const storage = { getItem: () => JSON.stringify({ v: 2, room: "dry_vault" }) };
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
-  menu.pick(1);
+  menu.pick(2);
   menu.pick(5);
   assert.equal(menu.view().items.filter(label => label === "Root Cellar").length, 1);
   assert.equal(menu.pick(3), "new:cellar");

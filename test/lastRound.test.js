@@ -55,7 +55,7 @@ test("draft save, Continue and confirmed reset leave paused Adventure and legacy
   assert.deepEqual(session.read().save,save);
   assert.ok(saves.read().story.flags.uw_twin);
   const menu=createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
-  menu.pick(1);
+  menu.pick(2);
   menu.pick(menu.view().items.indexOf("Test Campaign 3"));
   assert.equal(menu.pick(0),"continue:test3");
   menu.pick(1);

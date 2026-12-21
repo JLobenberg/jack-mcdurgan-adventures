@@ -6,7 +6,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
-export function createPauseMenu({ sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
+export function createPauseMenu({ smash = false, sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "";
@@ -29,7 +29,7 @@ export function createPauseMenu({ sessionOnly = false, panel = null, party = nul
     "confirm-exit": sessionOnly
       ? [{ id: "exit-now", label: "Exit to Main Menu" }, { id: "back", label: "Cancel" }]
       : [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
-    summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }],
+    summary: [{ id: "resume", label: "Keep exploring" }, ...(smash ? [{id:"retry",label:"New Dungeon"}] : []), { id: "exit", label: "Exit to Main Menu" }],
     defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit", label: "Return to Main Menu" }]
   })[screen];
   const go = (s, sel = 0) => { screen = s; selected = sel; notice = ""; };

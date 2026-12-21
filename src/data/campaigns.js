@@ -1,4 +1,5 @@
 // Development shortcuts can opt out of durable saves.
+import { smashCampaign } from "./world/dungeonSmash.js";
 import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
 import { RANGED_AIM_TEST, RANGED_AIM_LABEL } from "./world/rangedAimTest.js";
@@ -16,6 +17,7 @@ const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: tru
 export const CAMPAIGNS = [
   // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs start in world/prologue.js.
   { id: "adventure", label: "Start the Adventure", start: "dry_meadow" },
+  smashCampaign,
   { id: "test", development: true, label: "Test Campaign", start: START_ROOM },
   // Dev shortcut: jump straight into the Brewery cellar combat test with a decent kit (own save slot, so it never
   // touches the Test Campaign). `initial` = story flags set on a fresh start: a pewter stein, stout and IPA unlocked, a little hops and water.

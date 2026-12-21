@@ -10,6 +10,7 @@ import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
+import { dungeonSmash } from "./data/world/dungeonSmash.js";
 import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
@@ -88,6 +89,8 @@ const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
 const forkPilot = campaign.id === BREWHAND_FORK;
+const smash = campaign.id === "smash";
+const smashSeed = smash ? (params.has("seed") ? Number(params.get("seed")) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]) : null;
 const dungeonTemplate = !!campaign.template;
 const shootTest = campaign.id === RANGED_AIM_TEST;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
@@ -109,8 +112,8 @@ if (newGame) {
   saves?.clear();
 }
 const permanent = newGame ? null : saves?.read();
-const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), permanent?.runId);
-const playback = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
+const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
+const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
 const route = adventure ? saves.route : campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
@@ -120,7 +123,7 @@ const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
 const world = rivals ? rivals.buildWorld(seed,characters,portraits) : routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-const registry = routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const registry = smash ? {smash:dungeonSmash(smashSeed)} : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
@@ -131,6 +134,7 @@ function beginSession() {
   url.searchParams.set("campaign", campaign.id);
   url.searchParams.set("skiptitle", "1");
   url.searchParams.set("playing", "1");
+  if (smash) url.searchParams.set("seed", smashSeed);
   history.replaceState(null, "", url);
   // The fullscreen shell outlives each floor. Refresh should read the
   // current tab checkpoint even when the run started through the menu.
@@ -341,7 +345,7 @@ function updateJournalProgress() {
       hud.journalNotice("Journal updated · " + shortcut, 2600);
     } else if (testJournalIntro) {
       testJournalIntro = false;
-      hud.journalNotice("Journal for the next step · " + shortcut, 2600);
+      hud.journalNotice(smash ? "Hook west · Wheel east · Journal " + shortcut : "Journal for the next step · " + shortcut, smash ? 5000 : 2600);
     }
   }
   hud.showJournalNotice(!hidden);
@@ -464,6 +468,20 @@ function interact(choice, space = false) {
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
     const message = useDevice(state,story,hit.target);
+    if (smash && device.flag==="smash_done" && previous!==story.version && story.get("smash_done")) {
+      const explored=room.plan.chambers.filter(c=>story.get(c.visit)).length;
+      const caches=["west_stash","east_stash"].filter(key=>story.get(key)).length;
+      saveNow();
+      clearActions();
+      pauseMenu.openSummary([
+        "Jack’s tab is paid in full!",
+        "Rooms explored   "+explored+" / "+room.plan.chambers.length,
+        "Stores raided   "+caches+" / 2"+(story.get("smash_apron")?" · Apron recovered":""),
+        "Hearts left   "+state.player.hp+" / "+state.player.maxHp,
+        "Dungeon   "+smashSeed
+      ], "Dungeon Clear");
+      pauseOpen=true;
+    }
     if (message) hud.say(message,room.plan ? 4100 : 2300);
     if (machinerySfx && previous !== story.version) {
       const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
@@ -780,7 +798,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, retry:cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
