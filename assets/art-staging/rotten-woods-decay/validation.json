@@ -1,0 +1,257 @@
+{
+  "auditCommit": "ab0940f0e201042f24038c731efac2e5a5fb656f",
+  "pngs": {
+    "props/hollow-heart.png": {
+      "size": [
+        48,
+        80
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 19,
+      "bbox": [
+        0,
+        0,
+        48,
+        80
+      ],
+      "sha256": "3cdc2458b906be09402212ebf0782a3686a78c1ba71224352782ecbf9c6b0ddc"
+    },
+    "props/tree-hollow.png": {
+      "size": [
+        32,
+        48
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 16,
+      "bbox": [
+        0,
+        0,
+        32,
+        48
+      ],
+      "sha256": "12aeb9466010a1af91df316042c67c80f02ee33b81955edde31d27b68afb7d93"
+    },
+    "props/tree-split.png": {
+      "size": [
+        32,
+        48
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 10,
+      "bbox": [
+        0,
+        0,
+        32,
+        48
+      ],
+      "sha256": "df73e53709c75c287524d3a6bd5e9a426b3fa59c857035b29a3acfeabac02f92"
+    },
+    "props/tree-fungal-shelf.png": {
+      "size": [
+        32,
+        48
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 14,
+      "bbox": [
+        0,
+        0,
+        32,
+        48
+      ],
+      "sha256": "5fccc5dcd373aa4bf0d4b40b610c8749c2548501225c73096a1d4187934e460c"
+    },
+    "props/hollow-log.png": {
+      "size": [
+        32,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 17,
+      "bbox": [
+        0,
+        0,
+        32,
+        16
+      ],
+      "sha256": "8ffc9db7c251eef1e9f418b36e88103f929a1a19f1ea5cf35d085611fd538e30"
+    },
+    "props/rotten-stump.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 15,
+      "bbox": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "sha256": "aef962bea530733c9ffa4c0c0606b8ec1ea3bfdc3aede713234e1d6729fb1460"
+    },
+    "props/fungus-cluster.png": {
+      "size": [
+        16,
+        16
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 7,
+      "bbox": [
+        2,
+        2,
+        16,
+        16
+      ],
+      "sha256": "abf5e88361d4f31874c3e1f358e08a7e18bbba1579fca832ca1f7fb00d27868a"
+    },
+    "decals/leaf-litter.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 6,
+      "bbox": [
+        2,
+        4,
+        32,
+        30
+      ],
+      "sha256": "aa061f6bcf1db3a5762fe8579313d7a71a14c8dc24b9e9065302164da542caae"
+    },
+    "decals/exposed-root.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 5,
+      "bbox": [
+        1,
+        7,
+        32,
+        31
+      ],
+      "sha256": "360cfe1c6a9f9bef94917d7430f9823c899cf6174ad3bf9ae9ee0390eac80505"
+    },
+    "decals/dark-pooled-water.png": {
+      "size": [
+        32,
+        32
+      ],
+      "alpha": [
+        0,
+        255
+      ],
+      "opaquePaletteColors": 7,
+      "bbox": [
+        1,
+        5,
+        32,
+        28
+      ],
+      "sha256": "175a6eb94e412e2aa5de6a1822026f1cac0087003b018b2536983acb1a17d41d"
+    }
+  },
+  "artOnlyOverrides": 47,
+  "nonblockingDecals": 91,
+  "mockupMetadata": {
+    "method": "actual game renderer + software Canvas adapter; not live WebGL",
+    "shots": [
+      {
+        "id": "south-fringe",
+        "x": 40,
+        "y": 60.25,
+        "face": {
+          "x": 0,
+          "y": -1
+        }
+      },
+      {
+        "id": "logging-camp",
+        "x": 18.5,
+        "y": 47.5,
+        "face": {
+          "x": 1,
+          "y": 0
+        }
+      },
+      {
+        "id": "heart-approach",
+        "x": 60.5,
+        "y": 31.5,
+        "face": {
+          "x": 0,
+          "y": -1
+        }
+      },
+      {
+        "id": "heart-return",
+        "x": 49,
+        "y": 26.25,
+        "face": {
+          "x": 1,
+          "y": 0
+        }
+      },
+      {
+        "id": "spring-refuge",
+        "x": 28,
+        "y": 12.75,
+        "face": {
+          "x": 0,
+          "y": -1
+        }
+      },
+      {
+        "id": "east-freight",
+        "x": 69,
+        "y": 18,
+        "face": {
+          "x": 1,
+          "y": 0
+        }
+      }
+    ],
+    "missing": [],
+    "collidersUnchanged": true,
+    "propCount": 296,
+    "sourceRoom": "dry_forest"
+  },
+  "collisionFingerprint": "5960da7c27b6f8f2095e11abb80726a8d48b6f35748123902ff38fd969ba5d69",
+  "pinnedReferenceBlobVerification": {
+    "exactMatchingLocalSourceAssetAndVendorFiles": 1068,
+    "mismatches": 0,
+    "tree": "26e4967d2ede0bf96cbbc22dc074fde08aa2f413",
+    "scope": "All locally available source, asset and vendor files; one missing unrelated concept JPEG was restored from an identical Git blob before final preview."
+  }
+}

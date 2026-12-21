@@ -1,0 +1,237 @@
+{
+  "status": "art-only handoff; not an engine manifest",
+  "campaign": "test3",
+  "room": "dry_forest",
+  "tilePx": 16,
+  "viewportPx": [
+    384,
+    216
+  ],
+  "assetBase": "assets/art-staging/rotten-woods-decay/",
+  "art": [
+    {
+      "id": "fungus-cluster",
+      "path": "props/fungus-cluster.png",
+      "size": [
+        16,
+        16
+      ],
+      "anchorPx": [
+        8,
+        16
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.5,
+          0.25
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "hollow-heart",
+      "path": "props/hollow-heart.png",
+      "size": [
+        48,
+        80
+      ],
+      "anchorPx": [
+        24,
+        80
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.75,
+          0.5
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "hollow-log",
+      "path": "props/hollow-log.png",
+      "size": [
+        32,
+        16
+      ],
+      "anchorPx": [
+        16,
+        16
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          1.75,
+          1
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "rotten-stump",
+      "path": "props/rotten-stump.png",
+      "size": [
+        16,
+        16
+      ],
+      "anchorPx": [
+        8,
+        16
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.875,
+          0.5
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "tree-fungal-shelf",
+      "path": "props/tree-fungal-shelf.png",
+      "size": [
+        32,
+        48
+      ],
+      "anchorPx": [
+        16,
+        48
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.75,
+          0.5
+        ],
+        [
+          1,
+          0.75
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "tree-hollow",
+      "path": "props/tree-hollow.png",
+      "size": [
+        32,
+        48
+      ],
+      "anchorPx": [
+        16,
+        48
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.75,
+          0.5
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "tree-split",
+      "path": "props/tree-split.png",
+      "size": [
+        32,
+        48
+      ],
+      "anchorPx": [
+        16,
+        48
+      ],
+      "layer": "scenery-foot-depth",
+      "collision": "inherit unchanged from original prop ID",
+      "originalFootprintsTiles": [
+        [
+          0.75,
+          0.5
+        ],
+        [
+          1,
+          0.75
+        ]
+      ],
+      "scale": 1
+    },
+    {
+      "id": "dark-pooled-water",
+      "path": "decals/dark-pooled-water.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchorPx": [
+        16,
+        16
+      ],
+      "layer": "ground-before-actors",
+      "collision": "none; do not register prop",
+      "originalFootprintsTiles": [],
+      "scale": 1
+    },
+    {
+      "id": "exposed-root",
+      "path": "decals/exposed-root.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchorPx": [
+        16,
+        16
+      ],
+      "layer": "ground-before-actors",
+      "collision": "none; do not register prop",
+      "originalFootprintsTiles": [],
+      "scale": 1
+    },
+    {
+      "id": "leaf-litter",
+      "path": "decals/leaf-litter.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchorPx": [
+        16,
+        16
+      ],
+      "layer": "ground-before-actors",
+      "collision": "none; do not register prop",
+      "originalFootprintsTiles": [],
+      "scale": 1
+    }
+  ],
+  "coordinatePlan": "placement-plan.json",
+  "landmark": {
+    "id": "tree-woodland-a",
+    "indexAtAudit": 173,
+    "x": 51.28,
+    "y": 31,
+    "size": [
+      48,
+      80
+    ],
+    "anchorPx": [
+      24,
+      80
+    ],
+    "footprintTiles": [
+      0.75,
+      0.5
+    ]
+  },
+  "groundDecalTopLeftPx": "[x * 16 - 16, y * 16 - 16]",
+  "provenance": "New original raster pixels authored for Jack McDurgan; source/draw_rotten_woods.py is editable. No third-party/image-search assets."
+}

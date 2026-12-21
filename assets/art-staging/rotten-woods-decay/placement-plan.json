@@ -1,0 +1,1268 @@
+{
+  "status": "art-only proposed art overrides, not a room definition",
+  "auditCommit": "ab0940f0e201042f24038c731efac2e5a5fb656f",
+  "room": "dry_forest",
+  "campaign": "test3",
+  "sourcePropCount": 296,
+  "sourceColliderCount": 296,
+  "colliderFingerprint": "5960da7c27b6f8f2095e11abb80726a8d48b6f35748123902ff38fd969ba5d69",
+  "bounds": {
+    "minX": 0,
+    "minY": 0,
+    "maxX": 80,
+    "maxY": 64
+  },
+  "replaceArtOnly": [
+    {
+      "index": 24,
+      "id": "tree-woodland-a",
+      "x": 13,
+      "y": 23.4,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "western-trail"
+    },
+    {
+      "index": 27,
+      "id": "tree-woodland-b",
+      "x": 19,
+      "y": 23,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "western-trail"
+    },
+    {
+      "index": 35,
+      "id": "tree-birch-a",
+      "x": 25,
+      "y": 26.6,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "western-trail"
+    },
+    {
+      "index": 41,
+      "id": "tree-woodland-a",
+      "x": 9.28,
+      "y": 34.6,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 47,
+      "id": "tree-woodland-a",
+      "x": 12.28,
+      "y": 37.6,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 50,
+      "id": "tree-birch-a",
+      "x": 9.28,
+      "y": 40.2,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 54,
+      "id": "tree-woodland-b",
+      "x": 9.28,
+      "y": 43.4,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 62,
+      "id": "tree-woodland-b",
+      "x": 8,
+      "y": 52,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 63,
+      "id": "tree-birch-a",
+      "x": 11,
+      "y": 52.6,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 94,
+      "id": "tree-birch-a",
+      "x": 29,
+      "y": 40.2,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 102,
+      "id": "tree-woodland-b",
+      "x": 29,
+      "y": 43.4,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 110,
+      "id": "tree-woodland-b",
+      "x": 32,
+      "y": 46.4,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 115,
+      "id": "tree-woodland-b",
+      "x": 37.28,
+      "y": 21,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 121,
+      "id": "tree-woodland-a",
+      "x": 37.28,
+      "y": 27.4,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 160,
+      "id": "tree-woodland-b",
+      "x": 61,
+      "y": 5,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 164,
+      "id": "tree-woodland-a",
+      "x": 58,
+      "y": 8.4,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 165,
+      "id": "tree-willow-b",
+      "x": 61,
+      "y": 8.2,
+      "originalFile": "./assets/props/tree-willow-b.png",
+      "originalFootprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 170,
+      "id": "tree-woodland-a",
+      "x": 61,
+      "y": 11.4,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 173,
+      "id": "tree-woodland-a",
+      "x": 51.28,
+      "y": 31,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "hollow-heart",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 176,
+      "id": "tree-woodland-b",
+      "x": 57.28,
+      "y": 31.4,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 206,
+      "id": "tree-birch-a",
+      "x": 74.56,
+      "y": 30,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "east-freight"
+    },
+    {
+      "index": 207,
+      "id": "tree-oak-b",
+      "x": 77.56,
+      "y": 30.6,
+      "originalFile": "./assets/props/tree-oak-b.png",
+      "originalFootprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "art": "tree-split",
+      "zone": "east-freight"
+    },
+    {
+      "index": 209,
+      "id": "tree-woodland-b",
+      "x": 74.56,
+      "y": 33.2,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "east-freight"
+    },
+    {
+      "index": 212,
+      "id": "tree-willow-b",
+      "x": 74.56,
+      "y": 36.4,
+      "originalFile": "./assets/props/tree-willow-b.png",
+      "originalFootprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "art": "tree-split",
+      "zone": "east-freight"
+    },
+    {
+      "index": 213,
+      "id": "tree-woodland-b",
+      "x": 77.56,
+      "y": 36.2,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 218,
+      "id": "tree-birch-a",
+      "x": 74.28,
+      "y": 5.2,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 222,
+      "id": "tree-woodland-b",
+      "x": 74.28,
+      "y": 8.4,
+      "originalFile": "./assets/props/tree-woodland-b.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 223,
+      "id": "tree-birch-a",
+      "x": 77.28,
+      "y": 8.2,
+      "originalFile": "./assets/props/tree-birch-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-split",
+      "zone": "east-freight"
+    },
+    {
+      "index": 225,
+      "id": "tree-willow-b",
+      "x": 74.28,
+      "y": 11.6,
+      "originalFile": "./assets/props/tree-willow-b.png",
+      "originalFootprint": {
+        "w": 1,
+        "d": 0.75
+      },
+      "art": "tree-fungal-shelf",
+      "zone": "east-freight"
+    },
+    {
+      "index": 227,
+      "id": "tree-woodland-a",
+      "x": 74.28,
+      "y": 14,
+      "originalFile": "./assets/props/tree-woodland-a.png",
+      "originalFootprint": {
+        "w": 0.75,
+        "d": 0.5
+      },
+      "art": "tree-hollow",
+      "zone": "east-freight"
+    },
+    {
+      "index": 238,
+      "id": "fallen-log-a",
+      "x": 11,
+      "y": 49,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 239,
+      "id": "fallen-log-a",
+      "x": 19,
+      "y": 52,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 240,
+      "id": "fallen-log-a",
+      "x": 19,
+      "y": 53,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 241,
+      "id": "fallen-log-a",
+      "x": 24,
+      "y": 46,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 242,
+      "id": "fallen-log-a",
+      "x": 26,
+      "y": 45,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 243,
+      "id": "fallen-log-a",
+      "x": 12,
+      "y": 40,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 244,
+      "id": "fallen-log-a",
+      "x": 21,
+      "y": 42,
+      "originalFile": "./assets/props/fallen-log-a.png",
+      "originalFootprint": {
+        "w": 1.75,
+        "d": 1
+      },
+      "art": "hollow-log",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 245,
+      "id": "stump-a",
+      "x": 14,
+      "y": 52,
+      "originalFile": "./assets/props/stump-a.png",
+      "originalFootprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "art": "rotten-stump",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 246,
+      "id": "stump-a",
+      "x": 24,
+      "y": 42,
+      "originalFile": "./assets/props/stump-a.png",
+      "originalFootprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "art": "rotten-stump",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 247,
+      "id": "stump-a",
+      "x": 23,
+      "y": 48,
+      "originalFile": "./assets/props/stump-a.png",
+      "originalFootprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "art": "rotten-stump",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 248,
+      "id": "stump-a",
+      "x": 28,
+      "y": 46,
+      "originalFile": "./assets/props/stump-a.png",
+      "originalFootprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "art": "rotten-stump",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 249,
+      "id": "stump-a",
+      "x": 18,
+      "y": 38,
+      "originalFile": "./assets/props/stump-a.png",
+      "originalFootprint": {
+        "w": 0.875,
+        "d": 0.5
+      },
+      "art": "rotten-stump",
+      "zone": "logging-camp"
+    },
+    {
+      "index": 252,
+      "id": "mushrooms-gold-a",
+      "x": 13,
+      "y": 21.6,
+      "originalFile": "./assets/props/mushrooms-gold-a.png",
+      "originalFootprint": {
+        "w": 0.5,
+        "d": 0.25
+      },
+      "art": "fungus-cluster",
+      "zone": "western-trail"
+    },
+    {
+      "index": 255,
+      "id": "mushrooms-gold-a",
+      "x": 18,
+      "y": 16.6,
+      "originalFile": "./assets/props/mushrooms-gold-a.png",
+      "originalFootprint": {
+        "w": 0.5,
+        "d": 0.25
+      },
+      "art": "fungus-cluster",
+      "zone": "western-trail"
+    },
+    {
+      "index": 267,
+      "id": "mushrooms-gold-a",
+      "x": 40,
+      "y": 29.6,
+      "originalFile": "./assets/props/mushrooms-gold-a.png",
+      "originalFootprint": {
+        "w": 0.5,
+        "d": 0.25
+      },
+      "art": "fungus-cluster",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 273,
+      "id": "mushrooms-gold-a",
+      "x": 52,
+      "y": 24.6,
+      "originalFile": "./assets/props/mushrooms-gold-a.png",
+      "originalFootprint": {
+        "w": 0.5,
+        "d": 0.25
+      },
+      "art": "fungus-cluster",
+      "zone": "hollow-interior"
+    },
+    {
+      "index": 276,
+      "id": "mushrooms-gold-a",
+      "x": 55,
+      "y": 28.6,
+      "originalFile": "./assets/props/mushrooms-gold-a.png",
+      "originalFootprint": {
+        "w": 0.5,
+        "d": 0.25
+      },
+      "art": "fungus-cluster",
+      "zone": "hollow-interior"
+    }
+  ],
+  "groundDecals": [
+    {
+      "x": 49,
+      "y": 29,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 51,
+      "y": 29,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 53,
+      "y": 29,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 56,
+      "y": 29,
+      "art": "dark-pooled-water",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 49,
+      "y": 32,
+      "art": "dark-pooled-water",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 51,
+      "y": 32,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 53,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 55,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 50,
+      "y": 34,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 53,
+      "y": 34,
+      "art": "dark-pooled-water",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 55,
+      "y": 34,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 57,
+      "y": 31,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 49,
+      "y": 23,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 51,
+      "y": 23,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 54,
+      "y": 23,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 69,
+      "y": 24,
+      "art": "dark-pooled-water",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 72,
+      "y": 24,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 76,
+      "y": 24,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 75,
+      "y": 27,
+      "art": "dark-pooled-water",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 12,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 76,
+      "y": 13,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 69,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 76,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 67,
+      "y": 27,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 70,
+      "y": 29,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 28,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 12,
+      "y": 52,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 28,
+      "y": 44,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 14,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 60,
+      "y": 8,
+      "art": "dark-pooled-water",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 67,
+      "y": 39,
+      "art": "dark-pooled-water",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 10,
+      "y": 53,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 28,
+      "y": 54,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 75,
+      "y": 10,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 18,
+      "y": 36,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 18,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 68,
+      "y": 31,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 17,
+      "y": 38,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 60,
+      "y": 40,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 21,
+      "y": 22,
+      "art": "exposed-root",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 33,
+      "y": 39,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 71,
+      "y": 15,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 25,
+      "y": 38,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 39,
+      "art": "dark-pooled-water",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 68,
+      "y": 36,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 69,
+      "y": 26,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 10,
+      "y": 41,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 32,
+      "y": 22,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 70,
+      "y": 39,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 61,
+      "y": 15,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 57,
+      "y": 27,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 35,
+      "y": 24,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 40,
+      "y": 33,
+      "art": "dark-pooled-water",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 32,
+      "y": 42,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 50,
+      "y": 36,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 21,
+      "y": 52,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 63,
+      "y": 41,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 47,
+      "y": 28,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 71,
+      "y": 7,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 44,
+      "y": 35,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 9,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 16,
+      "y": 54,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 9,
+      "y": 18,
+      "art": "leaf-litter",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 34,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 30,
+      "y": 26,
+      "art": "exposed-root",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 29,
+      "y": 42,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 65,
+      "y": 37,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 14,
+      "y": 52,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 6,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 11,
+      "y": 39,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 62,
+      "y": 12,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 59,
+      "y": 15,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 8,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 73,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 30,
+      "y": 37,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 45,
+      "y": 32,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 35,
+      "y": 21,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 35,
+      "y": 31,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 43,
+      "y": 23,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 58,
+      "y": 19,
+      "art": "leaf-litter",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 50,
+      "y": 20,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 64,
+      "y": 33,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 25,
+      "y": 54,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 33,
+      "y": 26,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 38,
+      "y": 25,
+      "art": "exposed-root",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    },
+    {
+      "x": 74,
+      "y": 42,
+      "art": "exposed-root",
+      "zone": "east-freight",
+      "layer": "ground"
+    },
+    {
+      "x": 29,
+      "y": 28,
+      "art": "dark-pooled-water",
+      "zone": "western-trail",
+      "layer": "ground"
+    },
+    {
+      "x": 7,
+      "y": 48,
+      "art": "exposed-root",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 20,
+      "y": 36,
+      "art": "leaf-litter",
+      "zone": "logging-camp",
+      "layer": "ground"
+    },
+    {
+      "x": 32,
+      "y": 28,
+      "art": "leaf-litter",
+      "zone": "hollow-interior",
+      "layer": "ground"
+    }
+  ],
+  "note": "Existing prop id, x, y, index, footprint, blocking flags remain exactly as-authored; new decals are ground render only. Source paths and placements are suggestions, not a runtime manifest."
+}
