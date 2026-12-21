@@ -93,7 +93,7 @@ export function createJournal(
         device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
-        ((tab === "floor" || tab==="otherFloor") ? (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks") : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
+        ((tab === "floor" || tab==="otherFloor") ? (mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"

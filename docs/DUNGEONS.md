@@ -159,3 +159,48 @@ icons stand in for Flame and Echoes. Links, indicators, spring markings
 and the barred window are drawn in the floor overlay. Puzzle flags and
 per-barrel rolls are stored in the normal story save. See
 `test/prologue.test.js` for the two orders, circuit and migration checks.
+
+## Root Cellar V2 · Stage A
+
+Open **Development → Test Dungeons → Root Cellar V2** or use
+`?campaign=root-cellar-v2&newgame=1`. This session-only preview owns
+one room, `dev_root_cellar_v2`. Restart from pause for a clean exploration.
+The 104 × 88 floor shares the freight compiler, floor art, camera,
+collision, visit tracking and survey clipping. The office desk charts
+the public spaces. Reserve the uncarved northwestern rock for future
+secrets. Use the compiler's `secret_` chamber prefix and separate passages
+when adding them so the survey does not disclose them.
+
+### Walkthrough and anchors
+
+Walk east from the blocked Woods entrance. The hall branches north to the
+Pump House and optional western stores, south to the Survey Office, and
+east to the Vat Floor. Go north through the staggered vat aisles. Release
+the return bar on the west side of Settling, then continue north to the vault.
+The Dock and hoist are scenery only. No encounter or reward logic runs.
+
+| Area | Safe tile (x, y) | Purpose |
+|---|---|---|
+| Woods approach | 7, 61 | Preview start and future arrival from Woods east |
+| Entrance Hall | 41, 62 | Central fallback |
+| Survey Office | 42, 79 | Desk approach |
+| Pump House | 41, 41 | Upper loop |
+| Bonded Stores | 17, 35 | Optional branch |
+| Vat Floor | 70, 62 | Eastern loop |
+| Settling Chamber | 68, 38 | Retry point after entry |
+| Deep Vault | 80, 17 | Future encounter approach |
+| Dock approach | 94, 12 | Reserved for Receiving Dock west after ledger |
+| Hoist approach | 80, 7 | Reserved for two-way Woods north lift after boss |
+
+### Save boundary
+
+Keep `dry_root`, its connected legacy rooms and their original handlers
+registered for existing Adventure slots. Continue those runs in their
+original rooms. Preserve the existing flags, pickup receipts, inventory,
+guardian outcome and ledger state. Never import temporary `rc2_` state.
+For Stage C, route new adventures only after versioning the route and
+testing both transitions. If migration is later required, map old rooms
+to validated safe tiles above and explicitly map every one-time claim
+before writing a converted slot. Do not reuse legacy physical coordinates.
+Stage B covers puzzles, hazards, enemies and rewards. Stage C owns the
+Guardian, ledger and external links.

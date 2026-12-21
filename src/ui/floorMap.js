@@ -13,12 +13,12 @@ export function floorMap(story,{room,player,gates}) {
     "M"+m.index+" "+y+"h"+m[0].length+"v1H"+m.index+"Z").join("")).join("");
   const water=gates.filter(g=>g.art==="water" && !g.open && visible.some(c=>insideRect(g,c.rect)))
     .map(g=>rect([g.x-g.w/2,g.y-g.h/2,g.x+g.w/2,g.y+g.h/2],"#548893")).join("");
-  const current=plan.wild && player && visible.find(c=>insideRect(player,c.rect));
+  const current=(plan.wild || plan.compactLabels) && player && visible.find(c=>insideRect(player,c.rect));
   const names=visible.map(c=>{
     const [l,t,r,b]=c.rect;
     if(c===current || r-l<8 || b-t<4) return "";
     const outline=story.get(c.visit)?"#664328":"#cdb581";
-    return `<text stroke="${outline}" stroke-width="1.4" paint-order="stroke" x="${(l+r)/2}" y="${plan.wild && c.id==="landing"?t+3:(t+b)/2+1}" text-anchor="middle" fill="${story.get(c.visit)?"#fff2c7":"#382613"}" font-size="${plan.wild?3.3:4.3}">${c.label}</text>`;
+    return `<text stroke="${outline}" stroke-width="1.4" paint-order="stroke" x="${(l+r)/2}" y="${plan.wild && c.id==="landing"?t+3:(t+b)/2+1}" text-anchor="middle" fill="${story.get(c.visit)?"#fff2c7":"#382613"}" font-size="${plan.wild || plan.compactLabels ? 3.3 : 4.3}">${c.label}</text>`;
   }).join("");
   const stairs=plan.fixtures.filter(o=>o.kind==="stairs" && o.label &&
     visible.some(c=>insideRect(o,c.rect))).map(o=>

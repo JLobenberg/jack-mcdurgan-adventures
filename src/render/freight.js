@@ -59,6 +59,31 @@ export async function paintMasonry(ctx,plan,kit) {
     ctx.fillStyle=light;
     for(let y=t;y<b;y++) for(let x=l;x<r;x++) if(rows[y][x]===".") ctx.fillRect(x*16,y*16,16,16);
   }
+  // Paint shallow roots into the ground pass once, below actors and props.
+  for (const [x,y] of plan.roots || []) {
+    const seed=cellHash(x,y);
+    for (const [width,color] of [[5,"#21151c"],[3,"#67462e"],[1,"#ad7641"]]) {
+      ctx.strokeStyle=color;
+      ctx.lineWidth=width;
+      ctx.beginPath();
+      for (const dir of [-1,0,1]) {
+        const dx=dir*(10+seed%9)+(seed%13)-6, depth=31+((seed+dir*7)%21);
+        ctx.moveTo(x*16,y*16-22);
+        for(let i=1;i<=5;i++) {
+          const bend=cellHash(x+i,y+dir)%9-4;
+          const u=x*16+Math.round(dx*i/3)+bend;
+          const v=y*16-22+Math.round(i*depth/5);
+          ctx.lineTo(u,v);
+          if(i===3) {
+            ctx.lineTo(u+dx,v+7);
+            ctx.lineTo(u+dx+3,v+14);
+            ctx.moveTo(u,v);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+  }
   if(plan.bridge) {
     const {x,y,w,h}=plan.bridge;
     for(let j=0;j<h;j++) for(let i=-5;i<w+5;i++) {
@@ -216,6 +241,10 @@ export function freightLayer(room,ctx,kit) {
       } else if(g.art==="bars" && g.w>g.h && !g.open) {
         for(let i=0;i<g.w;i++) draw("wall-cap-10",x-g.w*8+16*i,y-8);
       } else if(g.art==="bars" && !g.open) {
+        if (plan.reinforcedBars) {
+          box(x-6,y-g.h*8,12,g.h*16,ink);
+          for(const dx of [-5,4]) box(x+dx,y-g.h*8,2,g.h*16,brass);
+        }
         for(let n=-g.h*8;n<g.h*8;n+=16) draw("chain-vertical",x-8,y+n);
       }
     }
@@ -223,7 +252,8 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(k==="desk" || k==="bridge") continue;
-      if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
+      if(k==="inscription") label(o.label,x,y);
+      else if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
       else if(k==="westMark") {
         if(!on) draw("thick-wall-block",x,y+8);
         draw("hook-emblem-world",x,y-6);
