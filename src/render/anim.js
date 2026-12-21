@@ -73,6 +73,13 @@ export function gripPose(p, stride, row = facingToRow(p.facing)) {
     ? (diagonal ? Math.sign(p.attack.facing.x) : row === ROW.west ? -1 : 1)
     : (p.facing.x < -0.5 ? -1 : 1);
   const rest = { x: side * 0.42, y: 0.12, height: 0.62, angle: 0, side };
+  // Raise the grip for the weight hanging below the hand, especially
+  // the Decanter's bowl. Keep the wrist below the face.
+  const bottle = p.loadout?.mug === "hopglass_decanter";
+  if (bottle) {
+    rest.height += 0.34;
+    rest.x += side * 0.2;
+  } else if (p.loadout) rest.height += 0.16;
   const a = p.attack;
   if (!a) {
     if (p.dodge) {
@@ -110,6 +117,8 @@ export function gripPose(p, stride, row = facingToRow(p.facing)) {
     } else {
       target = { x: side * a.reach * 0.82, y: mix(0.02, 0.26, sweep), height: 0.7, angle: -side * 0.52 };
     }
+    // Swing the bottle base outward. Mugs already project past the fist.
+    if (bottle && a.phase !== "windup") target.angle = side * 1.18;
   } else if (a.kind === "spill") {
     target = a.phase === "windup" ? pose(-0.1, 0, 1.08, 0.7) : pose(0.6, 0, 0.67, -1.12);
   } else {

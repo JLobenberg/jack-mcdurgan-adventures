@@ -202,7 +202,7 @@ test("each attack has a distinct release, mirrors left, and settles back to the 
   }
 });
 
-import { pubGrip, handle, swingJoints } from "../src/render/tankard.js";
+import { pubGrip, handle, swingJoints, heldWeaponArt } from "../src/render/tankard.js";
 
 test("the pint stays within reach and settles before the trapdoor opens", () => {
   assert.deepEqual([handle.x * 50, handle.y * 48], [41, 23]);
@@ -410,4 +410,34 @@ test("active Foam Splash overlay traces the snapshot's actual scaled radius",asy
   assert.equal(lines.length,1);
   assert.equal(lines[0].points[0][0],6.4);
   assert.deepEqual(combatOutlines({player:{attack:{kind:"splash"}},enemies:[],projectiles:[]}),[]);
+});
+
+test("each equipped vessel has distinct loaded artwork and a grip inside its frame", () => {
+  const frames = new Set();
+  for (const {id} of [...MUGS, DECANTER]) {
+    const {file, cell, pivot} = heldWeaponArt(id);
+    const png = readFileSync(file);
+    const [col,row] = cell || [0,0];
+    assert.ok(png.readUInt32BE(16) >= (col+1)*24);
+    assert.ok(png.readUInt32BE(20) >= (row+1)*24);
+    assert.ok(pivot.x > 0 && pivot.x < 1 && pivot.y > 0 && pivot.y < 1);
+    frames.add(JSON.stringify([file,cell]));
+  }
+  assert.equal(frames.size, MUGS.length + 1);
+  assert.equal(heldWeaponArt("copper_brewmaster_mug").pivot, handle);
+});
+
+test("the Decanter hangs from the neck and swings its base away from Jack on either side", () => {
+  for (const x of [-1,1]) {
+    const facing = {x,y:0};
+    const p = {facing, guard:{}, loadout:{mug:DECANTER.id}};
+    const rest = gripPose(p,0);
+    assert.ok((rest.height-rest.y)*PIXELS_PER_UNIT >= 13);
+    assert.ok(rest.x*x > 0.5);
+    p.attack = {kind:"tankard", facing, phase:"active", progress:0.5, reach:1};
+    const swing = gripPose(p,0);
+    assert.ok(swing.angle*x > 0);
+    p.loadout.mug = "wooden_tankard";
+    assert.equal(gripPose(p,0).x,swing.x);
+  }
 });

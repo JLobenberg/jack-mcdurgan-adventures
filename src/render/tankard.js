@@ -1,7 +1,28 @@
+import { ICON_ATLAS, iconCell, MUG_ICON_FOR } from "../data/inventory_icons.js";
 import { ROW } from "./anim.js";
 
 // Centre of the handle's outer rail, measured on the 50 x 48 combat sprite.
 export const handle = { x: 41 / 50, y: 23 / 48 };
+
+// Hand attachment in the 24px backpack artwork. The tap tankard has
+// its own full combat texture. The Decanter is held by its neck.
+const grips = {
+  chipped_pub_glass: [19.5, 12],
+  wooden_tankard: [19.5, 11.5],
+  pewter_stein: [19.5, 12.5],
+  royal_keg_mug: [20, 11],
+  hopglass_decanter: [12, 8]
+};
+
+export function heldWeaponArt(id) {
+  const grip = grips[id];
+  if (!grip) return {file:"./assets/sprites/combat/beer-tankard-game.png",
+    width:22 * 50 / 48, height:22, pivot:handle, smooth:true};
+  const cell = iconCell(MUG_ICON_FOR, id);
+  const size = ICON_ATLAS.cell;
+  return {file:cell.file || ICON_ATLAS.file, cell:cell.file ? null : cell,
+    width:size, height:size, pivot:{x:grip[0]/size, y:grip[1]/size}};
+}
 
 // The pub and world both paint the knuckles on top of the handle pivot.
 export function drawFist(ctx) {

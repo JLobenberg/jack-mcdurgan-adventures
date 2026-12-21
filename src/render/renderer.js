@@ -1,9 +1,10 @@
 import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
 import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
+import { vessels } from "../sim/loadout.js";
 import { ATTACKS } from "../sim/attacks.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
-import { drawFist, handle, drawSwingArm } from "./tankard.js";
+import { drawFist, heldWeaponArt, drawSwingArm } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
 //
@@ -240,19 +241,7 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(spr.mesh);
   }
   const ENEMY_COLOR = { idle: 0x6a8f3a, chase: 0x6a8f3a, stun: 0xf0f0f0, dead: 0x555555 };
-  // The battle tankard (assets/sprites/combat/beer-tankard.png, the canonical weapon art, here as ONE small derivative made by
-  // tools/make-tankard-derivative.py): the same texture, the same scale, in every state. Only its position, rotation and
-  // facing change. It hangs from Jack's hand and pivots on the handle grip (0.82, 0.48 of the picture).
-  const TANKARD_PX = 22; // shown height in art pixels: about two thirds of Jack's height
-  const TANKARD_ASPECT = 50 / 48;
   const tankard = new THREE.Group();
-  const tankStrip = createEffectStrip("./assets/sprites/combat/beer-tankard-game.png", 1, (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, spriteWorldHeight(TANKARD_PX), { key: false, smooth: true });
-  {
-    const q = tankStrip.make(), w = (TANKARD_PX * TANKARD_ASPECT) / PIXELS_PER_UNIT, h = spriteWorldHeight(TANKARD_PX);
-    q.geometry.translate((0.5 - handle.x) * w, (handle.y - 0.5) * h, 0); // the grip sits at the group's origin, so rotating swings the mug about the hand
-    q.mesh.visible = true;
-    tankard.add(q.mesh);
-  }
   const hand = document.createElement("canvas");
   hand.width = hand.height = 6;
   drawFist(hand.getContext("2d"));
@@ -393,6 +382,34 @@ export function createRenderer(canvas, room, opts = {}) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, alphaTest: 0.5, depthTest: false }));
     sp.scale.set(0.8, 0.8, 1); return sp;
   };
+  // Preload each texture once. Swap only the held mesh, keeping the same
+  // wrist, fist, silhouette ordering and animation throughout a weapon change.
+  const weapons = new Map();
+  for (const {id} of vessels) {
+    const {file, width, height, pivot, cell, smooth} = heldWeaponArt(id);
+    const w = width / PIXELS_PER_UNIT, h = spriteWorldHeight(height);
+    const map = cell ? iconAtlas : new THREE.TextureLoader().load(file);
+    if (!cell) {
+      map.colorSpace = THREE.SRGBColorSpace;
+      if (!smooth) map.magFilter = map.minFilter = THREE.NearestFilter;
+    }
+    const geometry = new THREE.PlaneGeometry(w, h);
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      map, alphaTest:0.5, depthTest:false, side:THREE.DoubleSide
+    }));
+    mesh.visible = false;
+    if (cell) {
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (cell[0] + uv.getX(i)) / ICON_ATLAS.cols,
+          1 - (cell[1] + 1 - uv.getY(i)) / ICON_ATLAS.rows);
+      }
+    }
+    geometry.translate((0.5 - pivot.x) * w, (pivot.y - 0.5) * h, 0);
+    weapons.set(id, mesh);
+    tankard.add(mesh);
+  }
+  let held;
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
   if (hitRing) { hitRing.visible = false; hitRing.renderOrder = LAYER.DEBUG; scene.add(hitRing); }
 
@@ -709,7 +726,13 @@ export function createRenderer(canvas, room, opts = {}) {
       const gd = p.guard;
       const walking = pose.walking || !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
       const stride = playerStride(x, y, walking);
-      const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
+      const carried = !p.defeated;
+      const equipped = weapons.get(p.loadout.mug) || weapons.get("wooden_tankard");
+      if (held !== equipped) {
+        if (held) held.visible = false;
+        held = equipped;
+        held.visible = true;
+      }
       row = facingToRow(p.facing, row);
       const walkingPose = !atk && !p.dodge && !gd.up && !gd.raising && !gd.broken &&
         !p.knockTicks && !p.defeated && !pose.trip;
@@ -718,7 +741,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const image = jackWalk?.mesh.material.map.image;
       const useDiagonal = diag !== null && jackWalk?.loaded && image?.width === 120 && image?.height === 256;
       const visibleRow = useDiagonal ? diag : row;
-      tankard.visible = carried && tilted && sprite.loaded && tankStrip.loaded;
+      tankard.visible = carried && tilted && sprite.loaded && !!held.material.map.image;
       swingArm.visible = tankard.visible && atk?.kind === "tankard";
       arm.visible = tankard.visible && !swingArm.visible;
       fist.scale.setScalar(swingArm.visible ? 5 / 6 : 1);
