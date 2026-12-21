@@ -1,0 +1,8 @@
+sprites/mike-mcgurk.png 120x128 RGBA: all 20 unique frames, grid/alpha/feet/palette PASS; sha256 15b12583076e9934a622e2790d66b29dc10e2c252b8830d86c0a6e33a98365d1
+portraits/mike-mcgurk.png 32x32 RGBA: alpha/palette PASS; sha256 97bb1ac59d0351bd31344c867e6b4b505340a08d8b9bf2009fdfbb35617af256
+sprites/mark-mcflurp.png 120x128 RGBA: all 20 unique frames, grid/alpha/feet/palette PASS; sha256 f6222f3cb1bf395f894c99d1247d0124873ff889ba1dce3b0d9dfbe55ec81696
+portraits/mark-mcflurp.png 32x32 RGBA: alpha/palette PASS; sha256 c3f907823bf63e298ae0aca2261b98c45604e999e3fba398856082738f866780
+previews/dialogue-mark-mcflurp-native.png 384x216 PASS
+previews/dialogue-mike-mcgurk-native.png 384x216 PASS
+previews/dry-tap-native.png 384x216 PASS
+Static visual inspection completed; no engine or live tests claimed.
