@@ -40,7 +40,10 @@ export function stepProjectiles(state, dt) {
     const tg = targets.find((t) => t.hp > 0 && !pr.hit.includes(t.id) && Math.hypot(t.x - pr.x, t.y - pr.y) <= pr.radius + t.radius);
     if (tg) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
-      if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(0, tg.hp - pr.damage);
+      if (!tg.drill && !tg.practiceTarget) {
+        tg.hp = Math.max(0, tg.hp - pr.damage);
+        if (tg.kind && tg.hp > 0 && !tg.disabled) tg.provoked = true;
+      }
       tg.hitTick = state.tick;
       state.events.push({ type: "hit", id: tg.id, x: tg.x, y: tg.y, kill: tg.hp <= 0, dummy: !tg.kind, ranged: true });
       if (tg.kind) hurtEnemy(tg, pr.x - pr.dx, pr.y - pr.dy, { knockMul: 0.7 }); // a lighter shove than the tankard's

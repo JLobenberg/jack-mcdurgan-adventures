@@ -59,9 +59,9 @@ export const ENEMIES = {
     tags: ["cursed"], drops: ["hops", { kind: "beer_refill", chance: 0.45 }],
     sprite: "shambler", tint: 0xffd890
   },
-  // KEG LOBBER (hazard / ranged): stands still and lobs a keg at where Jack was: arrows mark the spot, then it bursts.
+  // Keg Lobbers hold their post unless hit from beyond throwing range.
   lobber: {
-    hp: 3, radius: 0.4, speed: 0, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
+    hp: 3, radius: 0.4, speed: 0, pursuitSpeed: 1.5, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
     attack: { windup: 24, active: 2, recovery: 100, reach: 0, radius: 0, damage: 0, lob: { delay: 50, r: 1.2, life: 50, damage: 1 } },
     tags: [], drops: ["hops", { kind: "beer_refill", chance: 0.3 }],
     sprite: "keg-lobber", color: 0x8b4fc4
@@ -223,6 +223,7 @@ function approach(state, e, def, dx, dy, dist, dt) {
   if (dist <= (e.boss==="foreman" ? 4 : def.trigger)) {
     const facing = a.lob ? aim : cardinal(aim.x, aim.y);
     if (a.lob || inLane(facing, dx, dy, a.radius)) {
+      e.provoked = false;
       e.mode = "attack";
       e.t = 0;
       e.hitPlayer = false;
@@ -241,7 +242,8 @@ function approach(state, e, def, dx, dy, dist, dt) {
   }
   e.mode = "chase";
   e.facing = direction;
-  const stride = def.speed * slowFactor(state, e.x, e.y) * dt;
+  const speed = e.provoked ? (def.pursuitSpeed ?? def.speed) : def.speed;
+  const stride = speed * slowFactor(state, e.x, e.y) * dt;
   e.x += direction.x * stride;
   e.y += direction.y * stride;
 }
@@ -268,11 +270,12 @@ export function stepEnemies(state, dt) {
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
 
+    if (p.defeated) e.provoked = false;
     // An adjacent floor section may be within hearing range but unreachable.
-    if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && dist>(e.sight ?? def.sight)) ||
+    if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && !e.provoked && dist>(e.sight ?? def.sight)) ||
       (dist && (e.mode==="idle" || e.kind==="lobber") &&
         activeColliders(state).some(b=>rayHitsBox(e.x,e.y,toX/dist,toY/dist,b,0,0,dist))))) {
-      e.mode="idle"; e.duelCommit=false; e.t=0;
+      e.provoked=false; e.mode="idle"; e.duelCommit=false; e.t=0;
       continue;
     }
     // The Guardian marks Jack's last position more often below half health.
@@ -360,7 +363,7 @@ export function stepEnemies(state, dt) {
         e.mode = "chase"; e.t = 0; e.hitPlayer = false;
         if (e.duel) { e.duelOpening = false; e.duelCommit = false; }
       }
-    } else if (p.defeated || dist > (e.ordinary ? def.sight : e.sight ?? sight ?? def.sight)) {
+    } else if (p.defeated || (!e.provoked && dist > (e.ordinary ? def.sight : e.sight ?? sight ?? def.sight))) {
       e.mode = "idle";
     } else {
       approach(state, e, def, toX, toY, dist, dt);

@@ -13,6 +13,29 @@ const DIRS = { east: [1, 0], west: [-1, 0], north: [0, -1], south: [0, 1] };
 const dummyEnemy = (id, x, y, hp = 3) => ({ id, kind: "grunt", x, y, hp });
 function ticks(s, n, first = IDLE) { const ev = []; for (let t = 0; t < n; t++) { step(s, t === 0 ? first : IDLE, 1 / 60); ev.push(...s.events.splice(0)); } return ev; }
 const face = (s, [x, y]) => { s.player.facing = { x, y }; };
+
+test("a distant Beer Blast draws only the struck enemy through knockback and into attack range", () => {
+  const s = createState(arena([dummyEnemy("hit",26,20),dummyEnemy("other",26,23)], {encounterSight:3}));
+  face(s,DIRS.east);
+  ticks(s,90,SPILL);
+  const [hit,other] = s.enemies;
+  assert.ok(hit.hp < 3);
+  assert.equal(hit.mode,"chase");
+  assert.ok(hit.x < 26);
+  assert.equal(other.mode,"idle");
+  for (let i=0;i<240 && hit.mode!=="attack";i++) ticks(s,1);
+  assert.equal(hit.mode,"attack");
+  assert.ok(!hit.provoked);
+});
+
+test("a struck Lobber closes to throwing range and stops", () => {
+  const s = createState(arena([{id:"keg",kind:"lobber",x:30,y:20}]));
+  s.projectiles.push({id:1,x:29.5,y:20,dx:1,dy:0,speed:12,radius:.2,range:11,travelled:9,damage:1,hit:[]});
+  ticks(s,100);
+  const [keg] = s.enemies;
+  assert.equal(keg.mode,"attack");
+  assert.ok(keg.x <= 29 && keg.x > 28.9);
+});
 const freeze = (s) => { for (const e of s.enemies) { e.def = null; e.sight = 0; } };
 
 test("config: the spill has phases, a 1.5-2 s cooldown, less damage than melee and more reach than melee", () => {
@@ -99,7 +122,7 @@ test("a projectile hits only the first enemy in its path, only once, then splash
 
 test("two enemies side by side: two spills (after the cooldown) hit one each", () => {
   const s = createState(arena([dummyEnemy("up", 25, 19.2), dummyEnemy("down", 25, 20.8)]), {});
-  s.room.encounterSight = 0; // Keep the two targets in their lanes.
+  for (const e of s.enemies) e.practiceTarget = true; // Keep both targets in their lanes even after a hit.
   s.player.y = 20.8; face(s, DIRS.east); const ev1 = ticks(s, 30, SPILL);
   for (let i=0;i<16;i++) step(s,{...IDLE,moveY:-1},1/60);
   ticks(s, ATTACKS.spill.cooldown); // wait it out
@@ -107,6 +130,7 @@ test("two enemies side by side: two spills (after the cooldown) hit one each", (
   const ids = [...ev1, ...ev2].filter((e) => e.type === "hit").map((e) => e.id);
   assert.equal(ids.length, 2);
   assert.equal(new Set(ids).size, 2, "one each");
+  assert.ok(s.enemies.every(e => !e.provoked && e.mode === "idle"));
 });
 
 test("walls stop the projectile (with a splash) before it reaches the enemy behind", () => {
