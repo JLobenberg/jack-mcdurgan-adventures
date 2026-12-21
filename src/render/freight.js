@@ -1,5 +1,5 @@
 import {insideRect,cartPose} from "../sim/freight.js";
-import {artFrame} from "./underworksArt.js";
+import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
 
 function image(url) {
@@ -13,7 +13,7 @@ const trap=name=>"./assets/art-staging/dungeon-trap-kit/"+name+".png";
 export async function paintMasonry(ctx,plan,kit) {
   const tiles=["floor-a","floor-b","floor-c","wall-repeat","wall-left-end","wall-right-end"].map(n=>image(underkeep(n)));
   const atlas=image("./assets/art-staging/environmental-batch-5/tiles/cellar-atlas.png");
-  await Promise.all([...tiles,atlas].map(i=>i.decode()));
+  await Promise.all([...tiles,atlas].map(decodeFloorImage));
   const {rows}=plan;
   const grid={w:rows[0].length,h:rows.length,cells:rows};
   const corners=[[3,1,-1,"ne"],[6,1,1,"se"],[12,-1,1,"sw"],[9,-1,-1,"nw"]];
@@ -69,7 +69,7 @@ export async function paintMasonry(ctx,plan,kit) {
     for(const left of [x-3,x+w+1]) kit.draw(ctx,"stone-parapet",left*16,(y+h)*16);
   }
   for(const cart of plan.carts) {
-    const rail=image(trap("trap-rail")); await rail.decode();
+    const rail=image(trap("trap-rail")); await decodeFloorImage(rail);
     for(let x=cart.x-1;x<cart.end;x+=2) ctx.drawImage(rail,x*16,cart.y*16-8);
   }
 }

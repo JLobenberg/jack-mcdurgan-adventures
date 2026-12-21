@@ -3,6 +3,19 @@ import {cellHash} from "./terrain.js";
 export const packs=["B-architecture","C-interactives","DE-search-secrets","F-machinery","G-landmarks","H-objectives"];
 const root="./assets/art-staging/forgotten-underworks/";
 
+// Static masonry blocks room entry. Retry one transient image failure
+// with a fresh request, but keep permanent artwork errors visible.
+export async function decodeFloorImage(image) {
+  try {
+    await image.decode();
+  } catch {
+    const retry = new URL(image.src);
+    retry.searchParams.set("retry", "1");
+    image.src = retry.href;
+    await image.decode();
+  }
+}
+
 // Only V2 loads the manifests. Static tiles must be decoded before the one-shot
 // ground pass. Nearby props and sheets are requested on their first use.
 export async function loadUnderworksArt(floor,wild=false) {
@@ -24,8 +37,11 @@ export async function loadUnderworksArt(floor,wild=false) {
     }
     return def.image;
   }
-  await Promise.all(Object.keys(defs).filter(n=>(wild && floor===2 && /^(pit-|stone-bridge-|stone-parapet)/.test(n)) || (wild && n.startsWith("monumental-gateway")) || n==="barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
-    (!wild && floor===2 && n.startsWith("reservoir-"))).map(n=>bitmap(n).decode()));
+  const required = Object.keys(defs).filter(n =>
+    (wild && floor === 1 && n.startsWith("monumental-gateway")) ||
+    n === "barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
+    (!wild && floor === 2 && n.startsWith("reservoir-")));
+  await Promise.all(required.map(n => decodeFloorImage(bitmap(n))));
   function draw(ctx,name,x,y,ticks=0,opening=0) {
     const img=bitmap(name);
     if(!img.naturalWidth) return;

@@ -1,6 +1,6 @@
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {artFrame,packs,cacheSkins,paintReservoir} from "../src/render/underworksArt.js";
+import {decodeFloorImage,artFrame,packs,cacheSkins,paintReservoir} from "../src/render/underworksArt.js";
 import {ICON_FOR,iconCell} from "../src/data/inventory_icons.js";
 
 import test from "node:test";
@@ -248,4 +248,15 @@ test("Reservoir exposes the same walkway when drained and clears flooded tiles",
   });
   assert.ok(paths[0].length);
   assert.deepEqual(...paths);
+});
+
+test("floor loading retries a transient decode once and surfaces a persistent failure",async()=>{
+  const image={src:"https://example.org/wall.png?v=2",async decode(){
+    if(!this.src.includes("retry")) throw Error("transient");
+  }};
+  await decodeFloorImage(image);
+  assert.equal(image.src,"https://example.org/wall.png?v=2&retry=1");
+  let attempts=0;
+  await assert.rejects(decodeFloorImage({...image,async decode(){attempts++;throw Error("invalid art");}}),/invalid art/);
+  assert.equal(attempts,2);
 });
