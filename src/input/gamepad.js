@@ -25,6 +25,7 @@ export function readPad(pad, moving = false) {
   const active = radius > (moving ? 0.30 : DEADZONE);
   const threshold = radius * Math.sin(Math.PI / 8);
   const dpad = ["left", "right", "up", "down"].some(k => pressed(pad, BUTTONS[k]));
+  const dpadLeft = pressed(pad,BUTTONS.left), dpadRight = pressed(pad,BUTTONS.right);
   const left = dpad ? pressed(pad, BUTTONS.left) : active && ax < -threshold;
   const right = dpad ? pressed(pad, BUTTONS.right) : active && ax > threshold;
   const up = dpad ? pressed(pad, BUTTONS.up) : active && ay < -threshold;
@@ -33,14 +34,14 @@ export function readPad(pad, moving = false) {
   for (const n of ACTION_BUTTONS) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
   if (left) held.add("left"); if (right) held.add("right");
-  return { stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
+  return { dpadLeft, dpadRight, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
 export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
   let prev = new Set();
   let repeatAt = { up: 0, down: 0, left: 0, right: 0 };
   let clock = 0;
-  let connected = false, stickActive = false;
+  let connected = false, stickActive = false, prevDpadLeft = false, prevDpadRight = false;
   const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
 
   return {
@@ -50,7 +51,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
       try { pads = getPads(); } catch { pads = []; } // permissions policy may deny access
       const pad = Array.from(pads || []).find((p) => p && p.connected !== false);
       connected = !!pad;
-      if (!pad) { stickActive = false; prev = new Set(); return none; }
+      if (!pad) { prevDpadLeft = prevDpadRight = false; stickActive = false; prev = new Set(); return none; }
       const s = readPad(pad, stickActive);
       stickActive = s.stickActive;
       const presses = [];
@@ -61,7 +62,9 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
         else if (clock >= repeatAt[n]) { presses.push(n); repeatAt[n] = clock + REPEAT_NEXT; }
       }
       prev = s.held;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses };
+      const dpadStep = Number(s.dpadRight && !prevDpadRight)-Number(s.dpadLeft && !prevDpadLeft);
+      prevDpadLeft = s.dpadLeft; prevDpadRight = s.dpadRight;
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses, dpadStep };
     },
     get confirmHeld() { return prev.has("a"); },
     get connected() { return connected; }

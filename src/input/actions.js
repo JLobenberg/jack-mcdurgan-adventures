@@ -7,8 +7,8 @@ export function createActionInput() {
     move(direction) {
       movement = { moveX: direction.moveX, moveY: direction.moveY };
     },
-    press(action, direction) {
-      pending = { action, moveX: direction.moveX, moveY: direction.moveY };
+    press(action, direction, traits = {}) {
+      pending = { ...traits, action, moveX: direction.moveX, moveY: direction.moveY };
     },
     samplePad(pad) {
       if (pad.presses.some(key => ["left", "right", "up", "down"].includes(key))) this.move(pad.intent);

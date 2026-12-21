@@ -25,7 +25,8 @@ export function stepActions(state, intent) {
     const len = Math.hypot(x, y);
     p.queuedAction = {
       kind: kinds[press.action], expires: state.tick + BUFFER_TICKS,
-      facing: press.action === "dodge" && len ? { x: x / len, y: y / len } :
+      immediate: !!(state.room.aimPractice && press.action === "ranged" && press.prototypeShot),
+      facing: state.room.aimPractice && press.action === "ranged" && press.shotDirection ? press.shotDirection : press.action === "dodge" && len ? { x: x / len, y: y / len } :
         cardinal(len ? x : p.facing.x, len ? y : p.facing.y, p.aim || p.facing)
     };
   }
@@ -62,7 +63,10 @@ export function stepActions(state, intent) {
   const mods = kind === "tankard" ? swingMods(p.loadout) :
     { damage: power * ATTACKS[kind].damageMul };
   if (!tryStartAttack(p, kind, mods)) return;
-  if (kind === "spill") p.attack.range = ATTACKS.spill.projectile.range * (vessel.blastRange ?? 1);
+  if (kind === "spill") {
+    p.attack.range = ATTACKS.spill.projectile.range * (vessel.blastRange ?? 1);
+    if (next.immediate) p.attack.t = ATTACKS.spill.windup;
+  }
   if (!practicing && kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
   const details = kind === "tankard" ? { drink: p.attack.drink } :
     kind === "spill" ? { ranged: true } : { splash: true };

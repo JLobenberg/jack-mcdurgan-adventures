@@ -1,3 +1,6 @@
+import { RANGED_AIM_TEST, rangedAimRooms } from "./data/world/rangedAimTest.js";
+import { createRangedAim, aimCandidates, cycleAim } from "./input/rangedAim.js";
+import { activeColliders } from "./sim/gates.js";
 import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
@@ -75,10 +78,11 @@ const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
 const forkPilot = campaign.id === BREWHAND_FORK;
 const dungeonTemplate = !!campaign.template;
+const shootTest = campaign.id === RANGED_AIM_TEST;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 // Temporary development runs share Company rooms and objectives, never its slot store.
-const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate);
-const registry = dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
+const registry = shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -204,6 +208,10 @@ else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a 
 // from the highest story tier before clamping the shared drink reservoir.
 if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));
 const loadout = state.player.loadout;
+if (shootTest && !loaded) {
+  loadout.ownedWeapons.push("hopglass_decanter");
+  equipWeapon(loadout,"hopglass_decanter");
+}
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
 if (!loaded && campaign.kit) {
@@ -657,7 +665,7 @@ const partyRoster = room.cast && (() => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ]);
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : shootTest ? "Reset Shoot Test" : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -670,6 +678,7 @@ function manualSave() {
 }
 function exitToTitle() { session.clear(); leave(location.pathname + "?returnToTitle=1", false); }
 function openPause() {
+  if (shootTest) clearActions();
   if (!started || pauseOpen || leaving || dialogue.isOpen) return;
   if (journal.open) journal.toggle();
   pauseMenu.open(); pauseOpen = true;
@@ -745,6 +754,7 @@ const invView = createInventoryView(stageEl, {
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
 });
 function openInventory() {
+  if (shootTest) clearActions();
   if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
   fieldGuide.discover({ pack: true });
@@ -807,7 +817,7 @@ function pauseAction(action) {
     if (message !== "Game saved") pauseMenu.setNotice(message);
     else exitToTitle();
   }
-  else if (dungeonTemplate && action === "retry") { leave(campaignUrl("newgame=1"),true); }
+  else if ((dungeonTemplate || shootTest) && action === "retry") { leave(campaignUrl("newgame=1"),true); }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
   else toggleOption(action);
@@ -863,17 +873,102 @@ function menuInput(code) {
   return false;
 }
 const actions = createActionInput();
+const shoot = shootTest ? createRangedAim() : null;
+const aimMark = document.getElementById("shoot-aim-marker");
+const shootControls = document.getElementById("shoot-controls");
+const shootFire = shootControls.querySelector("[data-fire]");
+const shootMove = document.getElementById("shoot-move");
+const touchMove = {moveX:0,moveY:0};
+let touchStick = null;
+const shootFacing = () => state.player.facing;
+const canShoot = () => !!shoot && !pausedForUI() && !state.player.defeated && loadout.mug === "hopglass_decanter";
+function aimList(nearest = false, facing = shootFacing()) {
+  const d = ATTACKS.spill.projectile;
+  return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
+    d.range * (mugDef(loadout.mug).blastRange ?? 1), d.radius,{nearest,muzzle:d.muzzle});
+}
+function chooseAim(opts, id) { return opts.find(o => o.target.id === id) || opts[0]; }
+function rotateAim(direction) {
+  const opts = aimList();
+  const option = chooseAim(opts,shoot.selected);
+  if (option) shoot.select(cycleAim(opts,option.target.id,direction));
+}
+function releaseShot(source, direction) {
+  if (!canShoot()) { shoot?.cancel(source); return; }
+  const shot = shoot.finish(source,performance.now());
+  if (!shot) return;
+  const f = shootFacing();
+  const length = Math.hypot(direction.moveX || 0,direction.moveY || 0);
+  const tapFacing = length ? {x:direction.moveX/length,y:direction.moveY/length} : f;
+  const shotDirection = shot.aimed ? chooseAim(aimList(),shot.selected)?.direction || f
+    : aimList(true,tapFacing)[0]?.direction || tapFacing;
+  actions.press("ranged",{}, { prototypeShot:true, shotDirection });
+}
+if (shoot) {
+  let finger = null;
+  shootFire.addEventListener("pointerdown", e => {
+    if (finger !== null || e.button !== 0 || !canShoot()) return;
+    e.preventDefault(); finger = e.pointerId;
+    shootFire.setPointerCapture(finger);
+    music.unlock();
+    shoot.begin("touch",performance.now());
+  });
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) shootFire.addEventListener(type,e => {
+    if (finger !== e.pointerId) return;
+    finger = null;
+    if (type === "pointerup") releaseShot("touch",touchMove);
+    else shoot.cancel("touch");
+  });
+  function moveTouch(e) {
+    const r = shootMove.getBoundingClientRect(), x = e.clientX-(r.left+r.width/2), y = e.clientY-(r.top+r.height/2);
+    const radius = Math.hypot(x,y), edge = radius*Math.sin(Math.PI/8);
+    touchMove.moveX = radius > 8 && Math.abs(x) > edge ? Math.sign(x) : 0;
+    touchMove.moveY = radius > 8 && Math.abs(y) > edge ? Math.sign(y) : 0;
+  }
+  shootMove.addEventListener("pointerdown",e=>{
+    if (touchStick !== null || e.button !== 0 || pausedForUI()) return;
+    e.preventDefault(); touchStick=e.pointerId; shootMove.setPointerCapture(touchStick); moveTouch(e);
+  });
+  shootMove.addEventListener("pointermove",e=>{ if (e.pointerId === touchStick) moveTouch(e); });
+  for (const type of ["pointerup","pointercancel","lostpointercapture"]) shootMove.addEventListener(type,e=>{
+    if (e.pointerId !== touchStick) return;
+    touchStick=null; touchMove.moveX=touchMove.moveY=0;
+  });
+  for (const button of shootControls.querySelectorAll("[data-turn]")) button.addEventListener("pointerdown",e=>{
+    if (!canShoot()) return;
+    e.preventDefault();
+    const direction = Number(button.dataset.turn);
+    if (shoot.isAiming(performance.now())) rotateAim(direction);
+    else {
+      const f = shootFacing(), turned={x:-f.y*direction,y:f.x*direction};
+      state.player.aim = turned;
+      state.player.facing = {...turned};
+    }
+  });
+}
 const pausedForUI = () => company?.revealing || document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
 function clearActions() {
+  shoot?.cancel();
+  touchMove.moveX=touchMove.moveY=0; touchStick=null;
   actions.clear();
   state.player.queuedAction = null;
 }
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
   if (action === "dodge" && !dialogueInput.allowWorldPress(true)) return;
+  if (shoot && action === "ranged" && loadout.mug === "hopglass_decanter") {
+    shoot.begin("keys",performance.now());
+    return;
+  }
+  if (shoot?.active) shoot.cancel();
   actions.press(action, direction);
-}, direction => {
-  if (!pausedForUI() && !state.player.defeated) actions.move(direction);
+}, (direction, key) => {
+  if (pausedForUI() || state.player.defeated) return;
+  if (shoot?.isAiming(performance.now())) {
+    if (key === "ArrowLeft" || key === "ArrowRight") rotateAim(key === "ArrowLeft" ? -1 : 1);
+  } else actions.move(direction);
+}, (action, direction) => {
+  if (shoot && action === "ranged") releaseShot("keys",direction);
 });
 window.addEventListener("blur", clearActions);
 
@@ -1088,10 +1183,25 @@ function frame(now) {
     pad.intent.moveX = pad.intent.moveY = 0;
   }
   for (const b of pad.presses) padPress(b);
-  const held = mergeIntent(keyboard.getIntent(), pad.intent);
+  const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
   const paused = pausedForUI();
   if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
-  else if (!selectingLesson) actions.samplePad(pad);
+  else if (!selectingLesson) {
+    if (canShoot()) {
+      if (!gamepad.connected) shoot.cancel("pad");
+      else if (pad.presses.includes("rb")) shoot.begin("pad",now);
+      const aiming = shoot.isAiming(now);
+      if (aiming && pad.dpadStep) rotateAim(pad.dpadStep);
+      if (gamepad.connected && !pad.intent.ranged) releaseShot("pad",pad.intent);
+      if (shoot.active && pad.presses.some(key => ["x","b","rt"].includes(key))) shoot.cancel();
+      if (aiming) held.moveX = held.moveY = 0;
+      actions.samplePad({...pad,presses:pad.presses.filter(key => key !== "rb" &&
+        (!aiming || !["left","right","up","down"].includes(key)))});
+    } else {
+      shoot?.cancel();
+      actions.samplePad(pad);
+    }
+  }
   // Only a fresh hold in the drill can skip it. Ignore A carried over from dialogue.
   if ((!practice && !lessons.field) || paused || wasPaused || !gamepad.confirmHeld) skipHeld = null;
   else if (pad.presses.includes("a")) skipHeld = 0;
@@ -1125,6 +1235,17 @@ function frame(now) {
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
+  if (shoot) {
+    chapter.hidden = paused;
+    shootControls.hidden = paused || !canShoot();
+    shootMove.hidden = paused;
+    const aiming = !paused && canShoot() && shoot.isAiming(now);
+    const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
+    chapter.textContent = "Shoot Test · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
+      aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "← / →") + " changes target" :
+      key + " tap: nearest target · hold: aim");
+    aimMark.hidden = !aiming;
+  }
   if (combatPilot) {
     chapter.hidden = pausedForUI();
     chapter.textContent = state.enemies.every(e => e.hp <= 0)
@@ -1199,6 +1320,15 @@ function frame(now) {
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, paused && !company?.active ? 0 : frameSeconds);
+  if (shoot && !aimMark.hidden) {
+    const picked = chooseAim(aimList(),shoot.selected);
+    const p = state.player, f = shootFacing();
+    const at = picked?.target || { x:p.x+f.x*2.2,y:p.y+f.y*2.2 };
+    const {left,top} = renderer.npcLabelPosition(at);
+    aimMark.style.left = left+"%";
+    aimMark.style.top = top+"%";
+    aimMark.classList.toggle("locked",!!picked);
+  }
   if (guide) {
     guideLabel.hidden = chapter.hidden || story.get("dry_guide");
     if (!guideLabel.hidden) {

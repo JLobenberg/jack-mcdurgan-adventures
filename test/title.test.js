@@ -97,9 +97,10 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","Dungeons","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","Shoot Test","Dungeons","Back"]);
   assert.equal(menu.pick(1),"new:brewhand-pilot");
-  menu.pick(2);
+  assert.equal(menu.pick(2),"new:ranged-aim-test");
+  menu.pick(3);
   assert.equal(menu.view().screen,"dungeons");
   assert.deepEqual(menu.view().items,["Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar",
     "Receiving Dock","Combat Test · Labyrinth Fork","Type 1 · Shortcut Loop","Type 2 · Pumpworks",
@@ -134,7 +135,7 @@ test("Wild Labyrinth always starts at the playable grove, even with stale save d
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.move(1);
   menu.pick();
-  menu.pick(2);
+  menu.pick(3);
   menu.select(2);
   assert.equal(menu.view().items[menu.view().selected], "Wild Labyrinth");
   assert.equal(menu.pick(), "new:labyrinth");
@@ -171,7 +172,7 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   const storage = { getItem: () => JSON.stringify({ v: 2, room: "dry_vault" }) };
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.pick(1);
-  menu.pick(2);
+  menu.pick(3);
   assert.equal(menu.view().items.filter(label => label === "Root Cellar").length, 1);
   assert.equal(menu.pick(3), "new:cellar");
   const c = campaignById("cellar");

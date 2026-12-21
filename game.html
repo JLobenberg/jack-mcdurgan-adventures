@@ -45,6 +45,18 @@
       background: #1a120fd9; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); pointer-events: none; }
     #stage:has(#prompt.show) #chapter { bottom: calc(var(--s) * 32px); }
     #stage #chapter.above { top: calc(var(--s) * 6px); bottom: auto; left: auto; right: calc(var(--s) * 24px); transform: none; }
+    #shoot-aim-marker { position:absolute; transform:translate(-50%,-50%); z-index:3;
+      width:calc(8px * var(--s)); height:calc(8px * var(--s)); border:2px dashed #fff;
+      border-radius:50%; box-shadow:0 0 2px 1px #121819; pointer-events:none; }
+    #shoot-aim-marker.locked { border-style:solid; border-color:#ffe39e; }
+    #shoot-aim-marker::after { content:""; position:absolute; inset:42%; background:#fff; }
+    #shoot-controls:not([hidden]) { position:absolute; bottom:13%; right:3%; z-index:3; gap:.35em; display:flex; }
+    #shoot-move:not([hidden]) { position:absolute; bottom:13%; left:3%; z-index:3; width:76px; height:76px;
+      touch-action:none; border:1px solid #e4c276; border-radius:50%; background:#112822db; color:#ffe4a0;
+      font-size:22px; display:grid; place-items:center; }
+    @media (pointer:fine) { #shoot-controls:not([hidden]), #shoot-move:not([hidden]) { display:none; } }
+    #shoot-controls button { touch-action:none; min-width:38px; min-height:40px; border-radius:6px;
+      border:1px solid #e4c276; color:#ffe4a0; background:#112822; cursor:pointer; }
     #chapter::first-line { color: #f1c76d; }
     #stage:has(#inventory.show) #hint { visibility: hidden; }
     #roam-caption:not([hidden]) {
@@ -422,6 +434,13 @@
     <div id="upper-hud"></div>
     <div id="guide-label" hidden></div>
     <div id="chapter" hidden></div>
+    <div id="shoot-aim-marker" aria-hidden="true" hidden></div>
+    <div id="shoot-move" aria-label="Eight-direction movement" hidden>✥</div>
+    <div id="shoot-controls" hidden>
+      <button type="button" data-turn="-1" aria-label="Turn or cycle left">←</button>
+      <button type="button" data-fire aria-label="Tap to fire or hold to aim">Blast</button>
+      <button type="button" data-turn="1" aria-label="Turn or cycle right">→</button>
+    </div>
     <div id="hint" role="status"></div>
   </div>
   <script type="module" src="./src/main.js"></script>

@@ -23,7 +23,7 @@ export const ATTACKS = {
     cooldown: 105,   // ticks = 1.75 s  between spills (configurable: 90-120 = 1.5-2 s)
     damageMul: 0.75, // of the mug's melee damage ("slightly less")
     reach: 0, radius: 0,
-    projectile: { speed: 11, range: 7, radius: 0.3 } // units/s, units, units (melee reach is 0.9 + 0.6)
+    projectile: { speed: 11, range: 7, radius: 0.3, muzzle: 0.6 } // units/s, units, units (melee reach is 0.9 + 0.6)
   },
   // FOAM SPLASH: a ring of foam bursts out around Jack (area of effect, no facing). Costs `cost` fill from the mug
   // (the "drink charge"), so a dry mug can't do it; shoves everything in the ring away hard. Hit once per cast.
@@ -118,7 +118,7 @@ export function tickAttack(player, targets) {
       if (Math.hypot(tg.x - box.x, tg.y - box.y) <= box.r + tg.radius) {
         a.hit.push(tg.id);
         const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
-        if (!tg.drill) tg.hp = Math.max(0, tg.hp - dmg);
+        if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(0, tg.hp - dmg);
         else if (tg.drill === "splash" && a.kind === "splash") tg.hp = 0;
         tg.hitTick = a.tickNow;
         hits.push(tg);

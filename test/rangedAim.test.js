@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { indexDefs } from "../src/sim/props.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRangedAim, aimCandidates, cycleAim } from "../src/input/rangedAim.js";
+import { createActionInput } from "../src/input/actions.js";
+import { createGamepad } from "../src/input/gamepad.js";
+import { createState, step } from "../src/sim/index.js";
+import { rangedAimRooms, RANGED_AIM_TEST } from "../src/data/world/rangedAimTest.js";
+import { equipWeapon } from "../src/sim/loadout.js";
+
+const p={x:0,y:0}, f={x:0,y:1};
+const t=(id,x,y,hp=3)=>({id,x,y,hp});
+test("fresh physical release commits once; threshold is inclusive; cancelled presses never fire",()=>{
+  const a=createRangedAim();
+  a.begin("keys",0);
+  a.begin("keys",150);
+  assert.equal(a.isAiming(199),false);
+  assert.deepEqual(a.finish("keys",199),{aimed:false,selected:null});
+  assert.equal(a.finish("keys",210),null);
+  a.begin("pad",250);
+  assert.equal(a.finish("touch",500),null);
+  assert.equal(a.isAiming(450),true);
+  a.select("right");
+  assert.deepEqual(a.finish("pad",450),{aimed:true,selected:"right"});
+  for (const s of ["keys","pad","touch"]) {
+    a.begin(s,1000);
+    a.cancel(s);
+    assert.equal(a.finish(s,2000),null);
+  }
+});
+test("tap and hold share a 120 degree forward fan, range and unobstructed line of sight",()=>{
+  const ts=[t("ahead",0,5),t("closer-side",2,3),t("behind",0,-2),t("far",0,10),t("dead",0,2,0)];
+  assert.equal(aimCandidates(p,f,ts,[],7,.3,{nearest:true})[0].target.id,"closer-side");
+  assert.equal(aimCandidates(p,f,ts,[],7,.3)[0].target.id,"ahead");
+  assert.deepEqual(aimCandidates(p,f,[t("at",0,7.6),t("past",0,7.601)],[],7,.3,{nearest:true,muzzle:.6}).map(v=>v.target.id),["at"]);
+  const wall={x:0,y:3,w:1,h:1};
+  assert.deepEqual(aimCandidates(p,f,ts,[wall],7,.3).map(v=>v.target.id),["closer-side"]);
+  assert.deepEqual(aimCandidates(p,f,ts,[wall],7,.3,{nearest:true}).map(v=>v.target.id),["closer-side"]);
+  const ring=[t("center",0,4),t("zz-left",-2.4,3.2),t("aa-right",2.4,3.2)];
+  assert.equal(aimCandidates(p,f,ring,[],7,.3,{nearest:true})[0].target.id,"center");
+  const opts=aimCandidates(p,f,ring,[],7,.3);
+  assert.equal(cycleAim(opts,"center",-1),"zz-left");
+  assert.equal(cycleAim(opts,"center",1),"aa-right");
+});
+test("pad D-pad emits one physical edge, not movement stick or held menu repeat",()=>{
+  const pad={axes:[0,0],buttons:Array(16).fill(0)};
+  const gp=createGamepad({getPads:()=>[pad]});
+  pad.axes[0]=1;
+  assert.equal(gp.poll().dpadStep,0);
+  pad.buttons[15]=1;
+  assert.equal(gp.poll().dpadStep,1);
+  assert.equal(gp.poll(.5).dpadStep,0);
+  pad.buttons[15]=0;
+  assert.equal(gp.poll().dpadStep,0);
+  pad.buttons[14]=1;
+  assert.equal(gp.poll().dpadStep,-1);
+});
+test("nonattacking ring survives; buffered release starts exactly one nonhoming shot on next tick",()=>{
+  const room=rangedAimRooms[RANGED_AIM_TEST];
+  const s=createState(room,indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props"));
+  s.player.loadout.ownedWeapons.push("hopglass_decanter");
+  equipWeapon(s.player.loadout,"hopglass_decanter");
+  const before=s.enemies.map(e=>[e.x,e.y,e.hp]);
+  assert.equal(before.length,8);
+  for(const e of s.enemies) assert.ok(Math.hypot(e.x-s.player.x,e.y-s.player.y)>3.5);
+  const input=createActionInput(), clock={};
+  const action=createRangedAim();
+  action.begin("keys",0); step(s,input.consume(clock),1/60);
+  assert.equal(s.projSeq,undefined);
+  const f={x:Math.SQRT1_2,y:Math.SQRT1_2};
+  assert.equal(action.finish("keys",90).aimed,false);
+  input.press("ranged",{}, {prototypeShot:true,shotDirection:f});
+  // Release is accepted with no sim needed. Next single tick starts and launches exactly one shot.
+  step(s,input.consume(clock),1/60);
+  assert.equal(s.projSeq,1);
+  assert.equal(s.projectiles[0].dx,f.x);
+  assert.equal(s.projectiles[0].dy,f.y);
+  for(let i=0;i<220;i++) step(s,input.consume({moveX:-1,moveY:0}),1/60);
+  assert.equal(s.projSeq,1);
+  assert.ok(s.player.x < room.playerStart.x);
+  assert.deepEqual(s.enemies.map(e=>[e.x,e.y,e.hp]),before);
+  assert.equal(s.player.hp,5);
+  assert.ok(s.events.some(e=>e.type==="hit" && e.id==="aim_post_1"));
+});

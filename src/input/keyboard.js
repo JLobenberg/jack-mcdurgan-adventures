@@ -31,17 +31,19 @@ export function intentFromKeys(down) {
 
 const actions = { KeyZ: "attack", KeyX: "ranged", KeyC: "splash", Space: "dodge" };
 
-export function createKeyboard(target = window, onPress = () => {}, onMove = () => {}) {
+export function createKeyboard(target = window, onPress = () => {}, onMove = () => {}, onRelease = () => {}) {
   const down = new Set();
   const onKeyDown = (e) => {
     if (!GAME_KEYS.has(e.code)) return;
     e.preventDefault();
     if (e.repeat || down.has(e.code)) return;
     down.add(e.code);
-    if (e.code.startsWith("Arrow")) onMove(intentFromKeys(down));
+    if (e.code.startsWith("Arrow")) onMove(intentFromKeys(down), e.code);
     if (actions[e.code]) onPress(actions[e.code], intentFromKeys(down));
   };
-  const onKeyUp = (e) => down.delete(e.code);
+  const onKeyUp = (e) => {
+    if (down.delete(e.code) && actions[e.code]) onRelease(actions[e.code], intentFromKeys(down));
+  };
   const onBlur = () => down.clear();
 
   target.addEventListener("keydown", onKeyDown);

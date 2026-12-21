@@ -81,7 +81,8 @@ export function buildEnemy(spec) {
     return {
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
-      facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
+      facing: spec.practiceTarget ? {...spec.facing} : { x: 0, y: 1 },
+      ...(spec.practiceTarget ? {practiceTarget:true} : {}), mode: "idle", // idle | chase | attack | stun | dead
       tags: def.tags || [], dropped: !!spec.noDrops,
       t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
     };
@@ -90,6 +91,7 @@ export function buildEnemy(spec) {
 // Called when Jack's swing lands: stagger away from Jack, cancelling any attack in progress.
 // `opts` (from the drink): { knockMul, stunBonus } - lager's foam shoves harder and staggers longer.
 export function hurtEnemy(e, fromX, fromY, opts = {}) {
+  if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
   const def = ENEMIES[e.kind];
   if (e.duel && e.mode === "attack") {
@@ -253,6 +255,7 @@ export function stepEnemies(state, dt) {
   for (const e of state.enemies) {
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
+    if (e.practiceTarget) continue;
     const def = ENEMIES[e.kind];
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
