@@ -401,3 +401,13 @@ test("diagonal tankard grip sweeps forward along the latched attack and layers f
     assert.equal(gripLayers(10,row).mug<10,y<0);
   }
 });
+
+
+test("active Foam Splash overlay traces the snapshot's actual scaled radius",async()=>{
+  const {combatOutlines}=await import("../src/render/combatOverlay.js");
+  const atk={kind:"splash",hitbox:{x:4,y:5,r:2.4}};
+  const lines=combatOutlines({player:{attack:atk},enemies:[],projectiles:[]});
+  assert.equal(lines.length,1);
+  assert.equal(lines[0].points[0][0],6.4);
+  assert.deepEqual(combatOutlines({player:{attack:{kind:"splash"}},enemies:[],projectiles:[]}),[]);
+});

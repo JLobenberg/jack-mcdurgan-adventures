@@ -75,7 +75,10 @@ export function stepActions(state, intent) {
       p.attack.freeAfterRelease = true;
     }
   }
-  if (!practicing && kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
+  if (kind === "splash") {
+    p.attack.radius *= state.room.foamSplashRadiusScale ?? 1;
+    if (!practicing) p.loadout.fill -= ATTACKS.splash.cost;
+  }
   const details = kind === "tankard" ? { drink: p.attack.drink } :
     kind === "spill" ? { ranged: true } : { splash: true };
   state.events.push({ type: "swing", ...details });

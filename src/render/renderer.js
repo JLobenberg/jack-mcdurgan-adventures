@@ -1,6 +1,7 @@
 import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
 import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
+import { ATTACKS } from "../sim/attacks.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
 import { drawFist, handle, drawSwingArm } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
@@ -319,8 +320,10 @@ export function createRenderer(canvas, room, opts = {}) {
   const guardBar = buildHpBar();
   guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
   // Foam Splash ring: 6 frames of a flat ring, 64 px = 4 units across (the splash's reach is a radius of 2 units).
-  const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, 4, 4, { flat: true });
+  const ringSize = 2*ATTACKS.splash.radius;
+  const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, ringSize, ringSize, { flat: true });
   const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = LAYER.SHADOW - 20; // a flat ground effect: under every standing thing, trees and walls cover it
+  ringQuad.mesh.name = "foam-splash-ring";
   scene.add(ringQuad.mesh);
   const kegStrip = (art) => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT, spriteWorldHeight(art.frameH), { key: false });
   const flying = kegStrip(kegFlight), landing = kegStrip(kegBurst);
@@ -752,6 +755,8 @@ export function createRenderer(canvas, room, opts = {}) {
         if (sp) {
           const half = Math.min(1, Math.floor(sp.progress * 2));
           ringQuad.setFrame(sp.phase === "windup" ? half : sp.phase === "active" ? 2 + half : 4 + half);
+          const scale = sp.radius / ATTACKS.splash.radius;
+          ringQuad.mesh.scale.set(scale,1,scale);
           ringQuad.mesh.position.set(x, 0.07, y);
         }
       }

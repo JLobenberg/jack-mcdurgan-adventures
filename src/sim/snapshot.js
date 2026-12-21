@@ -48,7 +48,7 @@ export function snapshot(state) {
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
         ...(p.attack.woodenReceiver && {woodenReceiver:true}),
-        kind: p.attack.kind, reach: p.attack.reach, drink: p.attack.drink,
+        kind: p.attack.kind, radius:p.attack.radius, reach: p.attack.reach, drink: p.attack.drink,
         phase: phaseAt(ATTACKS[p.attack.kind], attackTick),
         t: attackTick,
         ...(p.attack.releasedForMovement && attackTick > ATTACKS.spill.windup ? {freeTurn:true} : {}),

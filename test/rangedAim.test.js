@@ -312,3 +312,32 @@ test("only the Decanter in 4-Axis Combat gets 20% extra travel, and aim uses the
   assert.equal(empty.shot.travelled,range);
   assert.equal(empty.s.projectiles.length,0);
 });
+
+test("only 4-Axis Combat Foam Splash expands evenly to a 2.4-radius ring",()=>{
+  const room=rangedAimRooms[RANGED_AIM_TEST], props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const dt=1/60, at=room.playerStart, splash=ATTACKS.splash;
+  const cases=[[1,0],[-1,0],[0,1],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
+  function testRoom(test){
+    const s=createState({...room,enemies:[],foamSplashRadiusScale:test ? room.foamSplashRadiusScale : undefined},props);
+    s.targets=[...cases.map(([x,y],i)=>({...t("edge_"+i,at.x+x*2.25,at.y+y*2.25),radius:.1})),
+      {...t("outside",at.x+2.52,at.y),radius:.1}, {...t("inside",at.x+.9,at.y),radius:.1}];
+    const fill=s.player.loadout.fill;
+    step(s,{press:{action:"splash"}},dt);
+    const cost=fill-s.player.loadout.fill, cooldown=s.player.cooldowns.splash, power=s.player.attack.damage;
+    for(let i=0;i<splash.windup;i++)step(s,{},dt);
+    const attack=snapshot(s).player.attack;
+    return {s,attack,cost,cooldown,power};
+  }
+  const current=testRoom(true), base=testRoom(false);
+  assert.deepEqual([current.cost,current.cooldown,current.power],[base.cost,base.cooldown,base.power]);
+  assert.equal(current.cost,splash.cost);
+  assert.equal(current.attack.hitbox.r,2.4);
+  assert.equal(current.attack.radius,2.4);
+  assert.equal(base.attack.hitbox.r,2);
+  const n=cases.length;
+  assert.ok(current.s.targets.slice(0,n).every(t=>t.hp===3-current.power));
+  assert.ok(base.s.targets.slice(0,n).every(t=>t.hp===3));
+  assert.equal(current.s.targets[n].hp,3);
+  assert.equal(current.s.targets[n+1].hp,base.s.targets[n+1].hp);
+  assert.equal(current.s.projectiles.length,0);
+});

@@ -21,7 +21,7 @@ export function combatOutlines({player,enemies,projectiles}) {
     if (wooden && enemy.tankardReceiverPad) list.push({ kind:"flank",
       points:outline(enemy.x,enemy.y,enemy.radius,enemy.tankardReceiverPad,a?.facing || player.facing) });
   }
-  if (a?.kind === "tankard" && a.hitbox) {
+  if ((a?.kind === "tankard" || a?.kind === "splash") && a.hitbox) {
     const {x,y,r}=a.hitbox;
     list.push({kind:"swing",points:outline(x,y,r)});
   }
