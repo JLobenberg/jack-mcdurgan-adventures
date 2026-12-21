@@ -1,3 +1,4 @@
+import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
@@ -102,7 +103,11 @@ export async function paintMasonry(ctx,plan,kit) {
 
 // Only upload the nearby animated machinery, never a whole floor per tick.
 export function freightLayer(room,ctx,kit) {
+  const pipes=pipeSources(room);
   const {plan}=room;
+  const sources=new Map();
+  for(const o of plan.fixtures) if(o.kind==="vent")
+    sources.set(o,pipes.find(p=>p.x===o.x && p.y===o.y));
   const art=Object.fromEntries(["trap-carriage-idle","trap-carriage-armed-a","trap-carriage-armed-b",
     "trap-carriage-reset","trap-shutoff-off","trap-shutoff-on"].map(n=>[n,image(trap(n))]));
   for(const control of ["lever","wheel","crank"]) for(const state of ["","-open"]) {
@@ -177,7 +182,9 @@ export function freightLayer(room,ctx,kit) {
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
     const sample=crossing||running||bursting?snap.tick:frame*4;
-    const signals=plan.wild?snap.mechanismVersion:"";
+    // A shutoff or boss threshold can change between four-tick animation samples.
+    const signals=pipes.length ? pipes.map(p=>+outletOpen(p,snap)).join("") :
+      plan.wild ? snap.mechanismVersion : "";
     if(last===sample && signals===lastSignals && !snap.daylight) return;
     if(plan.wild && snap.mechanisms.wl_bound && activation===undefined) activation=last<0?-100:snap.tick;
     lastSignals=signals;
@@ -353,7 +360,9 @@ export function freightLayer(room,ctx,kit) {
         draw("warden-floor-centerpiece",x-32,y-32);
         draw("warden-seal-plinth-"+(on?"activated":"empty"),x,y+8);
       } else if(k==="vent") {
-        draw("pressure-outlet-"+(on?"closed":"released"),x,y+8);
+        const source=sources.get(o);
+        const open=source ? outletOpen(source,snap) : !on;
+        draw("pressure-outlet-"+(open?"released":"closed"),x,y+8);
       } else if(k==="note") {
         draw(o.deviceId==="uw_diagram"?"engineering-blueprint-world":"dispatch-ledger-world",x,y+8);
       } else if(o.deviceId==="uw_hook" || o.deviceId==="uw_wheel") {

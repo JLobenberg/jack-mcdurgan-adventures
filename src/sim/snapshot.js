@@ -9,6 +9,11 @@ import { wavesCleared } from "./waves.js";
 
 export function snapshot(state) {
   const p = state.player;
+  const warden = state.enemies.find(e=>e.boss==="warden");
+  const cast = warden && state.hazards.find(h=>h.bolt && h.source?.guardian===warden.id);
+  const charging = warden && warden.provoked && !warden.disabled && !p.defeated &&
+    warden.mode==="chase" && Math.hypot(p.x-warden.x,p.y-warden.y)<=ENEMIES.guardian.sight;
+
   // tickAttack has already advanced its cursor. Show the tick that actually resolved.
   const attackTick = p.attack ? Math.max(0, p.attack.t - 1) : 0;
   return {
@@ -24,11 +29,20 @@ export function snapshot(state) {
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
       ...(e.tankardReceiverPad && {tankardReceiverPad:e.tankardReceiverPad}),
       ...(e.duel && {duel:true, duelCommit:!!e.duelCommit, duelOpening:!!e.duelOpening}),
+      ...(e===warden && e.hp>0 && e.mode!=="stun" && e.mode!=="attack" && {
+        sealCast:cast && cast.t<=8 ? "release" : charging && e.rootTimer>0 && e.rootTimer<=14 ? "windup" : null,
+        sealTimer:e.rootTimer
+      }),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
       scale: e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
-    hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, kind: h.source?.kind, bolt: h.bolt && { ...h.bolt }, age: h.t, delay: h.delay, launch: h.launch && { ...h.launch }, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),
+    hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, kind: h.source?.kind,
+      ...(h.source?.kind==="steam" && state.room.emitters?.includes(h.source) && {pipe:true}),
+      bolt: h.bolt && { ...h.bolt, ...(cast && h.source?.guardian===warden.id && {
+        // First mark records the original aim, even after Jack dodges.
+        warden:true, dx:cast.x-cast.bolt.x, dy:cast.y-cast.bolt.y
+      }) }, age: h.t, delay: h.delay, launch: h.launch && { ...h.launch }, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),
     wave: { n: Math.min(state.waves.list.length + 1, state.waves.next + 1), total: state.waves.list.length + 1, cleared: wavesCleared(state) },
     targets: state.targets.map((t) => ({ id: t.id, x: t.x, y: t.y, radius: t.radius, hp: t.hp, hitTick: t.hitTick })),
     player: {

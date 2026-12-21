@@ -1,8 +1,15 @@
+import {underworks} from "../src/data/world/underworks.js";
+import {stepEnemies} from "../src/sim/enemies.js";
+import {stepHazards} from "../src/sim/hazards.js";
+import {boltPose,enemyPose} from "../src/render/enemyArt.js";
+import {pipeSources,pipePose,outletOpen} from "../src/render/pipeEffects.js";
+import {rootCellarV2} from "../src/data/world/rootCellarV2.js";
+import {companyRooms} from "../src/data/company.js";
 import {roomForCombatProfile} from "../src/sim/combatProfile.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {dungeonSmash,smashCampaign} from "../src/data/world/dungeonSmash.js";
-import {createState,createLoadout,step} from "../src/sim/index.js";
+import {createState,createLoadout,step,snapshot} from "../src/sim/index.js";
 import {createStory} from "../src/story/story.js";
 import {installMechanisms,tickMechanisms,useDevice} from "../src/sim/mechanisms.js";
 import {walkable} from "./walkable.js";
@@ -76,4 +83,104 @@ test("Both wings are accessible before the gate and the Warden guards the prize"
     use("smash_done");
     assert.ok(story.get("smash_done"));
   }
+});
+
+
+for (const room of [dungeonSmash(320),underworks.rooms[2]]) {
+  test(room.id+" fixed nozzles follow the warning, burst, cutoff and boss clocks",()=>{
+    const s=createState(room),story=createStory({uw_twin:true});
+    installMechanisms(s,story);
+    const sources=pipeSources(room), pipe=sources.find(v=>!v.guardian);
+    const view=()=>({...snapshot(s),mechanisms:story.snapshot()});
+    const fire=()=>{
+      s.tick=pipe.period-pipe.offset%pipe.period;
+      tickMechanisms(s,story);
+    };
+    fire();
+    const boss=s.enemies.find(e=>e.boss==="warden");
+    const half=sources.find(e=>e.half);
+    assert.equal(outletOpen(half,view()),false);
+    boss.hp=boss.maxHp/2;
+    assert.equal(outletOpen(half,view()),true);
+    const frames=new Set();
+    for(let age=0;age<=98;age++) {
+      const snap=view(), h=snap.hazards.find(h=>h.pipe && h.x===pipe.x && h.y===pipe.y);
+      const pose=pipePose(h,pipe,snap);
+      assert.equal(!!pose,age>=44 && age<=97);
+      if(pose){
+        assert.equal(pose.warning,age<=55);
+        assert.equal(pose.height,22);
+        assert.deepEqual([h.x,h.y,h.r],[pipe.x,pipe.y,pipe.r]);
+        if(!pose.warning) frames.add(pose.frame);
+      }
+      stepHazards(s);
+    }
+    assert.equal(frames.size,4);
+    assert.ok(outletOpen(pipe,view()));
+    fire();
+    for(let i=0;i<56;i++) stepHazards(s);
+    const live=view().hazards.find(h=>h.pipe && h.x===pipe.x && h.y===pipe.y);
+    assert.ok(live.active);
+    story.apply({[pipe.off]:true});
+    assert.equal(pipePose(live,pipe,view()),null);
+    tickMechanisms(s,story);
+    assert.ok(!s.hazards.some(h=>h.source===pipe));
+    boss.hp=0;
+    for(const v of sources.filter(v=>v.guardian)) assert.ok(!outletOpen(v,view()));
+  });
+
+  test(room.id+" Warden braces, releases and hits only the original mark",()=>{
+    for(const [dx,dy,row] of [[5,0,3],[-5,0,2],[0,5,0],[0,-4,1]]) {
+      const s=createState(room),story=createStory({uw_twin:true});
+      installMechanisms(s,story);tickMechanisms(s,story);
+      const boss=s.enemies.find(e=>e.boss==="warden");
+      Object.assign(s.player,{x:boss.x+dx,y:boss.y+dy});
+      boss.rootTimer=15;
+      if(dx<0 || dy<0) boss.hp=boss.maxHp/2;
+      const actor=()=>snapshot(s).enemies.find(e=>e.id===boss.id);
+      stepEnemies(s,1/60);
+      assert.equal(actor().sealCast,"windup");
+      for(let i=0;i<14;i++)stepEnemies(s,1/60);
+      const marks=()=>snapshot(s).hazards.filter(h=>h.bolt);
+      assert.equal(marks().length,boss.hp<=boss.maxHp/2?3:2);
+      const hit=marks()[0],start=boltPose(hit);
+      assert.equal(start.frame,0);
+      assert.equal(actor().sealCast,"release");
+      const pose=enemyPose(actor(),row,0,0);
+      assert.equal(pose.col,2);
+      assert.equal(pose.sheet,row<2?undefined:"shambler");
+      boss.mode="stun"; assert.ok(!actor().sealCast);
+      const hp=s.player.hp;
+      Object.assign(s.player,{x:(hit.x+boss.x)/2,y:(hit.y+boss.y)/2});
+      for(let i=0;i<45;i++)stepHazards(s);
+      assert.equal(s.player.hp,hp);
+      Object.assign(s.player,{x:hit.x,y:hit.y});
+      for(let i=0;i<8;i++){
+        stepHazards(s);
+        const p=boltPose(marks()[0]);
+        assert.deepEqual([p.x,p.y,p.height],[hit.x,hit.y,p.scale*8]);
+      }
+      assert.equal(s.player.hp,hp-1);
+      stepHazards(s);
+      assert.equal(boltPose(marks()[0]),null);
+      boss.hp=0;stepHazards(s);
+      assert.equal(marks().length,0);
+    }
+  });
+}
+
+test("Fixed pipe art excludes the opening, Root Cellar and Foreman ground strikes",()=>{
+  for(const r of [rootCellarV2.rooms[0],companyRooms.wild_halls,companyRooms.wild_gate])
+    assert.deepEqual(pipeSources(r),[]);
+  for(const r of underworks.rooms){
+    assert.ok(pipeSources(r).length);
+    for(const p of pipeSources(r))
+      assert.ok(r.plan.fixtures.some(o=>o.kind==="vent" && o.x===p.x && o.y===p.y));
+  }
+  const s=createState(underworks.rooms[1]),source=s.room.emitters[0];
+  s.hazards.push({x:source.x,y:source.y,t:43,delay:42,life:28,r:1.25,
+    source:{kind:"steam",guardian:"uw_foreman"}});
+  const h=snapshot(s).hazards[0];
+  assert.ok(h.active && !h.pipe && !h.bolt);
+  assert.equal(enemyPose({kind:"lobber",attack:{phase:"windup",progress:0}},0,0,0).sheet,"throw");
 });

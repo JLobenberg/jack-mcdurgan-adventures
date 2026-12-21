@@ -30,6 +30,11 @@ export function kegLayers(h) {
 export const pickupArt = { hops: valley + "/effects/hops.png", water: valley + "/effects/water.png" };
 
 export function enemyPose(e, row, walk, tick) {
+  if (e.sealCast) {
+    const release=e.sealCast==="release";
+    if (row<2) return {row,col:release?2:1};
+    return {sheet:"shambler",row:0,col:release?2:1,flip:row===2};
+  }
   const attack = e.attack;
   if (e.kind === "lobber") {
     if (e.mode === "dead") return { sheet: "defeated", col: 0, row: 0 };
@@ -75,17 +80,26 @@ export function kegPose(h, alpha = 0) {
 
 // The ground mark owns the hit. This upright, centred strip never collides.
 export const vesselBolt = sheet("./assets/sprites/combat/vessel-bolt.png", 16, 16, 4);
+// Keep all marks in a volley together at the casting hand, then fan out.
+export function sealHand(dx,dy) {
+  return Math.abs(dx)>Math.abs(dy) ? Math.sign(dx)*.94 : 0;
+}
 export function boltPose(h, alpha = 0) {
   if (!h?.bolt) return null;
-  const elapsed = h.age - 1;
+  const elapsed = Math.max(0,h.age - 1);
   const t = Math.min(1, (elapsed + alpha) / h.delay);
   const impact = elapsed - h.delay;
   if (impact >= 8) return null;
+  const scale=impact<0 ? 1 : 1.6-impact*.18;
+  const hand=h.bolt.warden ? sealHand(h.bolt.dx,h.bolt.dy) : 0;
+  // The bottom of the upright impact touches the ring centre at every size.
+  // Ease to its full burst height before the first damaging tick.
+  const landing=h.bolt.warden ? 8*(impact<0 ? 1.6*t**4 : scale) : 0;
   return {
     frame: impact >= 0 ? (impact < 4 ? 1 : 3) : Math.floor(elapsed / 4) % 4,
-    x: h.bolt.x + (h.x - h.bolt.x) * t,
+    x: h.bolt.x + (h.x - h.bolt.x) * t + hand*(1-t)**4,
     y: h.bolt.y + (h.y - h.bolt.y) * t,
-    height: (1 - t) * (30 + 56 * t),
-    scale: impact < 0 ? 1 : 1.6 - impact * .18
+    height: (1 - t) * (30 + 56 * t) + landing,
+    scale
   };
 }

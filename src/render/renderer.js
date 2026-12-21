@@ -1,3 +1,4 @@
+import { pipeSources, pipePose } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {cacheSkins,paintReservoir,artFrame} from "./underworksArt.js";
 import {freightLayer} from "./freight.js";
@@ -23,7 +24,7 @@ import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, jackDiagonalRow, createStride, gripPose, gripLayers } from "./anim.js";
-import { boltPose, vesselBolt, actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
+import { boltPose, sealHand, vesselBolt, actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
@@ -373,6 +374,22 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(q.mesh);
     return q;
   });
+  const charge=boltStrip && room.enemies.some(e=>e.boss==="warden") && boltStrip.make();
+  if (charge) {
+    charge.mesh.renderOrder=LAYER.OVERHEAD-1;
+    scene.add(charge.mesh);
+  }
+  const pipes=tilted ? pipeSources(room) : [];
+  function pipeStrip(name,frames) {
+    return createEffectStrip("./assets/sprites/combat/"+name+".png",frames,24/PIXELS_PER_UNIT,spriteWorldHeight(32),{key:false});
+  }
+  const burstSteam=pipes.length && pipeStrip("steam-active-anchored",4);
+  const wisp=pipes.length && pipeStrip("steam-warning-wisp",1);
+  const outlets=pipes.map(source=>{
+    const active=burstSteam.make(), warning=wisp.make();
+    scene.add(active.mesh,warning.mesh);
+    return {source,active,warning};
+  });
   const jet=kit?.["steam-fx"];
   const steam = tilted && (jet ? createEffectStrip(jet.url,jet.frames,jet.frameSize[0]/PIXELS_PER_UNIT,spriteWorldHeight(jet.frameSize[1]),{key:false})
     : room.pressure && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false}));
@@ -662,6 +679,7 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const m of enemyMeshes.values()) {
         m.current.visible = m.shadow.visible = m.bar.group.visible = false;
       }
+      if (charge) charge.mesh.visible=false;
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
@@ -711,6 +729,13 @@ export function createRenderer(canvas, room, opts = {}) {
           const moving = Math.hypot(e.x - e.prevX, e.y - e.prevY) > 1e-4;
           const stride = m.stride(ex, ey, moving && e.mode === "chase");
           m.row = facingToRow(e.facing, m.row);
+          if (charge && boltStrip.loaded && e.sealCast==="windup") {
+            const progress=(15-e.sealTimer)/14;
+            charge.mesh.visible=true;
+            charge.setFrame(Math.floor(progress*3));
+            charge.mesh.scale.setScalar(.4+.6*progress);
+            charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
+          }
           const pose = enemyPose(e, m.row, stride, snap.tick);
           const action = m.poses[pose.sheet];
           const spr = action?.loaded ? action : m;
@@ -720,7 +745,7 @@ export function createRenderer(canvas, room, opts = {}) {
           const fallen = dead && e.kind === "lobber" && spr !== m;
           const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : e.duelOpening ? 0xc5fff0 : flash ? (e.duel ? 0xfff2c7 : 0xff3030) : tint);
-          if (!flash && !dead && (spr === m || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
+          if (!flash && !dead && (spr === m || e.sealCast || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
           mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
           mesh.scale.multiplyScalar(e.scale);
           // Brewhand has one walking pose. Give each planted foot a small rise.
@@ -851,6 +876,17 @@ export function createRenderer(canvas, room, opts = {}) {
           ringQuad.mesh.position.set(x, 0.07, y);
         }
       }
+      for (const {source,active,warning} of outlets) {
+        const h=snap.hazards.find(h=>h.pipe && h.x===source.x && h.y===source.y);
+        const pose=pipePose(h,source,snap);
+        active.mesh.visible=warning.mesh.visible=false;
+        if (!pose || !(pose.warning?wisp:burstSteam).loaded) continue;
+        const puff=pose.warning?warning:active;
+        puff.setFrame(pose.frame);
+        puff.mesh.position.set(source.x,spriteWorldHeight(pose.height),source.y);
+        puff.mesh.renderOrder=sortOrder(source.y)-1;
+        puff.mesh.visible=true;
+      }
       hazardMeshes.forEach((g, i) => {
         const h = snap.hazards[i]; g.visible = !!h;
         const { flight, burst, target, puddle, jets } = kegEffects[i];
@@ -866,7 +902,7 @@ export function createRenderer(canvas, room, opts = {}) {
         }
         if (plumes) {
           const puff = plumes[i];
-          puff.mesh.visible = !!(steam.loaded && h?.kind === "steam" && h.active);
+          puff.mesh.visible = !!(steam.loaded && h?.kind === "steam" && h.active && !(h.pipe && pipes.length));
           if (puff.mesh.visible) {
             puff.setFrame(jet?artFrame(jet,Math.max(0,h.age-h.delay-1)):(h.age-h.delay-1)/3);
             puff.mesh.position.set(h.x,spriteWorldHeight(16),h.y);
