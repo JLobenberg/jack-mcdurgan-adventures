@@ -37,7 +37,7 @@ export function readPad(pad, moving = false) {
   return { dpadLeft, dpadRight, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
-// Shoot Test only: a modestly smaller radial dead zone plus a 5° angular
+// 4-Axis Combat only: a modestly smaller radial dead zone plus a 5° angular
 // margin retains the current octant through small boundary jitter. Large turns
 // still take effect on the very first sample; no delay or temporal averaging.
 const STICK_STEP = Math.PI / 4;

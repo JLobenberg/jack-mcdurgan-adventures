@@ -668,7 +668,7 @@ const partyRoster = room.cast && (() => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ]);
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : shootTest ? "Reset Shoot Test" : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -1244,7 +1244,7 @@ function frame(now) {
     shootMove.hidden = paused;
     const aiming = !paused && canShoot() && shoot.isAiming(now);
     const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
-    chapter.textContent = "Shoot Test · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
+    chapter.textContent = room.name + " · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
       aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "← / →") + " changes target" :
       key + " tap: target in your aim · hold: choose target");
     aimMark.hidden = !aiming;

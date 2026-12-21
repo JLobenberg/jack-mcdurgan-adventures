@@ -1,7 +1,7 @@
 // Development shortcuts can opt out of durable saves.
 import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
-import { RANGED_AIM_TEST } from "./world/rangedAimTest.js";
+import { RANGED_AIM_TEST, RANGED_AIM_LABEL } from "./world/rangedAimTest.js";
 import { BREWHAND_PILOT } from "./world/brewhandPilot.js";
 import { BREWHAND_FORK } from "./world/brewhandFork.js";
 import { DUNGEON_TEMPLATES } from "./world/dungeonTemplates.js";
@@ -32,7 +32,7 @@ export const CAMPAIGNS = [
       root_guardian_key:true, root_done:true, nell_ledger:true } },
   { id: BREWHAND_PILOT, development:true, sessionOnly:true, label:"Combat Test · Brewhand Pilot",
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
-  { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:"Shoot Test",
+  { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:RANGED_AIM_LABEL,
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
   { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },

@@ -64,7 +64,7 @@ test("pad D-pad emits one physical edge, not movement stick or held menu repeat"
   pad.buttons[14]=1;
   assert.equal(gp.poll().dpadStep,-1);
 });
-test("Shoot Test stick snaps deliberate changes immediately and ignores octant boundary jitter",()=>{
+test("4-Axis Combat stick snaps deliberate changes immediately and ignores octant boundary jitter",()=>{
   const pad={axes:[0,0],buttons:Array(16).fill(0)};
   const stock=createGamepad({getPads:()=>[pad]}), tuned=createGamepad({getPads:()=>[pad]});
   function sample(angle,r=.7){
