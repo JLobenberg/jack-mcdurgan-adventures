@@ -1,6 +1,16 @@
 # Inventory & light crafting
 
-Open with **I** (keyboard) or **Start menu > Inventory** (pad). Tab stays the journal. The world pauses while it is open.
+Open with **I** (keyboard) or **click the right stick (RS)** or **Start menu > Inventory** (pad). Tab stays the journal. The world pauses while it is open.
+
+## Drop and discard
+
+Highlight an expendable stack and press **G** or **LT**, or tap **Drop / Discard**. Left and right change the amount. Up and down choose an action. Use Enter or A to select it.
+
+- **Drop** places the chosen amount on clear ground nearby. Walk over it to reclaim the whole stack. If it won't fit, it stays there. Items stay in their room across travel and retries. Save the game to keep changes when leaving the session.
+- **Discard** opens a warning with Cancel selected. Only Delete, Y or tapping Destroy removes the displayed amount permanently.
+- Keys, curios, gear and upgrade parts are protected. Only items listed in `src/sim/groundItems.js` are eligible. If there is no safe spot or 128 stacks are already on the ground in this save, the Backpack keeps the items.
+
+The optional `ground` list lives alongside the inventory in the same save and checkpoint. Older saves start with an empty list. Tests are in `test/groundItems.test.js`.
 
 ## What is stored
 | field | where it lives | notes |

@@ -16,6 +16,7 @@ export const LEGACY_CAMPAIGN = "test";
 // counters into the backpack).
 export const SAVE_VERSION = 2;
 const READABLE_VERSIONS = [1, 2];
+import { readGround } from "../sim/groundItems.js";
 import { DRINKS } from "../data/items.js";
 import { serializeInventory, sanitizeInventory } from "../sim/inventory.js";
 import { DEFAULT_WEAPON, DEFAULT_DRINK_MODE } from "../data/inventory_items.js";
@@ -41,6 +42,7 @@ export function makeSave(state, story, now = Date.now()) {
     story: story.toJSON(),
     player: { x: +p.x.toFixed(3), y: +p.y.toFixed(3), hp: p.hp },
     loadout: { drink: p.loadout.drink, fill: p.loadout.fill },
+    ground: state.ground.map(k => ({ ...k })),
     inventory: inventoryBlock(p),
     enemies: { ...state.absentPatrolHP, ...Object.fromEntries(state.enemies.map((e) => [e.id, e.hp])) },
     targets: Object.fromEntries(state.targets.map((t) => [t.id, t.hp]))
@@ -54,6 +56,7 @@ export function makeTransitionSave(state, story, to, now = Date.now()) {
     v: SAVE_VERSION, room: to.room, savedAt: now, story: story.toJSON(),
     player: { x: to.x, y: to.y, hp: Math.max(1, state.player.hp) },
     loadout: { drink: state.player.loadout.drink, fill: state.player.loadout.fill },
+    ground: state.ground.map(k => ({ ...k })),
     inventory: inventoryBlock(state.player),
     enemies: {}, targets: {}
   };
@@ -91,7 +94,7 @@ export function sanitizeSave(raw, room, maxHp) {
     const loadout = lo && typeof lo.drink === "string" && DRINK_IDS.includes(lo.drink) && Number.isInteger(lo.fill) && lo.fill >= 0 && lo.fill <= 99
       ? { drink: lo.drink, fill: lo.fill } : null;
     const inventory = raw.inventory && typeof raw.inventory === "object" ? sanitizeInventory(raw.inventory) : null; // old saves: none
-    return { story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, inventory, enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
+    return { story: { flags, visits }, player: { x: pl.x, y: pl.y, hp }, loadout, inventory, ground: readGround(raw.ground, room), enemies: hpMap(raw.enemies), targets: hpMap(raw.targets) };
   } catch { return null; }
 }
 

@@ -21,6 +21,8 @@ const bindings = [
   ["Move / pick an item", "Arrows / Enter", "D-pad / A"],
   ["Use selected item", "Enter or click again", "A again"],
   ["Combine with blue partner", "Enter or click", "A"],
+  ["Drop / discard stack", "G, then ← / → for amount", "LT, then left / right for amount"],
+  ["Confirm permanent discard", "Delete", "Y at warning"],
   ["Pack help / Craft help", "H / C", "Y / X"],
   ["Clear pick / back", "Esc", "LB clears pick, B backs out"],
   ["Open journal", "Tab", "View", "Journal and maps"],

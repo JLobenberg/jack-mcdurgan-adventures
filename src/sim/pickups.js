@@ -8,7 +8,7 @@ import { topUp } from "./loadout.js";
 import { jitter } from "./fx.js";
 import { REFILL_FILL } from "../data/items.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
-import { canAdd, addItem } from "./inventory.js";
+import { addItem } from "./inventory.js";
 const idHash = (id) => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 
 export const PICKUP_RADIUS = 0.45;
@@ -45,12 +45,19 @@ export function stepPickups(state) {
   state.pickups = state.pickups.filter((k) => {
     if (k.drop) { k.ttl -= 1; if (k.ttl <= 0) return false; }
     if (p.defeated || Math.hypot(p.x - k.x, p.y - k.y) > p.radius + PICKUP_RADIUS) return true;
-    const item = PICKUP_ITEMS[k.kind]; // hops / water go in the backpack; with no room the pickup is left where it lies
-    if (item && !canAdd(p.inventory, item, 1)) {
+    const item = PICKUP_ITEMS[k.kind];
+    // An entire dropped stack must fit. A reclaim never fires a story pickup.
+    const reclaim = k.room === state.room.id;
+    if (reclaim && !state.ground.includes(k)) return false;
+    if (item && !addItem(p.inventory, item, reclaim ? k.qty : 1).ok) {
       if (!(state.fullWarnIn > 0)) { state.fullWarnIn = 90; state.events.push({ type: "backpack_full", kind: k.kind }); } // one warning per 1.5 s, not per tick
       return true;
     }
-    if (item) addItem(p.inventory, item, 1);
+    if (reclaim) {
+      state.ground = state.ground.filter(g => g.id !== k.id);
+      state.events.push({ type:"reclaim", kind:item, qty:k.qty });
+      return false;
+    }
     if (k.kind === "forgotten_pint") topUp(p.loadout, PINT_FILL);
     if (k.kind === "beer_refill") topUp(p.loadout, REFILL_FILL);
     if (!k.drop) state.collected.add(k.id);

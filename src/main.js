@@ -50,6 +50,7 @@ import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
 import { restoreVictories } from "./sim/state.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
+import { releaseStack } from "./sim/groundItems.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
 import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
@@ -391,6 +392,11 @@ function syncMug() {
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
+    if (ev.type === "reclaim") {
+      flash("Recovered " + itemDef(ev.kind).name + " ×" + ev.qty);
+      saveNow();
+      continue;
+    }
     if (ev.type === "provision") {
       story.apply({ [ev.id + "_x"]: ev.x, [ev.id + "_y"]: ev.y });
       continue;
@@ -578,8 +584,9 @@ function openPause() {
 function closePause() { pauseOpen = false; pauseView.hide(); }
 // ---- The backpack (I or RS; also available from the pause menu) ------------------------------------------------------------------------
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
-let invOpen = false, invDrawn = "", guidedStep = "";
+let discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
+  release: (stack, action) => releaseStack(state, stack, action),
   heal: amount => {
     const p = state.player;
     const restored = Math.min(amount, p.maxHp - p.hp);
@@ -624,16 +631,29 @@ function changeVessel() {
   sfx.play("select");
   saveNow();
 }
-const invView = createInventoryView(stageEl, { onSwap: changeVessel, onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: () => closeInventory() });
+const invView = createInventoryView(stageEl, {
+  onStack: action => { if (invOpen) invSound(invMenu.stackAction(action)); },
+  onSwap: changeVessel,
+  onClickSlot: i => { if (invOpen) invSound(invMenu.clickSlot(i)); },
+  onClickChoice: i => { if (invOpen) invSound(invMenu.clickChoice(i)); },
+  onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
+});
 function openInventory() {
   if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
   fieldGuide.discover({ pack: true });
-  invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
+  discardShown = false; invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
 }
 function closeInventory() { if (!invOpen) return; invOpen = false; invView.hide(); sfx.play("move"); }
 // Keys while the backpack is open. True if the key was used.
 function invInput(code) {
+  if (code === "KeyG") { invSound(invMenu.stackAction("open")); return true; }
+  if (code === "Delete") {
+    // Ignore simultaneous A + Y until the warning has actually been drawn.
+    if (discardShown) invSound(invMenu.stackAction("destroy"));
+    return true;
+  }
+  if (invMenu.managing && ["KeyH", "KeyC", "KeyV"].includes(code)) return true;
   if (code === "KeyV") { changeVessel(); return true; }
   if (code === "KeyH" || code === "KeyC") { packHelp(code === "KeyH" ? "pack" : "craft"); return true; }
   if (code === "ArrowLeft") invMenu.move(-1, 0); else if (code === "ArrowRight") invMenu.move(1, 0);
@@ -645,6 +665,7 @@ function invInput(code) {
 }
 function drawInventory() {
   const v = invMenu.view();
+  discardShown = invMenu.warning;
   const liquid = DRINKS.find(d => d.id === loadout.drink) || DRINKS[0];
   const header = {
     weapon: mugDef(loadout.mug).name, weaponIcon: iconCell(MUG_ICON_FOR, loadout.mug),
@@ -654,7 +675,7 @@ function drawInventory() {
   };
   if (story.get("co_fittings")) header.alternate = otherVessel(loadout)?.name;
   const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
-  const sig = JSON.stringify([v, header, keys]);
+  const sig = JSON.stringify([v, header, keys, device]);
   if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
 }
 function pauseAction(action) {
@@ -832,7 +853,7 @@ function padPress(b) {
     return;
   }
   if (practice && !invOpen && b === "a") return;
-  if (lessons.visible && !lessons.field && !practice && b === "b") {
+  if (!(invOpen && invMenu.managing) && lessons.visible && !lessons.field && !practice && b === "b") {
     skipLesson();
     closeInventory();
     return;
@@ -845,6 +866,9 @@ function padPress(b) {
     }
   }
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (b === "lt") { invInput("KeyG"); return; }
+    if (invMenu.warning && b === "y") { invInput("Delete"); return; }
+    if (invMenu.managing && ["x","y","rb"].includes(b)) return;
     if (b === "rb") { changeVessel(); return; }
     if (b === "lb") { invMenu.cancel(); return; }
     if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }

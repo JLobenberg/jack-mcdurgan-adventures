@@ -32,6 +32,8 @@ export function restoreState(state, data) {
   });
   if (stuck) { p.x = state.room.playerStart.x; p.y = state.room.playerStart.y; }
   p.prevX = p.x; p.prevY = p.y;
+  state.ground = data.ground || [];
+  state.pickups.push(...state.ground.filter(k => k.room === state.room.id));
   restorePatrol(state, data);
   // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
   for (const wave of state.waves.list) {
@@ -77,7 +79,7 @@ export function respawn(state) {
   state.enemies = [...buildEnemies(state.room), ...patrol];
   state.waves = buildWaves(state.room);
   restoreVictories(state);
-  state.pickups = buildPickups(state.room, state.collected);
+  state.pickups = buildPickups(state.room, state.collected).concat(state.ground.filter(k => k.room === state.room.id));
   state.puddles = [];
   state.fx = [];
   state.projectiles = [];
@@ -113,6 +115,7 @@ export function createState(room, propDefs = {}) {
     respawnIn: 0,               // ticks until Jack respawns after being defeated
     waves: buildWaves(room),    // later enemy waves, spawned when the field is clear (sim/waves.js)
     hazards: [],                // telegraphed ground hazards from lobbing enemies (sim/hazards.js)
+    ground: [], // persistent Backpack drops across all rooms in this save
     pickups: buildPickups(room),// things on the ground: drops and placed pickups (see pickups.js)
     puddles: [],                // stout puddles { x, y, r, ttl }
     projectiles: [],            // beer blast projectiles in flight (sim/projectiles.js)

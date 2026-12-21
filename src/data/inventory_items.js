@@ -42,6 +42,7 @@ export const itemDef = (id) => ITEMS.find((i) => i.id === id) || null;
 // The Batch 1.5 finds are pickups whose kind is the item id. Not listed (no pickup, story-only or locked): the key items
 // (cellar_deed, mason_ledger, melvins_underwear) and jameson_shot.
 export const PICKUP_ITEMS = {
+  fresh_foam_refill: "fresh_foam_refill", stout_charge_flask: "stout_charge_flask",
   hops: "hops", water: "water",
   yeast_clump: "yeast_clump", spiced_peat: "spiced_peat", iron_band: "iron_band", brass_tap: "brass_tap", oak_stave: "oak_stave",
   pub_pretzel: "pub_pretzel", chamomile_flask: "chamomile_flask",

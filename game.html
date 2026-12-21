@@ -140,6 +140,14 @@
     #inventory .choice em { font-style: normal; }
     #inventory .choice button { all: unset; cursor: pointer; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #0e1a0e; color: #cfe3cf; border: calc(var(--s) * 1px) solid #3a5a3a; }
     #inventory .choice button.cur { border-color: #f1d38a; color: #fff1c7; box-shadow: 0 0 0 calc(var(--s) * 1px) #f1d38a; }
+    #inventory .panel { max-height: 98%; overflow-y: auto; }
+    #inventory .stack { text-align: center; font-size: calc(var(--s) * 8px); }
+    #inventory .stack h3, #inventory .stack .choice { justify-content: center; }
+    #inventory .stack .choice button { min-width: 1.5em; padding: .5em; }
+    #inventory .stack-actions { flex-direction: column; }
+    #inventory .stack-actions button { width: 80%; }
+    #inventory [data-stack="destroy"], #inventory [data-stack="discard"] { color: #ffbca5; }
+    #inventory .stack .hint { font-size: .8em; color: #cfe3cf; }
     #inventory .none { color: #7f957f; }
     #inventory .tip { margin-top: calc(var(--s) * 3px); min-height: calc(var(--s) * 15px); color: #f2f7f2; }
     #inventory .msg { min-height: calc(var(--s) * 8px); color: #f1d38a; }
