@@ -158,6 +158,24 @@ function spar(state, e, def, dist, dx, dy, dt) {
   e.hitPlayer = true;
 }
 
+// The Keeper seals one side of the mark, then both sides below half
+// health. Alternating axes leave a perpendicular escape lane on every cast.
+function castSeal(state, e) {
+  const p = state.player;
+  const enraged = e.hp <= e.maxHp / 2;
+  e.horizontal = !e.horizontal;
+  for (const offset of enraged ? [0, -2.6, 2.6] : [0, e.horizontal ? 2.6 : -2.6]) {
+    const x = p.x + (e.horizontal ? offset : 0), y = p.y + (e.horizontal ? 0 : offset);
+    if (x < 0 || y < 0 || x > state.room.bounds.maxX || y > state.room.bounds.maxY) continue;
+    addHazard(state, x, y, { delay: 45, life: 36, r: 1.35, damage: 1 });
+    const mark = state.hazards.at(-1);
+    mark.source = { guardian: e.id, kind: "seal" };
+    mark.bolt = { x: e.x, y: e.y };
+  }
+  e.rootTimer = enraged ? 86 : 118;
+  e.rest = 30;
+}
+
 export function stepEnemies(state, dt) {
   const p = state.player;
   for (const e of state.enemies) {
@@ -171,7 +189,10 @@ export function stepEnemies(state, dt) {
     if (e.kind === "guardian" && dist <= def.sight && !p.defeated) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
-        if (state.room.pressure) {
+        e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
+        if (state.room.id === "wild_gate" && e.id === "wild_keeper") {
+          castSeal(state, e);
+        } else if (state.room.pressure) {
           // At half health, adjacent pipes join the warning. Alternate rows
           // and columns, always leaving a perpendicular escape route.
           e.horizontal = !e.horizontal;
@@ -182,7 +203,6 @@ export function stepEnemies(state, dt) {
             state.hazards.at(-1).source = {kind:"steam", guardian:e.id};
           }
         } else addHazard(state, p.x, p.y, { delay: 45, life: 36, r: 1.35, damage: 1 });
-        e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
       }
     }
     if (e.mode === "stun") {
@@ -191,6 +211,9 @@ export function stepEnemies(state, dt) {
       e.y += e.ky * def.knockSpeed * e.knockMul * k * dt;
       e.stun -= 1;
       if (e.stun <= 0) e.mode = "chase";
+    } else if (e.rest > 0) {
+      e.rest--;
+      e.mode = "idle";
     } else if (e.drill) {
       spar(state, e, def, dist, toX, toY, dt);
     } else if (e.mode === "attack") {

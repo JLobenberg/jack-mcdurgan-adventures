@@ -383,6 +383,10 @@ function syncMug() {
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
+    if (ev.type === "provision") {
+      story.apply({ [ev.id + "_x"]: ev.x, [ev.id + "_y"]: ev.y });
+      continue;
+    }
     if (ev.type !== "pickup") continue;
     if (!ev.drop) story.apply({ ["got_" + ev.id]: true });
     flash(PICKUP_TEXT[ev.kind] || (PICKUP_ITEMS[ev.kind] ? `Picked up: ${itemDef(PICKUP_ITEMS[ev.kind]).name}` : "Picked up"));
@@ -737,6 +741,12 @@ window.addEventListener("keydown", (e) => {
     toggleFullscreen();
     return;
   }
+  if (company?.revealing) {
+    if (["KeyE", "Enter", "Escape", "Space"].includes(e.code)) company.skipReveal();
+    e.titleHandled = true;
+    e.preventDefault();
+    return;
+  }
   if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
   if (started && !pauseOpen && !dialogue.isOpen && e.code === "KeyK" && skipLesson()) { e.titleHandled = true; e.preventDefault(); return; }
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
@@ -799,6 +809,10 @@ function checkTankard() {
 }
 function padPress(b) {
   if (leaving) return;
+  if (company?.revealing) {
+    if (b === "a" || b === "b") company.skipReveal();
+    return;
+  }
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
   if (journal.open) { journal.input(b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
   if (!started && titleView.editName(b)) return;

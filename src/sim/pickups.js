@@ -23,6 +23,12 @@ export function spawnDrops(state) {
   for (const e of state.enemies) {
     if (e.hp > 0 || e.dropped) continue;
     e.dropped = true;
+    const ration = state.room.provision;
+    if (ration?.enemy === e.id && !state.collected.has(ration.id) && !state.pickups.some(k => k.id === ration.id)) {
+      // A placed pickup from here on. Reserve backpack space before rolling ingredients.
+      state.pickups.unshift({ id: ration.id, kind: "pub_pretzel", x: e.x, y: e.y });
+      state.events.push({ type: "provision", id: ration.id, x: e.x, y: e.y });
+    }
     // A drop is "hops" or { kind, chance }: the roll is deterministic (the sim never uses Math.random).
     const roll = (d, i) => typeof d === "string" ? d : ((jitter(state.dropSeq + i + 1, idHash(e.id)) + 1) / 2 < d.chance ? d.kind : null);
     const drops = (ENEMIES[e.kind].drops || []).map(roll).filter(Boolean);

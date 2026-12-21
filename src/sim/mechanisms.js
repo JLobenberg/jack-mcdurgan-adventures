@@ -38,6 +38,13 @@ export function useDevice(state, story, target) {
 }
 
 export function tickMechanisms(state, story) {
+  // Preserve a missed ration across retreat, full backpacks, reload and respawn.
+  const ration = state.room.provision;
+  if (ration && !state.collected.has(ration.id) && !story.get("got_" + ration.id)) {
+    const id = ration.id, x = story.get(id + "_x"), y = story.get(id + "_y");
+    if (typeof x === "number" && typeof y === "number" && !state.pickups.some(k => k.id === id))
+      state.pickups.unshift({ id, kind: "pub_pretzel", x, y });
+  } else if (ration) state.collected.add(ration.id);
   for (const t of state.targets) {
     if (!t.breakFlag) continue;
     if (story.get(t.breakFlag)) t.hp = 0;

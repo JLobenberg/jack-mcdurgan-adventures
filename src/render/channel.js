@@ -1,6 +1,6 @@
 // Both states use the same stone coping and drain grates. Paint only when
 // the ripple frame changes, at the world's native sixteen pixels per tile.
-export function paintChannel(ctx, dry, frame) {
+export function paintChannel(ctx, dry, frame, fitting = false) {
   const {width:w,height:h} = ctx.canvas;
   function box(x,y,width,height,color) {
     ctx.fillStyle = color;
@@ -37,6 +37,15 @@ export function paintChannel(ctx, dry, frame) {
       box(x+3,y+1,9,1,"#42959e");
       if ((row+j)%3===0) box(x+2,y,4,1,"#a0e3cf");
     }
+  }
+  if (fitting) {
+    // The same gold stopper that seats in the Vessel Seal.
+    const x = w - 52 + Math.round(9 * Math.cos(frame * Math.PI / 12));
+    const y = h / 2 + Math.round(6 * Math.sin(frame * Math.PI / 12));
+    box(x - 1, y - 1, 16, 7, "#523819");
+    box(x, y, 14, 5, "#e19936");
+    box(x, y, 14, 2, "#fff19b");
+    box(x + 3, y + 5, 8, 4, "#ac6526");
   }
 }
 

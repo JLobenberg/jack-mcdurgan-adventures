@@ -71,6 +71,8 @@ export function sanitizeSave(raw, room, maxHp) {
     }
     // Slots already past the old north grate retain access in both directions.
     // The new tank is downstream of the old waves. No optional loot is inferred.
+    // Older slots inside the final arch already passed the old court gate.
+    if (room.id === "wild_gate" && !flags.visited_wild_basin) flags.wild_fitting = true;
     if (room.id === "dry_vault" || flags.root_done) {
       flags.root_guardian_key = flags.root_settled = flags.root_waves = true;
       flags.root_air = flags.root_drain = true;

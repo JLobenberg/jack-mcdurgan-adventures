@@ -17,7 +17,7 @@ import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, createStride, gripPose, gripLayers } from "./anim.js";
-import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
+import { boltPose, vesselBolt, actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
@@ -176,7 +176,7 @@ export function createRenderer(canvas, room, opts = {}) {
       map.minFilter = map.magFilter = THREE.NearestFilter;
       map.generateMipmaps = false;
       surface.material.map = map;
-      channels.push({id:g.id, map, ctx:tile.getContext("2d")});
+      channels.push({id:g.id, fitting:g.fitting, map, ctx:tile.getContext("2d")});
       gateMeshes.set(g.id,[]);
       continue;
     }
@@ -317,6 +317,14 @@ export function createRenderer(canvas, room, opts = {}) {
     g.close = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.CustomBlending, depthTest: false }));
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
+  });
+  const boltStrip = tilted && room.id === "wild_gate" && createEffectStrip(
+    vesselBolt.file, vesselBolt.cols, 1, spriteWorldHeight(16), { key: false });
+  const bolts = boltStrip && hazardMeshes.map(() => {
+    const q = boltStrip.make();
+    q.mesh.renderOrder = LAYER.OVERHEAD - 1;
+    scene.add(q.mesh);
+    return q;
   });
   const steam = tilted && room.pressure && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false});
   const plumes = steam && hazardMeshes.map(() => {
@@ -462,7 +470,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const frame = dry ? -1 : Math.floor(snap.tick/8) % water.ctx.canvas.width;
         if (water.frame === frame) continue;
         water.frame = frame;
-        paintChannel(water.ctx,dry,frame);
+        paintChannel(water.ctx,dry,frame,water.fitting);
         water.map.needsUpdate = true;
       }
       for (const chest of treasure) {
@@ -665,6 +673,15 @@ export function createRenderer(canvas, room, opts = {}) {
         const h = snap.hazards[i]; g.visible = !!h;
         const { flight, burst, target, puddle, jets } = kegEffects[i];
         flight.mesh.visible = burst.mesh.visible = target.mesh.visible = puddle.mesh.visible = jets.mesh.visible = false;
+        if (bolts) {
+          const q = bolts[i], pose = boltStrip.loaded && boltPose(h, alpha);
+          q.mesh.visible = !!pose;
+          if (pose) {
+            q.setFrame(pose.frame);
+            q.mesh.scale.setScalar(pose.scale);
+            q.mesh.position.set(pose.x, spriteWorldHeight(pose.height), pose.y);
+          }
+        }
         if (plumes) {
           const puff = plumes[i];
           puff.mesh.visible = !!(steam.loaded && h?.kind === "steam" && h.active);
@@ -702,6 +719,10 @@ export function createRenderer(canvas, room, opts = {}) {
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
         g.ring.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
         g.disc.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
+        if (h.bolt) {
+          g.ring.material.color.setHex(h.active ? 0xffd187 : 0x20edd3);
+          g.disc.material.color.setHex(h.active ? 0xe96b32 : 0x05655e);
+        }
         g.disc.material.opacity = h.active ? 0.7 : 0.25 + 0.3 * h.t;    // fills in as it nears landing
         g.ring.material.opacity = h.active ? 1 : 0.75 + 0.25 * Math.abs(Math.sin(h.t * 16)); // pulses while telegraphing
         g.edge.material.opacity = 0.85;

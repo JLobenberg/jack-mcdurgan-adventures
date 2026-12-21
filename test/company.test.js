@@ -752,3 +752,27 @@ test("pre-ledger hoist saves recover protected evidence with full bags, optional
     assert.equal(quest.clues.filter(c => c.includes("Dispatch ledger")).length, 1);
   }
 });
+
+test("Jack tells the Dry Tap his route before the publican responds, with the same saved Nell indices", () => {
+  for (const wild_crossed of [false, true]) {
+    const story = createStory({ wild_crossed, co_affliction:true, line_publican:6 });
+    const run = visit("dry_tap", story);
+    run.move(12,8);
+    const heard = [];
+    while (run.dialogue.isOpen) {
+      run.dialogue.update(60);
+      heard.push(run.dialogue.view().text);
+      run.advance();
+    }
+    assert.match(heard[0], wild_crossed ? /pint.*labyrinth.*valley/ : /floor/);
+    assert.match(heard.join(" "), /Nell.*Eastern Lane/);
+    if (wild_crossed) assert.doesNotMatch(heard.join(" "), /floor|attached/);
+    assert.ok(story.get("co_publican"));
+    run.move(12,8);
+    assert.ok(!run.dialogue.isOpen);
+    const mid = visit("dry_tap",createStory({wild_crossed, line_publican:13, nell_intro:true}));
+    mid.move(12,8);
+    mid.dialogue.update(60);
+    assert.match(mid.dialogue.view().text,/Nell/);
+  }
+});

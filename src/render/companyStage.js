@@ -1,3 +1,4 @@
+import { drawSeal } from "./vesselReveal.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
@@ -127,7 +128,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.className = "opening";
   canvas.hidden = true;
   root.append(canvas);
-  let title;
+  let title, skip, lastReveal = 0;
   const opening = ["wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voice = fart && createSfx({
@@ -209,22 +210,34 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         renderer.shake(0.32);
       }
     },
-    reveal(t) {
+    reveal(t, onSkip) {
       if (!title) {
         root.classList.add("remembering");
         title = document.createElement("div");
         title.className = "valley-reveal";
         title.innerHTML = "<small>THE ADVENTURES OF</small>JACK McDURGAN<span>SCHNITZELFRITZ VALLEY</span>";
-        root.append(title);
+        skip = document.createElement("button");
+        skip.className = "skip-reveal";
+        skip.textContent = "Skip · E / A";
+        skip.onclick = onSkip;
+        root.append(title, skip);
       }
-      title.style.backgroundColor = "rgba(8,22,24," + (.94-.51*clamp(t-1.8)) + ")";
-      title.lastChild.style.opacity = String(clamp((t-1.8)*2));
-      title.style.opacity = String(1-clamp((t-3.8)/.8));
+      if (lastReveal < .65 && t >= .65) sound("clink");
+      if (lastReveal < 1.1 && t >= 1.1) sound("creak");
+      lastReveal = t;
+      canvas.hidden = t >= 2.6;
+      if (!canvas.hidden) drawSeal(canvas.getContext("2d"), t);
+      const p = state.player;
+      this.visual.focus = { x: p.x, y: p.y, amount: .28 * (1 - clamp((t - 1.45) / 2.3)) };
+      title.style.backgroundColor = "rgba(8,22,24,.38)";
+      title.style.opacity = String(clamp((t - 2.15) * 2) * (1 - clamp((t - 3.95) / .65)));
     },
     end(key) {
       if (key === "reveal") {
         root.classList.remove("remembering");
-        title.remove();
+        title?.remove();
+        skip?.remove();
+        delete this.visual.focus;
       }
       canvas.style.opacity="1";
       if (key === "wild_pint") music.playlist(state.room.musicPlaylist);

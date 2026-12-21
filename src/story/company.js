@@ -157,7 +157,9 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   function begin(key) {
     scene = key;
     const start = savedLine(key);
-    const script = scripts[key].map(([speaker, text]) => ({ speaker, text }));
+    const script = scripts[key].map(([speaker, text, variant]) => ({
+      speaker, text: variant?.crossed && story.get("wild_crossed") ? variant.crossed : text
+    }));
     pageMap = script.flatMap(({ text, speaker }, i) => Array(paginate ? paginate(text, speaker).length : 1).fill(i));
     const set = { [flag(key)]: true };
     // The old meadow director checks these two prerequisites independently.
@@ -219,6 +221,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   }
   return {
     get revealing() { return reveal !== null; },
+    skipReveal() {
+      if (reveal === null) return;
+      reveal = null;
+      stage.end("reveal");
+      story.apply({ wild_reveal: true });
+    },
     get remembering() { return memoryTime !== null; },
     advance() {
       if (memoryTime !== null || reveal !== null) return "idle";
@@ -241,11 +249,10 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       if (blocked) return;
       if (reveal !== null) {
         reveal += dt;
-        stage.reveal(reveal);
+        stage.reveal(reveal, () => this.skipReveal());
         if (reveal < 4.6) return;
-        reveal = null;
-        stage.end("reveal");
-        story.apply({wild_reveal:true});
+        this.skipReveal();
+        return;
       }
       if (state.player.defeated) {
         stage.pose(null, 0, 0);

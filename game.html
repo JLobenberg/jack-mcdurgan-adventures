@@ -18,6 +18,9 @@
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
     .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
     #stage.remembering > :is(#upper-hud, #abilities, #mug, #hearts, #say, #chapter, #hint) { visibility: hidden; }
+    .skip-reveal { position:absolute; bottom:4%; right:4%; z-index:6; color:#ffe4a0;
+      background:#112822; border:1px solid #ce9e55; font:700 calc(7px * var(--s)) var(--game-font);
+      padding:.45em .9em; pointer-events:auto; cursor:pointer; }
     .valley-reveal { position:absolute; inset:0; z-index:4; pointer-events:none; display:grid;
       align-content:center; justify-items:center; color:#ffe4a0; text-shadow:0 .08em .14em #071913;
       font:bold calc(23px * var(--s)) Georgia,serif; }

@@ -240,17 +240,18 @@ export const lines = {
     ["Publican", "Haven't got that either."],
     ["Jack", "Your WORST pint!"],
     ["Publican", "Sir, we haven't had a delivery in weeks."],
-    ["Jack", "I have fallen through the floor of a perfectly good pub, been assaulted by poultry, and befriended a dead man."],
+    ["Jack", "I have fallen through the floor of a perfectly good pub, been assaulted by poultry, and befriended a dead man.",
+      { crossed: "One pint back home. I woke in a labyrinth, got out into this valley and made a friend." }],
     ["Melvin", "Hello."],
     ["Jack", "And now you're telling me there's not a drop of beer in the entire establishment?"],
-    ["Publican", "That's correct."],
-    ["Jack", "Right. Who's responsible?"],
+    ["Publican", "That's correct.", { crossed: "Afraid so. What was in that pint of yours?" }],
+    ["Jack", "Right. Who's responsible?", { crossed: "No idea. Who brings the beer here?" }],
     ["Publican", "If you hear two knocks and then a third, come and get me."],
     ["Jack", "Why?"],
     ["Publican", "Nell. She drives the brewery cart. She went missing on her last round."],
     ["Melvin", "You still have her glass out."],
     ["Publican", "I set it out every morning. Her friend on Eastern Lane still bakes her a pie. Ask him."],
-    ["Publican", "Mind the step on your way out."],
-    ["Jack", "Is it attached?"]
+    ["Publican", "Mind the step on your way out.", { crossed: "And the way out’s straight behind you." }],
+    ["Jack", "Is it attached?", { crossed: "Lovely. Last time I needed a way out, I had to fight for it." }]
   ]
 };

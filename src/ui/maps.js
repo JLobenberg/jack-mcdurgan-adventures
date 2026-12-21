@@ -6,10 +6,12 @@ import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
 const oldTown = "schnitzelfritz_01";
 const wild = {
   wild_grove: [54, 110],
-  wild_pass: [54, 66],
-  wild_fork: [150, 66],
-  wild_court: [246, 66],
-  wild_gate: [246, 22]
+  wild_pass: [150, 110],
+  wild_fork: [246, 110],
+  wild_mill: [246, 66],
+  wild_court: [150, 66],
+  wild_basin: [54, 66],
+  wild_gate: [54, 22]
 };
 function outdoors(id) {
   const room = companyRooms[id];

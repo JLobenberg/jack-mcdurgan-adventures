@@ -181,7 +181,7 @@ export function createFieldGuide(state, story) {
         fought: story.get("co_chicken")
       };
       if (!ui.blocked && safe && injured && context.wounded && context.victory && !story.get("lesson_heal")) {
-        if (!countOf(p.inventory, "pub_pretzel") && !addItem(p.inventory, "pub_pretzel").ok) context.victory = false;
+        if (!countOf(p.inventory, "pub_pretzel") && (state.room.dungeon?.style === "wild" || !addItem(p.inventory, "pub_pretzel").ok)) context.victory = false;
       }
       context.hasFood = countOf(p.inventory, "pub_pretzel") > 0;
       const lesson = lessons.update(context);
