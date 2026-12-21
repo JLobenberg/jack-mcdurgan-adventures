@@ -193,3 +193,38 @@ test("the guard rejects buffered swings and cooldowns still run in full", () => 
   step(s, IDLE, DT);
   assert.equal(s.player.attack.kind, "spill");
 });
+
+test("Pilot receiver accepts flank grazes without extending tankard reach forward or behind", async () => {
+  const {buildEnemy,ENEMIES}=await import("../src/sim/enemies.js");
+  const {brewhandPilotRooms,BREWHAND_PILOT}=await import("../src/data/world/brewhandPilot.js");
+  const {brewhandForkRooms}=await import("../src/data/world/brewhandFork.js");
+  const {tryStartAttack,tickAttack,ATTACKS}=await import("../src/sim/attacks.js");
+  const spec=brewhandPilotRooms[BREWHAND_PILOT].enemies[0];
+  const plain={...spec,duel:false}, dot=Math.SQRT1_2;
+  const check=(dx,dy,enemy=spec,f={x:0,y:-1},kind="tankard",mug="wooden_tankard",swapAfterStart)=>{
+    const p={x:3,y:4,facing:f,loadout:{mug}};
+    const t=buildEnemy({...enemy,x:p.x+f.x*dx-f.y*dy,y:p.y+f.y*dx+f.x*dy});
+    assert.equal(t.radius,ENEMIES.brewhand.radius);
+    assert.ok(tryStartAttack(p,kind));
+    if (swapAfterStart) p.loadout.mug=swapAfterStart;
+    p.attack.t=ATTACKS[kind].windup;
+    const hit=tickAttack(p,[t]).length;
+    assert.equal(tickAttack(p,[t]).length,0);
+    return hit;
+  };
+  assert.equal(check(.9,1.03,plain),1);
+  assert.equal(check(.9,1.12,plain),0);
+  for (const dy of [-1.12,1.12]) assert.equal(check(.9,dy),1);
+  assert.equal(check(.9,1.19),0);
+  for (const mug of ["pewter_stein","chipped_pub_glass","hopglass_decanter"])
+    assert.equal(check(.9,1.12,spec,{x:0,y:-1},"tankard",mug),0);
+  assert.equal(check(.9,1.12,spec,{x:0,y:-1},"tankard","wooden_tankard","pewter_stein"),1);
+  assert.equal(check(.9,1.12,spec,{x:0,y:-1},"tankard","pewter_stein","wooden_tankard"),0);
+  assert.equal(check(1.94,0),1);
+  assert.equal(check(1.96,.08),0);
+  assert.equal(check(1.96,0),0);
+  assert.equal(check(-.03,.1),0);
+  assert.equal(check(.9,1.12,spec,{x:dot,y:-dot}),1);
+  assert.equal(check(0,2.5,spec,{x:0,y:-1},"splash"),0);
+  assert.ok(!Object.values(brewhandForkRooms).some(r=>r.enemies.some(e=>e.tankardReceiverPad)));
+});

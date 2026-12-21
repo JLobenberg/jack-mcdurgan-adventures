@@ -80,6 +80,8 @@ export function buildEnemy(spec) {
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
+      ...(spec.kind === "brewhand" && spec.duel && spec.tankardReceiverPad
+        ? {tankardReceiverPad:spec.tankardReceiverPad} : {}),
       radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: spec.practiceTarget ? {...spec.facing} : { x: 0, y: 1 },
       ...(spec.practiceTarget ? {practiceTarget:true} : {}), mode: "idle", // idle | chase | attack | stun | dead

@@ -92,6 +92,7 @@ export function tryStartAttack(player, kind, mods = {}) {
   if (player.cooldowns[kind] > 0) return false; // still cooling down
   player.cooldowns[kind] = def.cooldown || 0;
   player.attack = {
+    ...(kind === "tankard" && player.loadout?.mug === "wooden_tankard" ? {woodenReceiver:true} : {}),
     kind, t: 0, facing: { x: player.facing.x, y: player.facing.y }, hit: [],
     damage: mods.damage ?? def.damage, reach: def.reach * (mods.reach ?? 1), radius: def.radius,
     drink: mods.drink || null, vs: mods.vs || null
@@ -102,6 +103,17 @@ export function tryStartAttack(player, kind, mods = {}) {
 // The same tag bonus drives damage and the heavy impact sound.
 export function hitMultiplier(attack, target) {
   return attack.vs && target.tags?.some(tag => attack.vs.tags.includes(tag)) ? attack.vs.mul : 1;
+}
+
+// Optional Brewhand Pilot receiver: expand laterally, not beyond the tankard’s reach.
+function overlapsReceiver(player, attack, box, target) {
+  const dx = target.x-box.x, dy = target.y-box.y, limit = box.r+target.radius;
+  if (!attack.woodenReceiver || !target.tankardReceiverPad) return Math.hypot(dx,dy) <= limit;
+  const {x,y} = attack.facing;
+  if ((target.x-player.x)*x + (target.y-player.y)*y <= 0) return false;
+  const along = dx*x+dy*y;
+  const across = Math.max(0,Math.abs(dx*y-dy*x)-target.tankardReceiverPad);
+  return Math.hypot(along,across) <= limit;
 }
 
 // Advance the swing by one tick; on "active" ticks, damage every target the hitbox overlaps
@@ -115,7 +127,7 @@ export function tickAttack(player, targets) {
   if (box) {
     for (const tg of targets) {
       if (tg.hp <= 0 || a.hit.includes(tg.id)) continue;
-      if (Math.hypot(tg.x - box.x, tg.y - box.y) <= box.r + tg.radius) {
+      if (overlapsReceiver(player,a,box,tg)) {
         a.hit.push(tg.id);
         const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
         if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(0, tg.hp - dmg);
