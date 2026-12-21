@@ -66,3 +66,47 @@ to check leads. Neither quest changes a door condition or the ending.
   the Bridge Road cart in any order. Confront the seller east of the
   square and report back for four Schnitzelcoins and nonexclusive membership.
   Check that repeat visits after a reload give no additional payment.
+
+## A Matter of Taste · Test Campaign 3 only
+
+Development → Tasting Vault · Practice starts at the Dry Tap with both
+companions and the freight road available. Its URL is
+`?campaign=test3&slice=taste&skiptitle=1`. Progress stays in the tab under
+`jack.play.test3.taste`. Reload during play to resume. Start Practice
+again from the menu for a clean run. The healing lesson is skipped in
+this seed so it won't interrupt the duel.
+
+For normal progression, use Development → Test Campaign 3. Once Farty
+joins, speak to either brewer at the east table, including after supper.
+Declining leaves the offer available. The usual requirements for freight
+still apply. Get Granny’s recipe, visit the mayor, then collect the hops
+and spring water in the Rotten Woods.
+
+### Playtest route
+
+1. Take the eastern freight road. From the Receiving Halls entrance,
+   head northeast to the Survey Office. Follow the tasting inscription
+   south. The annex occupies the same floor. Check map discovery before
+   and after entering.
+2. Read the docket in the east alcove and set the cask. A wrong setting
+   permits another try. The gallery lies west. Retreat through the open
+   grille to disengage, then try blocking or dodging the steward’s swing
+   and countering. The steward drops no loot.
+3. Inspect the west locker with a full backpack. Check the notebook
+   under Key Items and listen to the party. Draw the bolt from inside
+   and continue west to the entrance or return through Survey.
+4. Return to the Dry Tap. Choose a verdict, reload and speak to the other
+   brewer. Check the follow-up and a net gain of seven Schnitzelcoins.
+
+`src/data/bitterRivals.js` extends a private copy of The Last Round only
+for the resolved test3 campaign. `src/data/tastingVault.js` adds geometry
+and a local encounter to that copy after acceptance. The journal uses
+the existing optional quest list. No compass override is installed.
+The notebook is protected story evidence. No inventory slot or change
+to the shared item catalog is needed.
+
+The normal Test Campaign 3 checkpoints cover `tc3_bitter_` flags for
+accepted, clue, calibrated, fight, book, spoken, bolt and paid. The
+verdict is saved with payment. Existing Underworks loot flags and
+`uw_complete` cannot substitute for these milestones. Run
+`node --test test/bitterRivals.test.js` for the focused regression suite.

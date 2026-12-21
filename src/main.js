@@ -82,6 +82,8 @@ const params = new URLSearchParams(location.search);
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
+const rivals = campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
+const tasting = !!rivals && params.get("slice") === "taste";
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
@@ -97,8 +99,8 @@ const devStory = campaign.id === "test2" || campaign.id === "test3";
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !adventure && params.get("newgame") === "1";
-const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
-const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
+const saves = tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
@@ -107,16 +109,17 @@ if (newGame) {
   saves?.clear();
 }
 const permanent = newGame ? null : saves?.read();
-const session = createSession(campaign.id + "." + (saves?.id || 0), permanent?.runId);
+const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), permanent?.runId);
 const playback = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
 const route = adventure ? saves.route : campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
 const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
 const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
-const round = route === LAST_ROUND ? lastRound : null;
+const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
-const world = routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
+const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
+const world = rivals ? rivals.buildWorld(seed,characters,portraits) : routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
 const registry = routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
@@ -137,7 +140,7 @@ const debugRoom = !devStory && !round && registry[params.get("room")];
 const candidate = debugRoom || registry[rawSave?.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[round ? PROLOGUE_START : campaign.start]);
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
 if (adventure) state.route = route;
 if (started) beginSession();
@@ -239,6 +242,7 @@ if (isSkinned(skin)) {
 const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
 if (loaded) { story.load(loaded.story); }
+else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
 // Starter kits replace the default glass. Restore saved equipment separately
 // from the highest story tier before clamping the shared drink reservoir.
@@ -659,7 +663,7 @@ function goToRoom(to) {
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the two Dev stories save room arrivals to durable storage.
-  if (devStory && !saves.write(save) && !saves.isCurrent(save)) {
+  if (devStory && saves && !saves.write(save) && !saves.isCurrent(save)) {
     flash(campaign.label + " checkpoint failed. Check browser storage.");
     return;
   }
@@ -732,6 +736,10 @@ let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (leaving) return;
+  if (action === "taste") {
+    leave(location.pathname + "?campaign=test3&slice=taste&skiptitle=1",true);
+    return;
+  }
   if (action === "title") { titleMenu = mainMenu; return; }
   if (action === "slots") {
     titleMenu = createSlotMenu({
@@ -753,13 +761,13 @@ function titleAction(action) {
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly) {
+    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting) {
       started = true;
       beginSession();
       titleView.hide();
       startGameMusic();
       saveNow();
-      if (devStory && !loaded) manualSave();
+      if (devStory && saves && !loaded) manualSave();
     } else {
       const extra = verb === "continue" ? "skiptitle=1" : "newgame=1";
       leave(`${location.pathname}?campaign=${id}&${extra}`, true);
@@ -772,7 +780,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, retry:cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -786,7 +794,7 @@ function manualSave() {
 function exitToTitle() {
   session.clear();
   syncShell("");
-  leave(devStory ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
+  leave(devStory && !tasting ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
 }
 function openPause() {
   if(daybreak) return;
@@ -900,6 +908,8 @@ function drawInventory() {
     return;
   }
   const v = invMenu.view();
+  if (rivals && story.get("tc3_bitter_book") && !story.get("tc3_bitter_paid"))
+    v.keyItems.push({name:"Tasting Notebook",tip:"The Master’s Tasting Notebook · Return to the brewers",color:"#845128",mark:"N"});
   discardShown = invMenu.warning;
   const liquid = DRINKS.find(d => d.id === loadout.drink) || DRINKS[0];
   const header = {
@@ -1241,17 +1251,17 @@ function padPress(b) {
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health. Only manualSave commits progress to the named slot.
 let lastStoryVersion = story.version, sinceSave = 0;
-const roundCheckpoint = devStory ? round?.watchRoundCheckpoints(story) : null;
+const roundCheckpoint = devStory && saves ? round?.watchRoundCheckpoints(story) : null;
 function saveNow() { if (started && !leaving) session.write(makeSave(state, story), music.introTime); }
 if (started && !resume) {
   saveNow();
-  if (devStory && !loaded) manualSave();
+  if (devStory && saves && !loaded) manualSave();
 }
 function autosave(dt) {
   const completed = roundCheckpoint?.();
   if (completed) {
     const result = manualSave();
-    hud.say(result === "Game saved" ? completed + " complete · Checkpoint saved" : result, 3800);
+    hud.say(result === "Game saved" ? (completed.notice ?? completed + " complete") + " · Checkpoint saved" : result, 3800);
   }
   sinceSave += dt;
   if (story.version !== lastStoryVersion || sinceSave >= 5) { lastStoryVersion = story.version; sinceSave = 0; saveNow(); }
@@ -1352,6 +1362,7 @@ function frame(now) {
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => {
     if (mechanisms && !state.player.defeated) tickMechanisms(state,story);
+    if (rivals && room.id === "uw_1") rivals.tendVault(state);
     step(state, actions.consume(held), dt);
   });
 

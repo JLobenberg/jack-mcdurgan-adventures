@@ -28,7 +28,7 @@ const fixtures = {
   dry_settling: { west: sideBolt, north: bolt }, dry_vats: { north: iron },
   dry_vault: { north: bolt, east: sideIron },
   dry_root_v2: cellar, dev_root_cellar_v2: cellar,
-  uw_1: { partition: sideIron },
+  uw_1: { partition: sideIron, tc3_bitter_grille: narrow, tc3_bitter_bars: sump },
   uw_2: { sump, bypass: sideIron, freight: sideIron, east_regulator: sideIron },
   dev_crawl_pipe: { north: iron }, dev_crawl_casks: { north: iron },
   dev_crawl_sluice: { north: iron }, dev_crawl_fork: { north: iron },

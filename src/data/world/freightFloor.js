@@ -33,16 +33,7 @@ export function freightFloor(number,name,w,h,x,y,chambers,passages) {
       const nearest=[...floor].reduce((best,c,i)=>c==="." && Math.abs(x-i)<Math.abs(x-best)?i:best,-1000);
       return [nearest+.5,y];
     }).filter(([x])=>x>0);
-    // Coalesce vertical runs of equal width instead of thousands of boxes.
-    const runs=new Map();
-    plan.rows.forEach((row,y)=>{
-      for(const m of row.matchAll(/#+/g)) {
-        const w=m[0].length,x=m.index+w/2,k=x+"/"+w,b=runs.get(k);
-        if(b && b.y+b.h/2===y) {b.y+=.5;b.h++;continue;}
-        const wall={x,y:y+.5,w,h:1,kind:"wall"};
-        runs.set(k,wall);r.barriers.push(wall);
-      }
-    });
+    r.barriers.push(...floorWalls(plan.rows));
     return r;
   }
   function fixture(kind,x,y,flag,extra={}) {
@@ -88,4 +79,19 @@ export function freightFloor(number,name,w,h,x,y,chambers,passages) {
     r.exits.push({id,x,y,w:3,h:2,to,when,lockedMessage});
   }
   return {r,plan,finish,fixture,device,gate,group,posts,vent,breakable,stairs};
+}
+
+export function floorWalls(rows) {
+  const walls=[];
+  // Coalesce vertical runs of equal width instead of thousands of boxes.
+  const runs=new Map();
+  rows.forEach((row,y)=>{
+    for(const m of row.matchAll(/#+/g)) {
+      const w=m[0].length,x=m.index+w/2,k=x+"/"+w,b=runs.get(k);
+      if(b && b.y+b.h/2===y) {b.y+=.5;b.h++;continue;}
+      const wall={x,y:y+.5,w,h:1,kind:"wall"};
+      runs.set(k,wall);walls.push(wall);
+    }
+  });
+  return walls;
 }

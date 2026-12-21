@@ -97,7 +97,8 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Campaign 2","Test Campaign 3","Test Dungeons","Wild Labyrinth","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Campaign 2","Test Campaign 3","Test Dungeons","Wild Labyrinth","Tasting Vault · Practice","Back"]);
+  assert.equal(menu.pick(7),"taste");
   assert.equal(menu.pick(6),"new:labyrinth");
   assert.equal(menu.pick(3),"new:test2");
   assert.equal(menu.pick(4),"new:test3");
