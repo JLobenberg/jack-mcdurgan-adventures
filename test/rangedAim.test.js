@@ -143,7 +143,7 @@ test("nonattacking ring survives; buffered release starts exactly one nonhoming 
   assert.equal(s.projSeq,undefined);
   const f={x:Math.SQRT1_2,y:Math.SQRT1_2};
   assert.equal(action.finish("keys",90).aimed,false);
-  input.press("ranged",{}, {decanterShot:true,shotDirection:f});
+  input.press("ranged",{}, {shotDirection:f});
   // Release is accepted with no sim needed. Next single tick starts and launches exactly one shot.
   step(s,input.consume(clock),1/60);
   assert.equal(s.projSeq,1);
@@ -168,7 +168,7 @@ test("Decanter releases facing on the next tick, without redirecting the shot or
     return s;
   };
   const dt=1/60, right={x:1,y:0};
-  const shot={press:{action:"ranged",decanterShot:true,shotDirection:right}};
+  const shot={press:{action:"ranged",shotDirection:right}};
   const s=setup(room);
   step(s,shot,dt);
   assert.equal(s.projectiles.length,1);
@@ -185,7 +185,7 @@ test("Decanter releases facing on the next tick, without redirecting the shot or
   const still=setup(room); step(still,shot,dt);
   for(let i=0;i<35;i++)step(still,{},dt);
   assert.deepEqual(still.player.facing,right,"idle keeps the initial shot facing");
-  // Even with the Decanter press metadata, a normal room retains its stock movement lock.
+  // Even with a selected direction, a normal room retains its stock movement lock.
   const normal=setup({...room,decanterAim:false});
   step(normal,shot,dt);
   for(let i=0;i<=ATTACKS.spill.windup;i++)step(normal,{moveY:-1},dt);
@@ -296,7 +296,7 @@ test("only the Decanter gets 20% extra travel, and aim uses the same limit",asyn
     s.player.loadout.ownedWeapons.push(vessel.id);
     equipWeapon(s.player.loadout,vessel.id);
     s.player.facing=f;
-    step(s,{press:{action:"ranged",decanterShot:true,shotDirection:f}},1/60);
+    step(s,{press:{action:"ranged",shotDirection:f}},1/60);
     const shot=s.projectiles[0];
     for(let i=0;i<85;i++)step(s,{},1/60);
     return {s,shot};
@@ -411,10 +411,12 @@ test("Adventure and Development share battle rules on entry, restore and retry w
   assert.ok(aim.enemies.every(e=>!e.duel&&!e.tankardReceiverPad),"stationary aim dummies stay inert");
   const wooden=createState(preview,props);
   wooden.player.facing={x:0,y:-1};
-  step(wooden,{press:{action:"ranged",decanterShot:true,shotDirection:{x:1,y:0}}},dt);
-  assert.equal(wooden.projectiles.length,0,"non-Decanter keeps normal windup even with Decanter press metadata");
+  step(wooden,{press:{action:"ranged",shotDirection:{x:1,y:0}}},dt);
+  assert.equal(wooden.projectiles.length,0,"aiming preserves normal windup");
   assert.equal(wooden.player.attack.range,7);
-  assert.deepEqual(wooden.player.attack.facing,{x:0,y:-1});
+  assert.deepEqual(wooden.player.attack.facing,{x:1,y:0});
+  for (let i=0;i<ATTACKS.spill.windup;i++) step(wooden,{},dt);
+  assert.equal(wooden.projectiles[0].dx,1);
 });
 
 test("journal guides Development puzzles and notices only changed goals rather than arbitrary story edits",async()=>{

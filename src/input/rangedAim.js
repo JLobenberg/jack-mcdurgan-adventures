@@ -1,6 +1,6 @@
 import { rayHitsBox } from "../sim/collision.js";
 
-// Decanter tap/hold controller. A cancelled press never becomes a shot.
+// Beer Blast tap/hold controller. A cancelled press never becomes a shot.
 export const AIM_HOLD_MS = 200;
 const ALIGNMENT_TOLERANCE = 7 * Math.PI / 180;
 export function createRangedAim() {

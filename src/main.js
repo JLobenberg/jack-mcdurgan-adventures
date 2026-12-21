@@ -902,7 +902,7 @@ const shootMove = document.getElementById("shoot-move");
 const touchMove = {moveX:0,moveY:0};
 let touchStick = null;
 const shootFacing = () => state.player.facing;
-const canShoot = () => !pausedForUI() && !state.player.defeated && loadout.mug === "hopglass_decanter";
+const canShoot = () => !pausedForUI() && !state.player.defeated;
 function aimList(facing = shootFacing()) {
   const d = ATTACKS.spill.projectile;
   return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
@@ -923,7 +923,7 @@ function releaseShot(source, direction) {
   const tapFacing = length ? {x:direction.moveX/length,y:direction.moveY/length} : f;
   const shotDirection = shot.aimed ? chooseAim(aimList(),shot.selected)?.direction || f
     : aimList(tapFacing)[0]?.direction || tapFacing;
-  actions.press("ranged",{}, { decanterShot:true, shotDirection });
+  actions.press("ranged",{}, { shotDirection });
 }
 {
   let finger = null;
@@ -978,7 +978,7 @@ function clearActions() {
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
   if (action === "dodge" && !dialogueInput.allowWorldPress(true)) return;
-  if (action === "ranged" && loadout.mug === "hopglass_decanter") {
+  if (action === "ranged") {
     shoot.begin("keys",performance.now());
     return;
   }
@@ -1262,7 +1262,7 @@ function frame(now) {
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
     shootControls.hidden = paused || !canShoot();
-    shootMove.hidden = paused || (!shootTest && !canShoot());
+    shootMove.hidden = shootControls.hidden;
     chapter.hidden = !aiming;
     if (aiming) {
       const touch = !padMode && matchMedia("(pointer:coarse)").matches;

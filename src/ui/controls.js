@@ -10,7 +10,7 @@ const bindings = [
   ["Tankard check", "T", "Click left stick (LS)"],
   ["Tankard Smack · eight directions", "Z", "X", "Combat"],
   ["Beer Blast (free shot)", "X", "RB"],
-  ["Hopglass Decanter · aim", "Hold X · arrows select · release to fire", "Hold RB · D-pad selects · release to fire"],
+  ["Beer Blast · aim", "Hold X · arrows select · release to fire", "Hold RB · D-pad selects · release to fire"],
   ["Brewhand counter", "Block or dodge, then Z", "Block or dodge, then X"],
   ["Foam Splash (2 drink charges)", "C", "RT"],
   ["Dodge", "Space", "B"],

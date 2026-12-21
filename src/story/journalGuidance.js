@@ -12,7 +12,7 @@ export function testJournalGoal({room,story,kind,complete=false,padMode=false}) 
   if (kind === "aim") {
     const ranged = padMode ? "RB" : "X";
     return {test:true,title:"4-Axis Combat",
-      text:`Equip the Hopglass Decanter. Tap ${ranged} to shoot toward the target you face; hold ${ranged} to aim, use ${padMode ? "the D-pad" : "the arrow keys"} to change target, then release.`,
+      text:`Every vessel can aim. Tap ${ranged} to shoot toward the target you face; hold ${ranged} to aim, use ${padMode ? "the D-pad" : "the arrow keys"} to change target, then release.`,
       task:`Move in eight directions. ${padMode ? "X smacks · LB blocks · B dodges · RT uses Foam Splash." : "Z smacks · Shift blocks · Space dodges · C uses Foam Splash."}`};
   }
   if (kind === "pilot") {
