@@ -24,7 +24,8 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
     if (screen === "development") return [...standalone.map(campaignItem),
-      ...(dungeons.length ? [{id:"dungeons",label:"Test Dungeons"}] : []), { id:"back",label:"Back" }];
+      ...(dungeons.length ? [{id:"dungeons",label:"Test Dungeons"}] : []),
+      ...dungeons.filter(c=>c.id==="labyrinth").map(campaignItem), { id:"back",label:"Back" }];
     if (screen === "dungeons") return [...dungeons.map(campaignItem), {id:"back",label:"Back"}];
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
     if (screen === "campaign") return [{ id: "continue", label: "Continue" }, { id: "ask-erase", label: "New Game" }, { id: "back", label: "Back" }];

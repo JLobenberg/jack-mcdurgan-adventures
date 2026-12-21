@@ -97,7 +97,8 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Dungeons","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Dungeons","Wild Labyrinth","Back"]);
+  assert.equal(menu.pick(4),"new:labyrinth");
   assert.equal(menu.pick(1),"new:brewhand-pilot");
   assert.equal(menu.pick(2),"new:ranged-aim-test");
   menu.pick(3);
@@ -124,7 +125,7 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   assert.equal(menu.view().screen,"main");
 });
 
-test("Wild Labyrinth always starts at the playable grove, even with stale save data", async () => {
+test("Wild Labyrinth always starts in the Halls, even with stale save data", async () => {
   const { CAMPAIGNS, campaignById } = await import("../src/data/campaigns.js");
   const { companyRooms } = await import("../src/data/company.js");
   const { openingMusic } = await import("../src/data/music.js");
