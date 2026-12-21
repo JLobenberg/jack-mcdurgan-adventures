@@ -1,3 +1,8 @@
+import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
+import { countOf, addItem, BACKPACK_FULL_MESSAGE } from "../src/sim/inventory.js";
+import { guardCapacity } from "../src/sim/attacks.js";
+import { stepHazards } from "../src/sim/hazards.js";
+import { stepEnemies } from "../src/sim/enemies.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { site, battle } from "../src/data/world/sites.js";
@@ -9,7 +14,7 @@ import { companyRooms } from "../src/data/company.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
 import { wavesCleared } from "../src/sim/waves.js";
-import { recordVisit, worldMap } from "../src/ui/maps.js";
+import { cellarMap, recordVisit, worldMap } from "../src/ui/maps.js";
 import { indexDefs } from "../src/sim/props.js";
 import { readFileSync } from "node:fs";
 import { syncParty } from "../src/sim/party.js";
@@ -98,4 +103,119 @@ for (const id of ["dry_vats","dry_vault"]) test("party can clear " + id + " usin
     assert.ok(!p.defeated);
   }
   assert.ok(wavesCleared(state));
+});
+
+test("cellar survey distinguishes visited rooms and conceals the service route until opened", () => {
+  const story = createStory();
+  recordVisit(story,"dry_root");
+  recordVisit(story,"dry_survey");
+  const map = () => cellarMap(story,"dry_survey");
+  assert.equal(map().nodes.length,2);
+  story.apply({root_survey:true});
+  assert.equal(map().nodes.length,7);
+  assert.equal(map().nodes.filter(n => n.visited).length,2);
+  assert.equal(map().nodes.find(n => n.current).key,"dry_survey");
+  assert.equal(map().routes.length,6);
+  assert.equal(map().routes.filter(r => r.locked).length,4);
+  story.apply({root_return:true});
+  assert.equal(map().routes.length,7);
+  assert.ok(map().routes.some(r => r.a.key==="dry_pump" && r.b.key==="dry_settling" && !r.locked));
+});
+
+test("settling tank can be revisited to recover the key without any optional detours", () => {
+  const room = companyRooms.dry_settling;
+  const story = createStory({root_air:true,root_drain:true,root_waves:true});
+  const state = createState(room,defs);
+  installMechanisms(state,story);
+  assert.ok(!state.interactables.some(t => t.id==="guardian-key"));
+  const unlocked = side => story.matches(room.exits.find(z => z.id===side).when);
+  assert.ok(unlocked("south") && !unlocked("north") && !unlocked("west"));
+  const talk = id => {
+    const dialogue = createDialogue({conversations:room.conversations,story});
+    assert.ok(dialogue.open(id));
+    while (dialogue.isOpen) { dialogue.update(60); dialogue.advance(); }
+  };
+  talk("settle");
+  const restored = createState(room,defs);
+  const save = sanitizeSave(makeSave(state,story),room,5);
+  story.load(save.story);
+  installMechanisms(restored,story);
+  restoreState(restored,save);
+  assert.ok(restored.gates.find(g => g.id==="channel").open);
+  assert.ok(restored.interactables.some(t => t.id==="guardian-key"));
+  assert.ok(!unlocked("north"));
+  talk("guardian-key");
+  assert.ok(unlocked("north") && !unlocked("west"));
+  talk("service");
+  assert.ok(unlocked("west"));
+  assert.ok(story.matches(companyRooms.dry_pump.exits.find(z => z.id==="east").when));
+});
+
+test("full packs leave the apron unclaimed, old vault victories retain the hoist and guard bonus survives reload", () => {
+  const room = companyRooms.dry_vault;
+  const state = createState(room,defs);
+  const story = createStory({root_done:true,got_root_cache_0:true});
+  const inv = state.player.inventory;
+  assert.ok(addItem(inv,"hops",100).ok);
+  const old = sanitizeSave(makeSave(state,story),room,5);
+  story.load(old.story);
+  assert.ok(story.matches({root_settled:true,root_guardian_key:true,got_root_cache_0:true}));
+  installMechanisms(state,story);
+  const claim = () => useDevice(state,story,state.interactables.find(i => i.id==="root_apron"));
+  assert.equal(claim(),BACKPACK_FULL_MESSAGE);
+  assert.ok(story.matches(room.exits.find(z => z.id==="north").when));
+  assert.ok(!story.get("root_apron") && !state.opened.has("root_apron"));
+  inv.backpack[0] = null;
+  assert.equal(guardCapacity(state.player),5);
+  claim();
+  assert.equal(claim(),"Already collected");
+  const saved = sanitizeSave(makeSave(state,story),room,5);
+  assert.ok(saved.story.flags.root_apron);
+  const next = createState(room,defs);
+  restoreState(next,saved);
+  restoreVictories(next,story);
+  respawn(next);
+  assert.equal(next.enemies.length,0);
+  assert.equal(countOf(next.player.inventory,"cellar_apron"),1);
+  assert.equal(next.player.guard,6);
+  assert.equal(guardCapacity(next.player),6);
+});
+
+test("cracked masonry hides a single component, separate from the original brass tap", () => {
+  const room = companyRooms.dry_stores;
+  const story = createStory({root_key:true,got_root_cache_0:true});
+  const state = createState(room,defs);
+  installMechanisms(state,story);
+  const stash = () => state.interactables.find(i => i.id==="root_stave");
+  assert.equal(stash(),undefined);
+  state.targets.find(t => t.id==="seam").hp = 0;
+  tickMechanisms(state,story);
+  assert.ok(stash());
+  useDevice(state,story,stash());
+  useDevice(state,story,stash());
+  assert.equal(countOf(state.player.inventory,"oak_stave"),1);
+  assert.equal(countOf(state.player.inventory,"brass_tap"),0);
+  assert.equal(room.pickups.find(p=>p.kind==="brass_tap").id,"root_cache_0");
+});
+
+test("Guardian vents telegraph, alternate axes at half health, and stop on defeat", () => {
+  const s = createState(companyRooms.dry_vault,defs);
+  const boss = s.enemies[0];
+  assert.equal(boss.maxHp,16);
+  boss.hp = 8;
+  boss.rootTimer = 1;
+  stepEnemies(s,1/60);
+  assert.equal(s.hazards.length,3);
+  assert.equal(new Set(s.hazards.map(h=>h.y)).size,1);
+  for (let i=0;i<54;i++) stepHazards(s);
+  assert.equal(s.player.hp,5);
+  stepHazards(s);
+  assert.equal(s.player.hp,4);
+  for (let i=0;i<24;i++) stepHazards(s);
+  boss.rootTimer = 1;
+  stepEnemies(s,1/60);
+  assert.equal(new Set(s.hazards.map(h=>h.x)).size,1);
+  boss.hp = 0;
+  stepHazards(s);
+  assert.equal(s.hazards.length,0);
 });

@@ -9,6 +9,9 @@ export const DEFAULT_WEAPON = "chipped_pub_glass"; // the equipped weapon is the
 export const DEFAULT_DRINK_MODE = "lager";
 
 export const ITEMS = [
+  { id:"root_stores_key", name:"Keeper’s Brass Key", keyItem:true, maxStack:1, color:"#ce8b32", mark:"K", tip:"Opens Bonded Stores west of the pumps." },
+  { id:"root_guardian_key", name:"Guardian Key", keyItem:true, maxStack:1, color:"#ce8b32", mark:"K", tip:"Opens the Deep Vault north of the settling tank." },
+  { id:"cellar_apron", name:"Cellar Workman’s Apron", maxStack:1, color:"#a5552d", mark:"A", tip:"Worn automatically while carried. Maximum guard +1." },
   { id: "hops", name: "Hops", maxStack: 10, color: "#6fae3a", mark: "H", tip: "Bitter green cones. Combine with water to brew." },
   { id: "water", name: "Water", maxStack: 10, color: "#4a90d9", mark: "W", tip: "Clean enough. Combine with hops to brew." },
   { id: "fresh_foam_refill", name: "Fresh Foam Refill", maxStack: 5, color: "#e8b630", mark: "F", tip: "Fresh foam in a mug. Use it to top up the mug (+2).", use: { topUp: 2 } },
@@ -50,6 +53,6 @@ export const PICKUP_ITEMS = {
 export const COUNTER_ITEMS = { garden_pretzels: "pub_pretzel", garden_foam: "fresh_foam_refill", hops: "hops", water: "water" };
 
 // A story flag that hands over a key item (it appears in keyItems with a toast the first time the flag is true).
-export const KEY_ITEM_FLAGS = { dry_key: "master_tap_key", q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };
+export const KEY_ITEM_FLAGS = { root_key: "root_stores_key", root_guardian_key: "root_guardian_key", dry_key: "master_tap_key", q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };
 // A key item handed back leaves the pocket when this flag turns on (and is not granted again): the ledger goes back to Melvin.
 export const KEY_ITEM_RETIRE_FLAGS = { mason_ledger: "q_ledger_done" };

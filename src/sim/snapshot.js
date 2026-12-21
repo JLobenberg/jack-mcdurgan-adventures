@@ -3,7 +3,7 @@
 
 import { enemyPhase } from "./enemies.js";
 import { capacity } from "./loadout.js";
-import { ATTACKS, DODGE, GUARD, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
+import { ATTACKS, DODGE, GUARD, guardCapacity, attackTotal, phaseAt, phaseProgress, hitboxAt } from "./attacks.js";
 import { ENEMIES } from "./enemies.js";
 import { wavesCleared } from "./waves.js";
 
@@ -18,7 +18,7 @@ export function snapshot(state) {
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
-    gates: state.gates.map((g) => ({ id: g.id, x: g.x, y: g.y, w: g.w, h: g.h, open: g.open })),
+    gates: state.gates.map((g) => ({ id: g.id, x: g.x, y: g.y, w: g.w, h: g.h, open: g.open, openWhen: g.openWhen })),
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
@@ -38,7 +38,7 @@ export function snapshot(state) {
       facing: { x: p.facing.x, y: p.facing.y },
       knockTicks: p.knockTicks, defeatedTicks: p.defeated ? state.tick - p.defeatedAt : 0,
       hp: p.hp, maxHp: p.maxHp, invuln: p.invuln, defeated: p.defeated,
-      guard: { lift: Math.min(1, p.guardT / GUARD.raise), value: p.guard, max: GUARD.max, up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
+      guard: { lift: Math.min(1, p.guardT / GUARD.raise), value: p.guard, max: guardCapacity(p), up: p.blocking && p.guardT >= GUARD.raise, raising: p.blocking && p.guardT < GUARD.raise, broken: p.guardBroken > 0 ? p.guardBroken / GUARD.breakTicks : 0 },
       dodge: p.dodge ? { dx: p.dodge.dx, dy: p.dodge.dy, t: p.dodge.t / DODGE.ticks } : null,
       cooldowns: { dodge: (p.cooldowns.dodge || 0) / DODGE.cooldown, splash: (p.cooldowns.splash || 0) / ATTACKS.splash.cooldown, spill: (p.cooldowns.spill || 0) / ATTACKS.spill.cooldown },
       inventory: { equippedWeapon: p.loadout.mug, activeDrinkMode: p.loadout.drink, backpack: p.inventory.backpack.map((s) => (s ? { ...s } : null)), keyItems: [...p.inventory.keyItems] },

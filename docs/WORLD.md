@@ -53,13 +53,25 @@ opens for optional exploration. No Part II mission depends on this detour.
   logging camp to the shrine, or follow the carts northeast to the stone road.
   A smaller mushroom path rejoins the road. A spur south of the barrels
   leads to an iron band. Four groups have separate persistent victory flags.
-- Enter the Root Cellar from the east road. Inspect the stump for the
-  optional store key and the sign for instructions. Go north to the pumps.
-  Vent west before draining east. The optional stores are west of the pumps.
-- Return to the entrance and take the east sluice. Clear two waves, then
-  go north to the Guardian. Victory activates the north hoist in both
-  directions. The shortcut is an elevation change at the northern edge
-  of each map. It does not set any legacy rescue, key or ending flags.
+- Follow the eastern cart road in the Rotten Woods into the Root Cellar.
+  The entrance hall shows the flooded east channel. The optional Survey
+  Office south of the hall adds unexplored rooms to Journal → Cellar.
+  Visit flags are stored per room. The world map keeps one cellar marker.
+- Inspect the stump for the Keeper’s Brass Key. North in the Pump House,
+  vent west before draining east. The optional Bonded Stores west of the
+  pumps retain the Brass Tap pickup and its original `got_root_cache_0`
+  flag. A loose stone among the barrels conceals an Oak Stave.
+- Return south to the drained hall. Cross the channel east to the Vat
+  Floor and clear two waves. North in the Settling Chamber, divert the
+  return pipe, then take the Guardian Key. Both keys use the protected
+  key pocket. Lifting the west bolt opens a two-way pump shortcut.
+- The Deep Vault lies north. The Guardian vents steam under Jack and
+  alternates rows and columns at half health. Victory (`root_done`)
+  opens the north hoist in both directions. The apron chest uses a
+  separate `root_apron` claim. A full backpack leaves the chest intact.
+  Carrying the apron raises guard capacity from five to six.
+- Pre-expansion saves in the vault or with a completed cellar retain
+  access through the new lock. The migration grants no optional loot.
 
 ### Adding sites
 

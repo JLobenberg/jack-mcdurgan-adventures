@@ -61,13 +61,17 @@ export function companyObjective(story, room, padMode = false) {
       dry_fields: "West to town, then north to the woods.",
       dry_village: "Explore the woods beyond the north gate.",
       dry_forest: "Follow the cart road east to the Root Cellar.",
-      dry_root: story.get("root_drain") ? "Take the east sluice to the vats." : "Check the pumps north of the stairs.",
-      dry_pump: story.get("root_drain") ? "South to the stairs. Stores lie west." : "Inspect the two handles by the vats.",
+      dry_root: story.get("root_drain") ? "Take the east sluice to the vats." : "Pumps north · Survey Office south.",
+      dry_survey: story.get("root_survey") ? "Cellar map copied · North to the hall." : "Check the surveyor’s desk.",
+      dry_settling: story.get("root_guardian_key") ? "North to the Deep Vault." : story.get("root_settled") ? "Take the key from the empty tank." : "Divert the return pipe west of the tank.",
+      dry_pump: story.get("root_return") ? "East to the settling tank · Stores west." :
+        story.get("root_drain") ? "South to the sluice · Stores west." :
+        story.get("root_air") ? "Open the east drain." : "Vent the west pipe by the vat.",
       dry_stores: "Return east to the pumps.",
-      dry_vats: story.get("root_waves") ? "North to the Guardian’s vault." : "Clear the vat floor.",
+      dry_vats: story.get("root_waves") ? "North to the Settling Chamber." : "Clear the vat floor.",
       dry_vault: "Dodge the Guardian’s marked strikes."
     })[room] || "Part 1 complete · Explore with your company.";
-    if (story.get("root_done")) text = room === "dry_vault" ? "Take the north hoist to the woods." : "Root Cellar clear · Explore the valley.";
+    if (story.get("root_done")) text = room === "dry_vault" ? (story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.") : "Root Cellar clear · Explore the valley.";
   }
   return {
     number: 1,

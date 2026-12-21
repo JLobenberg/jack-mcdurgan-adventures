@@ -1,3 +1,4 @@
+import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
 import { drawFist, handle } from "./tankard.js";
@@ -48,6 +49,8 @@ export function createRenderer(canvas, room, opts = {}) {
 
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
   const textures = new Map();
+  const covered = [];
+  const channels = [];
   const sceneryFor = { vat: "fermentation-vat", pillar: "celtic-pillar", barrel: "barrel-pair",
     "house-small-a": "irish-cottage", "sign-a": "crooked-signpost" };
   function placeArt(def, x, feet, scale = 1) {
@@ -80,7 +83,7 @@ export function createRenderer(canvas, room, opts = {}) {
     if (tilted) {
       if (p.collisionOnly) continue;
       if (p.chest) {
-        treasure.push({flag:p.chest, shut:placeArt(treasureArt(false),p.x,p.y), open:placeArt(treasureArt(true),p.x,p.y)});
+        treasure.push({cover:p.cover,flag:p.chest, shut:placeArt(treasureArt(false),p.x,p.y), open:placeArt(treasureArt(true),p.x,p.y)});
         continue;
       }
       // Keep explicit quest art, the original ID, footprint and door destinations.
@@ -99,7 +102,8 @@ export function createRenderer(canvas, room, opts = {}) {
       } else if (art.id === "bush-woodland-a" || art.id === "bush-woodland-b") {
         ambient.add("foliage-sway-" + art.id.slice(-1), p.x, p.y);
       } else {
-        placeArt(art, p.x, p.y);
+        const mesh = placeArt(art, p.x, p.y);
+        if (p.cover) covered.push({mesh,flag:p.cover});
         if (art.id === "irish-cottage") ambient.add("chimney-smoke-a", p.x + 1, p.y - 58 / 16);
       }
     } else if (def.blocks) {
@@ -162,6 +166,20 @@ export function createRenderer(canvas, room, opts = {}) {
   // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
   const gateMeshes = new Map();
   for (const g of room.gates || []) {
+    if (g.water) {
+      const tile = document.createElement("canvas");
+      tile.width = g.w * PIXELS_PER_UNIT;
+      tile.height = g.h * PIXELS_PER_UNIT;
+      const surface = inlay(g.x,g.y,g.w,g.h,0xffffff,1);
+      const map = new THREE.CanvasTexture(tile);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.minFilter = map.magFilter = THREE.NearestFilter;
+      map.generateMipmaps = false;
+      surface.material.map = map;
+      channels.push({id:g.id, map, ctx:tile.getContext("2d")});
+      gateMeshes.set(g.id,[]);
+      continue;
+    }
     if (tilted && g.art === "crate") {
       gateMeshes.set(g.id, [placeArt(crateArt(), g.x, g.y + g.h/2)]);
       continue;
@@ -173,7 +191,7 @@ export function createRenderer(canvas, room, opts = {}) {
     if (cellar && g.concealed) {
       const wall = [];
       for (let x=g.x-g.w/2+.5;x<g.x+g.w/2;x++)
-        wall.push(placeArt(cellar["cellar-wall-a"],x,g.y));
+        wall.push(placeArt(cellar[g.seam && x===g.x ? "cellar-wall-moss-a" : "cellar-wall-a"],x,g.y));
       gateMeshes.set(g.id,wall);
       continue;
     }
@@ -288,6 +306,12 @@ export function createRenderer(canvas, room, opts = {}) {
     g.close = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, blending: THREE.CustomBlending, depthTest: false }));
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
+  });
+  const steam = tilted && room.pressure && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false});
+  const plumes = steam && hazardMeshes.map(() => {
+    const puff = steam.make();
+    scene.add(puff.mesh);
+    return puff;
   });
   // Camera shake (set from main.js on big moments): decays on its own.
   let shakeMag = 0, shakeLeft = 0;
@@ -410,9 +434,20 @@ export function createRenderer(canvas, room, opts = {}) {
       const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);
       const y = p.prevY + (p.y - p.prevY) * alpha + (pose.dy || 0);
 
+      const revealed = flag => !flag || snap.gates.some(g => g.openWhen === flag && g.open);
+      for (const item of covered) item.mesh.visible = revealed(item.flag);
+      for (const water of channels) {
+        const dry = snap.gates.find(g => g.id === water.id).open;
+        const frame = dry ? -1 : Math.floor(snap.tick/8) % water.ctx.canvas.width;
+        if (water.frame === frame) continue;
+        water.frame = frame;
+        paintChannel(water.ctx,dry,frame);
+        water.map.needsUpdate = true;
+      }
       for (const chest of treasure) {
-        chest.open.visible = snap.opened.has(chest.flag);
-        chest.shut.visible = !chest.open.visible;
+        const visible = revealed(chest.cover);
+        chest.open.visible = visible && snap.opened.has(chest.flag);
+        chest.shut.visible = visible && !chest.open.visible;
       }
       for (const [i,b] of (snap.blocks || []).entries()) {
         const m=blockArt[i];
@@ -605,6 +640,15 @@ export function createRenderer(canvas, room, opts = {}) {
         const h = snap.hazards[i]; g.visible = !!h;
         const { flight, burst, target, puddle, jets } = kegEffects[i];
         flight.mesh.visible = burst.mesh.visible = target.mesh.visible = puddle.mesh.visible = jets.mesh.visible = false;
+        if (plumes) {
+          const puff = plumes[i];
+          puff.mesh.visible = !!(steam.loaded && h?.kind === "steam" && h.active);
+          if (puff.mesh.visible) {
+            puff.setFrame((h.age-h.delay-1)/3);
+            puff.mesh.position.set(h.x,spriteWorldHeight(16),h.y);
+            puff.mesh.renderOrder = sortOrder(h.y)-1;
+          }
+        }
         const layers = h && kegLayers(h);
         if (layers) {
           const floor = h.active ? puddle : target;

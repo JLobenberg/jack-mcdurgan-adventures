@@ -12,7 +12,7 @@ export function installMechanisms(state, story) {
     return { ...spec, n, x:spec.x+spec.dx*n, y:spec.y+spec.dy*n, w:1, h:1, kind:"block" };
   });
   state.colliders.push(...state.blocks);
-  state.interactables = [...state.interactables, ...state.blocks.map(b=>({
+  state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
     id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:"push the cask along its rail", device:{block:b}
   }))];
 }
@@ -48,6 +48,9 @@ export function tickMechanisms(state, story) {
   }
   if (state.interactables.some(i => i.hideWhen && story.get(i.hideWhen)))
     state.interactables = state.interactables.filter(i => !i.hideWhen || !story.get(i.hideWhen));
+  for (const i of state.room.interactables || []) {
+    if (i.revealWhen && story.get(i.revealWhen) && !state.interactables.includes(i)) state.interactables.push(i);
+  }
   for (const p of state.plates) {
     const on = o=>Math.hypot(o.x-p.x,o.y-p.y)<.65;
     if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {

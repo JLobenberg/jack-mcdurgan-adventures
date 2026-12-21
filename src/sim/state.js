@@ -8,7 +8,7 @@ import { createLoadout, capacity, isDrink } from "./loadout.js";
 import { createInventory } from "./inventory.js";
 import { buildPickups } from "./pickups.js";
 import { buildWaves } from "./waves.js";
-import { GUARD } from "./attacks.js";
+import { GUARD, guardCapacity } from "./attacks.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
 
@@ -43,6 +43,7 @@ export function restoreState(state, data) {
     p.loadout.fill = Math.min(capacity(p.loadout), Math.max(0, data.loadout.fill));
   }
   if (data.inventory) p.inventory = data.inventory; // already sanitized by sanitizeSave
+  p.guard = guardCapacity(p);
   for (const t of state.targets) if (t.id in data.targets) t.hp = data.targets[t.id];
 }
 
@@ -75,7 +76,7 @@ export function respawn(state) {
   state.fx = [];
   state.projectiles = [];
   state.hazards = [];
-  Object.assign(state.player, { dodge: null, dodgeI: 0, guard: GUARD.max, blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
+  Object.assign(state.player, { dodge: null, dodgeI: 0, guard: guardCapacity(state.player), blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
   state.player.cooldowns = {};
   state.player.queuedAction = null;
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug

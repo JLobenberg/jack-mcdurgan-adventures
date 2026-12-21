@@ -24,7 +24,8 @@ export function createJournal(
   stage.append(shade, panel);
   shade.onclick = close;
   const tabs = mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
-  const labels = { quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  if (mapState?.room.dungeon?.id === "dry_root") tabs.splice(2,0,"cellar");
+  const labels = { cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let tab = "quests",
     filter = null,
     selected = 0;
@@ -41,7 +42,7 @@ export function createJournal(
   }
   function render() {
     drawn = key();
-    const map = tab === "world" || tab === "town";
+    const map = tab === "world" || tab === "town" || tab === "cellar";
     panel.classList.toggle("cartography", map);
     panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
@@ -77,7 +78,7 @@ export function createJournal(
           : "← → Tabs   ↑ ↓ Lessons   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
-        (tab === "world" ? "Visited places" : "Village plan") +
+        (tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"

@@ -11,6 +11,10 @@ export function stepHazards(state) {
   if (!state.hazards.length) return;
   const p = state.player;
   for (const h of state.hazards) {
+    if (h.source?.guardian && !state.enemies.some(e => e.id === h.source.guardian && e.hp > 0)) {
+      h.t = h.delay + h.life;
+      continue;
+    }
     h.t += 1;
     if (h.launch && h.t === h.delay + 1) state.events.push({ type: "impact" });
     if (h.t > h.delay && h.t <= h.delay + h.life && !p.defeated && Math.hypot(p.x - h.x, p.y - h.y) <= h.r + p.radius * 0.5) {

@@ -2,6 +2,7 @@
 // a 2 x 5 grid (icon, stack count), key items, a tooltip line and a hint line. Mouse: click a slot to pick / combine / use.
 // One atlas cell as a CSS sprite (CSS picks the cell from --c / --r; pixelated). Falls back to the letter chip when there is no art.
 function iconHtml(icon, color, mark) {
+  if (icon?.file) return `<u class="ic" style="background:url(${icon.file}) center/contain no-repeat"></u>`;
   if (!icon) return `<i style="background:${color}">${mark}</i>`;
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }

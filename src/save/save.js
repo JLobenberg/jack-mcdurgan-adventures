@@ -69,6 +69,12 @@ export function sanitizeSave(raw, room, maxHp) {
     for (const [k, v] of Object.entries((raw.story && raw.story.flags) || {})) {
       if (FLAG_RE.test(k) && (typeof v === "boolean" || (isNum(v) && Math.abs(v) < 1e6))) flags[k] = v;
     }
+    // Slots already past the old north grate retain access in both directions.
+    // The new tank is downstream of the old waves. No optional loot is inferred.
+    if (room.id === "dry_vault" || flags.root_done) {
+      flags.root_guardian_key = flags.root_settled = flags.root_waves = true;
+      flags.root_air = flags.root_drain = true;
+    }
     const visits = {};
     for (const [k, v] of Object.entries((raw.story && raw.story.visits) || {})) {
       if (ID_RE.test(k) && Number.isInteger(v) && v >= 0 && v < 1e6) visits[k] = v;

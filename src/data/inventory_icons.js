@@ -34,6 +34,7 @@ export const ATLAS_CELLS = {
 };
 
 export const ICON_FOR = {
+  root_guardian_key: "master_tap_key", root_stores_key: "master_tap_key",
   hops: "hops",
   water: "water",
   fresh_foam_refill: "fresh_foam_refill",
@@ -54,4 +55,8 @@ export const MUG_ICON_FOR = {
 export const DRINK_ICON_FOR = { lager: "lager", stout: "stout", ipa: "ipa", shandy: "shandy" };
 
 // [col, row] of the art for one of our ids in a map, or null.
-export function iconCell(map, id) { const art = map[id]; return art && ATLAS_CELLS[art] ? ATLAS_CELLS[art] : null; }
+export function iconCell(map, id) {
+  if (map === ICON_FOR && id === "cellar_apron") return { file: "./assets/ui/cellar-apron.png" };
+  const art = map[id];
+  return art && ATLAS_CELLS[art] ? ATLAS_CELLS[art] : null;
+}

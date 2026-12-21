@@ -4,7 +4,7 @@ import { stepParty } from "./party.js";
 import { applyIntent } from "./movement.js";
 import { resolveWorld } from "./collision.js";
 import { stepActions } from "./actions.js";
-import { hitMultiplier, tickAttack, ATTACKS, DODGE, GUARD, phaseAt } from "./attacks.js";
+import { hitMultiplier, tickAttack, ATTACKS, DODGE, GUARD, guardCapacity, phaseAt } from "./attacks.js";
 import { onHit, onKill, stepPuddles } from "./loadout.js";
 import { spawnDrops, stepPickups } from "./pickups.js";
 import { stepEnemies, hurtEnemy } from "./enemies.js";
@@ -39,9 +39,10 @@ export function step(state, intent, dt) {
   // Guard: held, not pressed. Not while swinging, dashing or reeling from a hit; dodging cancels it (see below).
   p.blocking = !!intent.block && !p.attack && !p.dodge && p.knockTicks === 0 && p.guardBroken === 0;
   p.guardT = p.blocking ? p.guardT + 1 : 0;
-  if (p.guardBroken > 0) { p.guardBroken -= 1; if (p.guardBroken === 0) p.guard = GUARD.max * GUARD.restoreFrac; } // the guard comes back half full
-  else if (!p.blocking && p.guard < GUARD.max) { // slow recovery once nothing has hit the guard for a moment
-    if (p.guardWait > 0) p.guardWait -= 1; else p.guard = Math.min(GUARD.max, p.guard + GUARD.max / GUARD.regenTicks);
+  const guardMax = guardCapacity(p);
+  if (p.guardBroken > 0) { p.guardBroken -= 1; if (p.guardBroken === 0) p.guard = guardMax * GUARD.restoreFrac; } // the guard comes back half full
+  else if (!p.blocking && p.guard < guardMax) { // slow recovery once nothing has hit the guard for a moment
+    if (p.guardWait > 0) p.guardWait -= 1; else p.guard = Math.min(guardMax, p.guard + guardMax / GUARD.regenTicks);
   }
 
   stepActions(state, intent);

@@ -171,7 +171,17 @@ export function stepEnemies(state, dt) {
     if (e.kind === "guardian" && dist <= def.sight && !p.defeated) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
-        addHazard(state, p.x, p.y, { delay: 45, life: 36, r: 1.35, damage: 1 });
+        if (state.room.pressure) {
+          // At half health, adjacent pipes join the warning. Alternate rows
+          // and columns, always leaving a perpendicular escape route.
+          e.horizontal = !e.horizontal;
+          for (const d of e.hp <= e.maxHp / 2 ? [-2.5,0,2.5] : [0]) {
+            const x = p.x + (e.horizontal ? d : 0), y = p.y + (e.horizontal ? 0 : d);
+            if (x < 1 || x > state.room.bounds.maxX-1 || y < 1 || y > state.room.bounds.maxY-1) continue;
+            addHazard(state,x,y,{delay:54,life:24,r:1.25,damage:1});
+            state.hazards.at(-1).source = {kind:"steam", guardian:e.id};
+          }
+        } else addHazard(state, p.x, p.y, { delay: 45, life: 36, r: 1.35, damage: 1 });
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
       }
     }

@@ -42,6 +42,13 @@ export function recordVisit(story, id) {
   }
   if (!(company[here] || legacy[here])) return;
   const seen = new Set([here]);
+  if (here === "dry_root") {
+    seen.add(id);
+    if (story.get("root_air") || story.get("root_drain")) seen.add("dry_pump");
+    if (story.get("root_waves")) seen.add("dry_vats");
+    if (story.get("root_done")) seen.add("dry_vault");
+    if (story.get("got_root_cache_0")) seen.add("dry_stores");
+  }
   // Older slots predate map flags. Recover only locations proven by their
   // route or completed story beats. Optional detours need a recorded visit.
   if (company[here]) {
@@ -194,8 +201,45 @@ function town(story, state) {
     ${jack ? at(211, 103, pin) + '<text x="220" y="105">Jack</text>' : '<text x="205" y="105">Jack is out of town</text>'}
     ${closed.length ? at(211, 117, shut) + '<text x="220" y="119">Closed road</text>' : ""}`;
 }
+// Read connections from the playable rooms. The unmarked service bolt
+// never appears on a survey, even if both rooms have already been visited.
+const plan = {
+  dry_stores:[50,47], dry_pump:[147,47], dry_settling:[244,47],
+  dry_root:[147,80], dry_vats:[244,80], dry_vault:[244,14], dry_survey:[147,111]
+};
+export function cellarMap(story, id) {
+  const nodes = Object.entries(plan).map(([key,[x,y]]) => ({
+    key,x,y,name:places[key],current:key===id,visited:key===id || !!story.get("visited_"+key)
+  })).filter(n => n.visited || story.get("root_survey"));
+  const routes = [];
+  for (const a of nodes) for (const exit of companyRooms[a.key].exits) {
+    const b = nodes.find(n => n.key === exit.to?.room);
+    if (!b || (exit.when?.root_return && !story.get("root_return"))) continue;
+    if (routes.some(r => r.a === b && r.b === a)) continue;
+    const reverse = companyRooms[b.key].exits.find(z => z.to?.room === a.key);
+    routes.push({a,b,locked:!story.matches(exit.when) || !story.matches(reverse?.when)});
+  }
+  return {nodes,routes};
+}
+
+function cellar(story,state) {
+  const {nodes,routes} = cellarMap(story,state.room.id);
+  return paper + '<text x="11" y="16" font-size="10">Root Cellar</text>' +
+    '<text x="11" y="27">'+(story.get("root_survey") ? "Maintenance survey" : "Survey Office south of hall")+'</text>' +
+    routes.map(({a,b,locked}) =>
+      `<path stroke="${locked ? "#983821" : "#604026"}" stroke-width="2" ${locked ? 'stroke-dasharray="3 2"' : ""} d="M${a.x} ${a.y}L${b.x} ${b.y}"/>`).join("") +
+    nodes.map(n=>at(n.x,n.y,`<rect x="-41" y="-9" width="82" height="18" rx="2"
+      fill="${n.current ? "#254231" : n.visited ? "#f9e9c1" : "#d6b97e"}" stroke="#6c4626"
+      ${n.visited ? "" : 'stroke-dasharray="3 2"'}/>
+      <text text-anchor="middle" y="2.5" fill="${n.current ? "#fff0c6" : "#412b19"}">${n.name}</text>
+      ${n.current ? at(-35,0,pin) : ""}`)).join("") +
+    at(15,76,pin)+'<text x="23" y="78">Jack</text><text x="10" y="91">Solid · visited</text>'+
+    '<text x="10" y="103">Dotted · unexplored</text><text x="10" y="115" fill="#983821">Red · closed</text>'+
+    '<text x="10" y="131">Sluice · '+(story.get("root_drain") ? "drained" : "flooded")+'</text>';
+}
+
 export function renderMap(tab, story, state) {
   const region = places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
   return `<svg viewBox="0 0 300 138" role="img" aria-label="${tab} map. Jack is in ${region}." fill="#452d19" style="display:block;width:100%;font-size:7px">
-    ${tab === "town" ? town(story, state) : world(story, state)}</svg>`;
+    ${tab === "cellar" ? cellar(story,state) : tab === "town" ? town(story, state) : world(story, state)}</svg>`;
 }
