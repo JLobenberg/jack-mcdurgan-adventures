@@ -1,0 +1,368 @@
+{
+  "boiler": [
+    {
+      "age": 0,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 1,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 40,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 55,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 56,
+      "visible": true,
+      "active": true,
+      "frame": 0
+    },
+    {
+      "age": 62,
+      "visible": true,
+      "active": true,
+      "frame": 0
+    },
+    {
+      "age": 69,
+      "visible": true,
+      "active": true,
+      "frame": 1
+    },
+    {
+      "age": 75,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 82,
+      "visible": true,
+      "active": true,
+      "frame": 3
+    },
+    {
+      "age": 96,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 97,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 98,
+      "visible": false,
+      "active": false,
+      "frame": null
+    }
+  ],
+  "vault": [
+    {
+      "age": 0,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 1,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 40,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 55,
+      "visible": true,
+      "active": false,
+      "frame": null
+    },
+    {
+      "age": 56,
+      "visible": true,
+      "active": true,
+      "frame": 0
+    },
+    {
+      "age": 62,
+      "visible": true,
+      "active": true,
+      "frame": 0
+    },
+    {
+      "age": 69,
+      "visible": true,
+      "active": true,
+      "frame": 1
+    },
+    {
+      "age": 75,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 82,
+      "visible": true,
+      "active": true,
+      "frame": 3
+    },
+    {
+      "age": 96,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 97,
+      "visible": true,
+      "active": true,
+      "frame": 2
+    },
+    {
+      "age": 98,
+      "visible": false,
+      "active": false,
+      "frame": null
+    }
+  ],
+  "switches": "half health enables outer vents; shutoff clears entire west side; death removes vault jets",
+  "cast": [
+    {
+      "age": 0,
+      "active": false,
+      "pose": {
+        "frame": -1,
+        "x": 42,
+        "y": 12.966222222222223,
+        "height": 29.394567901234566,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 1,
+      "active": false,
+      "pose": {
+        "frame": 0,
+        "x": 42,
+        "y": 13,
+        "height": 30,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 5,
+      "active": false,
+      "pose": {
+        "frame": 1,
+        "x": 42,
+        "y": 13.135111111111112,
+        "height": 31.868641975308638,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 15,
+      "active": false,
+      "pose": {
+        "frame": 3,
+        "x": 42,
+        "y": 13.472888888888889,
+        "height": 32.668641975308645,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 30,
+      "active": false,
+      "pose": {
+        "frame": 3,
+        "x": 42,
+        "y": 13.979555555555555,
+        "height": 23.498271604938267,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 45,
+      "active": false,
+      "pose": {
+        "frame": 3,
+        "x": 42,
+        "y": 14.48622222222222,
+        "height": 1.8834567901234596,
+        "scale": 1
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 46,
+      "active": true,
+      "pose": {
+        "frame": 1,
+        "x": 42,
+        "y": 14.52,
+        "height": 0,
+        "scale": 1.6
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 49,
+      "active": true,
+      "pose": {
+        "frame": 1,
+        "x": 42,
+        "y": 14.52,
+        "height": 0,
+        "scale": 1.06
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 53,
+      "active": true,
+      "pose": {
+        "frame": 3,
+        "x": 42,
+        "y": 14.52,
+        "height": 0,
+        "scale": 0.3400000000000001
+      },
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 54,
+      "active": true,
+      "pose": null,
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 80,
+      "active": true,
+      "pose": null,
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    },
+    {
+      "age": 81,
+      "active": false,
+      "pose": null,
+      "body": {
+        "col": 0,
+        "row": 0
+      },
+      "attack": null,
+      "mode": "idle"
+    }
+  ],
+  "underworks": [
+    {
+      "room": "uw_1",
+      "bosses": [],
+      "emitters": 1
+    },
+    {
+      "room": "uw_2",
+      "bosses": [
+        {
+          "id": "uw_foreman",
+          "boss": "foreman",
+          "kind": "brewhand"
+        }
+      ],
+      "emitters": 13
+    },
+    {
+      "room": "uw_3",
+      "bosses": [
+        {
+          "id": "uw_warden",
+          "boss": "warden",
+          "kind": "guardian"
+        }
+      ],
+      "emitters": 8
+    }
+  ]
+}
