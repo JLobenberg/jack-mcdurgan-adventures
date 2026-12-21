@@ -182,7 +182,6 @@
   color: var(--tav-text);
 }
 /* Keep the decorative edge, but let the world show through the tutorial panel. */
-#stage.tavern-ui #lesson,
 #stage.tavern-ui #journal:has([data-tab="library"][aria-pressed="true"]) {
   border-image-slice: 10;
   background: rgb(10 26 19 / 25%) padding-box;
@@ -251,7 +250,8 @@
 /* Keep the tutorial text inside the note frame. */
 #stage.tavern-ui #lesson {
   border-width: calc(6 * var(--tu));
-  border-image: url("./art/note-panel.png") 6 fill stretch;
+  border-image: url("./art/note-panel.png") 6 stretch;
+  background: rgb(10 26 19 / 25%) padding-box;
   padding: 0;
 }
 #stage.tavern-ui #inventory .slot.guided {
