@@ -67,13 +67,19 @@ export const ENEMIES = {
   }
 };
 
+// Pilot-only timings. The reward is extra time, not more damage or health.
+export const DUEL_GUARD_WINDOW = 15;
+const duelAttack = { ...ENEMIES.brewhand.attack, recovery:18 };
+const duelOpened = { ...duelAttack, recovery:46 };
+const attackFor = e => e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack;
+
 export function buildEnemies(room) { return (room.enemies || []).map(buildEnemy); }
 
 export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
-      id: spec.id, kind: spec.kind, x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
+      id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
       tags: def.tags || [], dropped: !!spec.noDrops,
@@ -86,6 +92,22 @@ export function buildEnemy(spec) {
 export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.hp <= 0) { e.mode = "dead"; return; }
   const def = ENEMIES[e.kind];
+  if (e.duel && e.mode === "attack") {
+    const phase = phaseAt(attackFor(e), e.t);
+    if (e.duelCommit && (phase === "windup" || phase === "active")) return "planted";
+    if (e.duelOpening && phase === "recovery") {
+      e.duelOpening = false;
+      e.duelCommit = false;
+      stagger(e, def, fromX, fromY, opts);
+      return "counter";
+    }
+  }
+  if (e.duel && e.duelInterrupted && (e.mode === "idle" || e.mode === "chase" || e.mode === "stun")) return "planted";
+  if (e.duel) e.duelInterrupted = true;
+  stagger(e, def, fromX, fromY, opts);
+}
+
+function stagger(e, def, fromX, fromY, opts) {
   const dx = e.x - fromX, dy = e.y - fromY;
   const len = Math.hypot(dx, dy) || 1;
   e.kx = dx / len; e.ky = dy / len;
@@ -185,7 +207,7 @@ function inLane(facing, dx, dy, width) {
 }
 
 function approach(state, e, def, dx, dy, dist, dt) {
-  const a = def.attack;
+  const a = attackFor(e);
   const aim = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
   let direction = aim;
   if (dist <= def.trigger) {
@@ -195,6 +217,12 @@ function approach(state, e, def, dx, dy, dist, dt) {
       e.t = 0;
       e.hitPlayer = false;
       e.facing = facing;
+      if (e.duel) {
+        e.duelOpening = false;
+        e.duelEvade = false;
+        e.duelCommit = !!e.duelInterrupted;
+        if (e.duelCommit) state.events.push({type:"duelBrace", id:e.id});
+      }
       return;
     }
     // Close only the lateral gap. Walking straight toward Jack here can
@@ -261,21 +289,48 @@ export function stepEnemies(state, dt) {
     } else if (e.drill) {
       spar(state, e, def, dist, toX, toY, dt);
     } else if (e.mode === "attack") {
-      const a = def.attack;
+      const a = attackFor(e);
+      const phase = phaseAt(a, e.t);
+      // A genuine late dodge starts inside the threatened lane. Merely
+      // waiting at range or dodging too soon does not earn the long opening.
+      if (e.duel && !e.hitPlayer && (phase === "windup" || phase === "active") &&
+          e.t >= a.windup - 12 && p.dodge?.t === 1) {
+        const beforeX = p.prevX - e.x, beforeY = p.prevY - e.y;
+        e.duelEvade = beforeX * e.facing.x + beforeY * e.facing.y > 0 &&
+          inLane(e.facing, beforeX, beforeY, a.radius) && Math.hypot(beforeX, beforeY) <= 2.2;
+      }
+      if (e.duel && e.duelCommit && e.t === a.windup) state.events.push({type:"duelStrike",id:e.id});
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
-      if (a.lunge && phaseAt(a, e.t) === "active") lunge(state, e, a.lunge.speed * dt);
-      if (!a.lob && phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
+      if (a.lunge && phase === "active") lunge(state, e, a.lunge.speed * dt);
+      if (!a.lob && phase === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
         const dx = p.x - e.x, dy = p.y - e.y;
         if (dx * e.facing.x + dy * e.facing.y > 0 && inLane(e.facing, dx, dy, box.r) &&
             Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
           // Guard and recoil follow the incoming strike, including glancing hits.
-          hurtPlayer(state, a.damage, p.x - e.facing.x, p.y - e.facing.y, { guardCost: a.guardCost });
+          const fromX = p.x - e.facing.x, fromY = p.y - e.facing.y;
+          const clash = e.duel && p.dodgeI <= 0 && p.invuln <= 0 &&
+            guardUp(p) && guardFacing(p, fromX, fromY) && p.guard > a.guardCost && p.guardT <= DUEL_GUARD_WINDOW;
+          // The normal damage resolver supplies guard cost, recoil, and audio.
+          const hurt = hurtPlayer(state, a.damage, fromX, fromY, { guardCost: a.guardCost });
+          if (e.duel && hurt) e.duelEvade = false;
+          if (clash) {
+            e.duelOpening = true;
+            state.events.push({type:"duelOpening",blocked:true,id:e.id});
+            e.t = a.windup + a.active - 1; // the mug catches and stops the charge
+          }
           e.hitPlayer = true;
         }
       }
       e.t += 1;
-      if (e.t >= attackTotal(a)) { e.mode = "chase"; e.t = 0; e.hitPlayer = false; }
+      if (e.duel && e.duelEvade && !e.duelOpening && e.t === a.windup + a.active) {
+        e.duelOpening = true;
+        state.events.push({type:"duelOpening",blocked:false,id:e.id});
+      }
+      if (e.t >= attackTotal(attackFor(e))) {
+        e.mode = "chase"; e.t = 0; e.hitPlayer = false;
+        if (e.duel) { e.duelOpening = false; e.duelCommit = false; }
+      }
     } else if (p.defeated || dist > (e.ordinary ? def.sight : sight ?? def.sight)) {
       e.mode = "idle";
     } else {
@@ -285,7 +340,13 @@ export function stepEnemies(state, dt) {
     resolveWorld(e, state.room.bounds, activeColliders(state));
     // Enemies can't stand inside Jack: they yield.
     const ox = e.x - p.x, oy = e.y - p.y, od = Math.hypot(ox, oy), min = e.radius + p.radius;
-    if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }
+    const planted = e.duelCommit && e.mode === "attack" && phaseAt(attackFor(e),e.t) !== "recovery";
+    if (planted && od < min) {
+      // Planting is physical: Jack cannot shuffle the heavy out of the marked lane.
+      p.x = e.x - (od > 1e-6 ? ox / od : -e.facing.x) * min;
+      p.y = e.y - (od > 1e-6 ? oy / od : -e.facing.y) * min;
+      resolveWorld(p, state.room.bounds, activeColliders(state));
+    } else if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }
     else if (od <= 1e-6 && e.mode === "attack" && e.t === 0 && !def.attack.lob) {
       // Coincident centres have no separation normal. Back off along the tell.
       e.x = p.x - e.facing.x * min;
@@ -298,7 +359,7 @@ export function stepEnemies(state, dt) {
 // For the snapshot: what phase of its attack an enemy is in (null when not attacking).
 export function enemyPhase(e) {
   if (e.mode !== "attack") return null;
-  const a = ENEMIES[e.kind].attack;
+  const a = attackFor(e);
   // Melee resolves before e.t advances. The lobber instead follows the hazard
   // age, which advances alongside e.t and already includes the launch tick.
   const t = a.lob ? e.t : Math.max(0, e.t - 1);

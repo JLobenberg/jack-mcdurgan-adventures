@@ -1,5 +1,6 @@
 import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
+import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
 import { createSession } from "./save/session.js";
@@ -70,9 +71,10 @@ const campaign = campaignById(params.get("campaign")) || campaignById(lastCampai
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
+const combatPilot = campaign.id === BREWHAND_PILOT;
 // Temporary development runs share Company rooms and objectives, never its slot store.
-const storyRun = adventure || !!campaign.sessionOnly;
-const registry = sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot);
+const registry = combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -428,6 +430,12 @@ function syncMug() {
   const events = state.events.splice(0);
   if (events.length) for (const cue of combatCues(events)) combatSfx.play(cue);
   for (const ev of events) {
+    if (ev.type === "duelBrace") { hud.journalNotice("Planted · Read the lane", 800); continue; }
+    if (ev.type === "duelOpening") {
+      hud.journalNotice(ev.blocked ? "Clash · Counter now" : "Evaded · Counter now", 850);
+      continue;
+    }
+    if (ev.type === "duelCounter") { hud.journalNotice("Counter!", 900); continue; }
     if (ev.type === "mechanism") { hud.say(ev.message,2200); sfx.play("select"); continue; }
     fieldGuide.event(ev);
     if (ev.type === "swing") { rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; }
@@ -645,7 +653,7 @@ const partyRoster = room.cast && (() => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ]);
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -1112,6 +1120,13 @@ function frame(now) {
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
+  if (combatPilot) {
+    chapter.hidden = pausedForUI();
+    chapter.textContent = state.enemies.every(e => e.hp <= 0)
+      ? "Brewhand defeated · Retry from the pause menu"
+      : "Brewhand Pilot · " + (padMode ? "X Smack · LB Block · B Dodge" : "Z Smack · Shift Block · Space Dodge");
+    hud.showJournalNotice(!pausedForUI() && !state.player.defeated);
+  }
   if (sandbox && started) {
     chapter.hidden = pausedForUI();
     chapter.classList.toggle("above",state.player.y>12);

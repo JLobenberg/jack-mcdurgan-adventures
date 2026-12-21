@@ -97,7 +97,9 @@ export function step(state, intent, dt) {
     if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
     if (!hit.kind) continue; // plain dummies just take the damage
     const shove = swing.kind === "splash" ? { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
-    hurtEnemy(hit, p.x, p.y, shove); // enemies stagger (the drink shapes how)
+    const reaction = hurtEnemy(hit, p.x, p.y, shove); // enemies stagger (the drink shapes how)
+    if (reaction === "counter") state.events.push({type:"duelCounter",id:hit.id});
+    if (reaction === "planted") state.events.push({type:"duelResist",id:hit.id});
     if (hit.hp <= 0) onKill(state, swing.drink);
   }
 

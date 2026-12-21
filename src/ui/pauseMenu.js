@@ -6,7 +6,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
-export function createPauseMenu({ sessionOnly = false, panel = null, party = null, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
+export function createPauseMenu({ sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "";
@@ -14,7 +14,7 @@ export function createPauseMenu({ sessionOnly = false, panel = null, party = nul
   const items = () => ({
     main: (() => {
       const o = getOptions();
-      return [{ id: "resume", label: "Resume" }, ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
+      return [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
         ...(party ? [{ id: "party", label: "Party" }] : []),
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },

@@ -22,6 +22,7 @@ export function snapshot(state) {
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
+      ...(e.duel && {duel:true, duelCommit:!!e.duelCommit, duelOpening:!!e.duelOpening}),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
       scale: ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour

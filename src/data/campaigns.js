@@ -1,6 +1,7 @@
 // Development shortcuts can opt out of durable saves.
 import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
+import { BREWHAND_PILOT } from "./world/brewhandPilot.js";
 
 const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
   co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
@@ -26,6 +27,8 @@ export const CAMPAIGNS = [
   { id: "dock", development: true, sessionOnly: true, label: "Receiving Dock", start: "dry_dock",
     initial: { ...farmHandoff, root_air:true, root_drain:true, root_waves:true, root_settled:true,
       root_guardian_key:true, root_done:true, nell_ledger:true } },
+  { id: BREWHAND_PILOT, development:true, sessionOnly:true, label:"Combat Test · Brewhand Pilot",
+    start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;

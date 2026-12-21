@@ -3,6 +3,7 @@ import { enemyPose, kegPose, kegLayers } from "../src/render/enemyArt.js";
 import { facingToRow } from "../src/render/anim.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createLoadout } from "../src/sim/loadout.js";
 import { readFileSync } from "node:fs";
 import { createState, step, snapshot, indexDefs, ENEMIES, ATTACKS, PLAYER_MAX_HP, INVULN_TICKS, RESPAWN_TICKS } from "../src/sim/index.js";
 import room from "../src/data/room01.js";
@@ -243,4 +244,82 @@ test("a pecker starting on Jack separates along a valid attack axis", () => {
   assert.ok(e.y < 10);
   run(s, IDLE, ENEMIES.chicken.attack.windup + 1);
   assert.equal(s.player.hp, PLAYER_MAX_HP - 1);
+});
+
+function pilotReplay(room, duel, tactic) {
+  const defs = indexDefs(json("assets/props/manifest.json"), "props");
+  const state = createState({ ...room, enemies:room.enemies.map(e => ({...e,duel})) }, defs);
+  state.player.loadout = createLoadout(2);
+  const events = [];
+  let first = false;
+  for (let tick = 0; tick < 600 && !state.player.defeated && state.enemies[0].hp > 0; tick++) {
+    const p = state.player, e = state.enemies[0];
+    const dx = e.x-p.x, dy = e.y-p.y;
+    let intent = {moveX:0,moveY:0};
+    if (tactic === "rush" || !first || e.duelOpening) {
+      // Close distance before committing to the attack; aim at the reeling foe.
+      const axe = Math.abs(dx) > .34 && Math.abs(dx)>Math.abs(dy) ? [Math.sign(dx),0] : [0,Math.sign(dy)];
+      intent = {moveX:axe[0],moveY:axe[1]};
+      if (Math.hypot(dx,dy) < 1.7 && !p.attack) intent.press = {action:"attack",...intent};
+    } else if (e.mode === "attack" && e.duelCommit) {
+      if (tactic === "block" && e.t >= 32 && !e.duelOpening) intent.block = true;
+      if (tactic === "dodge" && e.t === 34) {
+        const side = p.x < 8.5 ? 1 : -1;
+        intent = {moveX:side,moveY:0,press:{action:"dodge",moveX:side,moveY:0}};
+      }
+    } else if (Math.hypot(dx,dy)>1.8) {
+      const moveX = Math.abs(dx)>Math.abs(dy) ? Math.sign(dx) : 0;
+      intent = {moveX,moveY:moveX ? 0 : Math.sign(dy)};
+    }
+    step(state,intent,DT);
+    for (const ev of state.events.splice(0)) {
+      if (ev.type === "hit") first = true;
+      events.push({...ev, tick, hp:p.hp});
+    }
+  }
+  return { state, events };
+}
+
+test("the isolated Brewhand commits through spam and defense earns a punish", async () => {
+  const {brewhandPilotRooms,BREWHAND_PILOT} = await import("../src/data/world/brewhandPilot.js");
+  const {campaignById} = await import("../src/data/campaigns.js");
+  const {companyRooms} = await import("../src/data/company.js");
+  const room = brewhandPilotRooms[BREWHAND_PILOT], campaign = campaignById(BREWHAND_PILOT);
+  assert.equal(campaign.sessionOnly,true);
+  assert.equal(campaign.initial.mug_tier,2);
+  assert.equal(room.enemies.length,1);
+  assert.ok(!Object.values(companyRooms).some(r=>r.enemies?.some(e=>e.duel)));
+  const vanilla = pilotReplay(room,false,"rush");
+  const rush = pilotReplay(room,true,"rush");
+  assert.equal(vanilla.state.player.hp,5);
+  assert.equal(vanilla.state.enemies[0].hp,0);
+  assert.equal(rush.state.enemies[0].maxHp,ENEMIES.brewhand.hp);
+  assert.equal(rush.state.enemies[0].hp,0);
+  assert.ok(rush.state.player.hp < vanilla.state.player.hp);
+  assert.ok(rush.events.some(ev=>ev.type==="duelResist"));
+  assert.ok(rush.events.findIndex(ev=>ev.type==="hit") < rush.events.findIndex(ev=>ev.type==="duelBrace"));
+  assert.ok(rush.events.some(ev=>ev.type==="duelStrike"));
+  assert.ok(!rush.events.some(ev=>ev.type==="duelOpening"));
+
+  for (const tactic of ["block","dodge"]) {
+    const defense = pilotReplay(room,true,tactic);
+    const opening = defense.events.find(ev=>ev.type==="duelOpening");
+    const counter = defense.events.find(ev=>ev.type==="duelCounter");
+    assert.ok(opening && counter && counter.tick > opening.tick,tactic);
+    assert.equal(opening.blocked,tactic==="block");
+    assert.equal(counter.hp,5,tactic);
+  }
+});
+
+test("an early or exhausted block never grants the special clash opening",async()=>{
+  const {brewhandPilotRooms,BREWHAND_PILOT}=await import("../src/data/world/brewhandPilot.js");
+  const defs=indexDefs(json("assets/props/manifest.json"),"props");
+  for (const guard of [5,1]) {
+    const s=createState(brewhandPilotRooms[BREWHAND_PILOT],defs);
+    s.player.loadout=createLoadout(2);
+    Object.assign(s.player,{x:8.5,y:6.8,facing:{x:0,y:-1},guard});
+    for (let i=0;i<62;i++) step(s,{...IDLE,block:guard===5||i>=33},DT);
+    assert.ok(s.events.some(e=>e.type==="block"&&e.broke===(guard===1)));
+    assert.ok(!s.events.some(e=>e.type==="duelOpening"));
+  }
 });

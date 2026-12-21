@@ -40,6 +40,9 @@ export function combatSound(ev) {
     case "hit": return ev.ranged ? "impact" : ev.splash ? null : ev.heavy ? "heavy" : "hit";
     case "block": return ev.broke ? "broke" : "block";
     case "hurt": return ev.fatal ? "defeat" : "hurt";
+    case "duelBrace": return "heavy";
+    case "duelStrike": return "swing";
+    case "duelCounter": return "heavy";
     case "impact": case "splash": case "heal": case "dodge": return ev.type;
     default: return null;
   }

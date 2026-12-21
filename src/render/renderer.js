@@ -215,6 +215,22 @@ export function createRenderer(canvas, room, opts = {}) {
   // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
   // white staggered, grey flat when defeated.
   const enemyMeshes = new Map();
+  function duelMark() {
+    const mark = new THREE.Group();
+    const material = new THREE.MeshBasicMaterial({color:0xffdf72, side:THREE.DoubleSide,
+      transparent:true, opacity:0.9, depthTest:false, depthWrite:false});
+    for (const start of [0.57,1.05,1.53]) {
+      const arrow = new THREE.Shape();
+      arrow.moveTo(start,-0.38); arrow.lineTo(start+0.24,-0.38);
+      arrow.lineTo(start+0.54,0); arrow.lineTo(start+0.24,0.38);
+      arrow.lineTo(start,0.38); arrow.lineTo(start+0.29,0); arrow.closePath();
+      const tip = new THREE.Mesh(new THREE.ShapeGeometry(arrow),material);
+      tip.rotation.x = -Math.PI / 2; tip.renderOrder = LAYER.SHADOW + 1;
+      mark.add(tip);
+    }
+    scene.add(mark);
+    return { mark, material };
+  }
   function addPose(m, name) {
     const { file, frameW, frameH, cols, rows } = actionSheets[name];
     const spr = buildSpriteSheetMesh(file, frameW, frameH, cols, rows);
@@ -547,6 +563,7 @@ export function createRenderer(canvas, room, opts = {}) {
           }
           m.stride = createStride(0.32); m.row = ROW.south;
           m.shadow = buildShadow();
+          if (e.duel) m.duel = duelMark();
           m.bar = buildHpBar();
           scene.add(m.mesh); scene.add(m.shadow); scene.add(m.bar.group);
           enemyMeshes.set(e.id, m);
@@ -559,6 +576,14 @@ export function createRenderer(canvas, room, opts = {}) {
           lift = e.attack.phase === "windup" ? 0.25 * e.attack.progress : 0; // rears up before striking
         }
         const dead = e.mode === "dead";
+        if (m.duel) {
+          const phase = e.attack?.phase;
+          m.duel.mark.visible = !dead && (phase === "windup" || phase === "active");
+          m.duel.mark.position.set(ex, 0.03, ey);
+          m.duel.mark.rotation.y = -Math.atan2(e.facing.y,e.facing.x);
+          m.duel.material.color.setHex(phase === "active" ? 0xff7e4d : e.duelCommit ? 0xffe07c : 0xe6bf68);
+          m.duel.material.opacity = phase === "active" ? 0.99 : e.duelCommit ? 0.87 : 0.52;
+        }
         if (m.box) {
           m.mesh.visible = true;
           m.mesh.material.color.setHex(flash ? 0xff3030 : color);
@@ -577,7 +602,7 @@ export function createRenderer(canvas, room, opts = {}) {
           const mesh = m.current = spr.mesh;
           const fallen = dead && e.kind === "lobber" && spr !== m;
           const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
-          mesh.material.color.setHex(dead && !fallen ? 0x777777 : flash ? 0xff3030 : tint);
+          mesh.material.color.setHex(dead && !fallen ? 0x777777 : e.duelOpening ? 0xc5fff0 : flash ? (e.duel ? 0xfff2c7 : 0xff3030) : tint);
           if (!flash && !dead && (spr === m || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
           mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
           mesh.scale.multiplyScalar(e.scale);
