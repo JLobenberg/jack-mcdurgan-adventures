@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {buildLastRound,director,roundGoal} from "../src/data/lastRound.js";
+import {buildLastRound,director,roundGoal,watchRoundCheckpoints,roundDialogue} from "../src/data/lastRound.js";
 import {campaignById,CAMPAIGNS} from "../src/data/campaigns.js";
 import {underworks} from "../src/data/world/underworks.js";
 import {companyRooms} from "../src/data/company.js";
@@ -18,6 +18,9 @@ import {restoreVictories} from "../src/sim/state.js";
 import {stepWaves,WAVE_DELAY} from "../src/sim/waves.js";
 import {installMechanisms,tickMechanisms,useDevice,checkpointBattle} from "../src/sim/mechanisms.js";
 import {walkable} from "./walkable.js";
+import {findInteractable} from "../src/sim/interact.js";
+import {createMusic,startRegionMusic} from "../src/audio/music.js";
+import {PUB_MUSIC} from "../src/data/music.js";
 
 const campaign=campaignById("test3");
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
@@ -153,6 +156,8 @@ test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint 
   at(37,27);finish("co_brew");travel("north");talk("forest-shrine","round_offering");
   travel("south");travel("dry_tap");at(12,8);finish("co_supper");reload();
   assert.match(roundGoal(story,s.room).title,/Complete/);
+  for(const q of roundGoal(story,s.room).sides) assert.equal(q.done,false);
+  assert.ok(!story.get("round_tasting") && !story.get("round_missing"));
   assert.equal(s.party.length,2);
   assert.doesNotMatch(JSON.stringify(story.snapshot()),/nell_|track_nell|root_done|dock_trail/);
 });
@@ -172,4 +177,116 @@ test("draft village, woodland and lift landmarks have connected approaches",()=>
     const can=walkable(s);
     for(const [x,y] of points) assert.ok(can(x,y),id+" at "+x+","+y);
   }
+});
+
+test("Stage 2 landmarks can be reached and selected without passing through scenery",()=>{
+  const rooms=buildLastRound();
+  for(const [id,points] of Object.entries({
+    dry_tap:[[12,8,"round_guild"],[4,6,"round_barrel"]],
+    dry_village:[[43.5,26,"laundry"],[10,16.5,"porter"],[30,17,"visitor"],[22,11,"traveler"]],
+    dry_forest:[[32,11,"round_linen"]],
+    dry_crossing:[[25,13,"cart"]]
+  })){
+    const state=createState(rooms[id],defs),can=walkable(state);
+    for(const [x,y,target] of points){
+      assert.ok(can(x,y),target);
+      Object.assign(state.player,{x,y,facing:{x:0,y:-1}});
+      assert.equal(findInteractable(state)?.target.id,target);
+    }
+  }
+  assert.equal(companyRooms.dry_village.npcs.find(n=>n.id==="porter").dialogue,null);
+});
+
+function readTalk(dialogue,id,choice=0){
+  assert.ok(dialogue.open(id),id);
+  const pages=[];
+  while(dialogue.isOpen){
+    assert.ok(pages.length<30);
+    dialogue.update(60);
+    pages.push(dialogue.view().text);
+    if(dialogue.choosing) dialogue.chooseIndex(choice);
+    else dialogue.advance();
+  }
+  return pages.join(" ");
+}
+
+test("Stage 1 supper checkpoint can decline, resume, investigate in any order and collect only once",()=>{
+  const rooms=buildLastRound(),pub=rooms.dry_tap;
+  const story=createStory();
+  const old={v:2,room:pub.id,player:{x:12,y:8,hp:5},story:{flags:{
+    co_publican:true,co_friends:true,co_supper:true,schnitzel_coin:14,co_manifest:true
+  }}};
+  story.load(sanitizeSave(old,pub,5).story);
+  const checkpoint=watchRoundCheckpoints(story);
+  assert.equal(checkpoint(),undefined);
+  const dialogue=createDialogue({story,conversations:{...pub.conversations,
+    ...rooms.dry_village.conversations,...rooms.dry_crossing.conversations}});
+  const say=(id,choice)=>readTalk(dialogue,id,choice);
+  say("round_guild",1);
+  say("round_porter");
+  assert.ok(!story.get("round_tasting") && !story.get("round_porter"));
+  say("round_guild");
+  say("cart");say("cart");say("round_porter");say("round_seller");
+  assert.ok(!story.get("round_exposed"));
+  const note=roundGoal(story,pub).sides.find(q=>q.title.includes("Cask"));
+  assert.match(note.text,/west cask.*iron|iron.*west cask/);
+  story.load(JSON.parse(JSON.stringify(story)));
+  say("round_barrel");say("round_guild");
+  assert.equal(story.get("schnitzel_coin"),14);
+  dialogue.open("round_seller");dialogue.close();
+  assert.ok(!story.get("round_exposed"));
+  say("round_seller");
+  dialogue.open("round_guild");dialogue.close();
+  assert.equal(story.get("schnitzel_coin"),14);
+  say("round_guild");
+  assert.equal(checkpoint(),"The Bottomless Cask");
+  story.load(JSON.parse(JSON.stringify(story)));
+  say("round_seller");say("round_guild");
+  assert.equal(checkpoint(),undefined);
+  assert.equal(story.get("schnitzel_coin"),18);
+  assert.ok(story.get("round_cask_member") && story.get("co_supper"));
+});
+
+test("Laundry memory restores village player on interruption and completion and never replays after reload",()=>{
+  const rooms=buildLastRound(),room=rooms.dry_village,story=createStory({co_friends:true});
+  const audio=[];
+  const music=createMusic({storage:null,tracks:[PUB_MUSIC,...room.musicPlaylist].map(id=>({id,file:id,volume:.38})),
+    audioFactory:()=>{const a={paused:true,play(){this.paused=false;},pause(){this.paused=true;}};
+      audio.push(a);return a;}});
+  startRegionMusic(music,room);music.update(2);
+  const d=roundDialogue(createDialogue({story,conversations:room.conversations}),story,room,music);
+  const wash="dry-laundry";
+  readTalk(d,wash);
+  assert.equal(audio.length,1);
+  const woods=createDialogue({story,conversations:rooms.dry_forest.conversations});
+  readTalk(woods,"round_linen");
+  assert.match(roundGoal(story,room).sides[0].text,/Mend/);
+  d.open(wash);music.update(2);
+  assert.equal(music.currentId,PUB_MUSIC);
+  assert.equal(audio.at(-1).volume,.38);
+  music.setMuted(true);d.close();music.update(2);
+  assert.ok(!story.get("round_mended") && music.isPlaylist && music.muted);
+  assert.ok(audio.every(a=>a.paused));
+  music.setMuted(false);
+  assert.equal(music.currentId,room.musicPlaylist[0]);
+  d.open(wash);d.open("round_traveler");d.close();
+  assert.ok(music.isPlaylist);
+  const checkpoint=watchRoundCheckpoints(story);
+  assert.match(readTalk(d,wash),/read to me/);music.update(2);
+  assert.equal(checkpoint(),"Lost Unmentionables");
+  assert.equal(music.currentId,room.musicPlaylist[0]);
+  assert.equal(audio.filter(a=>!a.paused).length,1);
+  const count=audio.length;
+  story.load(JSON.parse(JSON.stringify(story)));
+  assert.doesNotMatch(readTalk(d,wash),/read to me/);
+  assert.equal(audio.length,count);
+  assert.equal(watchRoundCheckpoints(story)(),undefined);
+});
+
+test("Spring first gives a camp lead, then points east when both ingredients are held",()=>{
+  const room=buildLastRound().dry_forest,story=createStory({co_route:true,forest_camp:true});
+  const d=createDialogue({story,conversations:room.conversations});
+  assert.match(readTalk(d,"forest-shrine"),/logging cart/);
+  assert.match(readTalk(d,"forest-load"),/East/);
+  assert.ok(passageOpen(room.exits.find(e=>e.id==="east"),story));
 });

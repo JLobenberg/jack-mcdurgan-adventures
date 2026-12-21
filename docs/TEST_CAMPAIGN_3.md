@@ -5,11 +5,11 @@ Open Development → Test Campaign 3. The direct link
 if no checkpoint exists. New Game asks for confirmation before reset.
 
 The draft uses `jack-mcdurgan.save.v1.test3` for room arrivals, manual
-saves and the completed supper. The tab checkpoint is `jack.play.test3.0`.
+saves, supper and each optional quest completion. The tab checkpoint is `jack.play.test3.0`.
 Use Save Game for progress within a room before leaving. The draft
 does not set the last campaign preference or use Adventure slots.
 
-## Stage 1 playtest route
+## Main playtest route
 
 1. Finish the pint and three-seal prologue. Meet Melvin in the meadow,
    examine the Returning Hare seal together and clear Bridge Road.
@@ -34,3 +34,22 @@ migration or crossover is defined.
 Run `node --test test/lastRound.test.js` for the scripted route,
 checkpoint, graph, collision and storage tests. The scenario supplies
 enemy defeats directly and does not measure difficulty or playtime.
+
+## Stage 2 optional detours
+
+Continue an existing Test Campaign 3 save. Both detours remain available
+after supper. Open the journal with Tab or the controller View button
+to check leads. Neither quest changes a door condition or the ending.
+
+- **Lost Unmentionables** — Inspect the washing line just east of the
+  cottage. Look at the pillar immediately east of the woodland shrine,
+  then mend the seam at the line. Finding the linen first works too.
+  Read at your own pace. Escape or B during the memory restores the
+  village playlist and leaves the conversation available. Finishing it
+  saves the memory once. Rechecking the line gives a short reply.
+- **The Bottomless Cask** — Talk to the publican across the bar after
+  showing the seal. Decline and return later, or accept and sample the
+  west cask inside, the porter’s flask west of the pub and the water on
+  the Bridge Road cart in any order. Confront the seller east of the
+  square and report back for four coins and nonexclusive membership.
+  Check that repeat visits after a reload give no additional payment.

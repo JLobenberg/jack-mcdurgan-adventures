@@ -252,7 +252,8 @@ if (loaded) {
 }
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
-const dialogue = createDialogue({ conversations, paginate: paginateText, story });
+const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
+const dialogue = draft && musicOn ? draft.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
@@ -1091,6 +1092,11 @@ window.addEventListener("keydown", (e) => {
     if (invInput(e.code)) e.preventDefault();
     return;
   }
+  if (draft && e.code === "Escape" && dialogue.isOpen && !company?.active) {
+    e.preventDefault();
+    dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
+    return;
+  }
   if (e.code === "KeyI" && !dialogue.isOpen && !state.player.defeated) { e.preventDefault(); openInventory(); return; }
   if (e.code === "KeyM") { e.preventDefault(); openPause(); return; }
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
@@ -1199,17 +1205,17 @@ function padPress(b) {
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health. Only manualSave commits progress to the named slot.
 let lastStoryVersion = story.version, sinceSave = 0;
-let supperRecorded = draft && story.get("co_supper");
+const roundCheckpoint = draft?.watchRoundCheckpoints(story);
 function saveNow() { if (started && !leaving) session.write(makeSave(state, story), music.introTime); }
 if (started && !resume) {
   saveNow();
   if (draft && !loaded) manualSave();
 }
 function autosave(dt) {
-  if (draft && !supperRecorded && story.get("co_supper")) {
-    supperRecorded = true;
+  const completed = roundCheckpoint?.();
+  if (completed) {
     const result = manualSave();
-    hud.say(result === "Game saved" ? "The Last Round complete · Checkpoint saved" : result, 3800);
+    hud.say(result === "Game saved" ? completed + " complete · Checkpoint saved" : result, 3800);
   }
   sinceSave += dt;
   if (story.version !== lastStoryVersion || sinceSave >= 5) { lastStoryVersion = story.version; sinceSave = 0; saveNow(); }

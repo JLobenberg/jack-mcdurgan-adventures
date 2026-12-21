@@ -4,6 +4,8 @@ import {companyRooms, cast, places} from "./company.js";
 import {underworks} from "./world/underworks.js";
 import {companyObjective, nextScene} from "../story/company.js";
 import {lines} from "./companyLines.js";
+import {installRoundSides,roundSides} from "./lastRoundSides.js";
+export {roundDialogue} from "./lastRoundSides.js";
 
 export function buildLastRound() {
   const ids=["wild_halls","wild_depths","dry_arrival","dry_crossing","dry_village",
@@ -39,15 +41,37 @@ export function buildLastRound() {
   town.npcs=town.npcs.filter(n=>n.id!=="garden_farmer");
   delete town.encounterWhen;
   town.triggers=[];town.enemies=[];town.waves=[];
-  town.conversations={"dry-laundry":{lines:["Eastern Cottage · Please leave your boots outside."]}};
+  town.npcs.find(n=>n.id==="traveler").dialogue="round_traveler";
+  town.conversations={round_traveler:{variants:[
+    {when:{co_supper:true},lines:["I heard you’ve taken a room here.",{speaker:"Jack",text:"I’ve taken a chair. I’m still looking for the way home."}]},
+    {when:{round_offering:true},lines:["They’re setting places at the Dry Tap. Go on, before somebody eats yours."]},
+    {when:{co_brew:true},lines:["First pour goes back to the shrine. North out of town, then keep left."]},
+    {when:{co_manifest:true},lines:["The cottage stove is lit. Take the jug down Eastern Lane."]},
+    {when:{round_water:true,round_hops:true},lines:["The old freight lift? Take the north road and turn east in the woods."]},
+    {when:{co_route:true},lines:["The logging cart is west of the woods road. Follow the trail north from it to the spring."]},
+    {when:{co_recipe:true},lines:["Freight records? The mayor keeps them in the office just west of me."]},
+    {when:{co_friends:true},lines:["The Common Fields are due east. You’ll hear them before you see them."]},
+    {when:{co_publican:true},lines:["Follow Eastern Lane round to the washing. That’s his cottage beside it."]},
+    {lines:["Looking for an inn? Head southwest to the tankard sign."]}
+  ]}};
   lock(town,"east",{co_friends:true},"Ask at the Dry Tap, then visit the eastern cottage.");
   lock(town,"north",{co_route:true},"Get the delivery route from the Village Office.");
   for(const room of Object.values(rooms)) if(!room.plan) room.townExits=town.exits;
 
+  const offer=[
+    {speaker:"Otherworld Custodian",text:"You may draw one bottle from my spring. Bring the old serving jug up from the freight lift."},
+    {speaker:"Otherworld Custodian",text:"Return the first pour to me. Share supper with everyone who helped, even those who cannot eat."},
+    {speaker:"Jack",text:"Agreed. Melvin, hold the bottle steady."},
+  ];
   woods.conversations={
     "forest-fork":{lines:["West to the logging camp. Follow the western trail north to the spring. East to brewery freight."]},
     "forest-hatch":{lines:["Old shaft closed. Freight entrance east."]},
     "forest-load":{variants:[
+      {when:{round_hops:true,round_water:true},lines:["The hops are wrapped and the bottle’s full. Take the freight road east."]},
+      {when:{round_hops:false,round_water:true,forest_camp:true},lines:[
+        {speaker:"Mr. Farty Pants",text:"Wild hops! That’s the last ingredient. Wrap them up."},
+        {speaker:"Jack",text:"Now for that jug. East to the freight lift."}
+      ],set:{round_hops:true}},
       {when:{round_hops:true},lines:["The wild hops are already wrapped in a damp cloth."]},
       {when:{forest_camp:true},lines:[
         {speaker:"Mr. Farty Pants",text:"Wild hops! Rub one between your fingers."},
@@ -57,6 +81,7 @@ export function buildLastRound() {
       {lines:["Clear the camp before disturbing the load."]}
     ]},
     "forest-shrine":{variants:[
+      {when:{co_supper:true},lines:["The bowl is empty. The smell of warm bread lingers."]},
       {when:{round_offering:true},lines:["A warm light lingers in the empty bowl. Supper is waiting at the Dry Tap."]},
       {when:{co_brew:true},lines:[
         {speaker:"Jack",text:"First pour for the house. There you are."},
@@ -65,10 +90,10 @@ export function buildLastRound() {
         {speaker:"Otherworld Custodian",text:"And for the gentleman holding the jug. Save him a seat."}
       ],set:{round_offering:true}},
       {when:{round_water:true},lines:["Bring back the first pour in the serving jug. Remember your promise of supper."]},
-      {lines:[
-        {speaker:"Otherworld Custodian",text:"You may draw one bottle from my spring. Bring the old serving jug up from the freight lift."},
-        {speaker:"Otherworld Custodian",text:"Return the first pour to me. Share supper with everyone who helped, even those who cannot eat."},
-        {speaker:"Jack",text:"Agreed. Melvin, hold the bottle steady."},
+      {when:{round_hops:false},lines:[...offer,
+        {speaker:"Melvin",text:"Full to the neck. We still need hops from the logging cart south of here."}
+      ],set:{round_water:true}},
+      {lines:[...offer,
         {speaker:"Melvin",text:"Full to the neck. The freight road runs east."}
       ],set:{round_water:true}}
     ]}
@@ -88,6 +113,7 @@ export function buildLastRound() {
   // The cargo travels only after the last page. The entrance remains a
   // retreat at any time, including before either wing has been solved.
   hall.exits.push({id:"freight",x:48,y:50,w:4,h:4,when:{co_manifest:true},to:back});
+  installRoundSides(rooms);
   return rooms;
 }
 
@@ -103,22 +129,28 @@ const scripts={
   tap:[[mel,"The tankard sign to the west. That’s the Dry Tap."],[jack,"I’m hoping that’s a surname."]],
   publican:[
     ["Publican","The Returning Hare? That brewery shut before I took this place. Where did you find its seal?"],
-    [jack,"On the last pint I remember. I’d quite like to know the way back."],
-    ["Publican","Ask Mr. Farty Pants at the eastern cottage. His family brewed it."]
+    [jack,"On the pint that dropped me here. If I can make the same pint again, maybe it’ll take me home."],
+    ["Publican","Ask Mr. Farty Pants at the eastern cottage. His family brewed it."],
+    ["Publican","If you fancy a little paid tasting, ask me about the Bottomless Cask."]
   ],
   pies:[[pants,"Welcome! A pie each, gentlemen?"],[mel,"I’m quite full. Of soil, mostly."],[jack,"We’re after the Returning Hare."]],
   friends:[[pants,"Granny’s recipe! I left her book in the henhouse in the Common Fields."],
-    [jack,"Why?"],[pants,"She said to keep it somewhere dry. Come along, I know the hens."]],
+    [jack,"Why?"],[pants,"She said to keep it somewhere dry. Come along, I know the hens."],
+    [pants,"Granny laid a place for anybody who turned up. I’d like to get that table full again."],
+    [pants,"The fields are straight east. Mind the hens. They know me, too."]],
   recipe:[[pants,"Here it is, under the broody one. Wild hops, spring water, and a jug to serve it in."],
-    [mel,"There’s a delivery number in the margin. Let’s check the Village Office."]],
+    [mel,"There’s a delivery number in the margin. Let’s check the Village Office."],
+    [mel,"If there’s a signature in that book, I might find out what I did when I was alive."]],
   route:[["Mayor McWuzzle","That number’s in the old freight book. Take the north road to the Rotten Woods."],
     ["Mayor McWuzzle","Logging camp west, spring further north. The brewery received deliveries underground, to the east."]],
   manifest:[[mel,"One serving jug, delivered to the Returning Hare. Signed… Melvin."],
     [jack,"Is that your hand?"],[mel,"It is. Look at the little blot. I always turned the page too soon."],
     [pants,"I’ll carry the jug. You keep the slip. Up we go, then back to my cottage."]],
   brew:[[pants,"Spring water, the wild hops and Granny’s recipe. Give it time."],
-    [mel,"The jug’s warm."],[jack,"That’s the same amber glow. First pour back at the spring, as promised."]],
-  supper:[["Publican","Supper’s up. I’ve put another chair by the fire."],
+    [mel,"You’ve put my name on a place card."],[jack,"In pencil. In case you’re sitting beside a bore and need to shift."],
+    [pants,"The jug’s glowing. Are you ready to go home, Jack?"],
+    [jack,"I am. But the spring gets the first pour and I promised you two supper."]],
+  supper:[[pants,"Supper’s up. Every chair in Granny’s set, and I’ve had to borrow one for you, Melvin."],
     [mel,"You needn’t have. I can’t manage a bite."],
     ["Publican","It’s a chair, Melvin. You needn’t eat it."],
     [jack,"Well, the pint’s gone and I’m still in the valley. Shift over, will you?"],
@@ -182,16 +214,31 @@ export function roundGoal(story,room,padMode){
       local=room.plan.sequence.hint;
     if(story.get("co_manifest")) local="Return to the Woods via the lift or the south entrance on Floor I.";
   }
+  if(room.id==="dry_forest" && !story.get("round_linen") && story.get("round_missing"))
+    local="A scrap of blue thread hangs from the pillar just east of the shrine.";
   // Story ingredients are kept apart from consumable crafting stocks.
   const clues=[
-    ["co_seal","Returning Hare seal on Jack’s tankard."],
-    ["co_recipe","Granny’s family recipe."],
+    ["co_seal","The hare on the last pint Jack drank at home."],
+    ["co_publican","The cottage family brewed the Returning Hare."],
+    ["co_recipe","A freight number in Granny’s recipe book."],
+    ["co_route","The freight road runs east through the woods."],
     ["round_hops","Wild hops wrapped for the brew."],
     ["round_water","Spring water for a first pour and a shared supper."],
     ["co_manifest","Serving jug and delivery slip signed by Melvin."]
-  ].filter(([key])=>story.get(key)).map(([,note])=>note);
-  return {company:true,number:1,clues:story.get("co_brew")?[]:clues,title:step?"The Last Round":"The Last Round · Complete",
+  ].filter(([key])=>story.get(key)).map(([,note])=>note).slice(-3);
+  return {company:true,number:1,sides:roundSides(story),
+    clues:story.get("co_brew")?["Melvin signed for the jug. His place at supper is set."]:clues,
+    title:step?"The Last Round":"The Last Round · Complete",
     location:room.name || places[room.id],local,
-    text:step?.[1] || "Supper is served. Melvin has a place at the Dry Tap.",
+    text:room.plan && !story.get("co_manifest") ? "Restore the Great Freight Lift to collect the serving jug." : step?.[1] || "Supper is served. Melvin has a place at the Dry Tap.",
     task:step ? "Recreate the Returning Hare brew and discover where it leads." : "Jack remains in Schnitzelfritz Valley. You can still explore."};
+}
+
+export function watchRoundCheckpoints(story){
+  const pending=[["co_supper","The Last Round"],["round_mended","Lost Unmentionables"],
+    ["round_cask_member","The Bottomless Cask"]].filter(([key])=>!story.get(key));
+  return ()=>{
+    const index=pending.findIndex(([key])=>story.get(key));
+    if(index!==-1) return pending.splice(index,1)[0][1];
+  };
 }
