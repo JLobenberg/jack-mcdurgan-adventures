@@ -122,7 +122,9 @@ const debugRoom = registry[params.get("room")];
 const candidate = debugRoom || (adventure && world[rawSave?.room]) || registry[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start]);
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start], {
+  testDungeon: campaign.development && campaign.dungeon
+});
 const state = createState(room, propDefs);
 if (started) beginSession();
 

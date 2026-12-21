@@ -346,7 +346,7 @@ test("Adventure and Development share battle rules on entry, restore and retry w
   const {roomForCombatProfile}=await import("../src/sim/combatProfile.js");
   const {companyRooms}=await import("../src/data/company.js");
   const {sandboxRooms}=await import("../src/data/world/sandbox.js");
-  const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const {templateRegistry,DUNGEON_TEMPLATES}=await import("../src/data/world/dungeonTemplates.js");
   const {makeTransitionSave,sanitizeSave}=await import("../src/save/save.js");
   const {restoreState,respawn}=await import("../src/sim/index.js");
   const {createStory}=await import("../src/story/story.js");
@@ -391,6 +391,20 @@ test("Adventure and Development share battle rules on entry, restore and retry w
   assert.equal(JSON.stringify(shared),original);
   const stretch=room=>blastTuning(make(room),mugDef("hopglass_decanter")).range;
   assert.equal(stretch(shared),10.5);
+
+  for (const typed of [...Object.values(companyRooms), ...Object.values(sandboxRooms),
+    ...DUNGEON_TEMPLATES.flatMap(t=>t.rooms)]) {
+    assert.equal(make(typed,{testDungeon:true}).eightWayTankard,true,typed.id);
+  }
+  for (const id of ["wild_halls","wild_depths"]) {
+    const floor=companyRooms[id];
+    for (const x of [-1,1]) for (const y of [-1,1]) {
+      const state=createState(make(floor,{testDungeon:true}),props);
+      step(state,{press:{action:"attack",moveX:x,moveY:y}},dt);
+      assert.deepEqual(state.player.attack.facing,{x:x*Math.SQRT1_2,y:y*Math.SQRT1_2});
+    }
+    assert.equal(make(floor).eightWayTankard,false);
+  }
 
   for (const source of [companyRooms,sandboxRooms,templateRegistry("dungeon-crawl")]) {
     let brewhands=0;

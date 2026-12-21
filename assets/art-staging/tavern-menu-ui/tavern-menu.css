@@ -181,6 +181,12 @@
   image-rendering: pixelated; box-shadow: none; padding: 0;
   color: var(--tav-text);
 }
+/* Keep the decorative edge, but let the world show through the tutorial panel. */
+#stage.tavern-ui #lesson,
+#stage.tavern-ui #journal:has([data-tab="library"][aria-pressed="true"]) {
+  border-image-slice: 10;
+  background: rgb(10 26 19 / 25%) padding-box;
+}
 #stage.tavern-ui #journal nav {
   padding-bottom: calc(5 * var(--tu)); margin-bottom: calc(4 * var(--tu));
   background: var(--tav-divider) left bottom / calc(16 * var(--tu)) calc(4 * var(--tu)) repeat-x;

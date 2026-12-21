@@ -58,7 +58,7 @@ const fieldLessons = [
   fieldLesson("wl_arrival","movement","Awakening","wild_halls",[
     ["wild_moved","Arrows to walk. Face an object and press E to inspect.","Move with LS. Face an object and press A to inspect."],
     ["wild_broken","Face the middle barrel. Z swings your tankard. Walk over loot to collect it.","Face the middle barrel. X swings your tankard. Walk over loot to collect it."],
-    ["wild_raised","Fight up, down, left or right. Hold Shift to guard.","Fight up, down, left or right. Hold LB to guard."],
+    ["wild_raised","Face the blow and hold Shift to guard.","Face the blow and hold LB to guard."],
     ["wild_dodged","Move and press Space to dodge. X fires Beer Blast.","Move and press B to dodge. RB fires Beer Blast."]
   ]),
   fieldLesson("wild_steps", "movement", "On your feet", "wild_grove", [
