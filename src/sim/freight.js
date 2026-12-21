@@ -149,7 +149,7 @@ export function tickFreight(state,story) {
   if(boss && boss.hp<=0 && !story.get(reward.flag)) {
     if(reward.item) addItem(p.inventory,reward.item);
     story.apply({[reward.flag]:true});
-    state.events.push({type:"mechanism",message:!reward.item?reward.name+" defeated · Open the gateway.":reward.name+" defeated · "+itemDef(reward.item).name+" secured"});
+    state.events.push({type:"mechanism",message:reward.message || (!reward.item?reward.name+" defeated · Open the gateway.":reward.name+" defeated · "+itemDef(reward.item).name+" secured")});
   }
   if(boss && story.get(reward.flag)) {
     boss.hp=0;boss.dropped=true;

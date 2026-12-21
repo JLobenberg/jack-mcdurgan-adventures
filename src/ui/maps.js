@@ -15,6 +15,7 @@ const wild = {
   wild_gate: [54, 22]
 };
 function outdoors(id) {
+  if (id==="dry_root_v2" || id==="dev_root_cellar_v2") return "dry_root";
   const room = companyRooms[id];
   return wild[id] ? id : room?.dungeon?.id ?? (room?.indoor ? "dry_village" : id);
 }
@@ -98,7 +99,7 @@ export function worldMap(story, id) {
 }
 
 export function townMap(story, { room, player }) {
-  const modern = !!companyRooms[room.id];
+  const modern = !!companyRooms[room.id] || !!room.plan?.rootV2;
   const town = modern ? companyRooms.dry_village : ROOMS[oldTown];
   const door = town.interactables.find((i) => i.door?.room === room.id);
   const pin = door || (room.id === town.id ? player : null);

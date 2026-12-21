@@ -1,3 +1,4 @@
+import {rootCellarV2} from "../data/world/rootCellarV2.js";
 import {companyRooms} from "../data/company.js";
 import {floorMap} from "./floorMap.js";
 import { renderMap } from "./maps.js";
@@ -28,7 +29,9 @@ export function createJournal(
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
   const otherFloor=mapState?.room.plan?.wild && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
   if(otherFloor) tabs.splice(2,0,"otherFloor");
-  if (mapState?.room.dungeon?.id === "dry_root") tabs.splice(2,0,"cellar");
+  const dockSurvey=mapState?.room.id==="dry_dock" && story.get("root_v2");
+  if (mapState?.room.dungeon?.id === "dry_root" && !mapState.room.plan) tabs.splice(2,0,"cellar");
+  if (mapState?.room.plan?.rootV2) tabs.push("town","world");
   const labels = { otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let tab = "quests",
     filter = null,
@@ -58,6 +61,10 @@ export function createJournal(
       el.innerHTML=story.get(room.plan.survey) || room.plan.chambers.some(c=>story.get(c.visit))
         ? floorMap(story,{room,gates:room.gates.map(g=>({...g,open:story.get(g.openWhen)}))})
         : "<p>Uncharted. Explore this floor or find the survey.</p>";
+    }
+    else if(tab==="cellar" && dockSurvey) {
+      const room=rootCellarV2.rooms[0];
+      el.innerHTML=floorMap(story,{room,gates:room.gates.map(g=>({...g,open:story.get(g.openWhen)}))});
     }
     else if (map) el.innerHTML = renderMap(tab, story, mapState);
     else if (tab === "quests") draw();
@@ -93,7 +100,7 @@ export function createJournal(
         device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
-        ((tab === "floor" || tab==="otherFloor") ? (mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
+        ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"

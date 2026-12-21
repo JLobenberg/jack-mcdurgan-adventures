@@ -18,6 +18,8 @@ export const places = {
   dry_office: "Village Office",
   dry_orchard: "Abandoned Garden",
   dry_fields: "Common Fields",
+  dry_root_v2: "Root Cellar",
+  dev_root_cellar_v2: "Root Cellar V2",
   dry_forest: "Rotten Woods"
 };
 export const cast = [

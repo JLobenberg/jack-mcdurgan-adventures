@@ -27,8 +27,7 @@ const route = [
   ["publican", "dry_tap", "Enter the tavern and approach the publican."]
 ];
 const flag = (id) => (id.startsWith("wild_") || id.startsWith("co_") ? id : "co_" + id);
-export function companyObjective(story, room, padMode = false) {
-  const area = companyRooms[room];
+export function companyObjective(story, room, padMode = false, area = companyRooms[room]) {
   if (area?.plan?.wild) {
     const has=k=>story.get("wl_"+k);
     const names={stone:"Stone",flame:"Flame",echo:"Echoes"};
@@ -56,7 +55,7 @@ export function companyObjective(story, room, padMode = false) {
     const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));
     return { number: 0, title: area.name, location: area.name, task: text, text, company: true };
   }
-  let local;
+  let local = area?.plan?.rootV2 ? area.hints.find(([flag])=>story.get(flag))?.[1] || area.hint : undefined;
   if (area?.dungeon?.id === "dry_root") {
     local = ({
       dry_root: story.get("root_drain") ? "Take the east sluice to the vats." : "Pumps north · Survey Office south.",
@@ -68,7 +67,7 @@ export function companyObjective(story, room, padMode = false) {
       dry_stores: "Return east to the pumps.",
       dry_vats: story.get("root_waves") ? "North to the Settling Chamber." : "Clear the vat floor.",
       dry_vault: "Dodge the Guardian’s marked strikes."
-    })[room];
+    })[room] || local;
     if (story.get("root_done") && room === "dry_vault") {
       local = !story.get("nell_ledger") ? (story.get("track_nell") ? "Hoist north." : "Ledger on the barrels northwest · Hoist north.") :
         story.get("dock_trail") ? "Hoist north · Dock east." : "Freight gate east · Hoist north.";

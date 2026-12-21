@@ -160,11 +160,12 @@ and the barred window are drawn in the floor overlay. Puzzle flags and
 per-barrel rolls are stored in the normal story save. See
 `test/prologue.test.js` for all six orders, circuit and migration checks.
 
-## Root Cellar V2 · Stage B
+## Root Cellar V2
 
 Open **Development → Test Dungeons → Root Cellar V2** or use
 `?campaign=root-cellar-v2&newgame=1`. This session-only preview owns
-one room, `dev_root_cellar_v2`. Restart from pause for a clean exploration.
+the cellar, Rotten Woods and Receiving Dock. The village exit is disabled.
+Restart from pause to clear the temporary run, including both adjoining areas.
 The 104 × 88 floor shares the freight compiler, floor art, camera,
 collision, visit tracking and survey clipping. The office desk charts
 the public spaces. Reserve the uncarved northwestern rock for future
@@ -188,21 +189,26 @@ the east edge is optional. No other patrol is required for `root_waves`.
 Enter Settling from the south. The west bolt opens the return passage.
 Push the west rail cask five times and pull the exposed handle north of
 the tanks. Take the Guardian Key from the drained tank. The outer lock
-opens onto a checkpoint at (80, 23). The inner door remains closed.
-Vault, Dock and hoist coordinates below are reserved for Stage C.
+opens onto a checkpoint at (80, 23). The Guardian marks Jack’s position
+before steam erupts. At half health
+it alternates rows and columns. Move perpendicular to the marks.
+Victory sets `root_done` and powers the north hoist. The northeast apron
+chest remains available until the item fits. Finish reading the northwest
+dispatch ledger to open the east gate. At the Dock, divert the water and
+check the freight tally. The collapsed lower malt store remains the endpoint.
 
 | Area | Safe tile (x, y) | Purpose |
 |---|---|---|
-| Woods approach | 7, 61 | Preview start and future arrival from Woods east |
+| Woods approach | 7, 61 | Preview start and arrival from Woods east |
 | Entrance Hall | 41, 62 | Central fallback |
 | Survey Office | 42, 79 | Desk approach |
 | Pump House | 41, 41 | Upper loop |
 | Bonded Stores | 17, 35 | Optional branch |
 | Vat Floor | 70, 62 | Eastern loop |
 | Settling Chamber | 68, 38 | Retry point after entry |
-| Deep Vault | 80, 17 | Future encounter approach |
-| Dock approach | 94, 12 | Reserved for Receiving Dock west after ledger |
-| Hoist approach | 80, 7 | Reserved for two-way Woods north lift after boss |
+| Deep Vault | 80, 17 | Guardian approach |
+| Dock approach | 94, 12 | From Receiving Dock west after ledger |
+| Hoist approach | 80, 7 | Two-way Woods north lift after boss |
 
 ### Save boundary
 
@@ -210,9 +216,9 @@ Keep `dry_root`, its connected legacy rooms and their original handlers
 registered for existing Adventure slots. Continue those runs in their
 original rooms. Preserve the existing flags, pickup receipts, inventory,
 guardian outcome and ledger state. Never import temporary `rc2_` state.
-For Stage C, route new adventures only after versioning the route and
-testing both transitions. If migration is later required, map old rooms
-to validated safe tiles above and explicitly map every one-time claim
-before writing a converted slot. Do not reuse legacy physical coordinates.
-Stage C owns the Guardian, apron, ledger and external links. Keep
-`root_apron` and `got_root_ration` reserved until then.
+First entries from Rotten Woods east land in `dry_root_v2` and set
+`root_v2` on the transition. The marker persists through the shared Dock
+and Woods. The Woods north hoist descends to the Vault north landing.
+Earlier slots with a legacy chamber, visit, progress, loot or encounter
+record retain the old graph and coordinates. No save conversion is needed.
+See `test/rootCellarV2.test.js` for the route and compatibility checks.

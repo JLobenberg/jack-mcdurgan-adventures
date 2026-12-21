@@ -53,6 +53,11 @@ export function ledgerCue(rooms, room, story, objective) {
     return null;
   }
   if (!story.get("track_nell")) return null;
+  const cellar=rooms.dry_root_v2 || rooms.dev_root_cellar_v2;
+  if(cellar && room.id==="dry_forest" && (objective.trackDock || objective.trackLedger)) {
+    const exit=room.exits.find(e=>e.id===(story.get("root_done")?"north":"east"));
+    return exit && passageOpen(exit,story) ? {x:exit.x,y:exit.y,room:cellar.id} : null;
+  }
   if (objective.trackDock) {
     if (room.id === "dry_dock") return {search:true};
     const exit = firstPassage(rooms, room, "dry_dock", story);
@@ -61,7 +66,7 @@ export function ledgerCue(rooms, room, story, objective) {
   if (!objective.trackLedger || story.get("nell_ledger")) return null;
   if (room.dungeon?.id === "dry_root") return { search: true };
   const passage = (story.get("root_done") && firstPassage(rooms, room, "dry_vault", story)) ||
-    firstPassage(rooms, room, "dry_root", story);
+    firstPassage(rooms, room, cellar?.id || "dry_root", story);
   if (!passage) return null;
   return { x: passage.x, y: passage.y, room: (passage.door || passage.to).room };
 }

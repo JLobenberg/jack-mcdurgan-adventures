@@ -118,7 +118,16 @@ export function rootCellar(woods) {
   vault.pressure = true;
   cue(vault,12,14,"Step off the pressure marks before the steam erupts.",{root_done:false});
   // Only finishing the dialogue copies the evidence. The apron is independent.
-  inspect(vault,{...prop("rock-small-a",8,5,"barrel-pair"), displayIcon:"mason_ledger"},
+  placeDispatch(vault,8,5);
+  chest(vault,16,5,"root_apron","cellar_apron",{root_done:true},"The Guardian holds the latch shut.");
+  vault.pickups = [{id:"root_ration",kind:"pub_pretzel",x:10,y:15}];
+  battle(vault,dungeon.completion,[{id:"keeper",kind:"guardian",x:12,y:7}]);
+  vault.clearMessage = "Guardian down · Ledger northwest · Hoist north";
+  return [hall,survey,pump,pantry,vat,basin,vault,receivingDock(vault)];
+}
+
+export function placeDispatch(vault,x,y,marks=false) {
+  inspect(vault,{...prop("rock-small-a",x,y,"barrel-pair"), displayIcon:"mason_ledger"},
     "dispatch","Dispatch ledger","read Nell’s dispatch ledger",[
       {when:{nell_ledger:true},lines:["Nell’s last stop · Receiving dock beneath the old brewery. The six followed her marks below."]},
       {when:{root_done:true},lines:[
@@ -131,11 +140,6 @@ export function rootCellar(woods) {
         "Six different signatures below. ‘Found Nell’s marks at the dock. Going down after her.’",
         {speaker:"Mr. Farty Pants",text:"They left directions."},
         {speaker:"Jack",text:"Aye. In case anyone came looking. And here we bloody are."}
-      ],set:{nell_ledger:true,track_nell:false}},
+      ],set:{nell_ledger:true,track_nell:false,...(marks && {nell_marks:true})}},
       {lines:["The Guardian slams the book shut."]}]);
-  chest(vault,16,5,"root_apron","cellar_apron",{root_done:true},"The Guardian holds the latch shut.");
-  vault.pickups = [{id:"root_ration",kind:"pub_pretzel",x:10,y:15}];
-  battle(vault,dungeon.completion,[{id:"keeper",kind:"guardian",x:12,y:7}]);
-  vault.clearMessage = "Guardian down · Ledger northwest · Hoist north";
-  return [hall,survey,pump,pantry,vat,basin,vault,receivingDock(vault)];
 }

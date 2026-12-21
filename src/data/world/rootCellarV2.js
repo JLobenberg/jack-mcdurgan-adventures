@@ -1,7 +1,7 @@
+import {placeDispatch} from "./rootCellar.js";
 import { freightFloor } from "./freightFloor.js";
 
-// Stage B. These are safe centre points, not portal zones. Nothing here
-// connects to Adventure until the legacy continuation policy is in place.
+// Landing points are outside the matching exit zones in cellarRoutes.js.
 export const cellarAnchors = {
   woods: [7, 61], hall: [41, 62], survey: [42, 79], pumps: [41, 41],
   stores: [17, 35], vats: [70, 62], settling: [68, 38], vault: [80, 17],
@@ -27,7 +27,8 @@ function cellar() {
       ["vault","vault",[96,10,102,15]]
     ]);
   r.id = "dev_root_cellar_v2";
-  r.dungeon = {id:r.id, style:"cellar"};
+  r.dungeon = {id:"dry_root", style:"cellar", completion:"root_done"};
+  plan.rootV2 = true;
   plan.title = r.name;
   plan.compactLabels = true;
   plan.finishes = {entry:3, office:1, stores:1, pumps:0, settling:3, vault:0};
@@ -40,7 +41,10 @@ function cellar() {
   plan.solidCover = true;
   r.hint = "The east sluice is flooded. Look for the vent in the western Pump House. The office lies south.";
   r.hints = [
-    ["rc2_at_vault","Deep Vault reached. The inner door stays sealed in this preview."],
+    ["dock_trail","North hoist to the Woods · East to the Receiving Dock."],
+    ["nell_ledger","The east freight gate leads to the Receiving Dock."],
+    ["root_done","Ledger northwest · Apron northeast · Hoist north to the Woods."],
+    ["rc2_at_vault","Step off the marked vents. The Guardian alternates rows and columns under pressure."],
     ["root_guardian_key","Take the Guardian Key to the north lock."],
     ["root_settled","Something brass glints in the drained settling tank."],
     ["rc2_weight","The cask has raised the return handle by the north pipe."],
@@ -145,8 +149,19 @@ function cellar() {
     {when:{root_settled:true},item:"root_guardian_key"},{revealWhen:"root_settled",hideWhen:"root_guardian_key"});
   fixture("keySlot",79,37,"root_settled");
   gate("rc2_outer",80,25,6,1,"root_guardian_key","bars","key");
-  gate("rc2_inner",80,21.5,6,1,null,"bars","boss");
-  plan.finalCheckpoint={flag:"rc2_at_vault",when:{root_guardian_key:true},rect:[79,22.5,81,24.2],x:80,y:23};
+  // The existing pressure Guardian targets Jack, then marks adjacent
+  // outlets below half health. The southern landing stays outside its zone.
+  r.pressure=true;
+  r.enemies.push({id:"keeper",kind:"guardian",x:80,y:12,zone:[62,3,98,22],requires:"root_guardian_key"});
+  r.bossReward={id:"keeper",flag:"root_done",name:"Guardian",
+    message:"Guardian down · Ledger northwest · Hoist north"};
+  placeDispatch(r,72,8,true);
+  device("root_apron",88,8,"chest","open the apron chest",
+    {item:"cellar_apron",when:{root_done:true},lockedMessage:"The Guardian holds the latch shut."});
+  r.pickups.push({id:"root_ration",kind:"pub_pretzel",x:77,y:18});
+  gate("east",98,12.5,1,5,"nell_ledger");
+  for(const [x,y] of [[74,12],[86,12],[80,17],[80,8]]) fixture("vent",x,y,"root_done");
+  plan.finalCheckpoint={flag:"rc2_at_vault",when:{root_guardian_key:true},rect:[77,22,83,24.5],x:80,y:23};
   function solid(kind,x,y,w,h,extra) {
     fixture(kind,x,y,null,extra);
     r.barriers.push({kind:"fitting",x,y,w,h});
@@ -161,7 +176,7 @@ function cellar() {
   solid("books",39,76,2,1);
   fixture("engraving",80,12);
   fixture("engraving",42,62);
-  for (const [text,x,y] of [["WOODS · SEALED",4,61],["DOCK · SEALED",100,12],["HOIST · SEALED",80,5]])
+  for (const [text,x,y] of [["WEST · WOODS",6,58],["EAST · DOCK",97,10],["HOIST UP · WOODS",80,3]])
     fixture("inscription",x,y,null,{label:text});
   posts("pillar",[10,59],[10,63],[32,61],[36,56],[48,56],[36,66],[48,66],
     [35,29],[51,29],[51,43],[10,35],[21,35],[65,55],[65,74],[93,74],
@@ -198,4 +213,4 @@ function cellar() {
 }
 
 const room = cellar();
-export const rootCellarV2 = {id:"root-cellar-v2",label:room.name,start:room.id,rooms:[room]};
+export const rootCellarV2 = {id:"root-cellar-v2",label:room.name,start:room.id,rooms:[room],initial:{mug_tier:2,root_v2:true}};

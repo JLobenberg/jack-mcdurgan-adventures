@@ -1,3 +1,4 @@
+import { adventureRoomsFor, cellarPreview } from "./data/cellarRoutes.js";
 import { RANGED_AIM_TEST, rangedAimRooms } from "./data/world/rangedAimTest.js";
 import { createRangedAim, aimCandidates, cycleAim, stepVerticalAim } from "./input/rangedAim.js";
 import { activeColliders } from "./sim/gates.js";
@@ -86,8 +87,9 @@ const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
-const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
-const registry = shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const cellarTest = campaign.id==="root-cellar-v2";
+const storyRun = adventure || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
+const registry = cellarTest ? cellarPreview : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -103,6 +105,7 @@ const session = createSession(campaign.id + "." + (saves?.id || 0), permanent?.r
 const playback = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
 const resume = playback?.checkpoint;
 const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
+const world = adventure ? adventureRoomsFor(rawSave) : cellarTest ? cellarPreview : companyRooms;
 function beginSession() {
   if (!resume) session.clear();
   const url = new URL(location.href);
@@ -112,11 +115,11 @@ function beginSession() {
   history.replaceState(null, "", url);
   // The fullscreen shell outlives each floor. Refresh should read the
   // current tab checkpoint even when the run started through the menu.
-  if (room.plan && !room.plan.wild && window.parent !== window && window.frameElement?.id==="game-frame")
+  if ((cellarTest || (room.plan && !room.plan.wild && !adventure)) && window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", "?campaign="+campaign.id+"&skiptitle=1&playing=1");
 }
 const debugRoom = registry[params.get("room")];
-const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || registry[rawSave && rawSave.room];
+const candidate = debugRoom || (adventure && world[rawSave?.room]) || registry[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start]);
@@ -224,7 +227,7 @@ else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a 
 // from the highest story tier before clamping the shared drink reservoir.
 if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));
 const loadout = state.player.loadout;
-if (room.plan && !room.plan.wild && !loaded) loadout.ownedWeapons.push("wooden_tankard","hopglass_decanter");
+if (dungeonTemplate && room.plan && !room.plan.wild && !loaded) loadout.ownedWeapons.push("wooden_tankard","hopglass_decanter");
 if (shootTest && !loaded) {
   loadout.ownedWeapons.push("hopglass_decanter");
   equipWeapon(loadout,"hopglass_decanter");
@@ -253,7 +256,7 @@ const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water:
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
-const objective = room.cast ? (mode = padMode) => companyObjective(story, room.id, mode) :
+const objective = room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
   adventure ? () => dryObjective(story, room.id) :
     testGoalKind ? (mode = padMode) => testJournalGoal({room,story,kind:testGoalKind,
       complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
@@ -327,7 +330,7 @@ function updateAdventure(dt) {
   if (chapterVersion !== story.version || chapterPad !== padMode) {
     chapterPad = padMode;
     chapterVersion = story.version;
-    cue = ledgerCue(companyRooms, room, story, objective());
+    cue = ledgerCue(world, room, story, objective());
     if (cue) {
       needle.hidden = !!cue.search;
       destination.textContent = cue.search ? "Search this area" : places[cue.room];
@@ -370,7 +373,7 @@ if (wallet) {
   wallet.className = "coin wallet";
   wallet.hidden = true;
   upperHud.append(wallet);
-  if (!room.plan) settlePayments(story);
+  if (!room.plan || room.plan.rootV2) settlePayments(story);
 }
 let paidVersion = story.version;
 // Solo test rooms have no cast. They still use Jack's portrait and party controls.
@@ -615,7 +618,7 @@ function goToRoom(to) {
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
   if (storyRun) recordVisit(nextStory, to.room);
-  const enemies = checkpointBattle(state,nextStory,registry[to.room] || companyRooms[to.room]);
+  const enemies = checkpointBattle(state,nextStory,registry[to.room] || world[to.room]);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   if (!session.write(save, null)) {
@@ -723,7 +726,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:room.plan?.title ? "Restart " + room.plan.title : room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -736,7 +739,7 @@ function manualSave() {
 }
 function exitToTitle() {
   session.clear();
-  if (room.plan && !room.plan.wild && window.parent !== window && window.frameElement?.id==="game-frame")
+  if ((cellarTest || (room.plan && !room.plan.wild && !adventure)) && window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname);
   leave(location.pathname + "?returnToTitle=1", false);
 }
@@ -1307,7 +1310,7 @@ function frame(now) {
   if (started && company && !daybreak) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!journal.open) syncMug();
-  if (started && wallet && !room.plan && story.version !== paidVersion) {
+  if (started && wallet && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;
     if (earned) flash("+" + earned + " Schnitzel Coin");
