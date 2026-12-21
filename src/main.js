@@ -1,3 +1,4 @@
+import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
@@ -290,6 +291,7 @@ function updateAdventure(dt) {
     pauseOpen = chapter.hidden = true;
   }
 }
+const dialogueInput = createDialogueInput();
 const dialogueView = createDialogueView(stageEl, {
   portraitFor, measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
   onAdvance(index) {
@@ -308,14 +310,20 @@ function releaseNpcFacing() {
   renderer.setNpcFacing(talkingTo.id, null);
   talkingTo = null;
 }
-function interact(choice) {
+function moveChoice(delta) {
+  dialogueInput.move();
+  dialogue.moveChoice(delta);
+  sfx.play("move");
+}
+function interact(choice, space = false) {
   if (dialogue.isOpen) {
+    if (!dialogueInput.confirm(dialogue.choosing, choice !== undefined)) return;
     const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
-    if (r === "closed") releaseNpcFacing();
+    if (r === "closed") { dialogueInput.closed(space); releaseNpcFacing(); }
     return;
   }
-  if (state.player.defeated) return;
+  if (!dialogueInput.allowWorldPress() || state.player.defeated) return;
   if (company && journal.open) return;
   if (company?.active) return;
   const hit = findInteractable(state);
@@ -726,6 +734,7 @@ function clearActions() {
 }
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
+  if (action === "dodge" && !dialogueInput.allowWorldPress(true)) return;
   actions.press(action, direction);
 }, direction => {
   if (!pausedForUI() && !state.player.defeated) actions.move(direction);
@@ -764,13 +773,13 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyM") { e.preventDefault(); openPause(); return; }
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
   if (dialogue.choosing) { // a choice menu is showing: arrows move, 1-4 pick, E / Space / Enter confirm
-    if (e.code === "ArrowUp") { e.preventDefault(); dialogue.moveChoice(-1); sfx.play("move"); return; }
-    if (e.code === "ArrowDown") { e.preventDefault(); dialogue.moveChoice(1); sfx.play("move"); return; }
+    if (e.code === "ArrowUp") { e.preventDefault(); moveChoice(-1); return; }
+    if (e.code === "ArrowDown") { e.preventDefault(); moveChoice(1); return; }
     const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
     if (digit) { interact(Number(digit[1]) - 1); return; }
   }
   // E / Enter talk; Space only advances a conversation that is already open (in play it is the dodge, see keyboard.js)
-  if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(); }
+  if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(undefined, e.code === "Space"); }
   if (e.code === "KeyT") checkTankard();
   if (e.code === "Tab") { e.preventDefault(); if (!dialogue.isOpen && !company?.active) journal.toggle(); }
   if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
@@ -847,15 +856,15 @@ function padPress(b) {
   if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
   if (b === "check") { checkTankard(); return; }
   if (dialogue.choosing) {
-    if (b === "up") { dialogue.moveChoice(-1); sfx.play("move"); }
-    else if (b === "down") { dialogue.moveChoice(1); sfx.play("move"); }
+    if (b === "up") { moveChoice(-1); }
+    else if (b === "down") { moveChoice(1); }
     else if (b === "a") interact();
     return; // a choice has to be made: B does not skip it
   }
   if (b === "a") interact();
   else if (b === "b") {
     if (company?.active) return;
-    if (dialogue.isOpen) { dialogue.close(); releaseNpcFacing(); } // leave the conversation (its effects only apply when heard to the end)
+    if (dialogue.isOpen) { dialogue.close(); dialogueInput.closed(); releaseNpcFacing(); } // leave the conversation (its effects only apply when heard to the end)
   } else if (b === "lt" && !dialogue.isOpen && !state.player.defeated) brew();
   else if (b === "y" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1); // Y cycles the drinks (RB is the spill, RT the foam splash, LB the block)
 }
@@ -982,6 +991,7 @@ function frame(now) {
   const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
+  dialogueInput.rendered(page.choices);
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);

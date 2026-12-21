@@ -375,3 +375,24 @@ test("the Vault Guardian keeps its steam pattern and never launches Keeper bolts
   assert.equal(s.hazards[0].source.kind,"steam");
   assert.equal(boltPose(snapshot(s).hazards[0]),null);
 });
+
+test("an early final pint confirm waits for the animation and never advances Jack's next line", () => {
+  const story = createStory({ line_wild_pint: 5 });
+  const {director} = direct(enter("wild_grove", story), story);
+  director.update(.01);
+  assert.equal(director.advance(), "typed");
+  director.update(2.3);
+  assert.ok(!story.get("co_pint"), "revealing alone cannot confirm");
+  const second = createStory({ line_wild_pint:5 });
+  const fast = direct(enter("wild_grove", second), second);
+  fast.director.update(.01);
+  fast.director.advance();
+  for (let i = 0; i < 6; i++) fast.director.advance();
+  assert.ok(!second.get("co_pint"));
+  fast.director.update(2.3);
+  fast.director.update(.01);
+  assert.ok(second.get("co_pint"));
+  assert.ok(!second.get("co_wake"));
+  assert.equal(fast.dialogue.view().index, 0);
+  assert.equal(fast.dialogue.view().complete, false);
+});

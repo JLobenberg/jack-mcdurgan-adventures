@@ -132,6 +132,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   }
   let reveal = id === "dry_arrival" && story.get("wild_crossed") && !story.get("wild_reveal") ? 0 : null;
   let memoryTime = null;
+  let pintConfirmed = false;
   let scene = null,
     pageMap = [],
     lastBeat = -1,
@@ -232,8 +233,13 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       if (memoryTime !== null || reveal !== null) return "idle";
       const page = dialogue.view();
       const line = pageMap[page.index];
-      if (scene === "wild_pint" && line === scripts[scene].length-1 && page.complete &&
-          (line !== lastBeat || age < 2.2)) return "idle";
+      // A confirm on the completed final page counts even while the existing
+      // drinking animation finishes. Never carry it into the wake-up dialogue.
+      if (scene === "wild_pint" && page.complete && !page.hasMore &&
+          (line !== lastBeat || age < 2.2)) {
+        pintConfirmed = true;
+        return "idle";
+      }
       // Hold the question on its last page. A save mid-memory can replay
       // from the question, and the reply won't start typing offscreen.
       if (scene && page.complete && pageMap[page.index + 1] !== line && scripts[scene][line]?.[2]?.memory) {
@@ -287,6 +293,10 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         }
         age += dt;
         stage.pose(scene, beat, age);
+        if (pintConfirmed && age >= 2.2) {
+          pintConfirmed = false;
+          dialogue.advance();
+        }
         return;
       }
       stage.pose(null, 0, 0);

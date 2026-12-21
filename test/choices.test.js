@@ -1,3 +1,4 @@
+import { createDialogueInput } from "../src/input/dialogue.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDialogue } from "../src/dialogue/dialogue.js";
@@ -211,4 +212,56 @@ test("Mr. Farty Pants: demanding real payment sets a flag the later variant read
   assert.equal(story.get("q_farty_paid"), true);
   d.open("mr-farty-pants-greeting", "Mr. Farty Pants"); d.update(60);
   assert.match(d.view().text, /coupon/);
+});
+
+test("a burst can reveal and advance pages freely but cannot accept an unseen or default answer", () => {
+  let time = 0;
+  const input = createDialogueInput(() => time);
+  const story = createStory();
+  const d = createDialogue({ story, conversations: {
+    c: { lines: ["First", "Second", {text:"Choose", choices:menu}], set:{ payouts:{add:1} } }
+  } });
+  const press = () => input.confirm(d.choosing, false) ? d.advance() : "blocked";
+  d.open("c");
+  for (const expected of ["typed","next","typed","next","typed"]) assert.equal(press(), expected);
+  time += 500;
+  assert.equal(press(), "blocked", "the menu has not been drawn yet");
+  input.rendered(d.view().choices);
+  for (let i = 0; i < 15; i++) {
+    time += 70;
+    assert.equal(press(), "blocked");
+  }
+  assert.equal(story.get("said_yes"), false);
+  d.moveChoice(1);
+  input.move();
+  assert.equal(press(), "chose");
+  assert.equal(press(), "typed");
+  assert.equal(press(), "next");
+  input.rendered(d.view().choices);
+  assert.equal(press(), "blocked", "the returning prompt requires another decision");
+  time += 300;
+  assert.equal(press(), "closed");
+  assert.equal(story.get("said_yes"), true);
+  assert.equal(story.get("payouts"), 1);
+  input.closed();
+  assert.equal(input.allowWorldPress(), false);
+  assert.equal(input.allowWorldPress(true), true, "A did not close with the dodge key");
+  time += 300;
+  assert.equal(input.allowWorldPress(), true);
+});
+
+test("visible touch and numbered choices are explicit, and closing with Space cannot dash on a burst", () => {
+  let time = 0;
+  const input = createDialogueInput(() => time);
+  assert.ok(input.confirm(false, false));
+  assert.ok(!input.confirm(true, true));
+  input.rendered({options:["One","Two"]});
+  assert.ok(input.confirm(true, true));
+  input.closed(true);
+  for (let i = 0; i < 8; i++) {
+    time += 80;
+    assert.ok(!input.allowWorldPress(true));
+  }
+  time += 300;
+  assert.ok(input.allowWorldPress(true));
 });
