@@ -81,6 +81,7 @@ export function createHud(stage) {
   journalNotice.setAttribute("role", "status");
   journalNotice.hidden = true;
   stage.append(hearts, mug, abilities, say, journalNotice, banner);
+  let passiveRemark = false;
   let last = "", lastMug = "", lastAb = "", sayTimer = null, noticeTimer = null;
   return {
     // loadout: { name, drink, fill, capacity }; res: { hops, water }; drinks: [{ key, name, unlocked, selected }]
@@ -101,7 +102,16 @@ export function createHud(stage) {
       abilities.innerHTML = list.map((a) => `<span class="${a.frac > 0 ? "cool" : "ready"}"><b>${a.key}</b> ${a.name}<i style="width:${Math.round((1 - a.frac) * 100)}%"></i>${a.note ? ` <em>${a.note}</em>` : ""}</span>`).join("");
     },
     // A message in the middle of the picture for a moment.
-    say(text, ms = 2600) {
+    get speaking() { return say.classList.contains("show"); },
+    dismissRemark() {
+      if (passiveRemark) {
+        clearTimeout(sayTimer);
+        say.classList.remove("show");
+        passiveRemark = false;
+      }
+    },
+    say(text, ms = 2600, passive = false) {
+      passiveRemark = passive;
       say.textContent = text; say.classList.add("show");
       clearTimeout(sayTimer);
       sayTimer = setTimeout(() => say.classList.remove("show"), ms);

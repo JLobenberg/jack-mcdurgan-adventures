@@ -22,8 +22,9 @@ import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { PROLOGUE_START } from "./data/world/prologue.js";
+import { passageRemarks } from "./story/passageRemarks.js";
 import { passageOpen, ledgerCue } from "./story/ledgerCompass.js";
-import { companyRooms, places, START } from "./data/company.js";
+import { companyRooms, places } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
@@ -656,6 +657,17 @@ function goToRoom(to) {
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
 // only works while that story condition holds. Each zone fires once per visit to it.
 const inside = new Set();
+const passageLine = passageRemarks(room);
+function updatePassageLine() {
+  const p = state.player;
+  const busy = pausedForUI() || practice || company?.active || p.defeated || p.attack || p.dodge ||
+    shoot.active || state.projectiles.length || state.hazards.some(h => Math.hypot(h.x-p.x,h.y-p.y) < 6) ||
+    state.enemies.some(e => e.hp > 0 && !e.disabled && (e.mode === "attack" ||
+      (e.mode === "chase" && Math.hypot(e.x-p.x,e.y-p.y) < 10)));
+  const line = passageLine(state,story,busy || hud.speaking);
+  if (busy || !passageLine.active()) hud.dismissRemark();
+  if (line) hud.say("Jack · " + line, 2800, true);
+}
 let pendingExit = null; // a zone whose dialogue is playing; its `to` / `summary` happens when it ends
 function finishExit(z) {
   if (z.to) goToRoom(z.to);
@@ -667,15 +679,7 @@ function checkZones() {
   for (const z of room.exits || []) {
     if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
     if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
-    const shut = !passageOpen(z, story);
-    if (shut) { // a doorway that is not open: say why, once per visit to it (world graph: lockedMessage)
-      if (z.lockedMessage) {
-        inside.add(z.id);
-        const chicken = room.id === START && !story.get("co_first");
-        hud.say(chicken ? "There’s a chicken guarding the bend in the road." : z.lockedMessage, 3800);
-      }
-      continue;
-    }
+    if (!passageOpen(z,story)) continue;
     if (z.dialogue) {
       if (!dialogue.open(z.dialogue)) continue;
       inside.add(z.id);
@@ -1355,6 +1359,7 @@ function frame(now) {
   if (!menuOpen()) for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (!pausedForUI() && !practice && !company?.active) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
+  updatePassageLine();
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
     shootControls.hidden = paused || !canShoot();
