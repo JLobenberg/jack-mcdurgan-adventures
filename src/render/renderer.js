@@ -319,7 +319,17 @@ export function createRenderer(canvas, room, opts = {}) {
   const PICKUP_COLOR = { hops: 0x86c440, water: 0x4aa6e8, forgotten_pint: 0xf4c84a, beer_refill: 0xff9a2e };
   const pickupMeshes = new Map();
   // Use world sprites for ingredients and atlas cells for other backpack finds.
-  const iconAtlas = new THREE.TextureLoader().load(ICON_ATLAS.file);
+  // Clone atlas cells for permanent objects only once the image is ready.
+  const iconAtlas = new THREE.TextureLoader().load(ICON_ATLAS.file, () => {
+    for (const prop of room.props || []) {
+      if (!prop.displayIcon) continue;
+      const icon = iconSprite(iconCell(ICON_FOR, prop.displayIcon));
+      icon.position.set(prop.x - 0.65, spriteWorldHeight(34), prop.y);
+      icon.scale.set(1.15, 1.15, 1);
+      icon.renderOrder = sortOrder(prop.y) + 1;
+      scene.add(icon);
+    }
+  });
   iconAtlas.magFilter = THREE.NearestFilter; iconAtlas.minFilter = THREE.NearestFilter; iconAtlas.colorSpace = THREE.SRGBColorSpace;
   const iconSprite = (cell, art) => {
     if (art) {

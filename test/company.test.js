@@ -605,7 +605,7 @@ test("Kit accepts a return after declining and pays the agreed reward once acros
   }
 });
 
-test("the rescue trail reaches its playable limit without any side quest or cellar progress", () => {
+test("the farm and Timber Road lead to the dispatch ledger without any side quest", () => {
   const story = createStory(joined);
   const farms = visit("dry_fields",story);
   farms.state.player.inventory.backpack.fill({itemId:"hops",qty:10});
@@ -621,10 +621,14 @@ test("the rescue trail reaches its playable limit without any side quest or cell
   const resumed = createStory();
   visit("dry_forest",resumed,makeSave(woods.state,story));
   assert.equal(resumed.get("nell_trail"),true);
-  assert.match(companyObjective(resumed,"dry_village").task,/isn’t playable/);
+  const objective = companyObjective(resumed,"dry_village");
+  assert.equal(objective.task,"Search Root Cellar for Nell’s dispatch ledger.");
+  assert.match(objective.why,/last run/);
+  assert.match(objective.clues.at(-1),/Timber Road/);
+  assert.match(companyObjective(resumed,"dry_forest").text,/cellar stairs/);
   for (const key of ["cart_note","farm_help","root_drain","root_done","root_apron"]) assert.equal(resumed.get(key),false);
   const older = createStory({co_knocking:true,root_done:true});
-  assert.match(companyObjective(older,"dry_forest").text,/fork/);
+  assert.match(companyObjective(older,"dry_forest").text,/hoist/);
   assert.match(companyObjective(older,"dry_vault").local,/hoist/i);
   assert.equal(older.get("nell_trail"),false);
 });
@@ -690,4 +694,61 @@ test("the journal tracks Kit only after acceptance and carries unpaid gifts acro
   talk();
   assert.equal(story.get("garden_foam"),2);
   assert.equal(quest().text,main);
+});
+
+test("cellar marks point to the vault without the fingerpost and only the last ledger page commits", () => {
+  const story = createStory({ ...joined, co_knocking: true });
+  const vault = companyRooms.dry_vault;
+  converse(companyRooms.dry_root, story, "root-board");
+  assert.ok(story.matches({ root_plan: true, nell_marks: true, nell_trail: false }));
+  const quest = () => companyObjective(story, "dry_forest");
+  assert.match(quest().task, /dispatch ledger/);
+  assert.match(quest().clues.at(-1), /chalk/);
+  converse(companyRooms.dry_survey, story, "survey-roll");
+  assert.equal(quest().clues.filter(c => c.includes("chalk")).length, 1);
+  converse(vault, story, "dispatch");
+  assert.equal(story.get("nell_ledger"), false);
+  story.apply({ root_done: true });
+  const d = createDialogue({ conversations: vault.conversations, story });
+  assert.ok(d.open("dispatch"));
+  while (d.isOpen) {
+    assert.equal(story.get("nell_ledger"), false);
+    assert.doesNotMatch(quest().task, /receiving dock/);
+    d.update(60);
+    d.advance();
+  }
+  assert.ok(story.get("nell_ledger"));
+  assert.match(quest().task, /still missing.*isn’t playable/);
+  assert.match(quest().clues.at(-1), /beneath the old brewery/);
+  const before = story.snapshot();
+  converse(companyRooms.dry_forest, story, "forest-fork");
+  converse(vault, story, "dispatch");
+  assert.deepEqual(story.snapshot(), before);
+});
+
+test("pre-ledger hoist saves recover protected evidence with full bags, optional loot and side tasks intact", () => {
+  for (const claimed of [false, true]) {
+    const story = createStory({ ...joined, co_knocking: true, root_done: true, root_key: true,
+      got_root_cache_0: true, root_apron: claimed, cart_note: true, farm_help: true });
+    const vault = companyRooms.dry_vault;
+    const old = createState(vault, propDefs);
+    const inv = old.player.inventory;
+    inv.keyItems.push("root_stores_key", "root_guardian_key");
+    inv.backpack.fill({ itemId: "hops", qty: 10 });
+    if (claimed) inv.backpack[0] = { itemId: "cellar_apron", qty: 1 };
+    const run = visit(vault.id, story, makeSave(old, story));
+    assert.equal(run.state.enemies.length, 0);
+    assert.equal(story.get("nell_ledger"), false);
+    assert.match(companyObjective(story, vault.id).local, /ledger/i);
+    converse(vault, story, "dispatch");
+    const restored = createStory();
+    const loaded = visit(vault.id, restored, makeSave(run.state, story));
+    assert.deepEqual(loaded.state.player.inventory, inv);
+    assert.ok(restored.matches({ root_done: true, root_apron: claimed, got_root_cache_0: true, nell_ledger: true }));
+    assert.ok(restored.matches(vault.exits.find(z => z.id === "north").when));
+    const quest = companyObjective(restored, "dry_village");
+    assert.equal(quest.sides.length, 2);
+    assert.match(quest.text, /old brewery/);
+    assert.equal(quest.clues.filter(c => c.includes("Dispatch ledger")).length, 1);
+  }
 });

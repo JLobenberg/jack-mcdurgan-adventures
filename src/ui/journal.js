@@ -44,6 +44,7 @@ export function createJournal(
     drawn = key();
     const map = tab === "world" || tab === "town" || tab === "cellar";
     panel.classList.toggle("cartography", map);
+    panel.classList.toggle("quest-log", tab === "quests" && !!objective);
     panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
     panel.append(el);
@@ -99,6 +100,7 @@ export function createJournal(
     shade.hidden = false;
     panel.classList.add("show");
     render();
+    panel.scrollTop = el.scrollTop = 0;
   }
   panel.onclick = (e) => {
     const data = e.target.closest("button")?.dataset;
@@ -119,7 +121,7 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location, sides = [], local } = objective();
+      const { number, title, text, task, company, location, sides = [], local, why, clues: trail = [] } = objective();
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
@@ -127,10 +129,12 @@ export function createJournal(
             ? "Jack · Melvin"
             : "Jack";
         el.innerHTML = `<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
-          <span>${text} ${text === task ? "" : task}</span></div>
-          ${local ? `<div class="q"><b>${location}</b><span>${local}</span></div>` : ""}
+          <span>${why ? task : text}</span>
+          ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
+          ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
+          ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
           ${sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>SIDE · ${q.title}${q.done ? " · Done" : ""}</b><span>${q.text}</span></div>`).join("")}
-          <div class="meta">${location} · ${party}<br>Hops ${hops} · Water ${water}</div>`;
+          <div class="meta">${local || why ? "" : location + " · "}${party}<br>Hops ${hops} · Water ${water}</div>`;
         return;
       }
       const clues = [
@@ -175,7 +179,7 @@ export function createJournal(
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
       else if (code === "PageUp" || code === "PageDown") {
-        const area = panel.querySelector("article") || panel;
+        const area = panel.classList.contains("quest-log") ? el : panel.querySelector("article") || panel;
         area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;
       }
       else if (code === "KeyH" || (filter && code === "Enter")) show("library");

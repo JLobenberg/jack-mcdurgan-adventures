@@ -58,13 +58,18 @@ export function rootCellar(woods) {
     {when:{root_key:true},lines:["The spare is nailed down."]},
     {lines:["A brass key marked ‘Bonded Stores’. The tag reads ‘West of pumps. Kindly leave it here.’"],set:{root_key:true}}]);
   inspect(hall,prop("sign-a",14,6),"root-board","Cellar plan","read the plan",[
+    {when:{nell_marks:false,nell_ledger:false},lines:[
+      "Six chalk strokes beside an arrow. ‘Nell’s dispatch ledger. Deep Vault.’",
+      {speaker:"Melvin",text:"They counted themselves in. I wish they’d counted themselves out."},
+      "Survey Office south. Pumps north. Vent west, drain east. Follow the sluice to the vats."
+    ],set:{root_plan:true,nell_marks:true}},
     {lines:["Survey Office south. Pumps north. East sluice to the vats and settling tank. Bleed the west pipe before opening the east drain."],set:{root_plan:true}}]);
   for (const x of [8,10,14,16]) survey.props.push(prop("rock-small-a",x,13,"brewery-bottle-rack-a"));
   inspect(survey,prop("rock-small-a",12,9,"barrel-pair"),"survey-roll","Surveyor’s desk","unroll the cellar survey",[
     {when:{root_survey:true},lines:["The route is copied into your journal. North to the entrance hall."]},
     {lines:["A plan of the cellar, held flat by four very old pints.",
       {speaker:"Jack",text:"Ah, poor things. Never even got a chance."},
-      "Survey copied. Open the Cellar tab in your journal. North returns to the entrance hall."],set:{root_survey:true}}]);
+      "Deep Vault · Dispatch records. Six chalk strokes by the door on the plan. Map copied to the Cellar tab."],set:{root_survey:true,nell_marks:true}}]);
   cue(pump,5,9,"Bonded Stores · Keeper’s key in the entrance hall",{root_key:false});
   cue(pump,12,13,"West vent first · East drain second",{root_drain:false});
   for (const x of [8,16]) pump.obstacles.push({kind:"vat",x,y:5,w:2.5,h:1.5});
@@ -110,9 +115,25 @@ export function rootCellar(woods) {
   cue(basin,12,14,"Return pipe to the left · Vault lock north",{root_settled:false});
   vault.pressure = true;
   cue(vault,12,14,"Step off the pressure marks before the steam erupts.",{root_done:false});
+  // Only finishing the dialogue copies the evidence. The apron is independent.
+  inspect(vault,{...prop("rock-small-a",8,5,"barrel-pair"), displayIcon:"mason_ledger"},
+    "dispatch","Dispatch ledger","read Nell’s dispatch ledger",[
+      {when:{nell_ledger:true},lines:["Nell’s last stop · Receiving dock beneath the old brewery. The six followed her marks below."]},
+      {when:{root_done:true},lines:[
+        "The dispatch book lies open. A smear of flour holds two pages together.",
+        {speaker:"Mr. Farty Pants",text:"There’s my house. She’s put me down as a pie supplier."},
+        {speaker:"Melvin",text:"That’s Nell’s writing. She always loops the tail of the g twice."},
+        {speaker:"Jack",text:"You remember her, then?"},
+        {speaker:"Melvin",text:"No. Just the g."},
+        "Final delivery · Receiving dock beneath the old brewery. Signed, Nell.",
+        "Six different signatures below. ‘Found Nell’s marks at the dock. Going down after her.’",
+        {speaker:"Mr. Farty Pants",text:"They left directions."},
+        {speaker:"Jack",text:"Aye. In case anyone came looking. And here we bloody are."}
+      ],set:{nell_ledger:true}},
+      {lines:["The Guardian slams the book shut."]}]);
   chest(vault,16,5,"root_apron","cellar_apron",{root_done:true},"The Guardian holds the latch shut.");
   vault.pickups = [{id:"root_ration",kind:"pub_pretzel",x:10,y:15}];
   battle(vault,dungeon.completion,[{id:"keeper",kind:"guardian",x:12,y:7}]);
-  vault.clearMessage = "Hoist open north · Reward chest in the northeast";
+  vault.clearMessage = "Guardian down · Ledger northwest · Hoist north";
   return [hall,survey,pump,pantry,vat,basin,vault];
 }

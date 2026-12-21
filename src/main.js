@@ -231,10 +231,26 @@ if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
+// Compare earned clues against this room’s initial state. Loading, opening
+// the journal and re-reading a record never trigger an update.
+const journalChanges = [
+  ["nell_trail", "Nell’s ledger · Root Cellar"],
+  ["nell_marks", "Deep Vault records"],
+  ["nell_ledger", "Ledger copied"]
+].filter(([flag]) => !story.get(flag));
 function updateAdventure(dt) {
   chapter.hidden = pausedForUI() || !!practice;
   if (chapterVersion !== story.version || chapterPad !== padMode) {
     chapterPad = padMode;
+    if (room.cast && started) {
+      const change = journalChanges.findIndex(([flag]) => story.get(flag));
+      if (change >= 0) {
+        const [[flag, message]] = journalChanges.splice(change, 1);
+        if (flag === "nell_ledger" || !story.get("nell_ledger")) {
+          hud.say("Journal updated · " + message, 2900);
+        }
+      }
+    }
     chapterVersion = story.version;
     const { number, title, text, local, location } = objective();
     const lines = local && campaign.id === "cellar" ? [location, local] : [title, text, local].filter(Boolean);

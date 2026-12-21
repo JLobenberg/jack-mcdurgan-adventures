@@ -166,7 +166,7 @@ export const lines = {
     ["Mr. Farty Pants", "For Nell. Drives the brewery cart. She'll come by hungry."],
     ["Melvin", "How long have you been leaving one out?"],
     ["Mr. Farty Pants", "This is the nineteenth."],
-    ["Jack", "Right. We'll find Nell as well."]
+    ["Jack", "Right. We'll find Nell. Let's ask the mayor who went after her."]
   ],
   business: [
     ["Mayor McWuzzle", "And what qualifications do you gentlemen possess?"],
@@ -188,7 +188,7 @@ export const lines = {
     ["Melvin", "Should we ask for directions first?"],
     ["Jack", "Aye. Good thinking."],
     ["Mayor McWuzzle", "East. Start at the farms. That’s where we lost Nell’s trail."],
-    ["Mr. Farty Pants", "And Nell? The woman who drives it?"],
+    ["Mr. Farty Pants", "Who went after her?"],
     ["Mayor McWuzzle", "I sent six of my staff to look for her. I've been setting seven places at supper."],
     ["Jack", "We'll bring them home."],
     ["Mayor McWuzzle", "Would you put that in writing?"],
@@ -245,11 +245,11 @@ export const lines = {
     ["Jack", "And now you're telling me there's not a drop of beer in the entire establishment?"],
     ["Publican", "That's correct."],
     ["Jack", "Right. Who's responsible?"],
-    ["Publican", "Nobody knows. Ask Mayor McWuzzle. And if you hear two knocks and then a third, come and get me."],
+    ["Publican", "If you hear two knocks and then a third, come and get me."],
     ["Jack", "Why?"],
-    ["Publican", "That's Nell with the brewery cart. She always knocks like that."],
+    ["Publican", "Nell. She drives the brewery cart. She went missing on her last round."],
     ["Melvin", "You still have her glass out."],
-    ["Publican", "She brings the beer. I bring the glass. That's the arrangement."],
+    ["Publican", "I set it out every morning. Her friend on Eastern Lane still bakes her a pie. Ask him."],
     ["Publican", "Mind the step on your way out."],
     ["Jack", "Is it attached?"]
   ]

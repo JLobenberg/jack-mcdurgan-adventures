@@ -46,10 +46,13 @@ export function companyObjective(story, room, padMode = false) {
       dry_vats: story.get("root_waves") ? "North to the Settling Chamber." : "Clear the vat floor.",
       dry_vault: "Dodge the Guardian’s marked strikes."
     })[room];
-    if (story.get("root_done")) local = room === "dry_vault" ? (story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.") : "Root Cellar clear · Explore the valley.";
+    if (story.get("root_done") && room === "dry_vault") {
+      local = !story.get("nell_ledger") ? "Ledger on the barrels northwest · Hoist north." :
+        story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.";
+    }
   }
   const base = { number: 1, location: places[room], company: true, sides: sideQuests(story), local };
-  const main = rescueQuest(story, room);
+  const main = rescueQuest(story, room, area?.dungeon?.id === "dry_root");
   if (main) return { ...base, ...main };
   const [beat, goal, task] = route.find(([id]) => !story.get(flag(id)));
   let text = task;

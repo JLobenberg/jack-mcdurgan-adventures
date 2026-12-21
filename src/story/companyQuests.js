@@ -1,10 +1,28 @@
 // Read the same flags that open doors and grant loot. Old slots need no
 // second quest log to migrate, and reading the journal cannot grant anything.
-export function rescueQuest(story, room) {
-  const knocked = story.get("co_knocking");
+const clues = [
+  ["co_publican", "Nell, the brewery cart driver, missed her round."],
+  ["co_business", "The mayor sent six people after her. None returned."],
+  ["co_knocking", "Two knocks, then one. Something answered under the farms."],
+  ["nell_trail", "Timber Road · Six names and a slip diverting Nell’s run to the cellar."],
+  ["nell_marks", "Six chalk strokes mark the Deep Vault records."],
+  ["nell_ledger", "Dispatch ledger · The six followed Nell’s marks beneath the old brewery."]
+];
+
+export function rescueQuest(story, room, inCellar = false) {
+  // A player may have walked past the fingerpost or beaten the Guardian
+  // before the dispatch book existed. Neither route requires backtracking.
+  const ledger = story.get("nell_ledger");
+  const cleared = story.get("root_done");
+  const searching = ledger || cleared || story.get("nell_trail") || story.get("nell_marks") ||
+    inCellar || story.get("visited_dry_root");
+  const knocked = searching || story.get("co_knocking");
   const requested = knocked || story.get("co_business");
   if (!requested && !story.get("co_publican")) return null;
-  const title = "MAIN · Find Nell" + (requested ? " and the six" : "");
+  const main = {
+    title: "MAIN · Find Nell" + (requested ? " and the six" : ""),
+    clues: clues.filter(([flag]) => story.get(flag)).map(([, text]) => text)
+  };
   const back = {
     dry_tap: "Leave the pub by the south door.",
     dry_office: "Leave the office by the south door.",
@@ -13,23 +31,31 @@ export function rescueQuest(story, room) {
     dry_orchard: story.get("orchard_gate") ? "North to Bridge Road." : "Return east to the meadow."
   }[room];
   if (knocked) {
-    if (story.get("nell_trail")) return { title, text: "Story paused · Rescue still ahead.",
-      task: "Someone answered from below. Six names on the sign, none of them Nell’s. The rescue isn’t playable yet." };
+    if (ledger) return { ...main, text: "Next lead · Beneath the old brewery",
+      task: "Nell and the six are still missing. The receiving dock isn’t playable yet." };
     const text = back || ({
       dry_fields: "West to town, then north to the woods.",
       dry_village: "Take the north gate to Timber Road.",
       dry_forest: "Read the sign at the southern fork."
     })[room] || "Check the fork on Timber Road.";
-    return { title, text, task: "Someone answered beneath the farms. Follow the searchers’ mark to Timber Road in the Rotten Woods." };
+    if (searching) {
+      const directions = inCellar ? "Search for Nell’s dispatch ledger." :
+        room === "dry_forest" ? cleared ? "Take the north hoist back to the Deep Vault." :
+          "Follow the cart road northeast to the cellar stairs." : text;
+      return { ...main, text: directions,
+        task: "Search Root Cellar for Nell’s dispatch ledger.",
+        why: "It lists every stop on her last run. The six may have followed her route." };
+    }
+    return { ...main, text, task: "Someone answered beneath the farms. Follow the searchers’ mark to Timber Road in the Rotten Woods." };
   }
-  if (requested) return { title,
+  if (requested) return { ...main,
     text: back || (room === "dry_fields" ? story.get("co_fields_clear") ? "Listen for Nell’s knock." : "Clear the hens from the fields." : "Follow the east road to the farms."),
     task: "Six searchers went after Nell. Check the eastern farms for their trail." };
-  if (story.get("co_friends")) return { title,
+  if (story.get("co_friends")) return { ...main,
     text: room === "dry_office" ? "Approach McWuzzle’s desk." : back || "Meet the mayor north of the pub.",
     task: "Ask the mayor who went looking for Nell." };
-  return { title, text: back || "Follow Eastern Lane to the pies.",
-    task: "Nell’s delivery is overdue. Ask her friend at the eastern cottage." };
+  return { ...main, text: back || "Follow Eastern Lane to the pies.",
+    task: "Nell is missing. Ask her friend at the eastern cottage." };
 }
 
 export function sideQuests(story) {

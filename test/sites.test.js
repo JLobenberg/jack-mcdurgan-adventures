@@ -39,7 +39,7 @@ test("a cleared site stays empty across travel, retries and slot reload", () => 
 
 const defs = indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")), "props");
 
-test("optional Root Cellar loop requires the vent before drainage and both waves before the vault", () => {
+test("Root Cellar search requires the vent before drainage and both waves before the vault", () => {
   let story = createStory();
   const open = (id, side) => story.matches(companyRooms[id].exits.find(z => z.id === side).when);
   function use(id, object) {
