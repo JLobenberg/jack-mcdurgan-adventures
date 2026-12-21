@@ -26,6 +26,7 @@ export function readPad(pad, moving = false) {
   const threshold = radius * Math.sin(Math.PI / 8);
   const dpad = ["left", "right", "up", "down"].some(k => pressed(pad, BUTTONS[k]));
   const dpadLeft = pressed(pad,BUTTONS.left), dpadRight = pressed(pad,BUTTONS.right);
+  const dpadUp = pressed(pad,BUTTONS.up), dpadDown = pressed(pad,BUTTONS.down);
   const left = dpad ? pressed(pad, BUTTONS.left) : active && ax < -threshold;
   const right = dpad ? pressed(pad, BUTTONS.right) : active && ax > threshold;
   const up = dpad ? pressed(pad, BUTTONS.up) : active && ay < -threshold;
@@ -34,7 +35,7 @@ export function readPad(pad, moving = false) {
   for (const n of ACTION_BUTTONS) if (pressed(pad, BUTTONS[n])) held.add(n);
   if (up) held.add("up"); if (down) held.add("down");
   if (left) held.add("left"); if (right) held.add("right");
-  return { dpadLeft, dpadRight, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
+  return { dpadLeft, dpadRight, dpadUp, dpadDown, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
 // 4-Axis Combat only. From a cardinal, enter the neighboring diagonal
@@ -59,6 +60,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
   let clock = 0;
   let sector = null;
   let connected = false, stickActive = false, prevDpadLeft = false, prevDpadRight = false;
+  let prevDpadUp = false, prevDpadDown = false;
   const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
 
   return {
@@ -68,7 +70,7 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
       try { pads = getPads(); } catch { pads = []; } // permissions policy may deny access
       const pad = Array.from(pads || []).find((p) => p && p.connected !== false);
       connected = !!pad;
-      if (!pad) { sector = null; prevDpadLeft = prevDpadRight = false; stickActive = false; prev = new Set(); return none; }
+      if (!pad) { sector = null; prevDpadLeft = prevDpadRight = prevDpadUp = prevDpadDown = false; stickActive = false; prev = new Set(); return none; }
       const s = readPad(pad, stickActive);
       const directions = ["up", "down", "left", "right"];
       if (tuned && !directions.some(n => pressed(pad,BUTTONS[n]))) {
@@ -88,8 +90,10 @@ export function createGamepad({ getPads = () => (typeof navigator !== "undefined
       }
       prev = s.held;
       const dpadStep = Number(s.dpadRight && !prevDpadRight)-Number(s.dpadLeft && !prevDpadLeft);
+      const dpadVerticalStep = Number(s.dpadDown && !prevDpadDown)-Number(s.dpadUp && !prevDpadUp);
       prevDpadLeft = s.dpadLeft; prevDpadRight = s.dpadRight;
-      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses, dpadStep };
+      prevDpadUp = s.dpadUp; prevDpadDown = s.dpadDown;
+      return { intent: { moveX: s.moveX, moveY: s.moveY, attack: s.held.has("x"), ranged: s.held.has("rb"), splash: s.held.has("rt"), dodge: s.held.has("b"), block: s.held.has("lb") }, presses, dpadStep, dpadVerticalStep };
     },
     get confirmHeld() { return prev.has("a"); },
     get connected() { return connected; }

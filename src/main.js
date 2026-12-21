@@ -1,5 +1,5 @@
 import { RANGED_AIM_TEST, rangedAimRooms } from "./data/world/rangedAimTest.js";
-import { createRangedAim, aimCandidates, cycleAim } from "./input/rangedAim.js";
+import { createRangedAim, aimCandidates, cycleAim, stepVerticalAim } from "./input/rangedAim.js";
 import { activeColliders } from "./sim/gates.js";
 import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
@@ -891,10 +891,10 @@ function aimList(facing = shootFacing()) {
     d.range * (mugDef(loadout.mug).blastRange ?? 1), d.radius,{muzzle:d.muzzle});
 }
 function chooseAim(opts, id) { return opts.find(o => o.target.id === id) || opts[0]; }
-function rotateAim(direction) {
+function rotateAim(direction, vertical = false) {
   const opts = aimList();
   const option = chooseAim(opts,shoot.selected);
-  if (option) shoot.select(cycleAim(opts,option.target.id,direction));
+  if (option) shoot.select((vertical ? stepVerticalAim : cycleAim)(opts,option.target.id,direction));
 }
 function releaseShot(source, direction) {
   if (!canShoot()) { shoot?.cancel(source); return; }
@@ -969,6 +969,7 @@ const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
   if (shoot?.isAiming(performance.now())) {
     if (key === "ArrowLeft" || key === "ArrowRight") rotateAim(key === "ArrowLeft" ? -1 : 1);
+    if (key === "ArrowUp" || key === "ArrowDown") rotateAim(key === "ArrowUp" ? -1 : 1,true);
   } else actions.move(direction);
 }, (action, direction) => {
   if (shoot && action === "ranged") releaseShot("keys",direction);
@@ -1195,6 +1196,7 @@ function frame(now) {
       else if (pad.presses.includes("rb")) shoot.begin("pad",now);
       const aiming = shoot.isAiming(now);
       if (aiming && pad.dpadStep) rotateAim(pad.dpadStep);
+      else if (aiming && pad.dpadVerticalStep) rotateAim(pad.dpadVerticalStep,true);
       if (gamepad.connected && !pad.intent.ranged) releaseShot("pad",pad.intent);
       if (shoot.active && pad.presses.some(key => ["x","b","rt"].includes(key))) shoot.cancel();
       if (aiming) held.moveX = held.moveY = 0;
@@ -1245,7 +1247,7 @@ function frame(now) {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
     const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
     chapter.textContent = room.name + " · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
-      aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "← / →") + " changes target" :
+      aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "Arrow keys") + " changes target" :
       key + " tap: target in your aim · hold: choose target");
     aimMark.hidden = !aiming;
   }

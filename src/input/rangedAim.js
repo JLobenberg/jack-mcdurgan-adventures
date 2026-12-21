@@ -68,3 +68,19 @@ export function cycleAim(options, selected, direction) {
   const i = ordered.findIndex(o => o.target.id === selected);
   return i < 0 ? null : ordered[(i+direction+ordered.length)%ordered.length]?.target.id;
 }
+
+// Up/down is a local search from the selected enemy, not a wrapping list.
+// In this fixed camera world Y increases down the screen.
+export function stepVerticalAim(options, selected, direction) {
+  const current = options.find(o => o.target.id === selected)?.target;
+  if (!current) return null;
+  const candidates = [];
+  for (const {target} of options) {
+    const dx = Math.abs(target.x-current.x);
+    const dy = direction*(target.y-current.y);
+    if (dy <= 1e-6 || dx > dy*.75) continue;
+    candidates.push({target, angle:dx/dy, distance:Math.hypot(dx,dy)});
+  }
+  candidates.sort((a,b) => a.angle-b.angle || a.distance-b.distance || a.target.id.localeCompare(b.target.id));
+  return candidates[0]?.target.id || selected;
+}

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { indexDefs } from "../src/sim/props.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRangedAim, aimCandidates, cycleAim } from "../src/input/rangedAim.js";
+import { createRangedAim, aimCandidates, cycleAim, stepVerticalAim } from "../src/input/rangedAim.js";
 import { createActionInput } from "../src/input/actions.js";
 import { createGamepad } from "../src/input/gamepad.js";
 import { createState, step, snapshot, ATTACKS } from "../src/sim/index.js";
@@ -51,6 +51,17 @@ test("a clear aligned shot wins; the nearest similarly aligned target wins withi
   assert.equal(pick([polar("z",3,-6),polar("a",3,6)]),"a");
   assert.equal(pick([polar("behind",2,180),polar("side",2,90)]),undefined);
 });
+test("vertical aim picks the nearby aligned neighbor, rejects far sideways distractions, and never wraps",()=>{
+  const current=t("current",4,5), up=t("up",4,3), higher=t("higher",4,1), below=t("below",4,7);
+  const distract=t("side",6,4), sameLine=t("same-height",8,5), belowSide=t("below-side",7,6);
+  const opts=[higher,below,belowSide,sameLine,current,up,distract].map(target=>({target}));
+  assert.equal(stepVerticalAim(opts,"current",-1),"up");
+  assert.equal(stepVerticalAim(opts,"current",1),"below");
+  assert.equal(stepVerticalAim(opts,"up",-1),"higher");
+  assert.equal(stepVerticalAim(opts,"higher",-1),"higher");
+  assert.equal(stepVerticalAim(opts,"below",1),"below");
+  assert.equal(stepVerticalAim(opts,"missing",-1),null);
+});
 test("pad D-pad emits one physical edge, not movement stick or held menu repeat",()=>{
   const pad={axes:[0,0],buttons:Array(16).fill(0)};
   const gp=createGamepad({getPads:()=>[pad]});
@@ -63,6 +74,15 @@ test("pad D-pad emits one physical edge, not movement stick or held menu repeat"
   assert.equal(gp.poll().dpadStep,0);
   pad.buttons[14]=1;
   assert.equal(gp.poll().dpadStep,-1);
+  pad.buttons[14]=0;
+  pad.axes=[0,-1];
+  assert.equal(gp.poll().dpadVerticalStep,0);
+  pad.buttons[12]=1;
+  assert.equal(gp.poll().dpadVerticalStep,-1);
+  assert.equal(gp.poll(.5).dpadVerticalStep,0);
+  pad.buttons[12]=0;
+  pad.buttons[13]=1;
+  assert.equal(gp.poll().dpadVerticalStep,1);
 });
 test("4-Axis Combat stick snaps deliberate changes immediately and ignores octant boundary jitter",()=>{
   const pad={axes:[0,0],buttons:Array(16).fill(0)};
