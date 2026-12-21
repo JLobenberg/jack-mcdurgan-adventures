@@ -122,7 +122,7 @@ export function createJournal(
           : story.get("co_affliction")
             ? "Jack · Melvin"
             : "Jack";
-        el.innerHTML = `<h3>Act I · The Unlikely Company</h3><div class="q"><b>${title}</b>
+        el.innerHTML = `<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${text} ${text === task ? "" : task}</span></div>
           <div class="meta">${location}<br>${party}<br>Hops ${hops} · Water ${water}</div>`;
         return;

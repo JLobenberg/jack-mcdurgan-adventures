@@ -2,7 +2,7 @@
 import { START_ROOM } from "./rooms.js";
 
 export const CAMPAIGNS = [
-  // THE REAL GAME (first on the title screen). Act I starts in Barstool Meadow; rooms: src/data/room04.js, guide: docs/WORLD.md.
+  // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs start in world/prologue.js.
   { id: "adventure", label: "Start the Adventure", start: "dry_meadow" },
   { id: "test", development: true, label: "Test Campaign", start: START_ROOM },
   // Dev shortcut: jump straight into the Brewery cellar combat test with a decent kit (own save slot, so it never

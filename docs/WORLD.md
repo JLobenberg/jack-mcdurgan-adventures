@@ -6,9 +6,39 @@ Rename and Delete. Deletion requires confirmation. The original Adventure key
 `jack-mcdurgan.save.v1.adventure` is slot one. Slots two and three append `.2` and `.3`.
 The test campaigns remain separate. An older village save can reach Melvin across the southern bridge.
 
+## Prologue · The Mysterious Pint
+
+Use **Start the Adventure → Empty slot**, enter a name and start. Only new
+Company slots begin in `wild_grove`. Continue loads the recorded room. Older
+`dry_arrival` saves retain their opening and chicken practice. The temporary
+travel checkpoint and the named save remain separate. Use Save Game or F9
+to keep progress when returning to the menu.
+
+1. Advance the pub exchange with E or A. Follow the worn path north to
+   the standing stone and finish the interaction to open the grove.
+2. Strike the casks with Z or X on a controller. Defeat the sentry.
+3. The eastern trail reaches both enemies. The gold mushrooms to the west
+   mark the optional Traveler’s Alcove. Taking the pretzel opens a shortcut
+   back to the northern trail. Clear the encounter to enter the court.
+4. Stand west of the cask and use E or A five times, following it east.
+   Pull the handle at the eastern end of the court. Either order works.
+5. Defeat the eight-heart Guardian, then deliberately open the north gate.
+   This one-way transition sets `wild_crossed` and leads to Barstool Meadow.
+   The title and valley reveal play once. The chicken and Melvin still have
+   their own story triggers.
+
+Field hints allow movement and dodging. K, a held A or the Skip button
+dismisses a hint. The journal keeps discovered pages. Healing waits for a
+safe victory after injury. The optional pack and hints never gate the route.
+
+The hood and amber glow are temporary canvas effects. The vessel carving,
+traveler’s cart and pack, brass handle, threshold and Guardian reuse existing
+art. A stranger portrait and bespoke art for these props can follow. The
+wilderness uses the woodland playlist and shares its playhead across rooms.
+
 ## Company route and the Part II benchmark
 
-New Adventure slots use `src/data/company.js` and start in `dry_arrival`.
+After the prologue the Company route resumes in `dry_arrival`.
 The graph below still serves earlier Dry Valley slots. Keep its IDs and
 flags separate. The Company route ends its current script with the knock
 at the farms (`co_knocking`). After this beat the north village gate

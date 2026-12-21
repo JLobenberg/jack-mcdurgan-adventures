@@ -1,3 +1,4 @@
+import { prologue } from "./world/prologue.js";
 import { rootCellar } from "./world/rootCellar.js";
 import { rottenWoods } from "./world/woods.js";
 import { link, join } from "./world/sites.js";
@@ -206,6 +207,10 @@ interior("dry_tap", 14, 14, true);
 interior("dry_office", 15, 7, false);
 // Apply woodland variants only to the new rooms. Custom scenery can
 // override the base rock footprint in sim/props.js.
+for (const r of prologue(meadow)) {
+  rooms.push(r);
+  places[r.id] = r.name;
+}
 const woodland = {
   "rock-small-a": "rock-moss-small-a",
   "rock-large-a": "rock-moss-large-a",

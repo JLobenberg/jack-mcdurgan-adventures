@@ -25,15 +25,18 @@ export function createTutorials(story, definitions = tutorials) {
       discover(c);
       for (const t of pending()) {
         if (t.available && !t.available(c)) continue;
+        // Passing an optional exercise without doing the move leaves a
+        // reviewable skipped page, never a false success or another prompt.
         const index = t.steps.findIndex((s) => !s.done(c));
-        if (index < 0) {
-          story.apply({ [key(t.id)]: -1 });
+        if (index < 0 || t.retire?.(c)) {
+          story.apply({ [key(t.id)]: index < 0 ? -1 : -2 });
           continue;
         }
         active = t;
         const step = t.steps[index];
         return {
           id: t.id,
+          field: t.field,
           title: step.title || t.title,
           item: step.item === "water" && c.picked === "water" ? "hops" : step.item || t.item,
           move: step.move,
@@ -80,14 +83,18 @@ export function createTutorials(story, definitions = tutorials) {
 
 // Only gameplay processes combat events or supplies the first snack.
 // The journal only calls pages(), even during an unfinished lesson.
+const trainingRooms = {
+  dry_arrival: { start:"co_chicken", end:"co_first", enemy:"poultry", bypass:"wild_crossed" }
+};
 export function createFieldGuide(state, story) {
+  const training = state.room.training ?? trainingRooms[state.room.id];
   const lessons = createTutorials(story);
   const p = state.player;
   const ongoing = () => !story.get("lesson_heal") || story.get("lesson_heal") > 0;
   const drill = () => Number(story.get("lesson_round"));
-  const partner = () => state.room.id === "dry_arrival" && story.get("co_chicken") &&
-    !story.get("co_first") && story.get("lesson_sparring") >= 0 &&
-    state.enemies.find(e => e.id === "poultry" && e.hp > 0);
+  const partner = () => training && !(training.bypass && story.get(training.bypass)) && story.get(training.start) &&
+    !story.get(training.end) && story.get("lesson_sparring") >= 0 &&
+    state.enemies.find(e => e.id === training.enemy && e.hp > 0);
   // Retire unfinished air swings from older saves without replaying them.
   for (const name of ["smack", "blast", "foam"]) {
     if (story.get(key(name)) > 0) story.apply({ [key(name)]: -2 });
@@ -113,11 +120,15 @@ export function createFieldGuide(state, story) {
     },
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
-      const move = ev.type === "hit" && ev.id === "poultry"
+      if (state.room.id === "wild_fork") {
+        if (ev.type === "dodge") story.apply({wild_dodged:true});
+        if (ev.type === "splash") story.apply({wild_splash:true});
+      }
+      const move = ev.type === "hit" && ev.id === training?.enemy
         ? ev.splash ? "splash" : ev.ranged ? "ranged" : "attack"
         : ev.type === "block" ? "block" : ev.type === "evadePeck" ? "dodge" : null;
       // The final hit can remove the bird before the frame's events are drained.
-      if (move && state.room.id === "dry_arrival" && story.get("lesson_sparring") > 0 && drills[drill()]?.move === move) {
+      if (move && training && story.get("lesson_sparring") > 0 && drills[drill()]?.move === move) {
         const next = drill() + 1;
         story.apply({ lesson_round: next });
         lessons.action({ drill: next });
@@ -143,7 +154,11 @@ export function createFieldGuide(state, story) {
       const has = (id) => countOf(p.inventory, id) > 0;
       const available = (id) => has(id) || state.pickups.some((k) => k.kind === id);
       const bird = train();
+      if (state.room.id === "wild_grove" && (p.vx || p.vy) && !story.get("wild_moved")) story.apply({wild_moved:true});
+      if (state.room.id === "wild_fork" && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
       const context = {
+        room: state.room.id,
+        flags: state.room.dungeon?.style === "wild" ? story.snapshot() : null,
         meadow,
         mechanisms: state.room.id === "dry_root",
         readPlan: story.get("root_plan") || story.get("root_air"),

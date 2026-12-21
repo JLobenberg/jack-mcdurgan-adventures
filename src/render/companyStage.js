@@ -24,24 +24,51 @@ function pub(canvas, sheet) {
   if (sheet) drink.src = sheet.url;
   jack.src = "assets/sprites/jack.png";
   mug.src = "assets/sprites/combat/beer-tankard-game.png";
-  return (beat, t) => {
+  return (beat, t, visitor = false) => {
+    const final = visitor && beat === lines.wild_pint.length-1;
+    const arrival = visitor ? clamp(beat-1 + (beat === 1 ? t : 0)) : 0;
+    const luminous = visitor && beat >= 2;
+    if (visitor) beat = final ? 1 : 4;
     const fall = beat === 3 ? clamp(t * 1.55) : 0;
     const x = 176 + (beat === 2 ? Math.round(Math.sin(t * 41) * Math.exp(-2 * t) * 3) : 0);
     ctx.drawImage(back, 64, 0, 256, 144, 0, 0, 384, 216);
-    ctx.fillStyle = "#28171a";
-    ctx.fillRect(125, 124, 128, 48);
-    ctx.fillStyle = "#100d14";
-    ctx.fillRect(128, 127, 122, 42);
-    const panel = Math.round(61 * (1 - clamp(fall * 4)));
-    for (let i = 0; i < 5; i++) {
-      ctx.fillStyle = i % 2 ? "#6b3825" : "#894427";
-      for (const a of [128, 250 - panel]) ctx.fillRect(a, 127 + i * 8, panel, 7);
+    if (visitor) {
+      // A backlit hood. Leave the face completely in shadow.
+      ctx.save();
+      ctx.translate(410-Math.round(148*arrival),57);
+      ctx.fillStyle = "#151b23";
+      ctx.beginPath();
+      for (const [x,y] of [[-32,94],[-22,42],[-14,35],[-19,24],[-12,5],[3,0],[18,14],[17,36],[24,48],[33,94]]) ctx.lineTo(x,y);
+      ctx.fill();
+      ctx.fillStyle = "#070811";
+      ctx.fillRect(-17,16,20,19);
+      ctx.fillStyle = "#454147";
+      ctx.fillRect(-15,12,19,4);
+      ctx.fillRect(3,16,4,14);
+      ctx.fillStyle = "#db9d47";
+      ctx.fillRect(-8,43,6,6);
+      if (luminous) {
+        ctx.fillStyle = "#19202c";
+        ctx.fillRect(-47,42,39,13);
+      }
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#28171a";
+      ctx.fillRect(125, 124, 128, 48);
+      ctx.fillStyle = "#100d14";
+      ctx.fillRect(128, 127, 122, 42);
+      const panel = Math.round(61 * (1 - clamp(fall * 4)));
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = i % 2 ? "#6b3825" : "#894427";
+        for (const a of [128, 250 - panel]) ctx.fillRect(a, 127 + i * 8, panel, 7);
+      }
     }
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, 384, 169);
     ctx.clip();
     ctx.translate(x, Math.round(fall * fall * 130));
+    if (final) ctx.translate(Math.round(Math.sin(t*11)*t*2),0);
     ctx.fillStyle = "#361d15";
     ctx.fillRect(-22, 115, 44, 10);
     for (const a of [-18, 11]) {
@@ -72,13 +99,23 @@ function pub(canvas, sheet) {
       ctx.translate(grip.x, grip.y);
       ctx.rotate(grip.angle);
       ctx.scale(-1, 1);
+      if (luminous) {
+        const glow = ctx.createRadialGradient(-21,0,2,-21,0,40);
+        glow.addColorStop(0,"#ffed80");
+        glow.addColorStop(1,"#ff9f0000");
+        ctx.fillStyle = glow;
+        ctx.fillRect(-62,-40,82,80);
+        ctx.shadowColor="#ffb42d";
+        ctx.shadowBlur=9;
+      }
       ctx.drawImage(mug, -43 * handle.x, -41 * handle.y, 43, 41);
+      ctx.shadowBlur=0;
       ctx.scale(2, 2);
       ctx.translate(-3, -3);
       drawFist(ctx);
     }
     ctx.restore();
-    ctx.fillStyle = "rgba(0,0,0," + clamp((fall - 0.75) * 4) + ")";
+    ctx.fillStyle = "rgba(0,0,0," + (final ? clamp((t-1.12)*1.45) : clamp((fall - 0.75) * 4)) + ")";
     ctx.fillRect(0, 0, 384, 216);
   };
 }
@@ -90,7 +127,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.className = "opening";
   canvas.hidden = true;
   root.append(canvas);
-  const opening = state.room.id === "dry_arrival" && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
+  let title;
+  const opening = ["wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voice = fart && createSfx({
     sounds: { release: fart.audio.existingDiscreet },
@@ -161,6 +199,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     cue(key, i) {
       if (key === "knocking" && (i === 3 || i === 12)) sound("knock");
       if (key === "knocking" && i === 11) sound("answer");
+      if (key === "wild_pint" && i === 2) sound("clink");
+      if (key === "wild_pint" && i === 5) sound("thought");
       if (key === "pint" && i === 2) sound("creak");
       if (key === "chicken" && i === 1) sound("cluck");
       gag = createFartCue(fart, key, i, () => voice.play("release"));
@@ -169,7 +209,25 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         renderer.shake(0.32);
       }
     },
+    reveal(t) {
+      if (!title) {
+        root.classList.add("remembering");
+        title = document.createElement("div");
+        title.className = "valley-reveal";
+        title.innerHTML = "<small>THE ADVENTURES OF</small>JACK McDURGAN<span>SCHNITZELFRITZ VALLEY</span>";
+        root.append(title);
+      }
+      title.style.backgroundColor = "rgba(8,22,24," + (.94-.51*clamp(t-1.8)) + ")";
+      title.lastChild.style.opacity = String(clamp((t-1.8)*2));
+      title.style.opacity = String(1-clamp((t-3.8)/.8));
+    },
     end(key) {
+      if (key === "reveal") {
+        root.classList.remove("remembering");
+        title.remove();
+      }
+      canvas.style.opacity="1";
+      if (key === "wild_pint") music.playlist(state.room.musicPlaylist);
       gag = null;
       if (key === "pint") {
         // The opening song finishes naturally in the meadow under the crash.
@@ -186,11 +244,11 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       const v = (this.visual = { actors: party.map((c) => ({ ...c })) });
       const beat = clamp(t * 2),
         bob = Math.sin(beat * Math.PI);
-      if (key === "pint") {
+      if (key === "pint" || key === "wild_pint") {
         canvas.hidden = false;
-        opening(i, t);
+        opening(i, t, key === "wild_pint");
       }
-      if (key === "wake") {
+      if (key === "wake" || key === "wild_wake") {
         canvas.hidden = i !== 0 || t > 1;
         canvas.style.opacity = String(1 - clamp(t));
         if (!canvas.hidden) {

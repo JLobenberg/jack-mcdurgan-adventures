@@ -4,7 +4,17 @@ import { companyRooms, places } from "../data/company.js";
 import { ROOMS, WORLD_GRAPHS } from "../data/rooms.js";
 
 const oldTown = "schnitzelfritz_01";
-const outdoors = (id) => companyRooms[id]?.dungeon?.id ?? (companyRooms[id]?.indoor ? "dry_village" : id);
+const wild = {
+  wild_grove: [54, 110],
+  wild_pass: [54, 66],
+  wild_fork: [150, 66],
+  wild_court: [246, 66],
+  wild_gate: [246, 22]
+};
+function outdoors(id) {
+  const room = companyRooms[id];
+  return wild[id] ? id : room?.dungeon?.id ?? (room?.indoor ? "dry_village" : id);
+}
 const company = {
   dry_arrival: [150, 116],
   dry_orchard: [54, 116],
@@ -26,6 +36,10 @@ const legacy = {
 
 export function recordVisit(story, id) {
   const here = outdoors(id);
+  if (wild[here]) {
+    if (!story.get("visited_" + here)) story.apply({["visited_" + here]:true});
+    return;
+  }
   if (!(company[here] || legacy[here])) return;
   const seen = new Set([here]);
   // Older slots predate map flags. Recover only locations proven by their
@@ -52,9 +66,9 @@ export function recordVisit(story, id) {
 
 export function worldMap(story, id) {
   const here = outdoors(id),
-    modern = !!company[here];
+    modern = !!(company[here] || wild[here]);
   const rooms = modern ? companyRooms : ROOMS;
-  const nodes = Object.entries(modern ? company : legacy)
+  const nodes = Object.entries(wild[here] ? wild : modern ? company : legacy)
     .filter(([key]) => key === here || story.get("visited_" + key))
     .map(([key, [x, y]]) => ({
       key,

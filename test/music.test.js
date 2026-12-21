@@ -311,7 +311,8 @@ test("an old opening offset cannot leak into exploration, returns or pub visits"
   assert.deepEqual(openingMusic(arrival, {}, resume), { intro: PUB_MUSIC, offset: 17 });
   for (const room of Object.values({ ...ROOMS, ...companyRooms })) {
     assert.deepEqual(openingMusic(room, { co_pint: true }, resume), {});
-    if (room !== arrival) assert.deepEqual(openingMusic(room, {}, resume), {});
+    if (room.id === "wild_grove") assert.deepEqual(openingMusic(room, {}, resume), {intro:PUB_MUSIC,offset:17});
+    else if (room !== arrival) assert.deepEqual(openingMusic(room, {}, resume), {});
   }
 });
 

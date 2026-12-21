@@ -34,6 +34,18 @@ export const lastPint = [
 ];
 
 export const lines = {
+  wild_pint: [
+    ["Jack", "Three men it took to get that horse out of the snug. And who got him in there in the first place?"],
+    ["Jack", "Jack McDurgan. Single-handed."],
+    ["Stranger", "For the gentleman with the horse. Something a little different."],
+    ["Jack", "Now THAT is a pint worthy of a respectable gentleman!"],
+    ["Stranger", "I trust you’ll enjoy the journey."],
+    ["Jack", "The journey? OHOHO! There’s not a man alive could drink Jack McDurgan under the—"]
+  ],
+  wild_wake: [
+    ["Jack", "Well. This isn’t the pub."],
+    ["Jack", "Still got me tankard. That’s the expensive bit."]
+  ],
   pint: [
     ["Jack", "Now THAT is a pint worthy of a respectable gentleman!"],
     ["Jack", "Another evening of glorious accomplishments."],

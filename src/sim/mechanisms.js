@@ -38,6 +38,14 @@ export function useDevice(state, story, target) {
 }
 
 export function tickMechanisms(state, story) {
+  for (const t of state.targets) {
+    if (!t.breakFlag) continue;
+    if (story.get(t.breakFlag)) t.hp = 0;
+    else if (t.hp <= 0) {
+      story.apply({[t.breakFlag]:true});
+      state.events.push({type:"mechanism",message:"Passage cleared"});
+    }
+  }
   for (const p of state.plates) {
     const on = o=>Math.hypot(o.x-p.x,o.y-p.y)<.65;
     if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {

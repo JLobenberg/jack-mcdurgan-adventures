@@ -25,6 +25,7 @@ const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites ma
 
 export function createRenderer(canvas, room, opts = {}) {
   const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
+  if (room.dungeon?.style === "wild") canvas.style.filter = "brightness(.84) saturate(.82) hue-rotate(24deg)";
   const frame = sheet || DEFAULT_SHEET;
   const tilted = view !== "topdown";
 
@@ -85,10 +86,12 @@ export function createRenderer(canvas, room, opts = {}) {
       // Keep explicit quest art, the original ID, footprint and door destinations.
       const staged = def.placeholder && environment.replacements[p.id];
       const hedge = def.placeholder && hedgeArt(room, p);
-      const art = scenery[p.art || sceneryFor[p.id]] || environment.woodland[hedge] || propDefs[staged] || def;
-      if (room.id === "clearing_01" && !p.art && p.id === "rock-small-a" && p.x === 11.5) {
+      const art = scenery[p.art || sceneryFor[p.id]] || environment.cellar?.[p.art] || environment.woodland[hedge] || propDefs[staged] || def;
+      if (p.pulse || (room.id === "clearing_01" && !p.art && p.id === "rock-small-a" && p.x === 11.5)) {
         // The standing stone and this placeholder have identical blocking footprints.
         ambient.add("celtic-stone-pulse-a", p.x, p.y);
+      } else if (room.dungeon?.style === "wild" && p.id === "wall-stone-a") {
+        placeArt(environment.cellar["cellar-wall-moss-a"], p.x, p.y);
       } else if (cellar && p.id === "wall-stone-a") {
         const column = Math.floor(p.x);
         const wall = column % 7 === 0 ? "cellar-wall-knot-a" : column % 3 ? "cellar-wall-a" : "cellar-wall-moss-a";
@@ -149,6 +152,7 @@ export function createRenderer(canvas, room, opts = {}) {
   // Training dummies (sim "targets"): a box that flashes red when hit and flops over at 0 hp.
   const targetMeshes = new Map();
   for (const t of room.targets || []) {
+    if (t.breakFlag) continue; // Its linked gate supplies the scenery and collision.
     const m = buildObstacle({ kind: "target", x: t.x, y: t.y, w: 0.8, h: 0.8 });
     m.renderOrder = sortOrder(t.y + 0.4, false);
     m.userData.base = m.material.color.getHex();
@@ -158,6 +162,10 @@ export function createRenderer(canvas, room, opts = {}) {
   // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
   const gateMeshes = new Map();
   for (const g of room.gates || []) {
+    if (tilted && g.art && scenery[g.art]) {
+      gateMeshes.set(g.id,[placeArt(scenery[g.art],g.x,g.y+g.h/2)]);
+      continue;
+    }
     if (cellar && g.concealed) {
       const wall = [];
       for (let x=g.x-g.w/2+.5;x<g.x+g.w/2;x++)
@@ -313,7 +321,7 @@ export function createRenderer(canvas, room, opts = {}) {
   scene.add(shadow);
 
   const overlays = [];
-  const blockArt = (room.blocks || []).map(b => cellar ? placeArt(cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
+  const blockArt = (room.blocks || []).map(b => environment.cellar ? placeArt(environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
   // Opaque floor inlays sort below boots and casks, unlike debug overlays.
   function inlay(x,y,w,h,color,layer) {
     const m=buildFootprintOverlay({x,y,w,h},color);

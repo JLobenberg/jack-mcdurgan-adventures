@@ -24,6 +24,7 @@ function defFor(room, propDefs, placement) {
 
 // Several placements reuse a small rock or fence definition for a wider sprite.
 const artFootprints = {
+  "cellar-door-arched-a": { w: 3, d: 1 },
   treasure: { w: 2, d: 0.9 },
   "barrel-pair": { w: 2.5, d: 0.9 },
   "toppled-cart": { w: 2.75, d: 0.9 },

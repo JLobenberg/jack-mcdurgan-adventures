@@ -42,9 +42,50 @@ export const drills = [
   }
 ].map((step, index) => ({ ...step, done: c => c.drill > index }));
 
+// Field prompts accompany free movement. Actions are recorded by the same
+// story flags that restore room progress when Jack returns.
+function fieldLesson(id, category, title, room, steps) {
+  return {
+    id, category, title, field: true,
+    trigger: c => c.room === room,
+    available: c => c.room === room && !c.pack,
+    retire: c => room === "wild_fork" && c.flags?.wild_fork_clear,
+    steps: steps.map(([flag, keys, pad]) => ({ keys, pad, done: c => !!c.flags?.[flag] }))
+  };
+}
+
+const fieldLessons = [
+  fieldLesson("wild_steps", "movement", "On your feet", "wild_grove", [
+    ["wild_moved", "Walk with the arrows. Follow the worn path north.",
+      "Walk with the left stick or D-pad. Follow the worn path north."],
+    ["wild_stone", "Face the glowing stone and press E.", "Face the glowing stone and press A."]
+  ]),
+  fieldLesson("wild_swing", "combat", "Open a breach", "wild_pass", [
+    ["wild_broken", "Stand close, face the cask and press Z to swing your tankard.",
+      "Stand close, face the cask and press X to swing your tankard."],
+    ["wild_clear", "Face the sentry. X fires Beer Blast at range for free. Z hits up close.",
+      "Face the sentry. RB fires Beer Blast for free. X hits up close."]
+  ]),
+  fieldLesson("wild_guarding", "combat", "Meet a blow", "wild_fork", [
+    ["wild_raised", "Hold Shift to raise your mug. Face the blow. Release to recover guard.",
+      "Hold LB to raise your mug. Face the blow. Release to recover guard."],
+    ["wild_dodged", "Move and press Space to dodge through a windup.", "Move and press B to dodge through a windup."]
+  ]),
+  fieldLesson("wild_foam", "drinks", "Foam Splash", "wild_fork", [
+    ["wild_splash", "C shoves nearby enemies for two charges. Collect hops and water, then brew with R.",
+      "RT shoves nearby enemies for two charges. Collect hops and water, then brew with LT."]
+  ]),
+  fieldLesson("wild_rail", "movement", "Counterweight", "wild_court", [
+    ["wild_plate", "Face the cask. Press E to push it one notch. Follow it to the blue plate.",
+      "Face the cask. Press A to push it one notch. Follow it to the blue plate."],
+    ["wild_lever", "Face the brass handle east of the rail and press E.", "Face the brass handle east of the rail and press A."]
+  ])
+];
+
 // Reference entries record a mechanic already demonstrated in play.
 // Guided entries remain queued until their conditions are satisfied.
 export const tutorials = [
+  ...fieldLessons,
   {
     id: "sluice", category: "movement", title: "Cellar mechanisms",
     trigger: c => c.mechanisms, available: c => c.mechanisms,

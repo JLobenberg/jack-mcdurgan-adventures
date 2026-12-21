@@ -73,7 +73,7 @@ export function buildEnemy(spec) {
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
       id: spec.id, kind: spec.kind, x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
-      radius: def.radius, hp: def.hp, maxHp: def.hp,
+      radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
       tags: def.tags || [], dropped: false,
       t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
@@ -172,7 +172,7 @@ export function stepEnemies(state, dt) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
         addHazard(state, p.x, p.y, { delay: 45, life: 36, r: 1.35, damage: 1 });
-        e.rootTimer = e.hp <= def.hp / 2 ? 85 : 135;
+        e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
       }
     }
     if (e.mode === "stun") {

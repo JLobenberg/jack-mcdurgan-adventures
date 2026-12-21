@@ -94,7 +94,7 @@ export function createState(room, propDefs = {}) {
     room, // static, never mutated by the sim
     // Everything the player collides with: raw boxes, prop footprints and NPC footprints.
     colliders: [...(room.barriers || []), ...(room.obstacles || []), ...buildColliders(room, propDefs), ...buildNpcColliders(room),
-      ...(room.targets || []).map((t) => ({ kind: "target", x: t.x, y: t.y, w: 0.8, h: 0.8 }))],
+      ...(room.targets || []).filter(t=>!t.breakFlag).map((t) => ({ kind: "target", x: t.x, y: t.y, w: 0.8, h: 0.8 }))],
     npcs: room.npcs || [], // static for now (they stand still)
     // Things a swing can hurt: { id, x, y, radius, hp } (training dummies for now; enemies later).
     targets: buildTargets(room),

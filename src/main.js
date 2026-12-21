@@ -9,6 +9,7 @@ import { adventureSlot, SLOT_IDS } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
+import { PROLOGUE_START } from "./data/world/prologue.js";
 import { companyRooms, START } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
@@ -406,6 +407,9 @@ function goToRoom(to) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }
+  // Play the threshold chord while the departing frame still has an
+  // unlocked audio context. A new frame may need another user gesture.
+  if (to.set?.wild_crossed) stage.sound("join");
   leave(campaignUrl("skiptitle=1&playing=1"), true);
 }
 
@@ -468,7 +472,7 @@ function titleAction(action) {
   if (action === "title") { titleMenu = mainMenu; return; }
   if (action === "slots") {
     titleMenu = createSlotMenu({
-      freshSave: () => makeSave(createState(companyRooms[START], propDefs), createStory({ mug_tier: 2 })),
+      freshSave: () => makeSave(createState(companyRooms[PROLOGUE_START], propDefs), createStory({ mug_tier: 2 })),
       defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
     });
@@ -547,7 +551,7 @@ function packHelp(kind) {
 }
 const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: () => closeInventory() });
 function openInventory() {
-  if (!started || pauseOpen || leaving || dialogue.isOpen || state.player.defeated || invOpen) return;
+  if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
   fieldGuide.discover({ pack: true });
   invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
@@ -640,7 +644,7 @@ function menuInput(code) {
   return false;
 }
 const actions = createActionInput();
-const pausedForUI = () => document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+const pausedForUI = () => company?.revealing || document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
 function clearActions() {
   actions.clear();
   state.player.queuedAction = null;
@@ -734,7 +738,7 @@ function padPress(b) {
     return;
   }
   if (practice && !invOpen && b === "a") return;
-  if (lessons.visible && !practice && b === "b") {
+  if (lessons.visible && !lessons.field && !practice && b === "b") {
     skipLesson();
     closeInventory();
     return;
@@ -814,7 +818,7 @@ function frame(now) {
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) { music.unlock(); stage?.unlock(); }
   const wasPaused = pausedForUI();
-  const closingOverlay = (journal.open || (lessons.visible && !practice)) && pad.presses.includes("b");
+  const closingOverlay = (journal.open || (lessons.visible && !lessons.field && !practice)) && pad.presses.includes("b");
   const selectingLesson = lessons.hasButtons;
   // Menu selection must not steer Jack. Keep the stick free for live combat drills.
   if (selectingLesson) {
@@ -826,7 +830,7 @@ function frame(now) {
   if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
   else if (!selectingLesson) actions.samplePad(pad);
   // Only a fresh hold in the drill can skip it. Ignore A carried over from dialogue.
-  if (!practice || paused || wasPaused || !gamepad.confirmHeld) skipHeld = null;
+  if ((!practice && !lessons.field) || paused || wasPaused || !gamepad.confirmHeld) skipHeld = null;
   else if (pad.presses.includes("a")) skipHeld = 0;
   else if (skipHeld !== null) {
     skipHeld += frameSeconds;
@@ -900,7 +904,7 @@ function frame(now) {
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },
     { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
-    { key: padMode ? (lessons.visible && !practice ? "–" : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
+    { key: padMode ? (lessons.visible && !lessons.field && !practice ? "–" : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);
   hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),

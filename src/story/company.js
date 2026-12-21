@@ -1,7 +1,7 @@
 import { roadTalk } from "../data/roadTalk.js";
 import { defense, textFor } from "../data/tutorials.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
-import { places } from "../data/company.js";
+import { places, companyRooms } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
 
@@ -26,8 +26,13 @@ const route = [
   ["friends", "dry_village", "Follow Eastern Lane to the pies by the cottage."],
   ["business", "dry_office", "Meet Mayor McWuzzle in the office north of the pub."]
 ];
-const flag = (id) => (id.startsWith("co_") ? id : "co_" + id);
+const flag = (id) => (id.startsWith("wild_") || id.startsWith("co_") ? id : "co_" + id);
 export function companyObjective(story, room, padMode = false) {
+  const area = companyRooms[room];
+  if (area?.objectives) {
+    const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));
+    return { number: 0, title: area.name, location: area.name, task: text, text, company: true };
+  }
   const done = story.get("co_business");
   const [beat, goal, task] = route.find(([id]) => !story.get(flag(id))) || [
     "farm",
@@ -79,6 +84,10 @@ export function nextScene(state, story) {
   const has = (name) => story.get(flag(name));
   const near = (x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
   switch (room.id) {
+    case "wild_grove":
+      if (!has("pint")) return "wild_pint";
+      if (!has("wake")) return "wild_wake";
+      break;
     case "dry_arrival":
       if (!has("pint")) return "pint";
       if (!has("wake")) return "wake";
@@ -126,6 +135,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     if (story.get("co_friends")) return "talked_trio";
     return story.get("co_publican") ? "talked_pub" : "talked_village";
   }
+  let reveal = id === "dry_arrival" && story.get("wild_crossed") && !story.get("wild_reveal") ? 0 : null;
   let memoryTime = null;
   let scene = null,
     pageMap = [],
@@ -154,7 +164,11 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     const start = savedLine(key);
     const script = scripts[key].map(([speaker, text]) => ({ speaker, text }));
     pageMap = script.flatMap(({ text, speaker }, i) => Array(paginate ? paginate(text, speaker).length : 1).fill(i));
-    conversations["company-" + key] = { lines: script, set: { [flag(key)]: true } };
+    const set = { [flag(key)]: true };
+    // The old meadow director checks these two prerequisites independently.
+    if (key === "wild_pint") set.co_pint = true;
+    if (key === "wild_wake") set.co_wake = true;
+    conversations["company-" + key] = { lines: script, set };
     dialogue.open("company-" + key);
     while (pageMap[dialogue.view().index] < start && dialogue.isOpen) {
       dialogue.update(60);
@@ -205,11 +219,14 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     return choices[0];
   }
   return {
+    get revealing() { return reveal !== null; },
     get remembering() { return memoryTime !== null; },
     advance() {
-      if (memoryTime !== null) return "idle";
+      if (memoryTime !== null || reveal !== null) return "idle";
       const page = dialogue.view();
       const line = pageMap[page.index];
+      if (scene === "wild_pint" && line === scripts[scene].length-1 && page.complete &&
+          (line !== lastBeat || age < 2.2)) return "idle";
       // Hold the question on its last page. A save mid-memory can replay
       // from the question, and the reply won't start typing offscreen.
       if (scene && page.complete && pageMap[page.index + 1] !== line && scripts[scene][line]?.[2]?.memory) {
@@ -219,10 +236,18 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       return dialogue.advance();
     },
     get active() {
-      return !!scene;
+      return !!scene || reveal !== null;
     },
     update(dt, blocked, holdBanter = false) {
       if (blocked) return;
+      if (reveal !== null) {
+        reveal += dt;
+        stage.reveal(reveal);
+        if (reveal < 4.6) return;
+        reveal = null;
+        stage.end("reveal");
+        story.apply({wild_reveal:true});
+      }
       if (state.player.defeated) {
         stage.pose(null, 0, 0);
         return;

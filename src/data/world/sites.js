@@ -3,10 +3,11 @@
 import { frameValley } from "../valleyEdges.js";
 
 export function site(id, width, height, musicPlaylist, openings, entry, dungeon = null) {
+  const stone = dungeon?.style === "cellar";
   const room = {
     id, musicPlaylist, dungeon, bounds: { minX: 0, minY: 0, maxX: width, maxY: height },
     terrain: { legend: { g: "grass", s: "stone", p: "path", d: "dirt" },
-      rows: Array(height).fill((dungeon ? "s" : "g").repeat(width)) },
+      rows: Array(height).fill((stone ? "s" : "g").repeat(width)) },
     portalZones: {}, spawns: {}, props: [], pickups: [], interactables: [], conversations: {},
     enemies: [], waves: [], gates: [], triggers: [], npcs: [], obstacles: [], targets: [], exits: []
   };
@@ -20,7 +21,7 @@ export function site(id, width, height, musicPlaylist, openings, entry, dungeon 
   }
   room.playerStart = room.spawns[entry];
   frameValley(room, openings);
-  if (dungeon) {
+  if (stone) {
     for (const { side, start, end } of room.edges) {
       for (let n = start + 0.5; n < end; n++) {
         const x = side === "west" ? 1 : side === "east" ? width - 1 : n;

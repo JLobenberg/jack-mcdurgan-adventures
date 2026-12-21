@@ -230,11 +230,12 @@ test("the party rounds a solid corner and regroups on the far side", () => {
 
 test("every Company transition has a safe return route and a clear landing", () => {
   for (const room of Object.values(companyRooms)) {
-    const destinations = [...room.exits.map((e) => e.to), ...room.interactables.map((e) => e.door)].filter(Boolean);
+    const destinations = [...room.exits.map((e) => e.to), ...room.interactables.map((e) => e.door || e.device?.to)].filter(Boolean);
     for (const to of destinations) {
       const other = companyRooms[to.room],
         dest = createState(other, propDefs);
       assert.ok(
+        (room.id === "wild_gate" && to.room === "dry_arrival" && to.set?.wild_crossed) ||
         other.exits.some((e) => e.to?.room === room.id) || other.interactables.some((i) => i.door?.room === room.id),
         room.id
       );

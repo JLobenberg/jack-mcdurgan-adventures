@@ -55,6 +55,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
     get visible() {
       return !card.hidden;
     },
+    get field() { return !card.hidden && card.classList.contains("field"); },
     get hasButtons() {
       return !card.hidden && !!card.querySelector("[data-pack]");
     },
@@ -90,12 +91,13 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
       if (step !== stepKey || device !== "pad") selected = 0;
       stepKey = step;
       if (!lesson) return;
+      card.classList.toggle("field", !!lesson.field);
       card.classList.toggle("beside", inventory);
       const cancel = device === "pad" ? "LB" : device === "mouse" ? "Clear pick" : "Esc";
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
-      const key = device === "pad" ? (lesson.move ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
-      const button = lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
+      const key = device === "pad" ? (lesson.move || lesson.field ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
+      const button = lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
         ? ""
         : "<button data-pack>Backpack</button>";
       card.innerHTML = `<strong>${lesson.title} · ${lesson.position + "/" + lesson.total}</strong>

@@ -68,7 +68,7 @@ export function step(state, intent, dt) {
   }
   // Practice still processes aim, dodge timing and guard reactions. Suppress
   // displacement only while the opening sparring partner is active.
-  if (state.room.id === "dry_arrival" && state.enemies.some(e => e.drill && e.hp > 0)) {
+  if (state.enemies.some(e => e.drill && e.hp > 0)) {
     p.vx = p.vy = 0;
     p.pushTicks = 0;
   }
