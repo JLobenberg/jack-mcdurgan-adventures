@@ -22,6 +22,7 @@ export function snapshot(state) {
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
+      ...(e.tankardReceiverPad && {tankardReceiverPad:e.tankardReceiverPad}),
       ...(e.duel && {duel:true, duelCommit:!!e.duelCommit, duelOpening:!!e.duelOpening}),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
       scale: ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
@@ -46,6 +47,7 @@ export function snapshot(state) {
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
+        ...(p.attack.woodenReceiver && {woodenReceiver:true}),
         kind: p.attack.kind, reach: p.attack.reach, drink: p.attack.drink,
         phase: phaseAt(ATTACKS[p.attack.kind], attackTick),
         t: attackTick,
@@ -57,7 +59,7 @@ export function snapshot(state) {
       }
     },
     pickups: state.pickups.map((k) => ({ id: k.id, kind: k.kind, x: k.x, y: k.y })),
-    projectiles: state.projectiles.map((q) => ({ id: q.id, x: q.x, y: q.y, prevX: q.prevX ?? q.x, prevY: q.prevY ?? q.y, dx: q.dx, dy: q.dy, radius: q.radius, t: q.travelled / q.range })),
+    projectiles: state.projectiles.map((q) => ({ id: q.id, x: q.x, y: q.y, prevX: q.prevX ?? q.x, prevY: q.prevY ?? q.y, dx: q.dx, dy: q.dy, radius: q.radius, travelled:q.travelled, t: q.travelled / q.range })),
     fx: state.fx.map((f) => ({ type: f.type, x: f.x, y: f.y, t: f.age / f.life })), // t: 0..1 through its life
     puddles: state.puddles.map((u) => ({ x: u.x, y: u.y, r: u.r, ttl: u.ttl }))
   };

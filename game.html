@@ -57,6 +57,15 @@
     @media (pointer:fine) { #shoot-controls:not([hidden]), #shoot-move:not([hidden]) { display:none; } }
     #shoot-controls button { touch-action:none; min-width:38px; min-height:40px; border-radius:6px;
       border:1px solid #e4c276; color:#ffe4a0; background:#112822; cursor:pointer; }
+    #combat-collision-legend { position:absolute; top:max(44px,7%); right:2%; z-index:3; pointer-events:none;
+      color:#fff4d9; background:#181713e6; padding:.4em .65em; font-size:clamp(10px,2vw,14px); }
+    #combat-collision-legend span { display:block; }
+    #combat-collision-legend .receiver { color:#78e8ff; }
+    #combat-collision-legend .flank { color:#ff8cdb; }
+    #combat-collision-legend .swing { color:#ffdb74; }
+    #combat-collision-legend .projectile { color:#8aff9f; }
+    #combat-collision-legend[data-mode="shoot"] .flank,
+    #combat-collision-legend[data-mode="hit"] .projectile { display:none; }
     #chapter::first-line { color: #f1c76d; }
     #stage:has(#inventory.show) #hint { visibility: hidden; }
     #roam-caption:not([hidden]) {
@@ -434,6 +443,12 @@
     <div id="upper-hud"></div>
     <div id="guide-label" hidden></div>
     <div id="chapter" hidden></div>
+    <div id="combat-collision-legend" hidden>
+      <span class="receiver">Enemy hit area</span>
+      <span class="flank">Wooden Tankard side allowance</span>
+      <span class="swing">Active melee sweep</span>
+      <span class="projectile">Beer shot + flown path</span>
+    </div>
     <div id="shoot-aim-marker" aria-hidden="true" hidden></div>
     <div id="shoot-move" aria-label="Eight-direction movement" hidden>✥</div>
     <div id="shoot-controls" hidden>

@@ -1,3 +1,4 @@
+import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
 import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
@@ -392,6 +393,30 @@ export function createRenderer(canvas, room, opts = {}) {
   const hitRing = debug ? new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffff00, depthTest: false })) : null;
   if (hitRing) { hitRing.visible = false; hitRing.renderOrder = LAYER.DEBUG; scene.add(hitRing); }
 
+  const colliderLines = [];
+  function drawCombatOutlines(snap) {
+    const shapes = snap.showCombatOutlines ? combatOutlines(snap) : [];
+    for (const [i,shape] of shapes.entries()) {
+      let line = colliderLines[i];
+      if (!line) {
+        const pos=new THREE.BufferAttribute(new Float32Array(51*3),3).setUsage(THREE.DynamicDrawUsage);
+        const geo=new THREE.BufferGeometry().setAttribute("position",pos);
+        line=new THREE.Line(geo,new THREE.LineBasicMaterial({depthTest:false,depthWrite:false}));
+        line.frustumCulled=false; line.renderOrder=LAYER.DEBUG+10;
+        line.name="combat-collision-outline";
+        colliderLines[i]=line;
+        scene.add(line);
+      }
+      const attr=line.geometry.attributes.position;
+      shape.points.forEach(([x,y],n)=>attr.setXYZ(n,x,.06,y));
+      attr.needsUpdate=true;
+      line.geometry.setDrawRange(0,shape.points.length);
+      line.material.color.setHex(OVERLAY_COLORS[shape.kind]);
+      line.visible=true;
+    }
+    for(let i=shapes.length;i<colliderLines.length;i++) colliderLines[i].visible=false;
+  }
+
   const player = buildPlayer(0.4); // greybox box: fallback + the ?view=topdown view
   scene.add(player.group);
 
@@ -488,6 +513,7 @@ export function createRenderer(canvas, room, opts = {}) {
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
       if (ambient) ambient.update(frameDt);
+      drawCombatOutlines(snap);
       const pose = snap.company || {};
       const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;
       const x = p.prevX + (p.x - p.prevX) * alpha + (pose.dx || 0);

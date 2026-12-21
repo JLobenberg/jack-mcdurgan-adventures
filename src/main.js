@@ -80,6 +80,8 @@ const forkPilot = campaign.id === BREWHAND_FORK;
 const dungeonTemplate = !!campaign.template;
 const shootTest = campaign.id === RANGED_AIM_TEST;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
+const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
+let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const storyRun = adventure || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const registry = shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
@@ -176,6 +178,8 @@ window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 // Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
 const stageEl = document.getElementById("stage");
+const collisionLegend = document.getElementById("combat-collision-legend");
+if (canShowCombatOutlines) collisionLegend.dataset.mode = shootTest ? "shoot" : "hit";
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
 const portraitFor = speaker => skin["--portrait-img"] && portraits.get(speaker);
@@ -616,7 +620,7 @@ function flash(text, ms = 2500) {
 }
 
 function getOptions() {
-  return { music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
+  return { ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
 }
 function toggleOption(action) {
   if (action === "music") music.toggleMute();
@@ -811,7 +815,8 @@ function pauseAction(action) {
     leave(campaignUrl("newgame=1"),true);
   } else if (sandbox && action === "reset") {
     goToRoom(chamberReset(room));
-  } else if (action === "resume") closePause();
+  } else if (action === "hitboxes" && canShowCombatOutlines) showCombatOutlines = !showCombatOutlines;
+  else if (action === "resume") closePause();
   else if (action === "tutorials") journal.help();
   else if (action === "inventory") { closePause(); openInventory(); }
   else if (action === "save") pauseMenu.setNotice(manualSave());
@@ -1301,6 +1306,8 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
+  collisionLegend.hidden = !snap.showCombatOutlines;
   if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;

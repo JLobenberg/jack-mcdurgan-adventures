@@ -365,3 +365,25 @@ test("Jack's optional walking sheet only uses the four diagonal octants", () => 
     assert.equal(jackDiagonalRow({x,y}),row);
   }
 });
+
+
+test("combat overlay takes receiver, side padding, active sweep and projectile shapes from snapshot", async () => {
+  const {combatOutlines} = await import("../src/render/combatOverlay.js");
+  const base = {player:{facing:{x:0,y:1},loadout:{mug:"wooden_tankard"},attack:null},
+    enemies:[{x:2,y:3,radius:.45,hp:5,tankardReceiverPad:.125},{x:8,y:8,radius:2,hp:0}],projectiles:[]};
+  const before = JSON.stringify(base);
+  const width=(shape,i)=>Math.max(...shape.points.map(p=>p[i]))-Math.min(...shape.points.map(p=>p[i]));
+  const equal=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+  const [baseShape,flank] = combatOutlines(base);
+  assert.equal(baseShape.kind,"receiver"); assert.equal(flank.kind,"flank");
+  equal(width(baseShape,0),.9); equal(width(flank,0),1.15);
+  equal(width(baseShape,1),width(flank,1)); // no widened forward distance
+  assert.equal(JSON.stringify(base),before);
+  const player={...base.player,attack:{kind:"tankard",facing:{x:1,y:0},hitbox:{x:5,y:6,r:.6}}};
+  const shot={x:7,y:8,dx:1,dy:0,travelled:.4,radius:.3};
+  const after=combatOutlines({...base,player,projectiles:[shot]});
+  assert.deepEqual(after.map(s=>s.kind),["receiver","swing","projectile","projectile"]); // not a wooden attack
+  equal(width(after[1],0),1.2);
+  equal(width(after[2],1),.6);
+  assert.deepEqual(after[3].points,[[6.6,8],[7,8]]);
+});
