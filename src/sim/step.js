@@ -1,3 +1,4 @@
+import { sampleTankardSteering, noteMeleeRecovery, retainRecoveryFacing } from "./tankardSteering.js";
 import { cardinal } from "./movement.js";
 import { stepParty } from "./party.js";
 // The single place simulation state is advanced. One call = one fixed tick.
@@ -45,6 +46,7 @@ export function step(state, intent, dt) {
     if (p.guardWait > 0) p.guardWait -= 1; else p.guard = Math.min(guardMax, p.guard + guardMax / GUARD.regenTicks);
   }
 
+  if (state.room.eightWayTankard) sampleTankardSteering(p,intent,state.tick);
   stepActions(state, intent);
   for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] -= 1;
 
@@ -54,7 +56,10 @@ export function step(state, intent, dt) {
   const locked = (p.attack && !p.attack.releasedForMovement) || p.knockTicks > 0 || p.dodge;
   // Holding the guard up keeps Jack facing the way he raised it, so he can back away (or strafe) from an attacker without turning his shield away.
   const guardFacing = p.blocking && !locked ? { x: p.facing.x, y: p.facing.y } : null;
+  const beforeTurn = !locked && state.room.eightWayTankard && retainRecoveryFacing(p,state.tick)
+    ? { facing:{...p.facing}, aim:p.aim } : null;
   applyIntent(p, locked ? STILL : intent);
+  if (beforeTurn) { p.facing=beforeTurn.facing; p.aim=beforeTurn.aim; }
   if (guardFacing) p.facing = cardinal(guardFacing.x, guardFacing.y, p.aim);
   if (p.blocking) { p.vx *= GUARD.moveMul; p.vy *= GUARD.moveMul; } // guarding: slow, careful steps
   if (p.pushTicks > 0) { const k = p.pushTicks / GUARD.pushTicks; p.vx += p.pushDir.x * GUARD.pushSpeed * k; p.vy += p.pushDir.y * GUARD.pushSpeed * k; p.pushTicks -= 1; } // the shove from a blocked hit
@@ -105,6 +110,7 @@ export function step(state, intent, dt) {
     if (hit.hp <= 0) onKill(state, swing.drink);
   }
 
+  if (state.room.eightWayTankard && swing?.kind === "tankard" && !p.attack) noteMeleeRecovery(p,swing,state.tick);
   if (swing && swing.kind === "splash" && swingT === ATTACKS.splash.windup) { // the ring bursts out of Jack
     state.events.push({type:"splash"});
     splashAt(state, p.x, p.y, 14);

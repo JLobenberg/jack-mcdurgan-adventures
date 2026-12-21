@@ -960,6 +960,7 @@ function clearActions() {
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
   actions.clear();
   state.player.queuedAction = null;
+  if (room.eightWayTankard) state.player.tankardSteering = null;
 }
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;

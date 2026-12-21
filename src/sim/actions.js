@@ -1,3 +1,4 @@
+import { meleeFacingHint } from "./tankardSteering.js";
 import { cardinal, octant } from "./movement.js";
 import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
 import { swingMods, mugDef } from "./loadout.js";
@@ -23,12 +24,14 @@ export function stepActions(state, intent) {
     const aimed = press.moveX || press.moveY ? press : intent;
     const x = Math.sign(aimed.moveX || 0), y = Math.sign(aimed.moveY || 0);
     const len = Math.hypot(x, y);
+    const hint = press.action === "attack" && state.room.eightWayTankard
+      ? meleeFacingHint(p,{x,y},state.tick) : null;
     p.queuedAction = {
       kind: kinds[press.action], expires: state.tick + BUFFER_TICKS,
       immediate: !!(state.room.aimPractice && press.action === "ranged" && press.prototypeShot),
       facing: state.room.aimPractice && press.action === "ranged" && press.shotDirection ? press.shotDirection :
         press.action === "dodge" && len ? { x: x / len, y: y / len } :
-        press.action === "attack" && state.room.eightWayTankard ? octant(len ? x : p.facing.x,len ? y : p.facing.y) :
+        press.action === "attack" && state.room.eightWayTankard ? octant(hint?.x ?? (len ? x : p.facing.x),hint?.y ?? (len ? y : p.facing.y)) :
         cardinal(len ? x : p.facing.x, len ? y : p.facing.y, p.aim || p.facing)
     };
   }

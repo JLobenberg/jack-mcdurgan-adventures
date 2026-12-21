@@ -224,3 +224,50 @@ test("tankard swing preserves all four diagonals in the two test rooms, without 
   step(stock,{press:{action:"attack",moveX:1,moveY:-1}},dt);
   assert.deepEqual(stock.player.attack.facing,{x:0,y:-1});
 });
+
+test("a short axis release around a diagonal smack does not replace the swing or final facing",()=>{
+  const room=rangedAimRooms[RANGED_AIM_TEST], dt=1/60;
+  const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const d={x:Math.SQRT1_2,y:-Math.SQRT1_2}, diagonal={moveX:1,moveY:-1}, cardinal={moveX:0,moveY:-1};
+  function setup(){
+    const s=createState(room,props);
+    step(s,diagonal,dt);
+    return s;
+  }
+  const before=setup();
+  step(before,cardinal,dt);
+  step(before,{...cardinal,press:{action:"attack",...cardinal}},dt);
+  assert.deepEqual(before.player.attack.facing,d);
+
+  const beforeNeutral=setup();
+  step(beforeNeutral,cardinal,dt);
+  step(beforeNeutral,{press:{action:"attack"}},dt);
+  assert.deepEqual(beforeNeutral.player.attack.facing,d);
+
+  const intentional=setup();
+  for(let i=0;i<6;i++)step(intentional,cardinal,dt);
+  step(intentional,{...cardinal,press:{action:"attack",...cardinal}},dt);
+  assert.deepEqual(intentional.player.attack.facing,{x:0,y:-1});
+
+  function playToRecovery(){
+    const s=setup();
+    step(s,{...diagonal,press:{action:"attack",...diagonal}},dt);
+    while(s.player.attack)step(s,cardinal,dt);
+    return s;
+  }
+  const after=playToRecovery();
+  const oldY=after.player.y;
+  for(let i=0;i<3;i++)step(after,cardinal,dt);
+  step(after,{},dt);
+  assert.ok(after.player.y<oldY,"translation still responds while the resting-facing grace runs");
+  assert.deepEqual(after.player.facing,d);
+  step(after,cardinal,dt);
+  assert.deepEqual(after.player.facing,{x:0,y:-1},"new press after neutral turns immediately");
+
+  const sustained=playToRecovery();
+  for(let i=0;i<8;i++)step(sustained,cardinal,dt);
+  assert.deepEqual(sustained.player.facing,{x:0,y:-1},"held adjacent turn is honored");
+  const explicit=playToRecovery();
+  step(explicit,{moveX:-1,moveY:0},dt);
+  assert.deepEqual(explicit.player.facing,{x:-1,y:0},"different direction turns immediately");
+});
