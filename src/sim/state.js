@@ -8,7 +8,7 @@ import { resolveWorld } from "./collision.js";
 import { createLoadout, capacity, isDrink } from "./loadout.js";
 import { createInventory } from "./inventory.js";
 import { buildPickups } from "./pickups.js";
-import { buildWaves } from "./waves.js";
+import { buildWaves, waveEnemies } from "./waves.js";
 import { GUARD, guardCapacity } from "./attacks.js";
 
 export const buildTargets = (room) => (room.targets || []).map((t) => ({ radius: 0.4, hp: 3, hitTick: -999, ...t }));
@@ -34,11 +34,14 @@ export function restoreState(state, data) {
   p.prevX = p.x; p.prevY = p.y;
   state.ground = data.ground || [];
   state.pickups.push(...state.ground.filter(k => k.room === state.room.id));
+  if (state.room.reservePosts) state.enemies = waveEnemies(state.room,state);
   restorePatrol(state, data);
   // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
   for (const wave of state.waves.list) {
+    // A retreat after a retry can leave old reinforcement HP in the checkpoint.
+    if (wave.reservePosts && state.enemies.some(e => data.enemies[e.id] !== 0)) break;
     if (!wave.enemies.some(e => Object.hasOwn(data.enemies, e.id))) break;
-    state.enemies.push(...buildEnemies(wave));
+    state.enemies.push(...waveEnemies(wave,state));
     state.waves.next += 1;
   }
   for (const e of state.enemies) if (Object.hasOwn(data.enemies, e.id)) { e.hp = data.enemies[e.id]; if (e.hp <= 0) { e.mode = "dead"; e.dropped = true; } }

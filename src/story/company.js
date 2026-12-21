@@ -217,6 +217,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     if (!story.get("co_affliction") || state.room.indoor || state.room.quiet || state.enemies.some(e => e.hp > 0 && (!e.ordinary || e.mode !== "idle")) ||
         p.attack || p.dodge || p.knockTicks || state.hazards.length || state.projectiles.length) return;
 
+    if (state.room.id === "dry_fields" && !story.get("co_fields_clear")) return;
     // Resume even a first line (zero) before counting more walking time.
     const choices = eligibleExchanges(id, story);
     const resumed = choices.find(k => Number.isInteger(story.get("line_" + k)));

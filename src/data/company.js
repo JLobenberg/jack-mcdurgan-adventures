@@ -2,7 +2,7 @@ import { addDetours } from "./world/detours.js";
 import { prologue } from "./world/prologue.js";
 import { rootCellar } from "./world/rootCellar.js";
 import { rottenWoods } from "./world/woods.js";
-import { link, join } from "./world/sites.js";
+import { link, join, battle } from "./world/sites.js";
 // Separate IDs keep existing Dry Valley saves playable without reinterpreting their flags.
 import { ROOMS } from "./rooms.js";
 import { prop, actor } from "./dryValley.js";
@@ -117,14 +117,28 @@ link(village, "east", farm, "west", "co_business", "The mayor needs volunteers a
 link(farm, "west", village, "east");
 frameValley(farm, { west: true });
 farm.props = farm.props.filter((p) => p.art !== "fermentation-vat");
-encounter(
-  farm,
-  [
-    { kind: "chicken", id: "hen", x: 13, y: 9 },
-    { kind: "chicken", id: "pullet", x: 18, y: 12 }
-  ],
-  "co_fields_clear"
-);
+// Keep the two original IDs, HP and water drops for existing Adventure saves.
+// The light birds take one wet Wooden Tankard hit. Both ends of the pen
+// leave room above and below the flock for a dodge along the fence.
+const pecker = (id,x,y,hp=1.5) => ({ id, kind:"chicken", x, y, hp, noDrops:true });
+farm.encounterSight = 7;
+farm.keepEncounter = true;
+farm.clearMessage = "The pen falls quiet.";
+battle(farm, "co_fields_clear", [
+  { kind:"chicken", id:"hen", x:13, y:9 },
+  { kind:"chicken", id:"pullet", x:18, y:12 },
+  pecker("speckle",12,13), pecker("bantam",16,8.5)
+], [
+  pecker("redcomb",22,9), pecker("pepper",23,13),
+  pecker("ginger",25,11,2), pecker("pip",26,14)
+]);
+// A returning player may have saved in the middle of either formation.
+farm.reservePosts = farm.waves[0].enemies.map(({ x, y }) => [x, y]);
+Object.assign(farm.waves[0], {
+  warning:"A racket at the far end of the pen…",
+  encounterSight:32,
+  reservePosts:[[13,9],[12,13],[10,11],[10,14]]
+});
 // Reuse staged villagers as silent bystanders off the main paths.
 village.npcs = [
   actor("porter", "Porter", "mr-doofy", 10, 15.5),

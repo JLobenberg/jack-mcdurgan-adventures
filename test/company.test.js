@@ -1,3 +1,6 @@
+import { stepWaves, WAVE_DELAY, wavesCleared } from "../src/sim/waves.js";
+import { spawnDrops } from "../src/sim/pickups.js";
+import { settlePayments } from "../src/sim/market.js";
 import { worldMap } from "../src/ui/maps.js";
 import { checkpointBattle, installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
 import { memoryBeat, memoryEnd } from "../src/render/melvinMemory.js";
@@ -56,7 +59,12 @@ function visit(id, story, save, paginate) {
   }
   function win() {
     for (const e of state.enemies) e.hp = 0;
-    assert.equal(evaluateTriggers(state.room.triggers, state.enemies, story), 1);
+    for (let n = state.waves.next; n < state.waves.list.length; n++) {
+      assert.equal(evaluateTriggers(state.room.triggers, state.enemies, story, wavesCleared(state)), 0);
+      for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
+      for (const e of state.enemies) e.hp = 0;
+    }
+    assert.equal(evaluateTriggers(state.room.triggers, state.enemies, story, wavesCleared(state)), 1);
     restoreVictories(state, story);
   }
   return { state, stage, dialogue, director, advance, move, hear, win };
@@ -138,6 +146,8 @@ const joined = {
 };
 test("both party members engage independently without stealing kills or blocking Jack", () => {
   const { state } = visit("dry_fields", createStory(joined));
+  state.enemies = state.enemies.slice(0, 2);
+  state.waves.list = [];
   const [a, b] = state.party;
   state.enemies.forEach((e, i) => Object.assign(e, { x: i ? b.x : a.x, y: a.y + 0.6 }));
   for (let i = 0; i < 200; i++) stepParty(state, 1 / 60);
@@ -211,8 +221,7 @@ test("Jack can walk from each Company room start to every conversation, clue and
 });
 
 test("the party rounds a solid corner and regroups on the far side", () => {
-  const { state } = visit("dry_fields", createStory(joined));
-  state.enemies = [];
+  const { state } = visit("dry_fields", createStory({ ...joined, co_fields_clear: true }));
   state.colliders = [{ x: 6, y: 11, w: 2, h: 4 }];
   for (const [moveX, moveY, ticks] of [
     [0, -1, 36],
@@ -917,4 +926,89 @@ test("dock evidence waits for drainage and the final page, respects the party an
     assert.deepEqual(loaded.state.player.inventory,before);
     assert.match(companyObjective(restored,"dry_forest").clues.at(-1),/lower malt store/);
   }
+});
+
+test("Common Fields allows a safe arrival and a single warned rush before knocking", () => {
+  for (const x of [11, 17, 25]) {
+    const story = createStory(joined);
+    settlePayments(story);
+    const { state, director, dialogue, hear } = visit("dry_fields", story);
+    const check = () => evaluateTriggers(state.room.triggers, state.enemies, story, wavesCleared(state));
+    const clearPosts = birds => {
+      for (const e of birds) {
+        assert.ok(!activeColliders(state).some(box => resolveCircleAabb({ ...e }, e.radius, box)));
+        for (const p of [state.player, ...state.party, ...birds])
+          if (e !== p) assert.ok(Math.hypot(e.x - p.x, e.y - p.y) > 1, e.id);
+      }
+    };
+    for (let i = 0; i < 120; i++) step(state, { moveX: 0, moveY: 0 }, 1 / 60);
+    assert.equal(state.enemies.length, 4);
+    assert.ok(state.enemies.every(e => e.mode === "idle"));
+    clearPosts(state.enemies);
+    for (const e of state.enemies) e.hp = 0;
+    spawnDrops(state);
+    Object.assign(state.player, { x, y: 11, vx: 1 });
+    for (const c of state.party) c.x = x - 1;
+    for (let i = 0; i < WAVE_DELAY; i++) stepWaves(state);
+    assert.equal(state.events.filter(e => e.type === "mechanism").length, 1);
+    assert.equal(state.enemies.length, 4);
+    assert.equal(check(), 0);
+    director.update(30);
+    assert.ok(!dialogue.isOpen && !story.get("co_knocking"));
+    assert.equal(settlePayments(story), 0);
+    stepWaves(state);
+    assert.equal(new Set(state.enemies.map(e => e.id)).size, 8);
+    const rush = state.enemies.slice(4);
+    clearPosts(rush);
+    assert.ok(rush.every(e => Math.abs(e.x - x) >= 4));
+    for (const e of rush.slice(0, 3)) e.hp = 0;
+    assert.equal(check(), 0);
+    rush[3].hp = 0;
+    spawnDrops(state);
+    assert.deepEqual(state.pickups.filter(k => k.drop).map(k => k.kind), ["water", "water"]);
+    assert.equal(check(), 1);
+    assert.equal(story.get("co_fields_clear"), true);
+    assert.equal(settlePayments(story), 6);
+    restoreVictories(state, story);
+    hear("knocking");
+    assert.equal(settlePayments(story), 0);
+  }
+});
+
+test("Common Fields resumes old partial saves, retreats and retries without mixing waves", () => {
+  const story = createStory(joined);
+  const saved = makeSave(visit("dry_fields", story).state, story);
+  saved.enemies = { hen: 0, pullet: 1 };
+  Object.assign(saved.player, { x: 12, y: 13 });
+  let { state } = visit("dry_fields", story, saved);
+  assert.deepEqual(state.enemies.map(e => e.hp), [0, 1, 1.5, 1.5]);
+  assert.ok(state.enemies.every(e => e.x > 20));
+  for (const e of state.enemies) e.hp = 0;
+  state = visit("dry_fields", story, makeSave(state, story)).state;
+  for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
+  state.enemies[4].hp = 0;
+  state.enemies[5].hp = 0.5;
+  const hp = state.enemies.map(e => e.hp);
+  state = visit("dry_fields", story, makeSave(state, story)).state;
+  assert.deepEqual(state.enemies.map(e => e.hp), hp);
+  function retreat() {
+    const village = companyRooms.dry_village;
+    checkpointBattle(state, story, village);
+    const town = createState(village, propDefs);
+    const back = makeTransitionSave(town, story, { room: "dry_fields", ...state.room.playerStart });
+    back.enemies = checkpointBattle(town, story, state.room);
+    return visit("dry_fields", story, back).state;
+  }
+  state = retreat();
+  assert.deepEqual(state.enemies.map(e => e.hp), hp);
+  respawn(state);
+  state = retreat();
+  assert.equal(state.enemies.length, 4);
+  saved.story.flags = { ...joined, co_fields_clear: true, co_knocking: true, paid_fields: true };
+  saved.enemies = { hen: 0, pullet: 0 };
+  state = visit("dry_fields", story, saved).state;
+  respawn(state);
+  for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
+  assert.equal(state.enemies.length, 0);
+  assert.ok(story.get("paid_fields"));
 });

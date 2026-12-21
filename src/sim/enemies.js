@@ -75,7 +75,7 @@ export function buildEnemy(spec) {
       id: spec.id, kind: spec.kind, x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: { x: 0, y: 1 }, mode: "idle", // idle | chase | attack | stun | dead
-      tags: def.tags || [], dropped: false,
+      tags: def.tags || [], dropped: !!spec.noDrops,
       t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
     };
 }
@@ -178,6 +178,7 @@ function castSeal(state, e) {
 
 export function stepEnemies(state, dt) {
   const p = state.player;
+  const sight = state.waves.list[state.waves.next - 1]?.encounterSight ?? state.room.encounterSight;
   for (const e of state.enemies) {
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
@@ -229,7 +230,7 @@ export function stepEnemies(state, dt) {
       }
       e.t += 1;
       if (e.t >= attackTotal(a)) { e.mode = "chase"; e.t = 0; e.hitPlayer = false; }
-    } else if (p.defeated || dist > (e.ordinary ? def.sight : state.room.encounterSight ?? def.sight)) {
+    } else if (p.defeated || dist > (e.ordinary ? def.sight : sight ?? def.sight)) {
       e.mode = "idle";
     } else if (dist <= def.trigger) {
       e.mode = "attack"; e.t = 0; e.hitPlayer = false;
