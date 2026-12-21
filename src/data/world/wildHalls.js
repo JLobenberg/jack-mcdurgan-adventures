@@ -92,9 +92,9 @@ export function halls(meadow) {
   }
   stairs("Down",65,53,{room:"wild_depths",x:36,y:49});
   shortcut(40,45,{room:"wild_depths",x:41,y:8});
-  r.interactables.push({id:"wl_bound",x:52,y:34.5,w:1.5,d:1,prompt:"awaken the three seals",
+  r.interactables.push({id:"wl_bound",x:52,y:34.5,w:1.5,d:1,hideWhen:"wl_bound",prompt:"Place the seals in the altar",
     device:{flag:"wl_bound",when:{wl_stone:true,wl_flame:true,wl_echo:true},
-      lockedMessage:"Three sockets · Stone, Flame and Echoes.",message:"The northern barrier sinks into the floor."}});
+      lockedMessage:"The altar needs all three seals · Stone, Flame and Echoes.",message:"Three seals seated · The northern barrier sinks into the floor."}});
   barrels([[46,82],[58,78],[59,78],[30,74],[17,80],[7,38],[16,40],[18,62],[28,55],[25,9],
     [96,28],[97,28],[79,59],[83,62],[93,44],[96,73],[81,8]]);
   device("wl_rest",58,46,"rest","rest at the spring",{control:"rest"});
@@ -143,7 +143,7 @@ export function halls(meadow) {
   for(const [key,x,y,next] of plan.torches)
     device("wl_fire_"+key,x,y,"brazier","turn the "+key+" torch",{control:"torch",next:"wl_fire_"+next});
   device("wl_reset_fire",75,44,"lever","reset the torch circuit",{control:"resetFire"},{hideWhen:"wl_lit"});
-  read("wl_fire_hint",78,42,"read the scorched tablet",["‘Each flame changes its neighbour in the direction of the arrows. Let all four burn.’"]);
+  read("wl_fire_hint",78,42,"read the scorched tablet",["‘Turn a torch and its clockwise neighbour changes too. Let all four burn.’"]);
   gate("flameVault",87,18.5,6,1,"wl_lit","bars","seal");
   gate("flameReturn",72.5,18,3,1,"wl_flame");
   gate("flameMouth",72.5,34,3,1,"wl_flame");

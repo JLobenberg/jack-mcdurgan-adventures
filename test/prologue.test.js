@@ -71,7 +71,7 @@ function direct(s, story) {
   const stage = { cue: (k) => cues.push(k), end() {}, sound() {}, pose() {}, reveal: (t) => cues.push(t) };
   const director = createCompany({ state: s, story, conversations, dialogue, stage, notify() {} });
   function advance() {
-    director.update(3);
+    director.update(3.5);
     dialogue.update(60);
     director.advance();
     director.update(0.05);
@@ -395,7 +395,9 @@ test("an early final pint confirm waits for the animation and never advances Jac
   fast.director.advance();
   for (let i = 0; i < 6; i++) fast.director.advance();
   assert.ok(!second.get("co_pint"));
-  fast.director.update(2.3);
+  fast.director.update(3.35);
+  assert.ok(!second.get("co_pint"));
+  fast.director.update(.05);
   fast.director.update(.01);
   assert.ok(second.get("co_pint"));
   assert.ok(!second.get("co_wake"));
@@ -501,7 +503,11 @@ test("all six seal orders require the Custodian, pedestal and Guardian even with
     }
     assert.deepEqual(s.player.inventory.keyItems.sort(),["wl_echo","wl_flame","wl_stone"]);
     assert.ok(!story.get("wl_bound"));
+    assert.equal(s.interactables.find(i=>i.id==="wl_bound").prompt,"Place the seals in the altar");
+    assert.ok(!s.gates.find(g=>g.id==="sentinel").open);
     use("wl_bound");s=reload(s,story);tick();
+    assert.ok(!s.interactables.some(i=>i.id==="wl_bound"));
+    assert.deepEqual(s.player.inventory.keyItems.sort(),["wl_echo","wl_flame","wl_stone"]);
     assert.ok(story.get("wl_bound"));
     respawn(s);
     assert.deepEqual([s.player.x,s.player.y],[52,36]);

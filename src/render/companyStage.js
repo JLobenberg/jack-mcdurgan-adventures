@@ -1,3 +1,4 @@
+import { createDescent } from "./descent.js";
 import { drawSeal } from "./vesselReveal.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
@@ -26,10 +27,14 @@ function pub(canvas, sheet) {
   if (sheet) drink.src = sheet.url;
   jack.src = "assets/sprites/jack.png";
   mug.src = "assets/sprites/combat/beer-tankard-game.png";
+  const descent = createDescent(ctx,back,mug);
   return (beat, t, visitor = false) => {
     const final = visitor && beat === lines.wild_pint.length-1;
     const arrival = visitor ? clamp(beat-1 + (beat === 1 ? t : 0)) : 0;
     const luminous = visitor && beat >= 2;
+    const drop = final && descent.begin(t);
+    const age=t;
+    if (drop.still) t=.6;
     if (visitor) beat = final ? 1 : 4;
     const fall = beat === 3 ? clamp(t * 1.55) : 0;
     const x = 176 + (beat === 2 ? Math.round(Math.sin(t * 41) * Math.exp(-2 * t) * 3) : 0);
@@ -38,22 +43,27 @@ function pub(canvas, sheet) {
       // A backlit hood. Leave the face completely in shadow.
       ctx.save();
       ctx.translate(410-Math.round(148*arrival),57);
-      ctx.fillStyle = "#151b23";
-      ctx.beginPath();
-      for (const [x,y] of [[-32,94],[-22,42],[-14,35],[-19,24],[-12,5],[3,0],[18,14],[17,36],[24,48],[33,94]]) ctx.lineTo(x,y);
-      ctx.fill();
-      ctx.fillStyle = "#070811";
-      ctx.fillRect(-17,16,20,19);
-      ctx.fillStyle = "#454147";
-      ctx.fillRect(-15,12,19,4);
-      ctx.fillRect(3,16,4,14);
-      ctx.fillStyle = "#db9d47";
-      ctx.fillRect(-8,43,6,6);
-      if (luminous) {
-        ctx.fillStyle = "#19202c";
-        ctx.fillRect(-47,42,39,13);
+      const stranger=descent.stranger();
+      if (stranger) ctx.drawImage(stranger,luminous?40:0,0,40,40,-50,-6,100,100);
+      else {
+        ctx.fillStyle = "#151b23";
+        ctx.beginPath();
+        for (const [x,y] of [[-32,94],[-22,42],[-14,35],[-19,24],[-12,5],[3,0],[18,14],[17,36],[24,48],[33,94]]) ctx.lineTo(x,y);
+        ctx.fill();
+        ctx.fillStyle = "#070811";
+        ctx.fillRect(-17,16,20,19);
+        ctx.fillStyle = "#454147";
+        ctx.fillRect(-15,12,19,4);
+        ctx.fillRect(3,16,4,14);
+        ctx.fillStyle = "#db9d47";
+        ctx.fillRect(-8,43,6,6);
+        if (luminous) {
+          ctx.fillStyle = "#19202c";
+          ctx.fillRect(-47,42,39,13);
+        }
       }
       ctx.restore();
+      if (final) descent.split(drop.u);
     } else {
       ctx.fillStyle = "#28171a";
       ctx.fillRect(125, 124, 128, 48);
@@ -67,10 +77,9 @@ function pub(canvas, sheet) {
     }
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, 384, 169);
+    ctx.rect(0, 0, 384, final ? Math.round(150+12*drop.u) : 169);
     ctx.clip();
-    ctx.translate(x, Math.round(fall * fall * 130));
-    if (final) ctx.translate(Math.round(Math.sin(t*11)*t*2),0);
+    ctx.translate(x, Math.round(final ? 75*drop.u*drop.u : fall*fall*130));
     ctx.fillStyle = "#361d15";
     ctx.fillRect(-22, 115, 44, 10);
     for (const a of [-18, 11]) {
@@ -117,7 +126,8 @@ function pub(canvas, sheet) {
       drawFist(ctx);
     }
     ctx.restore();
-    ctx.fillStyle = "rgba(0,0,0," + (final ? clamp((t-1.12)*1.45) : clamp((fall - 0.75) * 4)) + ")";
+    if (final) return descent.end(age,drop);
+    ctx.fillStyle = "rgba(0,0,0," + clamp((fall - 0.75) * 4) + ")";
     ctx.fillRect(0, 0, 384, 216);
   };
 }

@@ -1,4 +1,5 @@
 // Act I, Part 1. Each tuple is a speaker and a complete line before pagination. Jack’s laugh can specify a delay in seconds.
+export const DROP_SECONDS = 3.4;
 export const wakeBanter = [
   ["Jack", "OHOHOHO! You're dead!", { laughAt: 0 }],
   ["Melvin", "Yes. I was rather upset about it at the time."],

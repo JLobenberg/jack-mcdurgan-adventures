@@ -160,12 +160,7 @@ export function freightLayer(room,ctx,kit) {
   function engraved(points) {
     for(let i=1;i<points.length;i++) {
       const [x,y]=points[i-1].map(v=>v*16),[X,Y]=points[i].map(v=>v*16);
-      const dx=Math.sign(X-x),dy=Math.sign(Y-y);
       line(x,y,X,Y,ink,5);line(x,y,X,Y,"#ae8450",2);
-      for(let j=24;j<Math.hypot(X-x,Y-y)-8;j+=40) for(const s of [-1,1]) {
-        const a=x+j*dx,b=y+j*dy;
-        line(a,b,a-5*dx+4*s*dy,b-5*dy+4*s*dx,shine,2);
-      }
     }
   }
   return (snap,mesh)=>{
@@ -184,7 +179,7 @@ export function freightLayer(room,ctx,kit) {
     const sample=crossing||running||bursting?snap.tick:frame*4;
     const signals=plan.wild?snap.mechanismVersion:"";
     if(last===sample && signals===lastSignals && !snap.daylight) return;
-    if(plan.wild && snap.mechanisms.wl_flame && activation===undefined) activation=last<0?-100:snap.tick;
+    if(plan.wild && snap.mechanisms.wl_bound && activation===undefined) activation=last<0?-100:snap.tick;
     lastSignals=signals;
     last=sample;
     const f=snap.mechanisms, W=ctx.canvas.width,H=ctx.canvas.height;
@@ -310,16 +305,19 @@ export function freightLayer(room,ctx,kit) {
         draw("cracked-wall-intact",x,y+8);
         box(x-2,y-17,4,6,brass);box(x-4,y-11,8,10,brass);box(x-2,y-9,4,5,wood);
       } else if(k==="socketWild" || k==="relic") {
-        const lit=k==="relic"?!on:on;
+        const lit=k==="relic"?!on:!!f.wl_bound;
         if(k==="socketWild" && o.flag==="wl_stone" && lit) draw("warden-guardian-statue",x,y-16);
         if(k==="socketWild") {
           const index=["wl_stone","wl_flame","wl_echo"].indexOf(o.flag);
-          torch(x-23,y,!!f.wl_flame && snap.tick-activation>=index*13,snap.tick);
+          torch(x-23,y,lit && snap.tick-activation>=index*13,snap.tick);
           label(["STONE","FLAME","ECHOES"][index],x,y+22);
         }
         draw("warden-seal-plinth-"+(lit?"activated":"empty"),x,y+8);
         if(k==="socketWild" || lit) {
-          ctx.globalAlpha=lit?1:.52;draw(symbols[o.flag],x,y-21);ctx.globalAlpha=1;
+          // Collected seals hover over empty sockets until Jack places all three.
+          ctx.globalAlpha=lit?1:on ? .8 : .23;
+          draw(symbols[o.flag],x,y-(on && !lit?30:21));
+          ctx.globalAlpha=1;
         }
       } else if(k==="brazier") torch(x,y+8,on,snap.tick);
       else if(k==="chest") {

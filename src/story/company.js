@@ -2,7 +2,7 @@ import { rescueQuest, sideQuests } from "./companyQuests.js";
 import { deliveryFollowup } from "../data/world/detours.js";
 import { roadTalk } from "../data/roadTalk.js";
 import { defense, textFor } from "../data/tutorials.js";
-import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
+import { DROP_SECONDS, lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { places, companyRooms } from "../data/company.js";
 import { syncParty } from "../sim/party.js";
 import { buildEnemies } from "../sim/enemies.js";
@@ -36,7 +36,7 @@ export function companyObjective(story, room, padMode = false, area = companyRoo
     const text=story.get("wild_guard")?"Open the daylight gateway beyond the Guardian.":
       has("bound")?"Face the Guardian north of the Rotunda.":
       room==="wild_depths" && has("echo")?"Return to the Rotunda through the Echo arch or the stairs.":
-      found.length===3?"Awaken the centre pedestal in the Rotunda.":
+      found.length===3?"Place the seals in the altar at the centre of the Rotunda.":
       room==="wild_depths"?(has("song")?"Face the Echo Custodian.":"Explore the branches and sound the four pillars."):
       !has("seen_hub")?"Find a way out. Follow the passage north.":
       missing.length===3?"Recover Stone, Flame and Echoes in any order.":"Recover "+missing.join(" and ")+".";
@@ -44,7 +44,7 @@ export function companyObjective(story, room, padMode = false, area = companyRoo
     if(has("seen_west")) clues.push(has("divided")?"The divided stone has opened.":"Two locks on the Stone Vault.");
     if(has("handle")) clues.push("A switch behind the barrels. Something heavy moved on the other side of the wall.");
     if(has("weight")) clues.push("The cask has settled on the plate.");
-    if(has("seen_east")) clues.push(has("lit")?"All four flames burn.":"The arrows link the gallery torches.");
+    if(has("seen_east")) clues.push(has("lit")?"All four flames burn.":"The grooves link the gallery torches.");
     if(has("song")) clues.push("The four notes opened the Sentinel Chamber.");
     else if(has("song_misses")>=2) clues.push("Hint · The Archive tablet describes what the vessel received.");
     if(has("echo")) clues.push("The Echo arch links the Sentinel Chamber to the Rotunda.");
@@ -302,7 +302,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       // A confirm on the completed final page counts even while the existing
       // drinking animation finishes. Never carry it into the wake-up dialogue.
       if (scene === "wild_pint" && page.complete && !page.hasMore &&
-          (line !== lastBeat || age < 2.2)) {
+          (line !== lastBeat || age < DROP_SECONDS)) {
         pintConfirmed = true;
         return "idle";
       }
@@ -359,7 +359,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         }
         age += dt;
         stage.pose(scene, beat, age);
-        if (pintConfirmed && age >= 2.2) {
+        if (pintConfirmed && age >= DROP_SECONDS) {
           pintConfirmed = false;
           dialogue.advance();
         }
