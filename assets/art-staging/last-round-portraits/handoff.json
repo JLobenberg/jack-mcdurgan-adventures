@@ -1,0 +1,36 @@
+{
+  "status": "art-only; do not load this file as a runtime manifest",
+  "auditCommit": "ab0940f0e201042f24038c731efac2e5a5fb656f",
+  "campaign": "test3 / The Last Round",
+  "frameSize": [32, 32],
+  "alpha": "binary RGBA",
+  "filter": "nearest",
+  "framing": "right-facing three-quarter head and shoulders; bottom crop at y=32",
+  "stagingRoot": "assets/art-staging/last-round-portraits/",
+  "manifestRoot": "assets/art-staging/dialogue-portraits/",
+  "currentPortraitFrame": {"size": [42,42], "portraitRect": [5,5,32,32], "offsetRelativeToDialogue": [14,16], "textRectWithPortrait": [56,12,236,40]},
+  "reuseExisting": [
+    {"id":"jack","speakerNames":["Jack","Jack McDurgan"],"file":"portraits/jack.png","mapping":"manifest; higher-resolution approved sheet when load succeeds"},
+    {"id":"melvin","speakerNames":["Melvin","Melvin the Zombie"],"file":"portraits/melvin.png","mapping":"manifest; higher-resolution approved sheet when load succeeds"},
+    {"id":"mr-farty-pants","speakerNames":["Mr. Farty Pants","Mr Farty Pants"],"file":"portraits/mr-farty-pants.png","mapping":"manifest; higher-resolution approved sheet when load succeeds"},
+    {"id":"mike-mcgurk","speakerNames":["Mike McGurk"],"file":"portraits/mike-mcgurk.png","mapping":"bitterRivals.js installBrewers when co_friends"},
+    {"id":"mark-mcflurp","speakerNames":["Mark McFlurp"],"file":"portraits/mark-mcflurp.png","mapping":"bitterRivals.js installBrewers when co_friends"}
+  ],
+  "proposedManifestRows": [
+    {"id":"publican","speakerNames":["Publican"],"file":"portraits/publican.png"},
+    {"id":"mayor-mcwuzzle","speakerNames":["Mayor McWuzzle"],"file":"portraits/mayor-mcwuzzle.png"},
+    {"id":"porter","speakerNames":["Porter"],"file":"portraits/porter.png"},
+    {"id":"ale-seller","speakerNames":["Ale Seller"],"file":"portraits/ale-seller.png"},
+    {"id":"traveler","speakerNames":["Traveler"],"file":"portraits/traveler.png"},
+    {"id":"otherworld-custodian","speakerNames":["Otherworld Custodian"],"file":"portraits/otherworld-custodian.png"},
+    {"id":"stranger","speakerNames":["Stranger"],"file":"portraits/stranger.png"}
+  ],
+  "notes": [
+    "All proposed rows refer to the canonical relative path after Coding Monkey copies the staging PNGs. Do not modify the main manifest in this art-only branch.",
+    "Keep authored display names exact; do not alias Publican to Wimblydumf, Porter to Mr. Doofy, Ale Seller to Swiggity Swoggity, or Traveler to Stagblat Ongadonx. These are sprite stand-ins in the current game, not asserted identities.",
+    "Stranger is the only opening visitor alias. No link to any other NPC, including the shrine voice.",
+    "Otherworld Custodian is a shrine-object portrait because the speaking voice has no onscreen humanoid art. Echo Custodian is a nonspeaking boss; do not map it.",
+    "Preserve existing highResolution.columns of the approved trio. Do not append other IDs to that 3-column JPG.",
+    "A generic environment label, chicken, boss, steward, or inactive lore character is not a dialogue portrait."
+  ]
+}

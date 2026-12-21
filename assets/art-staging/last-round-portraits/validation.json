@@ -1,0 +1,288 @@
+{
+  "status": "passed",
+  "auditCommit": "ab0940f0e201042f24038c731efac2e5a5fb656f",
+  "checks": "32x32, RGBA, binary alpha, transparent RGB zero, connected 8-neighbor silhouette, nonempty, bottom crop, <=22 visible colors, original SHA checks, real frame dimensions and text clearance",
+  "samples": [
+    "384x216 CSS stage; u=1.2, 38.4px face",
+    "1152x648 CSS stage; u=1.75, 56px face"
+  ],
+  "preview": "static composite using real UI art; not live browser or integration",
+  "portraits": [
+    {
+      "id": "jack",
+      "file": "jack.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 20,
+      "opaquePixels": 660,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        1,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "f2cb5e9649691e1536614b8b5a63c4ca03d225f2",
+      "sha256": "43845afb8f2725782c7c5c03a6bde3b7e83de5e36a93e3652da8e0cdf96517e4"
+    },
+    {
+      "id": "melvin",
+      "file": "melvin.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 16,
+      "opaquePixels": 535,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        1,
+        29,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "59307aa69764f7c27dc1db61840a6a20f6c39f98",
+      "sha256": "04100173ab876b19ec7755b30fe00163b59aa4b0880fb53b173df99b5471dd4a"
+    },
+    {
+      "id": "mr-farty-pants",
+      "file": "mr-farty-pants.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 22,
+      "opaquePixels": 744,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        2,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "f57a8b5337345aba79b01c2e6718032878c19e70",
+      "sha256": "6064cfdd51762ae790cb8550f46e4e4be22306bb1f4c5193338dff7e0e2213df"
+    },
+    {
+      "id": "stranger",
+      "file": "stranger.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 12,
+      "opaquePixels": 718,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "fdcad6868703818a89f43d44660b911253d6bbc5",
+      "sha256": "549ca29114f70f1159001f1f205f74e1bbfdcb2530e3c920911efc0f2d1ca3d0"
+    },
+    {
+      "id": "publican",
+      "file": "publican.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 18,
+      "opaquePixels": 708,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        2,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "75d8a9a828f059ce2fa1d18392278eba880c221b",
+      "sha256": "d9b780a55ab1b7ba194cfc21f00740d55a2e79655d503f418053dee1610c7d2f"
+    },
+    {
+      "id": "mayor-mcwuzzle",
+      "file": "mayor-mcwuzzle.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 20,
+      "opaquePixels": 666,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "9b04690c4870667f3aee2f3488965481136bfcb6",
+      "sha256": "acda3c38cc494a9fc3eca610c899e0366978829346eb0728e921b5151ad4f1b7"
+    },
+    {
+      "id": "porter",
+      "file": "porter.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 12,
+      "opaquePixels": 690,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        0,
+        2,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "3af4a3e2ccd5deb92b6f6b49e410c74ed152f2ea",
+      "sha256": "c48bd6cefc586d887dc2248d1c2b58904a02059795bb77ce66087bc46dc27b71"
+    },
+    {
+      "id": "ale-seller",
+      "file": "ale-seller.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 15,
+      "opaquePixels": 661,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "2249750c1deb99078c6d9e5109ea5981eb4dcdb5",
+      "sha256": "b0da58da6a9abea11c9743495890308220fdf7927dd734e7055f368bb78413c3"
+    },
+    {
+      "id": "traveler",
+      "file": "traveler.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 17,
+      "opaquePixels": 819,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "2f2fe8b1962e7286493823f40ba3ef99466bc0e3",
+      "sha256": "b013e7230c59bd5e2c20446881d00e097b87698b076bf887d96102d93db0ea92"
+    },
+    {
+      "id": "otherworld-custodian",
+      "file": "otherworld-custodian.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 11,
+      "opaquePixels": 665,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        1,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "f16b40ee762ea1ebba5580b723ab5f8a826b7a08",
+      "sha256": "75512ed0ad5d044b3f3ba9a9be54442e4c7504eb46c740c6dcb2269cf3957356"
+    },
+    {
+      "id": "mike-mcgurk",
+      "file": "mike-mcgurk.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 14,
+      "opaquePixels": 655,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        2,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "f2c9c0879bf0b28bcf4c6aceedb3991dbbea1d69",
+      "sha256": "97bb1ac59d0351bd31344c867e6b4b505340a08d8b9bf2009fdfbb35617af256"
+    },
+    {
+      "id": "mark-mcflurp",
+      "file": "mark-mcflurp.png",
+      "dimensions": [
+        32,
+        32
+      ],
+      "opaqueColors": 14,
+      "opaquePixels": 665,
+      "alpha": [
+        0,
+        255
+      ],
+      "bounds": [
+        1,
+        0,
+        32,
+        32
+      ],
+      "connectedSilhouette": true,
+      "gitBlob": "35b21fc777b87d422ca9b9fe00636430ac8a1e12",
+      "sha256": "c3f907823bf63e298ae0aca2261b98c45604e999e3fba398856082738f866780"
+    }
+  ]
+}

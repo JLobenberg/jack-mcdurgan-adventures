@@ -1,0 +1,33 @@
+{
+  "rooms": [
+    "wild_halls",
+    "wild_depths",
+    "dry_arrival",
+    "dry_crossing",
+    "dry_village",
+    "dry_tap",
+    "dry_fields",
+    "dry_office",
+    "dry_forest",
+    "uw_1",
+    "uw_2",
+    "uw_3"
+  ],
+  "speakerNames": [
+    "Ale Seller",
+    "Jack",
+    "Mark McFlurp",
+    "Mayor McWuzzle",
+    "Melvin",
+    "Mike McGurk",
+    "Mr. Farty Pants",
+    "Otherworld Custodian",
+    "Porter",
+    "Publican",
+    "Stranger",
+    "Traveler"
+  ],
+  "existingMapped": 5,
+  "proposed": 7,
+  "result": "PASS: all 12 primary speaker names resolve in candidate in-memory map without a runtime edit"
+}
