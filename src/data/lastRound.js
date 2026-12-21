@@ -1,4 +1,4 @@
-// Loaded only by the test3 development campaign. Keep local IDs for the
+// Shared by new Adventure slots and Test Campaign 3. Keep local IDs for the
 // existing cinematic, art and puzzle handlers, never share mutable rooms.
 import {companyRooms, cast, places} from "./company.js";
 import {underworks} from "./world/underworks.js";

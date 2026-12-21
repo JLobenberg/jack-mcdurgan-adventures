@@ -1,12 +1,26 @@
-# Test Campaign 3 — The Last Round
+# The Last Round — Adventure and Development
+
+Start the Adventure creates a named slot with the `last-round` route.
+Existing untagged saves and tab checkpoints follow the original story.
+Room travel and reloads use the same slot and route. Save Game commits
+progress to that slot. Returning to the title without saving leaves
+the named save alone.
+
+Development → Test Campaign 2 runs the previous Adventure, including
+Root Cellar V2. Use `?campaign=test2&skiptitle=1` for direct access.
+Its independent keys are `jack-mcdurgan.save.v1.test2` and
+`jack.play.test2.0`. Both development campaigns save on room arrivals
+and allow confirmed reset of their own data only.
+
+## Test Campaign 3
 
 Open Development → Test Campaign 3. The direct link
-`?campaign=test3&skiptitle=1` resumes the draft or starts at the pub
+`?campaign=test3&skiptitle=1` resumes the test campaign or starts at the pub
 if no checkpoint exists. New Game asks for confirmation before reset.
 
-The draft uses `jack-mcdurgan.save.v1.test3` for room arrivals, manual
+Test Campaign 3 uses `jack-mcdurgan.save.v1.test3` for room arrivals, manual
 saves, supper and each optional quest completion. The tab checkpoint is `jack.play.test3.0`.
-Use Save Game for progress within a room before leaving. The draft
+Use Save Game for progress within a room before leaving. Test Campaign 3
 does not set the last campaign preference or use Adventure slots.
 
 ## Main playtest route
@@ -27,9 +41,8 @@ does not set the last campaign preference or use Adventure slots.
 
 The journal records the quest ingredients separately from backpack
 supplies so crafting or a full bag cannot consume the story items.
-The draft builds its own room graph in `src/data/lastRound.js`. Local
-room IDs match the originals for rendering and simulation. No campaign
-migration or crossover is defined.
+Test Campaign 3 builds its own room graph in `src/data/lastRound.js`. Local
+room IDs match the originals for rendering and simulation. The two versions of The Last Round share story code only.
 
 Run `node --test test/lastRound.test.js` for the scripted route,
 checkpoint, graph, collision and storage tests. The scenario supplies

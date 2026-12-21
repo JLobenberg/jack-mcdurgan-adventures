@@ -37,6 +37,7 @@ export function makeSave(state, story, now = Date.now()) {
   if (state.player.defeated) return null;
   const p = state.player;
   return {
+    ...(state.route && { route: state.route }),
     v: SAVE_VERSION,
     room: state.room.id,
     savedAt: now,
@@ -54,6 +55,7 @@ export function makeSave(state, story, now = Date.now()) {
 // current health; enemies and dummies of the new room start fresh.
 export function makeTransitionSave(state, story, to, now = Date.now()) {
   return {
+    ...(state.route && { route: state.route }),
     v: SAVE_VERSION, room: to.room, savedAt: now, story: story.toJSON(),
     player: { x: to.x, y: to.y, hp: Math.max(1, state.player.hp) },
     loadout: { drink: state.player.loadout.drink, fill: state.player.loadout.fill },

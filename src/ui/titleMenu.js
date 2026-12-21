@@ -76,7 +76,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const label = (byId(target) || {}).label || "";
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
         : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: controlsHeading(), lines: controlRows(), scroll: true }
-        : screen === "development" ? { layout: "center", small: SMALL, big: "Development", heading: "", lines: [] }
+        : screen === "development" ? { layout: "center", small: SMALL, big: "Development", heading: "", lines: [], scrollItems:true }
         : screen === "dungeons" ? {layout:"center",small:"Development",big:"Test Dungeons",heading:"",lines:[],scrollItems:true}
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }

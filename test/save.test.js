@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createState, restoreState, indexDefs, PLAYER_MAX_HP, setMugTier, step } from "../src/sim/index.js";
 import { companyRooms } from "../src/data/company.js";
 import { createStory } from "../src/story/story.js";
-import { makeSave, sanitizeSave, createSaveStore, SAVE_KEY, saveKey, listSaves, lastCampaign } from "../src/save/save.js";
+import { makeSave, makeTransitionSave, sanitizeSave, createSaveStore, SAVE_KEY, saveKey, listSaves, lastCampaign } from "../src/save/save.js";
 import room from "../src/data/room01.js";
 
 const json = (p) => JSON.parse(readFileSync(p, "utf8"));
@@ -162,8 +162,9 @@ test("restoring a save inside an unlocked gate keeps Jack in place", () => {
   assert.equal(gate.open, true);
 });
 
-import { adventureSlot } from "../src/save/slots.js";
+import { adventureSlot, adventureRoute, LAST_ROUND, ORIGINAL } from "../src/save/slots.js";
 import { createSlotMenu } from "../src/ui/slotMenu.js";
+import { storyRooms } from "../src/data/storyRooms.js";
 
 test("three independent Adventure slots preserve the previous save and reject stale writes", () => {
   const storage = fakeStorage();
@@ -319,4 +320,69 @@ test("travel checkpoints are isolated by slot and run and discard leaves the exp
   assert.equal(session.read(), null);
   assert.ok(original);
   assert.deepEqual(durable.read(), original);
+});
+
+test("shared Halls preserve each Adventure's route through travel, checkpoints, rename and Continue",()=>{
+  const storage=fakeStorage();
+  const open=id=>adventureSlot(id,storage);
+  const start=createState(companyRooms.wild_halls,propDefs);
+  const story=createStory({mug_tier:2,co_wake:true,uw_b:true});
+  const untagged=makeSave(start,story);
+  storage.setItem(saveKey("adventure"),JSON.stringify(untagged));
+  assert.ok(open(2).create("Fresh",untagged));
+  assert.equal(open(2).read().route,LAST_ROUND);
+  assert.equal(storage.getItem(saveKey("adventure")),JSON.stringify(untagged));
+  assert.equal(adventureRoute({room:"wild_halls",story:{flags:{co_supper:true}}}),ORIGINAL);
+  for(const [id,route,destination] of [[1,ORIGINAL,"dry_root_v2"],[2,LAST_ROUND,"uw_1"]]){
+    const slot=open(id);
+    assert.equal(slot.route,route);
+    const session=createSession("adventure."+id,slot.read().runId,storage);
+    assert.ok(session.write(slot.read(),null));
+    const record=session.read().save;
+    assert.equal(adventureRoute(record),route);
+    const rooms=storyRooms(route,record);
+    assert.equal(rooms.dry_forest.exits.find(e=>e.id==="east").to.room,destination);
+    const state=createState(rooms.wild_halls,propDefs);
+    state.route=route;
+    assert.equal(makeSave(state,story).route,route);
+    const travel=makeTransitionSave(state,story,{room:destination,...rooms[destination].playerStart});
+    assert.ok(session.write(travel,null));
+    assert.equal(session.read().save.route,route);
+    assert.ok(slot.write({...travel,route:route===ORIGINAL?LAST_ROUND:ORIGINAL}));
+    assert.ok(slot.rename("Slot "+id));
+    assert.equal(open(id).read().route,route);
+    const menu=createSlotMenu({storage});
+    menu.pick(id-1);
+    assert.equal(menu.pick(0),"slot:"+id);
+  }
+});
+
+test("both Dev stories save and reset independently while Adventure is paused",()=>{
+  const storage=fakeStorage(),tab=fakeStorage();
+  const adventure=saveKey("adventure");
+  const save=makeSave(createState(companyRooms.wild_halls,propDefs),createStory());
+  storage.setItem(adventure,JSON.stringify(save));
+  const created=adventureSlot(2,storage);
+  assert.ok(created.create("New",save));
+  const slot=adventureSlot(2,storage);
+  const paused=createSession("adventure.2",slot.read().runId,tab);
+  assert.ok(paused.write(slot.read(),12));
+  const dev=id=>({store:createSaveStore({campaign:id,storage,remember:false}),session:createSession(id+".0",undefined,tab)});
+  for(const id of ["test2","test3"]){
+    const {store,session}=dev(id);
+    assert.ok(store.write(save) && session.write(save,0));
+  }
+  const devBytes=()=>["test2","test3"].map(id=>[storage.getItem(saveKey(id)),tab.getItem("jack.play."+id+".0")]);
+  const before=devBytes();
+  assert.ok(slot.rename("Renamed") && paused.write(slot.read(),18));
+  assert.deepEqual(devBytes(),before);
+  const keep=()=>[storage.getItem(adventure),storage.getItem(adventure+".2"),tab.getItem("jack.play.adventure.2"),lastCampaign(storage)];
+  const snapshot=keep();
+  for(const [i,id] of ["test2","test3"].entries()){
+    const other=devBytes()[1-i];
+    const {store,session}=dev(id);
+    store.clear();session.clear();
+    assert.deepEqual(devBytes()[1-i],other);
+    assert.deepEqual(keep(),snapshot);
+  }
 });

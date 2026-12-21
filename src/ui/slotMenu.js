@@ -1,12 +1,13 @@
-import { companyRooms, places } from "../data/company.js";
-import { ROOMS } from "../data/rooms.js";
+import { places } from "../data/company.js";
+import { storyRooms } from "../data/storyRooms.js";
 import { PLAYER_MAX_HP } from "../sim/damage.js";
 import { sanitizeSave } from "../save/save.js";
-import { SLOT_IDS, adventureSlot } from "../save/slots.js";
+import { SLOT_IDS, adventureSlot, LAST_ROUND } from "../save/slots.js";
 import graph from "../data/world/adventure_graph.js";
 
 export function createSlotMenu({ freshSave, input, defaultName = () => "", storage }) {
   let slots, slot, selected, screen, error;
+  const locations = new Map();
   function go(next, index = 0) {
     screen = next;
     selected = next === "manage" && slot.unreadable ? 1 : index;
@@ -48,7 +49,7 @@ export function createSlotMenu({ freshSave, input, defaultName = () => "", stora
             error = "Save changed or unavailable. Reopen the slot list.";
             return;
           }
-          const room = companyRooms[record.room] || ROOMS[record.room];
+          const room = storyRooms(slot.route,record)[record.room];
           if (!room || !sanitizeSave(record, room, PLAYER_MAX_HP)) {
             error = "This save cannot be loaded.";
             return;
@@ -71,12 +72,15 @@ export function createSlotMenu({ freshSave, input, defaultName = () => "", stora
     },
     view() {
       const entry = screen === "slots" ? slots[selected] : slot;
-      const location = graph.regions[entry?.room]?.name || places[entry?.room] || "";
+      const lastRound = entry && (!entry.occupied || entry.route === LAST_ROUND);
+      if (entry?.room && !locations.has(entry.room))
+        locations.set(entry.room, graph.regions[entry.room]?.name || places[entry.room] || storyRooms(entry.route,entry.read())[entry.room]?.name || "");
+      const location = locations.get(entry?.room) || "";
       const heading = { slots: entry?.unavailable ? "Cannot read saves." : entry?.occupied ? location : entry ? "New adventure" : "",
         manage: slot?.unreadable ? "This save cannot be loaded." : slot?.name + " · " + location,
         create: "Enter your name", rename: "Edit your name",
         delete: `Are you sure you want to delete ${slot?.unreadable ? "this unreadable save" : slot?.name + "'s save"}?\nThis cannot be undone.` };
-      return { screen, selected, items: rows(), small: entry?.occupied && !places[entry.room] ? "The Dry Valley" : "Act I · The Unlikely Company",
+      return { screen, selected, items: rows(), small: lastRound ? "Act I · The Last Round" : entry?.occupied && !places[entry.room] ? "The Dry Valley" : "Act I · The Unlikely Company",
         big: screen === "slots" ? "Choose a save" : screen === "delete" ? "Delete slot " + slot.id + "?" : "Slot " + slot.id,
         heading: error || heading[screen],
         nameInput: screen === "create" ? defaultName(slot.id) : screen === "rename" ? slot.name : undefined };

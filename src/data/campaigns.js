@@ -6,6 +6,8 @@ import { BREWHAND_PILOT } from "./world/brewhandPilot.js";
 import { BREWHAND_FORK } from "./world/brewhandFork.js";
 import { DUNGEON_TEMPLATES } from "./world/dungeonTemplates.js";
 
+export const LAST_ROUND_START = {mug_tier:2,uw_b:true};
+
 const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
   co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
   co_assist: true, co_tap: true, co_publican: true, co_pies: true, co_friends: true,
@@ -34,8 +36,9 @@ export const CAMPAIGNS = [
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
   { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:RANGED_AIM_LABEL,
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
+  { id:"test2", label:"Test Campaign 2", development:true, start:PROLOGUE_START, initial:{mug_tier:2} },
   { id:"test3", label:"Test Campaign 3", development:true, start:PROLOGUE_START,
-    initial:{mug_tier:2,uw_b:true} },
+    initial:LAST_ROUND_START },
   { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },
   ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit})=>({id,label,start,development:true,dungeon:true,

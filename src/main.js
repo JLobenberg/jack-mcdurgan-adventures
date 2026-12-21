@@ -1,4 +1,6 @@
-import { adventureRoomsFor, cellarPreview } from "./data/cellarRoutes.js";
+import * as lastRound from "./data/lastRound.js";
+import { storyRooms } from "./data/storyRooms.js";
+import { cellarPreview } from "./data/cellarRoutes.js";
 import { RANGED_AIM_TEST, rangedAimRooms } from "./data/world/rangedAimTest.js";
 import { createRangedAim, aimCandidates, cycleAim, stepVerticalAim } from "./input/rangedAim.js";
 import { activeColliders } from "./sim/gates.js";
@@ -14,7 +16,7 @@ import { createSession } from "./save/session.js";
 import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
 import { createTutorialView } from "./ui/tutorialView.js";
-import { adventureSlot, SLOT_IDS } from "./save/slots.js";
+import { adventureSlot, SLOT_IDS, LAST_ROUND, ORIGINAL, adventureRoute } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
@@ -24,7 +26,7 @@ import { companyRooms, places, START } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
-import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
+import { LAST_ROUND_START, CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
 import { createPauseMenu } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
@@ -88,11 +90,11 @@ const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
-const draft = campaign.id==="test3" ? await import("./data/lastRound.js") : null;
-const storyRun = adventure || !!draft || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
-const registry = draft ? draft.buildLastRound() : cellarTest ? cellarPreview : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const devStory = campaign.id === "test2" || campaign.id === "test3";
+const routed = adventure || devStory;
+const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !adventure && params.get("newgame") === "1";
-const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !draft });
+const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
@@ -104,9 +106,19 @@ if (newGame) {
 const permanent = newGame ? null : saves?.read();
 const session = createSession(campaign.id + "." + (saves?.id || 0), permanent?.runId);
 const playback = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const resume = playback?.checkpoint;
+const route = adventure ? saves.route : campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
+// A mismatched tab cannot change the named run's story.
+const checkpoint = playback?.checkpoint;
+const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
 const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
-const world = draft ? registry : adventure ? adventureRoomsFor(rawSave) : cellarTest ? cellarPreview : companyRooms;
+const round = route === LAST_ROUND ? lastRound : null;
+const originalStory = routed && !round;
+const world = routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
+const registry = routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+function syncShell(search) {
+  if ((routed || cellarTest || (room.plan && !room.plan.wild)) && window.parent !== window && window.frameElement?.id==="game-frame")
+    window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
+}
 function beginSession() {
   if (!resume) session.clear();
   const url = new URL(location.href);
@@ -116,15 +128,15 @@ function beginSession() {
   history.replaceState(null, "", url);
   // The fullscreen shell outlives each floor. Refresh should read the
   // current tab checkpoint even when the run started through the menu.
-  if ((draft || cellarTest || (room.plan && !room.plan.wild && !adventure)) && window.parent !== window && window.frameElement?.id==="game-frame")
-    window.parent.history.replaceState(null, "", "?campaign="+campaign.id+"&skiptitle=1&playing=1");
+  syncShell("?campaign=" + campaign.id + (adventure ? "&slot=" + saves.id : "") + "&skiptitle=1&playing=1");
 }
-const debugRoom = !draft && registry[params.get("room")];
-const candidate = debugRoom || (adventure && world[rawSave?.room]) || registry[rawSave && rawSave.room];
+const debugRoom = !devStory && !round && registry[params.get("room")];
+const candidate = debugRoom || registry[rawSave?.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start]);
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
+if (adventure) state.route = route;
 if (started) beginSession();
 
 // ?view=topdown shows the original straight-down camera for comparison.
@@ -253,13 +265,13 @@ if (loaded) {
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
-const dialogue = draft && musicOn ? draft.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
+const dialogue = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
-const objective = draft ? (mode = padMode) => draft.roundGoal(story,room,mode) : room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
-  adventure ? () => dryObjective(story, room.id) :
+const objective = round ? (mode = padMode) => round.roundGoal(story,room,mode) : room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
+  originalStory ? () => dryObjective(story, room.id) :
     testGoalKind ? (mode = padMode) => testJournalGoal({room,story,kind:testGoalKind,
       complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
 if (storyRun && started) recordVisit(story, room.id);
@@ -278,7 +290,7 @@ const lessons = createTutorialView(stageEl, {
   upperHud,
   skip: skipLesson, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
 });
-const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
+const guide = originalStory && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
@@ -386,12 +398,12 @@ const renderParty = createPartyHud(upperHud, partyCast, portraits, () => {
   pauseMenu.openParty();
 });
 const puffSheet = companyArt["mr-farty-pants-fart"];
-const roaming = adventure && puffSheet && room.cast?.some(c => c.id === "pants") &&
+const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pants") &&
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
   createRoamingView(stageEl,state,story,puffSheet,music,portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
-  stage, director:draft?.director, notify: (text, ms) => hud.say(text, ms) });
+  stage, director:round?.director, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
 function releaseNpcFacing() {
   if (!talkingTo) return;
@@ -624,9 +636,9 @@ function goToRoom(to) {
   const enemies = checkpointBattle(state,nextStory,registry[to.room] || world[to.room]);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
-  // The development draft has one durable checkpoint at each room entrance.
-  if (draft && !saves.write(save) && !saves.isCurrent(save)) {
-    flash("Test Campaign 3 checkpoint failed. Check browser storage.");
+  // Only the two Dev stories save room arrivals to durable storage.
+  if (devStory && !saves.write(save) && !saves.isCurrent(save)) {
+    flash(campaign.label + " checkpoint failed. Check browser storage.");
     return;
   }
   if (!session.write(save, null)) {
@@ -699,9 +711,9 @@ function titleAction(action) {
   if (action === "slots") {
     titleMenu = createSlotMenu({
       freshSave: () => {
-        const fresh = createState(companyRooms[PROLOGUE_START], propDefs);
+        const fresh = createState(storyRooms(LAST_ROUND)[PROLOGUE_START], propDefs);
         fresh.player.loadout = createLoadout(2);
-        return makeSave(fresh, createStory({ mug_tier: 2 }));
+        return makeSave(fresh, createStory(LAST_ROUND_START));
       },
       defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
@@ -722,7 +734,7 @@ function titleAction(action) {
       titleView.hide();
       startGameMusic();
       saveNow();
-      if (draft && !loaded) manualSave();
+      if (devStory && !loaded) manualSave();
     } else {
       const extra = verb === "continue" ? "skiptitle=1" : "newgame=1";
       leave(`${location.pathname}?campaign=${id}&${extra}`, true);
@@ -748,9 +760,8 @@ function manualSave() {
 }
 function exitToTitle() {
   session.clear();
-  if ((draft || cellarTest || (room.plan && !room.plan.wild && !adventure)) && window.parent !== window && window.frameElement?.id==="game-frame")
-    window.parent.history.replaceState(null, "", window.parent.location.pathname);
-  leave(draft ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
+  syncShell("");
+  leave(devStory ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
 }
 function openPause() {
   if(daybreak) return;
@@ -1092,7 +1103,7 @@ window.addEventListener("keydown", (e) => {
     if (invInput(e.code)) e.preventDefault();
     return;
   }
-  if (draft && e.code === "Escape" && dialogue.isOpen && !company?.active) {
+  if (round && e.code === "Escape" && dialogue.isOpen && !company?.active) {
     e.preventDefault();
     dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
     return;
@@ -1205,11 +1216,11 @@ function padPress(b) {
 // Autosave: right after the story changes (a conversation ended), and every few seconds for
 // position and health. Only manualSave commits progress to the named slot.
 let lastStoryVersion = story.version, sinceSave = 0;
-const roundCheckpoint = draft?.watchRoundCheckpoints(story);
+const roundCheckpoint = devStory ? round?.watchRoundCheckpoints(story) : null;
 function saveNow() { if (started && !leaving) session.write(makeSave(state, story), music.introTime); }
 if (started && !resume) {
   saveNow();
-  if (draft && !loaded) manualSave();
+  if (devStory && !loaded) manualSave();
 }
 function autosave(dt) {
   const completed = roundCheckpoint?.();

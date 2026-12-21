@@ -164,7 +164,7 @@ export function createJournal(
         const tracking = !!story.get("track_nell");
         const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
         const track = trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${trackDock ? "dock" : "ledger"}</button>` : "";
-        el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : mapState?.room.lastRound ? "Test Campaign 3" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
+        el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
           ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
