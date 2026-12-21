@@ -1,0 +1,464 @@
+[
+  {
+    "file": "gate-portcullis-ew-48-closed.png",
+    "family": "gate-portcullis-ew-48",
+    "state": "closed",
+    "size": [
+      48,
+      40
+    ],
+    "anchor": [
+      24,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "9378d36e2edb51c5e8540f23dfdac65394bfe23d2009e1baf082cfb62a0321e0"
+  },
+  {
+    "file": "gate-portcullis-ew-48-open.png",
+    "family": "gate-portcullis-ew-48",
+    "state": "open",
+    "size": [
+      48,
+      40
+    ],
+    "anchor": [
+      24,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "2939e5fa96c9c1fe49248cba85fa704e46621871f8d85d507cb1d02d04ffa44e"
+  },
+  {
+    "file": "gate-portcullis-ew-64-closed.png",
+    "family": "gate-portcullis-ew-64",
+    "state": "closed",
+    "size": [
+      64,
+      40
+    ],
+    "anchor": [
+      32,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      4.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "a76069f6ef717d2f9ad65860e4d14c5df8db06e54a11265810d2934ea896304c"
+  },
+  {
+    "file": "gate-portcullis-ew-64-open.png",
+    "family": "gate-portcullis-ew-64",
+    "state": "open",
+    "size": [
+      64,
+      40
+    ],
+    "anchor": [
+      32,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      4.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "f2f5fc58242fb233dd086e5a4410156fe87443cca0ef00fdf9812ef98c68dede"
+  },
+  {
+    "file": "gate-portcullis-ew-176-closed.png",
+    "family": "gate-portcullis-ew-176",
+    "state": "closed",
+    "size": [
+      176,
+      40
+    ],
+    "anchor": [
+      88,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      11.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "cc772d1778c6c6e10871fe0cb1e5b17a0c0b4e94a1720e04a22c03c479fea5db"
+  },
+  {
+    "file": "gate-portcullis-ew-176-open.png",
+    "family": "gate-portcullis-ew-176",
+    "state": "open",
+    "size": [
+      176,
+      40
+    ],
+    "anchor": [
+      88,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      11.0,
+      "existing 0.5 or 1"
+    ],
+    "style": "iron portcullis",
+    "notes": "No new jamb blockers; place at x,g.y+g.h/2, bottom-center. Open raised tips; retain existing gate collision only.",
+    "sha256": "95c2cc18e11ce05cd2d5b3d4f606b77eb234cc9a39c94fd59a179a33587d5012"
+  },
+  {
+    "file": "door-crossbar-ew-64-closed.png",
+    "family": "door-crossbar-ew-64",
+    "state": "closed",
+    "size": [
+      64,
+      40
+    ],
+    "anchor": [
+      32,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      4,
+      "existing 0.5 or 1"
+    ],
+    "style": "oak crossbar",
+    "notes": "Crossbar removed with leaves folded edge-on; no new jamb blockers.",
+    "sha256": "10592103fa8ac8a287b440de1adb5825e85066218fc83ecece4598320b7e3c02"
+  },
+  {
+    "file": "door-crossbar-ew-64-open.png",
+    "family": "door-crossbar-ew-64",
+    "state": "open",
+    "size": [
+      64,
+      40
+    ],
+    "anchor": [
+      32,
+      40
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      4,
+      "existing 0.5 or 1"
+    ],
+    "style": "oak crossbar",
+    "notes": "Crossbar removed with leaves folded edge-on; no new jamb blockers.",
+    "sha256": "8b1b1b15abb65a3e04d0e08dea0d3742015e5b07001ffa46772ad409f88b6232"
+  },
+  {
+    "file": "gate-portcullis-ns-48-closed.png",
+    "family": "gate-portcullis-ns-48",
+    "state": "closed",
+    "size": [
+      16,
+      48
+    ],
+    "anchor": [
+      8,
+      48
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      3.0
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "2e0ca541a62b6f81b3ad1ae60af360f4789a5f6cf12de1b4967b52ee7cd3c36b"
+  },
+  {
+    "file": "gate-portcullis-ns-48-open.png",
+    "family": "gate-portcullis-ns-48",
+    "state": "open",
+    "size": [
+      16,
+      48
+    ],
+    "anchor": [
+      8,
+      48
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      3.0
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "e9d6c7631fb907f47e8989bc4a544ce6742b95234247c09012402580230c151b"
+  },
+  {
+    "file": "gate-portcullis-ns-64-closed.png",
+    "family": "gate-portcullis-ns-64",
+    "state": "closed",
+    "size": [
+      16,
+      64
+    ],
+    "anchor": [
+      8,
+      64
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      "0.5 or 1",
+      4
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged). Same sprite is reused by both half- and full-tile barriers.",
+    "sha256": "5ea03bc15968e63e33cf3b7b0e07a736723a2b500aade7cd7e03e0ca9ab9bf5e"
+  },
+  {
+    "file": "gate-portcullis-ns-64-open.png",
+    "family": "gate-portcullis-ns-64",
+    "state": "open",
+    "size": [
+      16,
+      64
+    ],
+    "anchor": [
+      8,
+      64
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      "0.5 or 1",
+      4
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged). Same sprite is reused by both half- and full-tile barriers.",
+    "sha256": "9aedc451d490953e67b3b489be1ecf92d9635ebd66b03eef7e9587feb70e450b"
+  },
+  {
+    "file": "gate-portcullis-ns-80-closed.png",
+    "family": "gate-portcullis-ns-80",
+    "state": "closed",
+    "size": [
+      16,
+      80
+    ],
+    "anchor": [
+      8,
+      80
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      5.0
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "3c41a7b105a3f994131a5b196f4daf3647915cdaed431d8ec04bcf44eb7a165b"
+  },
+  {
+    "file": "gate-portcullis-ns-80-open.png",
+    "family": "gate-portcullis-ns-80",
+    "state": "open",
+    "size": [
+      16,
+      80
+    ],
+    "anchor": [
+      8,
+      80
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      5.0
+    ],
+    "style": "portcullis",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "3e908a4685ad44c4ab65a251d26c26e144ca2651cb56cf4137e0181405f2fe47"
+  },
+  {
+    "file": "door-crossbar-ns-64-closed.png",
+    "family": "door-crossbar-ns-64",
+    "state": "closed",
+    "size": [
+      16,
+      64
+    ],
+    "anchor": [
+      8,
+      64
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      "0.5 or 1",
+      4
+    ],
+    "style": "crossbar",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged). Same sprite is reused by both half- and full-tile barriers.",
+    "sha256": "6b187dd3323f53c10104dbc0593b9de6f483abb906da343d4e48e2d968552f41"
+  },
+  {
+    "file": "door-crossbar-ns-64-open.png",
+    "family": "door-crossbar-ns-64",
+    "state": "open",
+    "size": [
+      16,
+      64
+    ],
+    "anchor": [
+      8,
+      64
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      "0.5 or 1",
+      4
+    ],
+    "style": "crossbar",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged). Same sprite is reused by both half- and full-tile barriers.",
+    "sha256": "9aedc451d490953e67b3b489be1ecf92d9635ebd66b03eef7e9587feb70e450b"
+  },
+  {
+    "file": "door-crossbar-ns-80-closed.png",
+    "family": "door-crossbar-ns-80",
+    "state": "closed",
+    "size": [
+      16,
+      80
+    ],
+    "anchor": [
+      8,
+      80
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      5.0
+    ],
+    "style": "crossbar",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "3de1725230498f4e14a11e7971779b868b9cc6e09290b1ae6b6c7e042ef572b7"
+  },
+  {
+    "file": "door-crossbar-ns-80-open.png",
+    "family": "door-crossbar-ns-80",
+    "state": "open",
+    "size": [
+      16,
+      80
+    ],
+    "anchor": [
+      8,
+      80
+    ],
+    "orientation": "N-S span, E/W passage",
+    "existingCollision": [
+      1.0,
+      5.0
+    ],
+    "style": "crossbar",
+    "notes": "Profile/top-down art, not rotated. Bottom center; draw x,g.y+g.h/2 at existing collision edges. No lintel/screen height inflation; open only end receivers. Canvas is 16px wide; half-tile variant is a visual overhang only (8px collider unchanged).",
+    "sha256": "3e908a4685ad44c4ab65a251d26c26e144ca2651cb56cf4137e0181405f2fe47"
+  },
+  {
+    "file": "gate-portcullis-arch-48-closed.png",
+    "family": "gate-portcullis-arch-48",
+    "state": "closed",
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      24,
+      48
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3,
+      1
+    ],
+    "style": "portcullis",
+    "notes": "Adaptation of approved under-door-iron-open masonry. Anchor (24,48); exact existing jambs and 1.625 tile nominal aperture. Use only with existing matched jambs; not legacy full-width opening.",
+    "sha256": "337c81374415c8063b5423c4a508b53ff620fe39fdf6321aee7e3b1ca931eb6a"
+  },
+  {
+    "file": "gate-portcullis-arch-48-open.png",
+    "family": "gate-portcullis-arch-48",
+    "state": "open",
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      24,
+      48
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3,
+      1
+    ],
+    "style": "portcullis",
+    "notes": "Adaptation of approved under-door-iron-open masonry. Anchor (24,48); exact existing jambs and 1.625 tile nominal aperture. Use only with existing matched jambs; not legacy full-width opening.",
+    "sha256": "bad80531fc96a8e26ee442f2dc11c188a7d4c10119cc52f7e8a876bf5208dc1c"
+  },
+  {
+    "file": "door-crossbar-arch-48-closed.png",
+    "family": "door-crossbar-arch-48",
+    "state": "closed",
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      24,
+      48
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3,
+      1
+    ],
+    "style": "crossbar",
+    "notes": "Adaptation of approved under-door-service-open masonry. Anchor (24,48); exact existing jambs and 1.625 tile nominal aperture. Use only with existing matched jambs; not legacy full-width opening.",
+    "sha256": "3fd693431fe935b43c18c5f0790af6e9d4a98b07a296ba8e8afee59666e8b01f"
+  },
+  {
+    "file": "door-crossbar-arch-48-open.png",
+    "family": "door-crossbar-arch-48",
+    "state": "open",
+    "size": [
+      48,
+      48
+    ],
+    "anchor": [
+      24,
+      48
+    ],
+    "orientation": "E-W span, N/S passage",
+    "existingCollision": [
+      3,
+      1
+    ],
+    "style": "crossbar",
+    "notes": "Adaptation of approved under-door-service-open masonry. Anchor (24,48); exact existing jambs and 1.625 tile nominal aperture. Use only with existing matched jambs; not legacy full-width opening.",
+    "sha256": "2cbccf12165897cc09650be78e3b3009b3286cf8828fcbec176b37161674308e"
+  }
+]
