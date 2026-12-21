@@ -22,6 +22,15 @@ export function facingToRow(facing, prevRow = ROW.south) {
   return prevRow === horiz || prevRow === vert ? prevRow : horiz;
 }
 
+// Optional Jack sheet adds SE, SW, NE and NW after the four canonical rows.
+// Null keeps cardinal poses on the untouched original sheet.
+export function jackDiagonalRow({x,y}) {
+  const small = Math.min(Math.abs(x),Math.abs(y));
+  const large = Math.max(Math.abs(x),Math.abs(y));
+  if (!small || small < large * (Math.SQRT2 - 1)) return null;
+  return 4 + Number(x < 0) + (y < 0 ? 2 : 0);
+}
+
 // Column to show: 0 = idle, 1..4 = walk cycle. `walkTime` is seconds spent walking.
 export function frameColumn(moving, walkTime) {
   if (!moving) return 0;

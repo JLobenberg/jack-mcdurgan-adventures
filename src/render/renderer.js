@@ -16,7 +16,7 @@ import { buildObstacle, buildPlayer, buildSpriteSheetMesh, buildShadow, buildPro
 import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
-import { COLS, ROWS, ROW, facingToRow, createStride, gripPose, gripLayers } from "./anim.js";
+import { COLS, ROWS, ROW, facingToRow, jackDiagonalRow, createStride, gripPose, gripLayers } from "./anim.js";
 import { boltPose, vesselBolt, actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
@@ -25,7 +25,7 @@ import { PICKUP_ITEMS } from "../data/inventory_items.js";
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
 export function createRenderer(canvas, room, opts = {}) {
-  const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {} } = opts;
+  const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {}, jackEightWay = null } = opts;
   if (room.dungeon?.style === "wild") canvas.style.filter = "brightness(.84) saturate(.82) hue-rotate(24deg)";
   const frame = sheet || DEFAULT_SHEET;
   const tilted = view !== "topdown";
@@ -401,6 +401,9 @@ export function createRenderer(canvas, room, opts = {}) {
     : null;
   const spriteH = spriteWorldHeight(frame.frameH);
   if (sprite) scene.add(sprite.mesh);
+  const jackWalk = sprite && jackEightWay && frame.frameW === 24 && frame.frameH === 32
+    ? buildSpriteSheetMesh(jackEightWay,frame.frameW,frame.frameH,COLS,8) : null;
+  if (jackWalk) scene.add(jackWalk.mesh);
   const shadow = buildShadow();
   scene.add(shadow);
 
@@ -844,8 +847,25 @@ export function createRenderer(canvas, room, opts = {}) {
           sprite.mesh.position.y = spriteH / 2 - 0.44 * fall;
           sprite.mesh.material.color.setHex(0xaaa0a0);
         }
-        sprite.mesh.visible = sprite.loaded;
-        player.group.visible = !sprite.loaded; // box only until the art has loaded
+        const walkingPose = !atk && !p.dodge && !gd.up && !gd.raising && !gd.broken &&
+          !p.knockTicks && !p.defeated && !trip;
+        const diag = walkingPose ? jackDiagonalRow(p.facing) : null;
+        const image = jackWalk?.mesh.material.map.image;
+        const useDiagonal = diag !== null && jackWalk?.loaded &&
+          image?.width === 120 && image?.height === 256;
+        if (jackWalk) {
+          jackWalk.mesh.visible = !!useDiagonal;
+          if (useDiagonal) {
+            jackWalk.setFrame(stride,diag);
+            jackWalk.mesh.scale.copy(sprite.mesh.scale);
+            jackWalk.mesh.position.copy(sprite.mesh.position);
+            jackWalk.mesh.rotation.copy(sprite.mesh.rotation);
+            jackWalk.mesh.renderOrder = order;
+            jackWalk.mesh.material.color.copy(sprite.mesh.material.color);
+          }
+        }
+        sprite.mesh.visible = sprite.loaded && !useDiagonal;
+        player.group.visible = !sprite.loaded && !useDiagonal; // box only until the art has loaded
       }
 
       for (const { spr, actions } of npcSprites.values()) {

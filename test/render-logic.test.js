@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildTileGrid, neighbourMask, tileFor, cellHash } from "../src/render/terrain.js";
+import { jackDiagonalRow } from "../src/render/anim.js";
 import { sortOrder, LAYER } from "../src/render/layers.js";
 import room from "../src/data/room01.js";
 
@@ -355,5 +356,12 @@ test("a diagonal approach uses the displayed shoulder throughout the swing", () 
         assert.deepEqual(pose(facing), pose(axis));
       }
     }
+  }
+});
+
+test("Jack's optional walking sheet only uses the four diagonal octants", () => {
+  for (const [x,y,row] of [[1,1,4],[-1,1,5],[1,-1,6],[-1,-1,7],[0,1,null],[0,-1,null],
+    [1,0,null],[-1,0,null],[0,0,null],[1,.3,null],[1,.5,4]]) {
+    assert.equal(jackDiagonalRow({x,y}),row);
   }
 });

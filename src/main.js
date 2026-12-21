@@ -117,7 +117,10 @@ if (started) beginSession();
 // ?view=topdown shows the original straight-down camera for comparison.
 const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
-const renderer = createRenderer(canvas, room, { companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters });
+const renderer = createRenderer(canvas, room, {
+  companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
+  jackEightWay: shootTest ? "./assets/sprites/jack-eight-way.png" : null
+});
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // A browser can require a gesture even after travelling within the same tab.
