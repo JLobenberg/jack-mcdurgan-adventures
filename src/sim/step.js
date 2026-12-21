@@ -48,8 +48,10 @@ export function step(state, intent, dt) {
   stepActions(state, intent);
   for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] -= 1;
 
-  // Jack stands still while swinging or staggering (movement and facing are locked).
-  const locked = p.attack || p.knockTicks > 0 || p.dodge;
+  // A prototype Decanter shot creates its own straight projectile. It still
+  // has action recovery after launch, but Jack no longer has to face or stand
+  // in the firing pose while the shot is in flight.
+  const locked = (p.attack && !p.attack.releasedForMovement) || p.knockTicks > 0 || p.dodge;
   // Holding the guard up keeps Jack facing the way he raised it, so he can back away (or strafe) from an attacker without turning his shield away.
   const guardFacing = p.blocking && !locked ? { x: p.facing.x, y: p.facing.y } : null;
   applyIntent(p, locked ? STILL : intent);
@@ -108,7 +110,10 @@ export function step(state, intent, dt) {
     splashAt(state, p.x, p.y, 14);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; addFx(state, "foam", p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, Math.cos(a) * 0.09, Math.sin(a) * 0.09); }
   }
-  if (swing && swing.kind === "spill" && swingT === ATTACKS.spill.windup) spawnProjectile(state, swing); // the beer leaves the mug
+  if (swing && swing.kind === "spill" && swingT === ATTACKS.spill.windup) {
+    spawnProjectile(state, swing);
+    if (swing.freeAfterRelease) swing.releasedForMovement = true;
+  }
   stepProjectiles(state, dt);
 
   if (p.invuln > 0) p.invuln -= 1; // before enemies act, so a fresh hit keeps its full window

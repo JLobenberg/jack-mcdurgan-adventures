@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRangedAim, aimCandidates, cycleAim } from "../src/input/rangedAim.js";
 import { createActionInput } from "../src/input/actions.js";
 import { createGamepad } from "../src/input/gamepad.js";
-import { createState, step } from "../src/sim/index.js";
+import { createState, step, snapshot, ATTACKS } from "../src/sim/index.js";
 import { rangedAimRooms, RANGED_AIM_TEST } from "../src/data/world/rangedAimTest.js";
 import { equipWeapon } from "../src/sim/loadout.js";
 
@@ -114,4 +114,41 @@ test("nonattacking ring survives; buffered release starts exactly one nonhoming 
   assert.deepEqual(s.enemies.map(e=>[e.x,e.y,e.hp]),before);
   assert.equal(s.player.hp,5);
   assert.ok(s.events.some(e=>e.type==="hit" && e.id==="aim_post_1"));
+});
+
+test("Decanter prototype releases facing on the next tick, without redirecting the shot or skipping recovery",()=>{
+  const room=rangedAimRooms[RANGED_AIM_TEST];
+  const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const setup=room=>{
+    const s=createState(room,props);
+    s.player.loadout.ownedWeapons.push("hopglass_decanter");
+    equipWeapon(s.player.loadout,"hopglass_decanter");
+    s.player.facing={x:1,y:0};
+    return s;
+  };
+  const dt=1/60, right={x:1,y:0};
+  const shot={press:{action:"ranged",prototypeShot:true,shotDirection:right}};
+  const s=setup(room);
+  step(s,shot,dt);
+  assert.equal(s.projectiles.length,1);
+  assert.equal(snapshot(s).player.attack.freeTurn,undefined,"preserve first visible release pose");
+  step(s,{moveX:0,moveY:-1,press:{action:"attack"}},dt);
+  assert.deepEqual(s.player.facing,{x:0,y:-1});
+  assert.equal(s.player.attack.kind,"spill","only motion is freed; recovery still blocks next attack");
+  assert.equal(snapshot(s).player.attack.freeTurn,true);
+  assert.equal(s.projectiles[0].dx,1);
+  assert.equal(s.projectiles[0].dy,0);
+  for(let i=0;i<35;i++)step(s,{},dt);
+  assert.equal(s.projSeq,1);
+  assert.deepEqual(s.player.facing,{x:0,y:-1},"impact must not alter facing");
+  const still=setup(room); step(still,shot,dt);
+  for(let i=0;i<35;i++)step(still,{},dt);
+  assert.deepEqual(still.player.facing,right,"idle keeps the initial shot facing");
+  // Even with the prototype press metadata, a normal room retains its stock movement lock.
+  const normal=setup({...room,aimPractice:false});
+  step(normal,shot,dt);
+  for(let i=0;i<=ATTACKS.spill.windup;i++)step(normal,{moveY:-1},dt);
+  assert.equal(normal.projSeq,1);
+  assert.deepEqual(normal.player.facing,right);
+  assert.equal(snapshot(normal).player.attack.freeTurn,undefined);
 });

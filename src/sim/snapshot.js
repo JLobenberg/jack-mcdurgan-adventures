@@ -49,6 +49,7 @@ export function snapshot(state) {
         kind: p.attack.kind, reach: p.attack.reach, drink: p.attack.drink,
         phase: phaseAt(ATTACKS[p.attack.kind], attackTick),
         t: attackTick,
+        ...(p.attack.releasedForMovement && attackTick > ATTACKS.spill.windup ? {freeTurn:true} : {}),
         progress: phaseProgress(ATTACKS[p.attack.kind], attackTick), // 0..1 within the phase, for animation
         total: attackTotal(ATTACKS[p.attack.kind]),
         facing: { x: p.attack.facing.x, y: p.attack.facing.y },

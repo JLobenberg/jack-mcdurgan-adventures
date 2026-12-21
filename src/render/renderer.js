@@ -676,7 +676,7 @@ export function createRenderer(canvas, room, opts = {}) {
           m.rotation.z = Math.atan2(-q.dy * 0.71, q.dx); // art faces right; turn it to the way it flies (screen space)
         });
       }
-      const atk = p.attack;
+      const atk = p.attack?.freeTurn ? null : p.attack;
       const gd = p.guard;
       const walking = pose.walking || !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
       const stride = playerStride(x, y, walking);
@@ -702,7 +702,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const side = pose.trip && pose.actors.find(c => c.id === "melvin")?.x < x ? -1 : 1;
       const trip = side * (pose.trip || 0) * (walking ? .75 : 1.38);
       if (carried) {
-        const grip = gripPose(p, stride, row);
+        const grip = gripPose(atk === p.attack ? p : {...p,attack:atk}, stride, row);
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         if (trip) {
