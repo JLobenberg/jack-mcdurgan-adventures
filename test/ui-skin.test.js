@@ -145,7 +145,11 @@ test("party HUD follows recruitment and restored membership without rebuilding p
   assert.deepEqual(labels(), ["Jack"]);
   const jack = panel.children[0].children[0];
   assert.match(jack["aria-label"], /Jack · 3 of 5 hearts/);
-  assert.equal(jack.style["--health"], "60%");
+  const solo = createPartyHud(stage, [], portraits);
+  solo(undefined, true, { hp: 5, maxHp: 5 });
+  const strip = stage.children[1];
+  assert.equal(strip.children.length, 1);
+  assert.equal(strip.children[0].children[0].children[0].src, portraits.get("Jack").src);
   render([{ id: "melvin" }], true);
   assert.deepEqual(labels(), ["Jack", "Melvin"]);
   render([], false);

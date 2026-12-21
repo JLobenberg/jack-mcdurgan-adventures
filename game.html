@@ -26,10 +26,15 @@
       font:bold calc(23px * var(--s)) Georgia,serif; }
     .valley-reveal small, .valley-reveal span { font:800 .46em var(--game-font); letter-spacing:.16em; }
     .valley-reveal span { margin-top:1.4em; color:#fffce0; }
-    /* Scale the entire composed box, including the choice hit targets. */
-    #dialogue { z-index:6; scale: .75; transform-origin: center bottom; }
-    #stage.remembering #dialogue { transform-origin: center top; }
-    @media (max-width: 1151px), (max-height: 647px) { #dialogue { scale: 1; } }
+    #dialogue { z-index:6; }
+    /* Trim the corner readouts on larger screens. Keep the portraits at native HUD size. */
+    @media (min-width: 1152px) and (min-height: 648px) {
+      #mug, #hearts, #shortcuts, #abilities, .wallet { scale: .85; }
+      #mug, #hearts { transform-origin: left top; }
+      #shortcuts { transform-origin: left bottom; }
+      #abilities { transform-origin: right bottom; }
+      .wallet { transform-origin: right top; }
+    }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
     #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;
@@ -246,8 +251,8 @@
       display: flex; align-items: flex-start; gap: calc(4 * var(--unit)); pointer-events: none;
     }
     #party:not([hidden]) {
-      display: flex; gap: var(--unit); margin: 0; padding: 0; list-style: none;
-      font: 800 max(12px, calc(6 * var(--unit)))/1.25 var(--game-font);
+      display: flex; flex-flow: row nowrap; margin: 0; padding: 0; list-style: none;
+      font: 800 clamp(16px, calc(8 * var(--unit)), 36px)/1.2 var(--game-font);
     }
     #party button {
       position: relative; display: block; padding: 0; border: 0; background: #142d27;
@@ -259,14 +264,14 @@
       display: block; width: max(20px, calc(13 * var(--unit))); aspect-ratio: 1;
       padding: calc(2 * var(--unit)); background: var(--portrait-img) center / contain no-repeat;
     }
-    #party li:first-child button::after {
-      content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: max(2px, var(--unit));
-      background: linear-gradient(to right, #ed4152 var(--health), #351c21 var(--health));
-    }
+    /* A framed name tab hangs from the tile without changing the row or catching the mouse. */
     #party span {
-      display: none; position: absolute; top: calc(100% + 2 * var(--unit)); right: 0;
-      pointer-events: none; white-space: nowrap; padding: .2em .5em;
-      background: #142d27; border: 1px solid #b0864e;
+      display: none; position: absolute; z-index: 5; top: 100%; right: 0;
+      min-width: 100%; box-sizing: border-box; text-align: center;
+      white-space: nowrap; pointer-events: none; color: #ffe6a6;
+      padding: .06em .38em; background: #142d27; text-shadow: 0 .09em #190f08;
+      border: .45em solid #b0864e; border-image: var(--cf-img) 7 fill / 1 stretch;
+      image-rendering: pixelated;
     }
     #party button:is(:hover,:focus-visible) span { display: block; }
     #party:has(button:focus-visible) button:not(:focus-visible) span { display: none; }
@@ -310,8 +315,9 @@
     #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     #stage.skinned { --u: calc(var(--s) * 1px); }
-    /* Keep the original art proportions. At 1x, fit a larger type scale inside the 384px stage. */
-    #stage.skinned #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+    /* Half the previous desktop scale (.86 × .75). Keep at least 14px text
+       where the stage allows it. Frame, text and native click targets share one unit. */
+    #stage.skinned #dialogue { --u: max(calc(.3225 * var(--unit)), min(1.4px, calc(1.2 * var(--unit)))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: var(--reading-weight) calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) var(--game-font); color: var(--text-color);
@@ -320,6 +326,11 @@
       content: ""; position: absolute; inset: calc(var(--u) * 5); background: var(--voice); pointer-events: none;
     }
     #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 2) calc(var(--u) * 4); }
+    /* The flashback captions sit at the top and keep their existing scale. */
+    #stage.skinned.remembering #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); }
+    @media (min-width: 1152px) and (min-height: 648px) {
+      #stage.remembering #dialogue { scale: .75; transform-origin: center top; }
+    }
     #stage.remembering #dialogue { top: calc(var(--s) * 19px); bottom: auto; pointer-events: none; }
     #stage.remembering #dialogue .text { white-space: pre-wrap; }
     #stage.remembering #dialogue .portrait img { filter: sepia(1); }
@@ -356,7 +367,7 @@
       border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
       bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: var(--reading-weight) calc(var(--u) * var(--font-px)) / 1 var(--game-font);
       font-synthesis: none; color: var(--text-color); }
-    #stage.skinned #dialogue .choices .opt { height: calc(var(--u) * var(--line-px)); }
+    #stage.skinned #dialogue .choices .opt { height: max(24px, calc(var(--u) * var(--line-px))); }
     #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
     #stage.skinned #dialogue .choices .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
     #stage.skinned #dialogue .choices .opt.sel i::before { content: none; }

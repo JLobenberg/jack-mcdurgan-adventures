@@ -366,7 +366,9 @@ if (wallet) {
   settlePayments(story);
 }
 let paidVersion = story.version;
-const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits, () => {
+// Solo test rooms have no cast. They still use Jack's portrait and party controls.
+const partyCast = room.cast ?? [];
+const renderParty = createPartyHud(upperHud, partyCast, portraits, () => {
   if (pausedForUI() || state.player.defeated) return;
   openPause();
   pauseMenu.openParty();
@@ -680,10 +682,10 @@ function titleAction(action) {
   else toggleOption(action);
 }
 
-const partyRoster = room.cast && (() => [
+const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
-  ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
-]);
+  ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
+];
 const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
@@ -1009,7 +1011,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     return;
   }
-  if (e.code === "KeyP" && !e.ctrlKey && !e.metaKey && !e.altKey && renderParty && !pausedForUI() && !state.player.defeated) {
+  if (e.code === "KeyP" && !e.ctrlKey && !e.metaKey && !e.altKey && !pausedForUI() && !state.player.defeated) {
     const buttons = [...upperHud.querySelectorAll("#party li:not([hidden]) button")];
     buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length]?.focus();
     e.preventDefault();
@@ -1314,7 +1316,7 @@ function frame(now) {
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
-  renderParty?.(state.party, partyVisible, state.player);
+  renderParty(state.party, partyVisible, state.player);
   if (wallet) {
     wallet.hidden = !partyVisible;
     const amount = String(balance(story));

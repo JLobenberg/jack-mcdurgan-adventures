@@ -18,6 +18,10 @@ export function createPartyHud(stage, cast, portraits, openParty) {
     const button = doc.createElement("button");
     button.type = "button";
     button.onclick = openParty;
+    // Switching from keyboard focus to mouse hover must leave just one name open.
+    button.onpointerenter = () => {
+      if (doc.activeElement?.closest("#party")) doc.activeElement.blur();
+    };
     button.setAttribute("aria-label", name + " · View party");
     card.append(button);
     const portrait = portraits.get(name);
@@ -35,7 +39,7 @@ export function createPartyHud(stage, cast, portraits, openParty) {
   });
   stage.append(panel);
   let lastHp, lastMax;
-  return (party, visible, player) => {
+  return (party = [], visible, player) => {
     const hidden = !visible;
     if (panel.hidden !== hidden) panel.hidden = hidden;
     if (!visible) return;
@@ -44,7 +48,6 @@ export function createPartyHud(stage, cast, portraits, openParty) {
       lastMax = player.maxHp;
       lastHp = player.hp;
       const jack = cards[0].button;
-      jack.style.setProperty("--health", 100 * player.hp / player.maxHp + "%");
       jack.setAttribute("aria-label", `Jack · ${player.hp} of ${player.maxHp} hearts · View party`);
     }
     for (const { id, card } of cards) {
