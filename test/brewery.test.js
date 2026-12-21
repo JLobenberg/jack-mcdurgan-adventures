@@ -1,5 +1,6 @@
 // The Brewery cellar combat test: dodge, foam splash, new enemy kinds, waves, hazards, drops, clearing, defeat.
-import { enemyPose, kegPose } from "../src/render/enemyArt.js";
+import { decodePng } from "../tools/png.mjs";
+import { enemyPose, kegPose, kegLayers, kegTarget, kegSpill, kegSpray } from "../src/render/enemyArt.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -452,7 +453,7 @@ test("the keg leaves the throw sheet once, spins toward the original target and 
   assert.equal(pose().frame, 4);
   run(s, 4);
   assert.equal(pose(), null);
-  assert.equal(snapshot(s).hazards[0].active, true, "warning remains while the floor still hurts");
+  assert.equal(snapshot(s).hazards[0].active, true, "spill remains while the floor still hurts");
 });
 
 test("the lobber uses all six throw frames, directional hurt and a separate defeated pose", () => {
@@ -519,4 +520,34 @@ test("the keg moves smoothly between ticks without moving the target", () => {
   assert.ok(mid.x > kegPose(h).x && mid.x < kegPose({ ...h, age: 36 }).x);
   assert.equal(mid.y, h.y);
   assert.equal(h.x, 10);
+});
+
+test("every keg throw uses the full warning, spray and spill strips with one impact cue", () => {
+  assert.equal(kegLayers({ active: true }), null);
+  for (const [kind, def] of Object.entries(ENEMIES)) {
+    if (!def.attack?.lob) continue;
+    const s = fresh();
+    s.player.x = 20; s.player.y = 15;
+    put(s, kind, "thrower", 20, 10);
+    run(s, 2);
+    s.player.x = 24;
+    const seen = { target: new Set(), spray: new Set(), spill: new Set() };
+    const impacts = [];
+    for (let tick = 0; tick < 120; tick++) {
+      const h = snapshot(s).hazards[0];
+      if (!h) break;
+      const layers = kegLayers(h);
+      assert.ok(Number.isInteger(h.active ? layers.spill : layers.target));
+      for (const [name, frame] of Object.entries(layers)) if (frame != null) seen[name].add(frame);
+      for (const event of s.events.splice(0)) if (event.type === "impact") impacts.push(h.age);
+      run(s, 1);
+    }
+    assert.deepEqual(impacts, [def.attack.lob.delay + 1]);
+    for (const [name, art] of Object.entries({ target: kegTarget, spray: kegSpray, spill: kegSpill })) {
+      const png = decodePng(readFileSync(art.file));
+      assert.equal(png.width, art.cols * art.frameW);
+      assert.equal(png.height, art.frameH);
+      assert.deepEqual([...seen[name]], Array.from({length: art.cols}, (_, i) => i));
+    }
+  }
 });

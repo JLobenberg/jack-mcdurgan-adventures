@@ -13,6 +13,20 @@ export const actionSheets = {
 };
 export const kegFlight = sheet("./assets/sprites/keg-projectile.png", 16, 16, 4);
 export const kegBurst = sheet("./assets/sprites/keg-landing.png", 32, 32, 5);
+export const kegTarget = sheet("./assets/sprites/combat/keg-target.png", 64, 64, 10);
+export const kegSpill = sheet("./assets/sprites/combat/keg-spill.png", 48, 48, 13);
+export const kegSpray = sheet("./assets/sprites/combat/keg-spray.png", 80, 64, 16);
+
+// One impact clock drives both layers. The spray dies away while the
+// spill stays on the ground until the last damaging tick.
+export function kegLayers(h) {
+  if (!h.launch) return null;
+  if (!h.active) return { target: Math.min(kegTarget.cols-1, Math.floor(h.age*kegTarget.cols/h.delay)) };
+  const age = h.age - h.delay - 1;
+  const spray = Math.floor(age/3);
+  return { spill: Math.min(kegSpill.cols-1, Math.floor(age/4)), spray: spray < kegSpray.cols ? spray : null };
+}
+
 export const pickupArt = { hops: valley + "/effects/hops.png", water: valley + "/effects/water.png" };
 
 export function enemyPose(e, row, walk, tick) {

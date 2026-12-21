@@ -14,7 +14,10 @@
 </head>
 <body>
   <iframe id="game-frame" title="The Adventures of Jack McDurgan" allow="fullscreen; gamepad; autoplay" tabindex="-1"></iframe>
-  <script>
+  <script type="module">
+    import { createDungeonPlayer } from "./src/audio/music.js";
+    // The shell survives room travel. Own both the playlist and Audio elements here.
+    window.dungeonPlayer = createDungeonPlayer();
     const frame = document.getElementById("game-frame");
     frame.src = "./game.html" + location.search;
     // Forward a reset once. Refreshing the shell must not erase a second time.

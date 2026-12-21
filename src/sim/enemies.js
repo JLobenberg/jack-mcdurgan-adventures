@@ -57,7 +57,7 @@ export const ENEMIES = {
     tags: ["cursed"], drops: ["hops", { kind: "beer_refill", chance: 0.45 }],
     sprite: "shambler", tint: 0xffd890
   },
-  // KEG LOBBER (hazard / ranged): stands still and lobs a keg at where Jack was: a ring marks the spot, then it bursts.
+  // KEG LOBBER (hazard / ranged): stands still and lobs a keg at where Jack was: arrows mark the spot, then it bursts.
   lobber: {
     hp: 3, radius: 0.4, speed: 0, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
     attack: { windup: 24, active: 2, recovery: 100, reach: 0, radius: 0, damage: 0, lob: { delay: 50, r: 1.2, life: 50, damage: 1 } },

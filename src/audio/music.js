@@ -14,8 +14,19 @@ function browserStorage() {
 }
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-// Travel and loading a slot both create a fresh audio player. Start the
-// destination immediately, even if the player is still holding a direction.
+// Keep a single player across iframe reloads within the same dungeon.
+// Leaving the dungeon releases it, including any fading tracks.
+export function createDungeonPlayer(factory = createMusic) {
+  let id = null, music = null;
+  return (destination, tracks) => {
+    if (destination && destination === id) return { music, continuing: true };
+    music?.setHidden(true);
+    id = destination;
+    music = id ? factory({ tracks: structuredClone(tracks) }) : null;
+    return { music, continuing: false };
+  };
+}
+
 export function startRegionMusic(music, room, { intro = null, offset = 0 } = {}) {
   if (room.musicPlaylist?.length) {
     music.playlist(room.musicPlaylist, {

@@ -16,7 +16,7 @@ import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, createStride, gripPose, gripLayers } from "./anim.js";
-import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, pickupArt } from "./enemyArt.js";
+import { actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
@@ -255,12 +255,17 @@ export function createRenderer(canvas, room, opts = {}) {
   scene.add(ringQuad.mesh);
   const kegStrip = (art) => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT, spriteWorldHeight(art.frameH), { key: false });
   const flying = kegStrip(kegFlight), landing = kegStrip(kegBurst);
+  const floorStrip = art => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT,
+    art.frameH / PIXELS_PER_UNIT, { flat: true, key: false });
+  const warning = floorStrip(kegTarget), spill = floorStrip(kegSpill), spray = kegStrip(kegSpray);
   const kegEffects = Array.from({ length: 8 }, () => {
     const flight = flying.make(), burst = landing.make();
-    scene.add(flight.mesh, burst.mesh);
-    return { flight, burst };
+    const target = warning.make(), puddle = spill.make(), jets = spray.make();
+    target.mesh.renderOrder = puddle.mesh.renderOrder = LAYER.SHADOW - 30;
+    scene.add(flight.mesh, burst.mesh, target.mesh, puddle.mesh, jets.mesh);
+    return { flight, burst, target, puddle, jets };
   });
-  // Ground hazards (the keg lobber): a red ring that fills in while telegraphing, then an orange disc while it bites.
+  // Generic hazards and a fallback while the keg art loads.
   // Keep the warning in the ground pass. Three's transparent pass would paint over actors and impacts.
   const hazardMeshes = pool(kegEffects.length, () => {
     const g = new THREE.Group();
@@ -586,8 +591,24 @@ export function createRenderer(canvas, room, opts = {}) {
       }
       hazardMeshes.forEach((g, i) => {
         const h = snap.hazards[i]; g.visible = !!h;
-        const { flight, burst } = kegEffects[i];
-        flight.mesh.visible = burst.mesh.visible = false;
+        const { flight, burst, target, puddle, jets } = kegEffects[i];
+        flight.mesh.visible = burst.mesh.visible = target.mesh.visible = puddle.mesh.visible = jets.mesh.visible = false;
+        const layers = h && kegLayers(h);
+        if (layers) {
+          const floor = h.active ? puddle : target;
+          floor.setFrame(layers.spill ?? layers.target);
+          floor.mesh.position.set(h.x, 0.05, h.y);
+          floor.mesh.scale.setScalar(h.r / 1.2);
+          floor.mesh.visible = h.active ? spill.loaded : warning.loaded;
+          g.visible = !floor.mesh.visible;
+          if (tilted && spray.loaded && layers.spray != null) {
+            jets.setFrame(layers.spray);
+            jets.mesh.position.set(h.x, spriteWorldHeight(48 - kegSpray.frameH / 2), h.y);
+            // A direct hit can splash over Jack's boots without hiding his face.
+            jets.mesh.renderOrder = sortOrder(h.y) - 1;
+            jets.mesh.visible = true;
+          }
+        }
         const pose = tilted && h && kegPose(h, alpha);
         if (pose) {
           const q = pose.burst ? burst : flight;
@@ -596,7 +617,7 @@ export function createRenderer(canvas, room, opts = {}) {
           q.mesh.renderOrder = pose.burst ? sortOrder(pose.y, true) + 2 : LAYER.OVERHEAD - 1;
           q.mesh.visible = pose.burst ? landing.loaded : flying.loaded;
         }
-        if (!h) return;
+        if (!g.visible) return;
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
         g.ring.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
         g.disc.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);

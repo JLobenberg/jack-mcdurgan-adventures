@@ -3,7 +3,7 @@ import { companyRooms } from "../src/data/company.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createMusic, startRegionMusic } from "../src/audio/music.js";
+import { createDungeonPlayer, createMusic, startRegionMusic } from "../src/audio/music.js";
 import { ROOMS } from "../src/data/rooms.js";
 import { TITLE_MUSIC, PUB_MUSIC, openingMusic } from "../src/data/music.js";
 
@@ -350,4 +350,30 @@ test("a scene can drop the score without restarting playback or changing mute pr
   assert.equal(made[0].volume, 0.5);
   assert.equal(made.length, 1);
   assert.equal(store.size, 0);
+});
+
+test("dungeon doors preserve the playing track and playlist position until exit", () => {
+  const players = [];
+  const enter = createDungeonPlayer(() => {
+    const player = setup();
+    players.push(player);
+    return player.music;
+  });
+  const { music } = enter("lab", TRACKS);
+  startRegionMusic(music, { musicPlaylist: ["a", "b"] });
+  const { made } = players[0];
+  made[0].ended = true;
+  music.update(1);
+  music.update(3);
+  made[1].currentTime = 27;
+  const next = enter("lab", TRACKS);
+  assert.equal(next.continuing, true);
+  assert.equal(next.music, music);
+  assert.equal(next.music.currentId, "b");
+  assert.equal(made[1].currentTime, 27);
+  assert.equal(made[1].paused, false);
+  assert.equal(enter("dry_root", TRACKS).continuing, false);
+  assert.equal(made[1].paused, true);
+  assert.equal(enter(null, TRACKS).music, null);
+  assert.equal(players.length, 2);
 });

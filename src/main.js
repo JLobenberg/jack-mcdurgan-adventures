@@ -99,7 +99,9 @@ const renderer = createRenderer(canvas, room, { companyArt, view, propDefs, scen
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // A browser can require a gesture even after travelling within the same tab.
-const music = createMusic({ tracks: musicTracks });
+const shell = (() => { try { return window.parent.dungeonPlayer; } catch { return null; } })();
+const dungeonAudio = shell?.(started && musicTracks.length ? room.dungeon?.id : null, musicTracks);
+const music = dungeonAudio?.music ?? createMusic({ tracks: musicTracks });
 music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
@@ -113,7 +115,8 @@ const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
 installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
-  if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags, resume));
+  if (dungeonAudio?.continuing) music.unlock();
+  else if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags, resume));
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
 if (musicOn && !started) {
@@ -691,7 +694,12 @@ window.addEventListener("keydown", (e) => {
   if (slot && !dialogue.isOpen && !state.player.defeated) chooseDrink(Number(slot[1]));
   if (e.code === "KeyO") { music.toggleMute(); flash(music.muted ? "Sound off" : "Sound on"); }
 });
-document.addEventListener("visibilitychange", () => music.setHidden(document.hidden));
+// An outgoing frame becomes hidden on every doorway. Only the shell's
+// visibility should pause a shared dungeon track.
+const musicDoc = dungeonAudio?.music ? fsDoc : document;
+const onVisibility = () => music.setHidden(musicDoc.hidden);
+musicDoc.addEventListener("visibilitychange", onVisibility);
+window.addEventListener("pagehide", () => musicDoc.removeEventListener("visibilitychange", onVisibility));
 
 // Which device the on-screen text talks about. Any key press switches to keys, any pad input to the pad.
 function setInputMode(pad, mouse = false) {
