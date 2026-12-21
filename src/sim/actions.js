@@ -1,7 +1,7 @@
 import { meleeFacingHint } from "./tankardSteering.js";
 import { cardinal, octant } from "./movement.js";
 import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
-import { swingMods, mugDef } from "./loadout.js";
+import { swingMods, mugDef, blastTuning } from "./loadout.js";
 
 // One follow-up, valid for the next 100 ms of simulation time. A newer press
 // replaces it. This never shortens an attack, cooldown, dodge or stagger.
@@ -69,7 +69,7 @@ export function stepActions(state, intent) {
     { damage: power * ATTACKS[kind].damageMul };
   if (!tryStartAttack(p, kind, mods)) return;
   if (kind === "spill") {
-    p.attack.range = ATTACKS.spill.projectile.range * (vessel.blastRange ?? 1);
+    Object.assign(p.attack,blastTuning(state.room,vessel));
     if (next.immediate) {
       p.attack.t = ATTACKS.spill.windup;
       p.attack.freeAfterRelease = true;

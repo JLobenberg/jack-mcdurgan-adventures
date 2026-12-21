@@ -48,7 +48,7 @@ import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
-import { createLoadout, equipWeapon, otherVessel, vessels } from "./sim/loadout.js";
+import { createLoadout, equipWeapon, otherVessel, vessels, blastTuning } from "./sim/loadout.js";
 import { guardCapacity } from "./sim/attacks.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
@@ -893,7 +893,7 @@ const canShoot = () => !!shoot && !pausedForUI() && !state.player.defeated && lo
 function aimList(facing = shootFacing()) {
   const d = ATTACKS.spill.projectile;
   return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
-    d.range * (mugDef(loadout.mug).blastRange ?? 1), d.radius,{muzzle:d.muzzle});
+    blastTuning(room,mugDef(loadout.mug)).range, d.radius,{muzzle:d.muzzle});
 }
 function chooseAim(opts, id) { return opts.find(o => o.target.id === id) || opts[0]; }
 function rotateAim(direction, vertical = false) {

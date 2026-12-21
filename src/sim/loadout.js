@@ -1,6 +1,7 @@
 // The player's mug: which tier, which drink, how much is left. Simulation only (no DOM, no Three.js).
 // Rules (numbers in src/data/items.js): a smack with a wet mug (fill above 0, nothing is spent) applies the drink's
 // effect; a dry mug swings at half damage with no effect.
+import { ATTACKS } from "./attacks.js";
 import { DECANTER, MUGS, DRINKS, DRINK_TUNING } from "../data/items.js";
 
 export const vessels = [...MUGS, DECANTER].sort((a,b) => a.tier - b.tier);
@@ -9,6 +10,12 @@ export const mugDef = mugOf;
 export const drinkDef = (id) => DRINKS.find((d) => d.id === id) || DRINKS[0];
 export const capacity = (l) => mugOf(l.mug).capacity;
 export const isDrink = (id) => DRINKS.some((d) => d.id === id);
+
+// The prototype range applies only where that test opt-in is authored.
+export function blastTuning(room,vessel) {
+  const scale = vessel.id === DECANTER.id ? room.decanterRangeScale : undefined;
+  return {range:ATTACKS.spill.projectile.range*(vessel.blastRange ?? 1)*(scale ?? 1), exactRange:scale !== undefined};
+}
 
 const tierMug = tier => MUGS[Math.min(MUGS.length, Math.max(1, Math.floor(tier) || 1)) - 1];
 

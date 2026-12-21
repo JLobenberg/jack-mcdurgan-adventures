@@ -12,6 +12,7 @@ export function spawnProjectile(state, atk) {
   state.projectiles.push({
     id: state.projSeq, x: p.x + atk.facing.x * d.muzzle, y: p.y + atk.facing.y * d.muzzle,
     dx: atk.facing.x, dy: atk.facing.y, speed: d.speed, radius: d.radius, range: atk.range ?? d.range,
+    ...(atk.exactRange && {exactRange:true}),
     travelled: 0, damage: atk.damage, hit: []
   });
   state.events.push({ type: "spill", x: p.x, y: p.y });
@@ -29,7 +30,9 @@ export function stepProjectiles(state, dt) {
   const walls = activeColliders(state).filter((b) => b.kind !== "target");
   const b = state.room.bounds;
   state.projectiles = state.projectiles.filter((pr) => {
-    const dist = pr.speed * dt;
+    // The range lab shows an exact lifetime; avoid traveling a whole extra
+    // simulation step when the final segment is shorter than one tick.
+    const dist = pr.exactRange ? Math.min(pr.speed*dt,Math.max(0,pr.range-pr.travelled)) : pr.speed*dt;
     pr.prevX = pr.x; pr.prevY = pr.y;
     pr.x += pr.dx * dist; pr.y += pr.dy * dist; pr.travelled += dist;
     // a little trail of foam behind it

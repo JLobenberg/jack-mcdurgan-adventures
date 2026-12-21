@@ -271,3 +271,44 @@ test("a short axis release around a diagonal smack does not replace the swing or
   step(explicit,{moveX:-1,moveY:0},dt);
   assert.deepEqual(explicit.player.facing,{x:-1,y:0},"different direction turns immediately");
 });
+
+test("only the Decanter in 4-Axis Combat gets 20% extra travel, and aim uses the same limit",async()=>{
+  const {blastTuning,mugDef}=await import("../src/sim/loadout.js");
+  const room=rangedAimRooms[RANGED_AIM_TEST], vessel=mugDef("hopglass_decanter"), d=ATTACKS.spill.projectile;
+  const {range,exactRange}=blastTuning(room,vessel);
+  assert.equal(range,10.5);assert.equal(exactRange,true);
+  const base={...room,decanterRangeScale:undefined};
+  assert.deepEqual(blastTuning(base,vessel),{range:8.75,exactRange:false});
+  assert.deepEqual(blastTuning(room,mugDef("wooden_tankard")),{range:7,exactRange:false});
+  const at={x:2,y:7}, f={x:1,y:0};
+  const extra=t("extra",at.x+10.6,at.y), outside=t("outside",at.x+range+d.muzzle+.01,at.y);
+  const wall={x:8,y:7,w:.7,h:2};
+  const aim=(r,targets,walls=[])=>aimCandidates(at,f,targets,walls,r,d.radius,{muzzle:d.muzzle});
+  assert.equal(aim(8.75,[extra]).length,0);
+  assert.equal(aim(range,[extra,outside])[0].target.id,"extra");
+  assert.equal(aim(range,[outside]).length,0);
+  assert.equal(aim(range,[extra],[wall]).length,0);
+  const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  function shoot(r,targets,obstacle){
+    const s=createState({...r,enemies:[],playerStart:at},props);
+    if(obstacle)s.colliders.push(obstacle);
+    s.targets=targets.map(t=>({...t,radius:.2}));
+    s.player.loadout.ownedWeapons.push(vessel.id);
+    equipWeapon(s.player.loadout,vessel.id);
+    s.player.facing=f;
+    step(s,{press:{action:"ranged",prototypeShot:true,shotDirection:f}},1/60);
+    const shot=s.projectiles[0];
+    for(let i=0;i<85;i++)step(s,{},1/60);
+    return {s,shot};
+  }
+  const ordinary=shoot(base,[extra]), extended=shoot(room,[extra]), blocked=shoot(room,[extra],wall);
+  assert.equal(ordinary.s.targets[0].hp,3);
+  assert.equal(extended.s.targets[0].hp,1.5);
+  assert.equal(blocked.s.targets[0].hp,3);
+  assert.ok(extended.shot.travelled>ordinary.shot.range);
+  assert.equal(extended.shot.speed,ordinary.shot.speed);
+  assert.equal(extended.shot.damage,ordinary.shot.damage);
+  const empty=shoot(room,[]);
+  assert.equal(empty.shot.travelled,range);
+  assert.equal(empty.s.projectiles.length,0);
+});
