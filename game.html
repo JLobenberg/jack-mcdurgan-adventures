@@ -285,7 +285,14 @@
     #mug .pips i { display: block; width: calc(var(--s) * 4px); height: calc(var(--s) * 5px); background: #2a2a1e; border: calc(var(--s) * 1px) solid #101810; box-sizing: border-box; }
     #mug .pips i.on { background: #e8b630; }
     #mug .sel { color: #f1d38a; text-decoration: underline; }
-    #stage.skinned #mug { font-family: var(--game-font); font-size: calc(var(--u) * 6.75); background: #101810c9; padding: calc(2 * var(--u)); border-radius: var(--u); }
+    #stage.skinned #mug { font-family: var(--game-font); font-size: calc(var(--u) * 5.5); background: #101810c9; padding: calc(2 * var(--u)); border-radius: var(--u); }
+    #mug .blast { display: block; width: calc(39 * var(--unit)); text-align: center; margin-bottom: var(--unit); --fill: #7ed06a; }
+    #mug .blast.cooling { --fill: #e8b630; }
+    #mug progress { display: block; appearance: none; width: 100%; height: calc(4 * var(--unit)); font: inherit;
+      background: #33392d; border: 1px solid #a99c71; box-sizing: border-box; }
+    #mug progress::-webkit-progress-bar { background: #33392d; }
+    #mug progress::-webkit-progress-value { background: var(--fill); }
+    #mug progress::-moz-progress-bar { background: var(--fill); }
     /* Ability readout (dodge / foam splash) and the centred message used for waves, cues and "Dungeon Cleared". */
     #shortcuts { left: calc(var(--s) * 4px); align-items: flex-start; }
     #abilities { right: calc(var(--s) * 4px); align-items: flex-end; }

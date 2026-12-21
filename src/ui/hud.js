@@ -65,6 +65,13 @@ export function createHud(stage) {
   banner.textContent = "Defeated... get back up!";
   const mug = document.createElement("div");
   mug.id = "mug";
+  const blast = document.createElement("label");
+  blast.className = "blast";
+  const meter = document.createElement("progress");
+  meter.value = 1;
+  blast.append(meter, "Blast");
+  const supplies = document.createElement("div");
+  mug.append(blast, supplies);
   const abilities = document.createElement("div");
   abilities.id = "abilities";
   const say = document.createElement("div"); // big centred message (waves, cues, "Dungeon Cleared")
@@ -83,7 +90,7 @@ export function createHud(stage) {
       lastMug = key;
       const pips = Array.from({ length: loadout.capacity }, (_, i) => `<i class="${i < loadout.fill ? "on" : ""}"></i>`).join("");
       const list = drinks.filter((d) => d.unlocked).map((d) => `<span class="${d.selected ? "sel" : ""}">${d.key} ${d.name}</span>`).join(" ");
-      mug.innerHTML = `<div class="pips">${pips}</div><div class="line">${loadout.name}${loadout.fill === 0 ? " (dry!)" : ""}</div>`
+      supplies.innerHTML = `<div class="pips">${pips}</div><div class="line">${loadout.name}${loadout.fill === 0 ? " (dry!)" : ""}</div>`
         + `<div class="line">${list}</div><div class="line">Hops ${res.hops} \u00b7 Water ${res.water}</div>`;
     },
     // [{ key, name, frac (0 = ready .. 1 = just used), note? }] - a tiny cooldown readout for the dodge and the area attack.
@@ -107,6 +114,12 @@ export function createHud(stage) {
     },
     showJournalNotice(visible) { journalNotice.hidden = !visible; },
     render(player, showBanner = true) {
+      // Cooldowns change independently of the cached heart display.
+      const ready = 1 - player.cooldowns.spill;
+      if (meter.value !== ready) {
+        meter.value = ready;
+        blast.classList.toggle("cooling", ready < 1);
+      }
       const key = `${player.hp}/${player.maxHp}/${player.defeated}/${showBanner}`;
       if (key === last) return;
       last = key;
