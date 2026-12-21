@@ -825,7 +825,7 @@ function pauseAction(action) {
     if (message !== "Game saved") pauseMenu.setNotice(message);
     else exitToTitle();
   }
-  else if ((dungeonTemplate || shootTest) && action === "retry") { leave(campaignUrl("newgame=1"),true); }
+  else if ((dungeonTemplate || shootTest) && action === "retry" && !(room.localDefeatRetry && state.player.defeated)) { leave(campaignUrl("newgame=1"),true); }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
   else toggleOption(action);
@@ -1268,7 +1268,7 @@ function frame(now) {
   if ((sandbox || dungeonTemplate) && started) {
     chapter.hidden = pausedForUI();
     chapter.classList.toggle("above",state.player.y>12);
-    const message = dungeonTemplate && story.get(room.dungeon.completion) ? "Complete · Restart from the pause menu"
+    const message = dungeonTemplate && story.get(room.dungeon.completion) ? room.completeHint || "Complete · Restart from the pause menu"
       : room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint;
     const hint = room.name+"\n"+message;
     if (chapter.textContent !== hint) chapter.textContent = hint;

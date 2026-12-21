@@ -156,7 +156,7 @@ test("development templates have distinct isolated room sets and open landing po
     assert.equal(c.sessionOnly,true);
     assert.equal(c.template,true);
     assert.equal(listSaves([c],{getItem:()=>JSON.stringify({v:2,room:template.start})})[0].hasSave,false);
-    assert.equal(Object.keys(registry).length,[3,2,3][i]);
+    assert.equal(Object.keys(registry).length,[3,2,3,6][i]);
     assert.ok(registry[c.start]);
     for (const r of Object.values(registry)) {
       assert.ok(!rooms[r.id] && !ROOMS[r.id] && !companyRooms[r.id]);
@@ -228,4 +228,77 @@ test("the three templates deliver a one-time reward only after their distinct ga
     assert.equal(countOf(boss.player.inventory,"cellar_apron"),1);
     assert.equal(story.get("dev_guard_done"),true);
   }
+});
+
+test("Dungeon Crawl has closed combat gates, open reverse landings, two walkable fork lanes and proven puzzles",async()=>{
+  const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const {passageOpen}=await import("../src/story/ledgerCompass.js");
+  const {ENEMIES,respawn}=await import("../src/sim/index.js");
+  const r=templateRegistry("dungeon-crawl"), story=createStory();
+  assert.equal(Object.keys(r).length,6);
+  const states=Object.values(r).map(room=>{const s=createState(room,defs);installMechanisms(s,story);return s;});
+  const [pipe,casks,sluice,stores,fork,vault]=states;
+  const exit=(s,key)=>s.room.exits.find(e=>e.id===key);
+  const useBy=(s,id)=>useDevice(s,story,s.interactables.find(t=>t.id===id));
+  let count=0;
+  for(const s of states){
+    const specs=[...s.room.enemies,...s.room.waves.flatMap(w=>w.enemies)];
+    count+=specs.length;
+    for(const wave of s.room.waves) for(const [i,[x,y]] of (wave.reservePosts||[]).entries()) {
+      specs.push({...wave.enemies[i],x,y});
+    }
+    // Routed flood-fill of open corridors, not just free spawn tile checks.
+    const stepSize=.5,b=s.room.bounds, obstacles=activeColliders(s);
+    const seen=new Set(), queue=[[Math.round(s.player.x/stepSize),Math.round(s.player.y/stepSize)]];
+    for(let i=0;i<queue.length;i++){
+      const [gx,gy]=queue[i],key=gx+","+gy,x=gx*stepSize,y=gy*stepSize;
+      if(seen.has(key)||x<b.minX+.35||x>b.maxX-.35||y<b.minY+.35||y>b.maxY-.35||
+        obstacles.some(o=>resolveCircleAabb({x,y},.35,o)))continue;
+      seen.add(key);queue.push([gx+1,gy],[gx-1,gy],[gx,gy+1],[gx,gy-1]);
+    }
+    for(const e of specs){
+      assert.ok(!obstacles.some(o=>resolveCircleAabb({...e},ENEMIES[e.kind].radius,o)),e.id+" spawn is in stone");
+      assert.ok(seen.has(Math.round(e.x/stepSize)+","+Math.round(e.y/stepSize)),e.id+" can be reached");
+    }
+    for(const e of s.room.exits) {
+      const back=r[e.to.room].exits.find(other=>other.to.room===s.room.id);
+      assert.equal(back.id,{north:"south",south:"north",east:"west",west:"east"}[e.id]);
+    }
+    if(s===fork) {
+      for(const x of [5,19]) assert.ok(seen.has(x*2+",20"),"both fork lanes are physically walkable");
+      assert.ok(!seen.has("24,20"),"the central island is not a walkable shortcut");
+      assert.ok(!specs.some(e=>e.kind==="lobber"),"no thrower behind the stone island");
+    }
+  }
+  assert.equal(count,21);
+  assert.equal(stores.enemies.length,0);
+  for(const s of [pipe,casks,fork]){
+    assert.equal(passageOpen(exit(s,"north"),story),false);
+    s.enemies.forEach(e=>{e.hp=0;});
+    evaluateTriggers(s.room.triggers,s.enemies,story,wavesCleared(s));
+    if(s.waves.list.length) assert.equal(passageOpen(exit(s,"north"),story),false,"reinforcements still pending");
+    s.waves.next=s.waves.list.length;
+    evaluateTriggers(s.room.triggers,s.enemies,story,wavesCleared(s));
+    assert.equal(passageOpen(exit(s,"north"),story),true);
+  }
+  assert.equal(passageOpen(exit(sluice,"east"),story),true,"safe side supplies can be visited before the puzzle");
+  assert.match(useBy(sluice,"crawl_drain"),/vent/i);
+  assert.equal(passageOpen(exit(sluice,"north"),story),false);
+  useBy(sluice,"crawl_vent");useBy(sluice,"crawl_drain");
+  assert.equal(passageOpen(exit(sluice,"north"),story),true);
+  assert.equal(passageOpen(exit(fork,"south"),story),true);
+  assert.match(useBy(vault,"crawl_reward"),/defeat/i);
+  vault.enemies.forEach(e=>{e.hp=0;});
+  vault.waves.next=vault.waves.list.length;
+  evaluateTriggers(vault.room.triggers,vault.enemies,story,wavesCleared(vault));
+  assert.equal(story.get("crawl_complete"),false);
+  for(let i=0;i<3;i++)useBy(vault,"crawl_cask");
+  tickMechanisms(vault,story);
+  assert.equal(story.get("crawl_complete"),true);
+  assert.match(useBy(vault,"crawl_reward"),/found/i);
+  assert.equal(useBy(vault,"crawl_reward"),"Already collected");
+  assert.equal(countOf(vault.player.inventory,"cellar_apron"),1);
+  respawn(fork);
+  assert.equal(story.get("crawl_pipe_clear"),true);
+  assert.equal(story.get("crawl_drain"),true);
 });

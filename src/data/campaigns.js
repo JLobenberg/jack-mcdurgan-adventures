@@ -36,8 +36,8 @@ export const CAMPAIGNS = [
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
   { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },
-  ...DUNGEON_TEMPLATES.map(({id,label,start})=>({id,label,start,development:true,dungeon:true,
-    sessionOnly:true,template:true,initial:{mug_tier:2}})),
+  ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit})=>({id,label,start,development:true,dungeon:true,
+    sessionOnly:true,template:true,initial:initial || {mug_tier:2},...(kit && {kit})})),
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;
