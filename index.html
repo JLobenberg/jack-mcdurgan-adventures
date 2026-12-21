@@ -10,16 +10,32 @@
   <style>
     html, body { margin: 0; height: 100%; background: #101810; overflow: hidden; }
     iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #101810; }
+    #page-retry { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); padding:1em;
+      font:bold 18px system-ui; color:#ffe6ad; background:#244733; border:2px solid #c79546; }
   </style>
 </head>
 <body>
   <iframe id="game-frame" title="The Adventures of Jack McDurgan" allow="fullscreen; gamepad; autoplay" tabindex="-1"></iframe>
+  <button id="page-retry" hidden>Area unavailable · Try again</button>
   <script type="module">
-    import { createDungeonPlayer } from "./src/audio/music.js";
-    // The shell survives room travel. Own both the playlist and Audio elements here.
-    window.dungeonPlayer = createDungeonPlayer();
     const frame = document.getElementById("game-frame");
-    frame.src = "./game.html" + location.search;
+    const retry = document.getElementById("page-retry");
+    let destination = "./game.html" + location.search;
+    // A network error loading game.html itself cannot show its in-game retry.
+    window.prepareRoom = url => { destination = url; };
+    retry.onclick = () => {
+      retry.hidden = true;
+      frame.src = destination;
+    };
+    frame.addEventListener("load", () => {
+      retry.hidden = !!frame.contentDocument?.getElementById("game");
+      if (!retry.hidden) retry.focus();
+    });
+    // A failure to start shared music must not prevent the frame from loading.
+    import("./src/audio/music.js").then(({createDungeonPlayer}) => {
+      window.dungeonPlayer = createDungeonPlayer();
+    }).catch(error => console.warn("Shared music unavailable", error));
+    frame.src = destination;
     // Forward a reset once. Refreshing the shell must not erase a second time.
     const params = new URLSearchParams(location.search);
     if (params.get("newgame") === "1") {
@@ -28,7 +44,7 @@
       history.replaceState(null, "", "?" + params + location.hash);
     }
     // Keys and gamepad go to the focused frame: keep it on the game.
-    const focusGame = () => { try { frame.contentWindow.focus(); } catch (e) { /* not ready yet */ } };
+    const focusGame = () => { if (!retry.hidden) return; try { frame.contentWindow.focus(); } catch (e) { /* not ready yet */ } };
     frame.addEventListener("load", focusGame);
     window.addEventListener("focus", focusGame);
     document.addEventListener("pointerdown", () => setTimeout(focusGame, 0));

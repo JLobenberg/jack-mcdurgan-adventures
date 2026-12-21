@@ -48,7 +48,8 @@ export function createRenderer(canvas, room, opts = {}) {
   sun.position.set(-0.4, 1, 0.6);
   scene.add(sun);
 
-  scene.add(createGround(room, terrainDef, atlasUrl, propDefs, environment));
+  const ground = createGround(room, terrainDef, atlasUrl, propDefs, environment);
+  scene.add(ground.mesh);
   const ambient = tilted && createAmbient(scene, room, environment.loops);
   const kit=environment.underworks?.defs;
   const cellar = isCellar(room) && environment.cellar;
@@ -547,6 +548,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const projected = new THREE.Vector3();
   const npcRow = new Map(); // current row per NPC (for diagonal hysteresis)
   return {
+    ready: ground.ready,
     // Normalized screen position just above the character, after camera follow and shake.
     npcLabelPosition(npc) {
       const height = tilted ? spriteWorldHeight(frame.frameH + 2) : 0;

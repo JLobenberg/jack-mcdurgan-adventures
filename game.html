@@ -475,6 +475,38 @@
     </div>
     <div id="hint" role="status"></div>
   </div>
-  <script type="module" src="./src/main.js?v=adventure-combat"></script>
+  <div id="area-load" role="status" hidden>
+    <span>Loading…</span>
+    <button id="load-retry" type="button" hidden>Try again</button>
+  </div>
+  <style>
+    #area-load:not([hidden]) { position:fixed; inset:0; z-index:1000; display:grid; place-content:center;
+      justify-items:center; gap:1em; background:#101810; color:#ffe6ad; font-size:clamp(16px,2vw,24px); }
+    #load-retry { font-size:inherit; background:#244733; color:inherit; border:2px solid #c79546;
+      padding:.45em 1.1em; cursor:pointer; border-radius:5px; }
+  </style>
+  <script type="module">
+    // Kept inline so a failed module request also has a recovery path.
+    const panel = document.getElementById("area-load");
+    const retry = document.getElementById("load-retry");
+    retry.onclick = () => location.reload();
+    const loading = setTimeout(() => { panel.hidden = false; }, 550);
+    function offerRetry(message) {
+      panel.querySelector("span").textContent = message;
+      panel.hidden = retry.hidden = false;
+      retry.focus();
+    }
+    const slow = setTimeout(() => offerRetry("Loading is taking longer than usual."), 18000);
+    try {
+      await import("./src/main.js?v=room-loading");
+      panel.remove();
+    } catch (error) {
+      console.error("Room startup failed", error);
+      offerRetry("Couldn’t load the game area.");
+    } finally {
+      clearTimeout(loading);
+      clearTimeout(slow);
+    }
+  </script>
 </body>
 </html>

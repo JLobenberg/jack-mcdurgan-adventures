@@ -1,3 +1,4 @@
+import { returnDirection, suppressReturn } from "./input/landing.js";
 import { currencyName } from "./data/currency.js";
 import * as lastRound from "./data/lastRound.js";
 import { storyRooms } from "./data/storyRooms.js";
@@ -118,7 +119,7 @@ const originalStory = routed && !round;
 const world = routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
 const registry = routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
-  if ((routed || cellarTest || (room.plan && !room.plan.wild)) && window.parent !== window && window.frameElement?.id==="game-frame")
+  if (window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
 }
 function beginSession() {
@@ -130,7 +131,7 @@ function beginSession() {
   history.replaceState(null, "", url);
   // The fullscreen shell outlives each floor. Refresh should read the
   // current tab checkpoint even when the run started through the menu.
-  syncShell("?campaign=" + campaign.id + (adventure ? "&slot=" + saves.id : "") + "&skiptitle=1&playing=1");
+  syncShell(url.search);
 }
 const debugRoom = !devStory && !round && registry[params.get("room")];
 const candidate = debugRoom || registry[rawSave?.room];
@@ -149,6 +150,7 @@ const renderer = createRenderer(canvas, room, {
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard ? "./assets/sprites/jack-eight-way.png" : null
 });
+await renderer.ready;
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // A browser can require a gesture even after travelling within the same tab.
@@ -167,7 +169,7 @@ const writingCue = createWritingCue();
 let dialogueWasOpen = false;
 const musicOn = musicTracks.length > 0;
 const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicPlaylist.length > 0;
-installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
+if (!started) installTitleArt();
 function startGameMusic() {
   if (dungeonAudio?.continuing) music.unlock();
   else if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags ?? campaign.initial, resume));
@@ -602,8 +604,11 @@ function consumeFade() {
   } catch { return false; }
 }
 const arrival = consumeFade();
-let waitingForRelease = arrival === "hoist:" + room.id && !!resume;
-if (waitingForRelease) {
+let travelInput = null;
+let returnGuard = resume && arrival && arrival.startsWith("from:")
+  ? returnDirection(room,state.player,arrival.slice(5)) : null;
+if (arrival === "hoist:" + room.id && resume) {
+  returnGuard = {axis:"moveY",sign:-1};
   state.player.facing = { x: 0, y: 1 };
   state.player.aim = { ...state.player.facing };
   const landing = document.createElement("div");
@@ -621,12 +626,26 @@ function leave(url, stayFaded, to) {
   if (leaving) return;
   leaving = true;
   if (to?.hoist) fadeEl.textContent = "Old hoist · " + to.hoist + " to " + places[to.room];
-  if (stayFaded) try { sessionStorage.setItem("jack-fade", to?.hoist ? "hoist:" + to.room : "1"); } catch { /* optional effect */ }
+  if (stayFaded) {
+    const back = to && returnDirection(registry[to.room],to,room.id);
+    const held = back && travelInput?.[back.axis] * back.sign > 0;
+    const ticket = to?.hoist ? "hoist:" + to.room : held ? "from:" + room.id : "1";
+    try { sessionStorage.setItem("jack-fade", ticket); } catch { /* optional effect */ }
+  }
   fadeEl.classList.add("on");
-  setTimeout(() => location.replace(url), to?.hoist ? 850 : 320);
+  setTimeout(() => {
+    if (window.frameElement?.id === "game-frame") window.parent.prepareRoom?.(url);
+    location.replace(url);
+  }, to?.hoist ? 850 : 320);
 }
 function goToRoom(to) {
   if (leaving) return;
+  const destination = registry[to.room];
+  if (!destination) {
+    console.error("Unknown room destination", room.id, to.room);
+    flash("That area is unavailable.");
+    return;
+  }
   if (adventure && !saves.read()) {
     flash("Save changed or unavailable. Check your slot on the title screen.", 4500);
     return;
@@ -636,7 +655,7 @@ function goToRoom(to) {
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
   if (storyRun) recordVisit(nextStory, to.room);
-  const enemies = checkpointBattle(state,nextStory,registry[to.room] || world[to.room]);
+  const enemies = checkpointBattle(state,nextStory,destination);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the two Dev stories save room arrivals to durable storage.
@@ -1290,14 +1309,8 @@ function frame(now) {
     music.unlock();
     stage?.unlock();
   }
-  // A held stick survives the iframe navigation. Both hoist doors are
-  // north, so consume that hold before it can queue another trip.
-  if (waitingForRelease) {
-    if (pad.intent.moveY < 0) {
-      pad.intent.moveX = pad.intent.moveY = 0;
-      pad.presses = pad.presses.filter(key => !["up", "left", "right"].includes(key));
-    } else waitingForRelease = false;
-  }
+  returnGuard = suppressReturn(pad,returnGuard);
+  travelInput = pad.intent;
   const wasPaused = pausedForUI();
   const closingOverlay = (journal.open || (lessons.visible && !lessons.field && !practice)) && pad.presses.includes("b");
   const selectingLesson = lessons.hasButtons;
@@ -1458,7 +1471,10 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+await new Promise((resolve, reject) => requestAnimationFrame(now => {
+  try { last = now; frame(now); resolve(); }
+  catch (error) { reject(error); }
+}));
 
 // Handy for debugging in the console; not used by the game itself.
 window.__jack = { state, story };

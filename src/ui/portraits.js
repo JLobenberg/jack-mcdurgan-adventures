@@ -1,3 +1,4 @@
+import { decodeImage } from "../areaLoad.js";
 // A single row of square portraits. Decode once before showing any speaker
 // so a missing or malformed sheet falls back to the original individual PNGs.
 export async function loadPortraits(manifest, root) {
@@ -6,7 +7,7 @@ export async function loadPortraits(manifest, root) {
     const image = new Image();
     image.src = `${root}/${sheet.file}`;
     try {
-      await image.decode();
+      await decodeImage(image, 4000);
       if (image.naturalWidth === image.naturalHeight * sheet.columns.length) {
         return indexPortraits(manifest, root, image.src);
       }

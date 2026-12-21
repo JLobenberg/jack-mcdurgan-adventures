@@ -1,3 +1,4 @@
+import { decodeFloorImage, decodeImage } from "../areaLoad.js";
 import {paintMasonry} from "./freight.js";
 import { grassRow, isCellar, cellarTile, wooded, surfaceGrid } from "./environment.js";
 import { paintInterior } from "./interior.js";
@@ -45,26 +46,27 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
   texture.generateMipmaps = false;
   texture.colorSpace = THREE.SRGBColorSpace;
 
+  let ready = Promise.resolve();
   if(room.plan) {
     ctx.fillStyle="#111217";
     ctx.fillRect(0,0,canvas.width,canvas.height);
-    paintMasonry(ctx,room.plan,env.underworks).then(()=>{texture.needsUpdate=true;});
+    ready = paintMasonry(ctx,room.plan,env.underworks).then(()=>{texture.needsUpdate=true;});
   } else if (room.indoor) {
     paintInterior(ctx, room.indoor);
     texture.needsUpdate = true;
   } else if (room.terrain && terrainDef && atlasUrl) {
     const grid = surfaceGrid(room);
     const cellar = isCellar(room);
-    const load = (url) => {
+    const load = (url, required = false) => {
       const image = new Image();
       image.src = url;
-      return image.decode().then(() => image);
+      return required ? decodeFloorImage(image) : decodeImage(image, 4000);
     };
     const forest = wooded(room.id);
     const decals = cellar ? env.spills : forest ? [] : env.blooms;
     const extras = [cellar ? null : env.grass, room.bridge ? env.paving : null, ...decals, ...(room.ruts ? env.ruts : [])];
-    Promise.all([
-      load(cellar ? env.floorUrl : atlasUrl),
+    ready = Promise.all([
+      load(cellar ? env.floorUrl : atlasUrl, true),
       ...extras.map((url) => url && load(url).catch(() => null))
     ]).then(([img, grass, paving, ...marks]) => {
       const ruts = marks.splice(decals.length);
@@ -127,5 +129,5 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
   mesh.rotation.x = -Math.PI / 2; // lay flat; image top = north
   mesh.position.set(bounds.minX + w / 2, 0, bounds.minY + h / 2);
   mesh.renderOrder = 0;
-  return mesh;
+  return {mesh, ready};
 }

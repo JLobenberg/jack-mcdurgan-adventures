@@ -3,24 +3,16 @@
 import { indexDefs } from "./sim/props.js";
 import { loadPortraits } from "./ui/portraits.js";
 import { indexCharacters } from "./render/anim.js";
-
-async function getJson(url, optional = false) {
-  const res = await fetch(url);
-  if (!res.ok) {
-    if (optional) return null;
-    throw new Error(`${url}: HTTP ${res.status}`);
-  }
-  return res.json();
-}
+import { getJson } from "./areaLoad.js";
 
 export async function loadAssetDefs(base = "./assets") {
   const valley = `${base}/art-staging/valley-batches-1-2`;
   const batch = (n) => `${base}/art-staging/environmental-batch-${n}`;
   const actionRoot = `${base}/art-staging/character-animation-batch-7`;
   const portraitRoot = `${base}/art-staging/dialogue-portraits`;
-  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops, actions, supplement, portraits] = await Promise.all([
+  const [props, buildings, terrain, art, replacements, woodland, cellar, floor, loops, actions, supplement, portraits, dialogue, sprites, music, ui, quests] = await Promise.all([
     getJson(`${base}/props/manifest.json`),
-    getJson(`${base}/buildings/manifest.json`, true),
+    getJson(`${base}/buildings/manifest.json`),
     getJson(`${batch(3)}/integration/terrain.json`),
     getJson(`${valley}/manifest.json`),
     getJson(`${batch(4)}/integration-map.json`),
@@ -30,13 +22,13 @@ export async function loadAssetDefs(base = "./assets") {
     getJson(`${batch(6)}/manifest.json`),
     getJson(`${actionRoot}/manifest.json`, true),
     getJson(`${actionRoot}-fart/manifest.json`, true),
-    getJson(`${portraitRoot}/manifest.json`, true)
+    getJson(`${portraitRoot}/manifest.json`, true),
+    getJson(`${base}/dialogue/dialogue.json`, true),
+    getJson(`${base}/sprites/manifest.json`, true),
+    getJson(`${base}/audio/music/manifest.json`, true),
+    getJson(`${base}/ui/dialogue-ui.json`, true),
+    getJson(`${base}/story/quests.json`, true)
   ]);
-  const dialogue = await getJson(`${base}/dialogue/dialogue.json`, true); // dialogue is optional
-  const sprites = await getJson(`${base}/sprites/manifest.json`, true);
-  const music = await getJson(`${base}/audio/music/manifest.json`, true); // music is optional
-  const ui = await getJson(`${base}/ui/dialogue-ui.json`, true); // UI art is optional
-  const quests = await getJson(`${base}/story/quests.json`, true); // story/journal data is optional
   return {
     companyArt: Object.fromEntries([
       [actions, actionRoot], [supplement, actionRoot + "-fart"]
@@ -50,7 +42,7 @@ export async function loadAssetDefs(base = "./assets") {
     scenery: Object.fromEntries(
       [...art.props, ...art.characters].map((p) => [p.id, { ...p, url: `${valley}/${p.file}` }])
     ),
-    propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
+    propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings, "buildings", base) },
     environment: {
       grass: `${batch(1)}/grass-meadows.png`,
       ruts: ["a", "b"].map(id => `${batch(2)}/tracks/wagon-ruts-ew-${id}.png`),

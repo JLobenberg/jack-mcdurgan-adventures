@@ -1,20 +1,9 @@
+import { getJson, decodeFloorImage } from "../areaLoad.js";
 import {cellHash} from "./terrain.js";
+export { decodeFloorImage };
 
 export const packs=["B-architecture","C-interactives","DE-search-secrets","F-machinery","G-landmarks","H-objectives"];
 const root="./assets/art-staging/forgotten-underworks/";
-
-// Static masonry blocks room entry. Retry one transient image failure
-// with a fresh request, but keep permanent artwork errors visible.
-export async function decodeFloorImage(image) {
-  try {
-    await image.decode();
-  } catch {
-    const retry = new URL(image.src);
-    retry.searchParams.set("retry", "1");
-    image.src = retry.href;
-    await image.decode();
-  }
-}
 
 // Only V2 loads the manifests. Static tiles must be decoded before the one-shot
 // ground pass. Nearby props and sheets are requested on their first use.
@@ -22,7 +11,7 @@ export async function loadUnderworksArt(floor,wild=false) {
   const defs={};
   await Promise.all((wild?["A-entrances",...packs]:packs).map(async pack=>{
     const base=root+pack+"/";
-    const {assets}=await (await fetch(base+"manifest.json")).json();
+    const {assets}=await getJson(base+"manifest.json");
     for(const asset of assets) defs[asset.id.slice(6)]={...asset,url:base+asset.file};
   }));
   if(wild) for(const state of ["loop","unlit"]) {
