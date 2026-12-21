@@ -25,7 +25,53 @@ test("a distant Beer Blast draws only the struck enemy through knockback and int
   assert.equal(other.mode,"idle");
   for (let i=0;i<240 && hit.mode!=="attack";i++) ticks(s,1);
   assert.equal(hit.mode,"attack");
-  assert.ok(!hit.provoked);
+  assert.ok(hit.provoked);
+});
+
+test("clear sight across a patrol edge starts pursuit, and a missed swing does not end it", () => {
+  const s = createState(arena([{...dummyEnemy("guard",28,20),zone:[24,16,32,24]}]));
+  const [e] = s.enemies;
+  ticks(s,1);
+  assert.ok(e.provoked && e.x < 28);
+  for (let i=0;i<240 && e.mode!=="attack";i++) ticks(s,1);
+  assert.equal(e.mode,"attack");
+  s.player.x = 10;
+  ticks(s,80);
+  assert.equal(e.mode,"chase");
+  assert.ok(e.x < 21);
+  ticks(s,330);
+  assert.ok(s.player.hp < s.player.maxHp);
+});
+
+test("a gate blocks detection and interrupts pursuit until it opens", () => {
+  const s = createState(arena([dummyEnemy("guard",25,20)], {
+    gates:[{id:"gate",x:23,y:20,w:1,h:6}]
+  }));
+  const [e] = s.enemies;
+  ticks(s,10);
+  assert.ok(!e.provoked && e.mode==="idle");
+  s.gates[0].open = true;
+  ticks(s,5);
+  assert.equal(e.mode,"chase");
+  s.gates[0].open = false;
+  const x = e.x;
+  ticks(s,30);
+  assert.equal(e.x,x);
+  s.player.x = 13;
+  s.gates[0].open = true;
+  ticks(s,5);
+  assert.ok(e.x < x);
+});
+
+test("a blast wakes a distant patrol across its boundary but leaves locked enemies alone", () => {
+  const s = createState(arena([{...dummyEnemy("guard",26,20),zone:[25,18,32,23],sight:2},
+    {...dummyEnemy("locked",23,22),zone:[18,16,32,24]}]));
+  const [e,locked] = s.enemies;
+  locked.disabled = true;
+  face(s,DIRS.east);
+  ticks(s,90,SPILL);
+  assert.ok(e.hp < 3 && e.provoked && e.x < 26);
+  assert.ok(!locked.provoked && locked.mode==="idle");
 });
 
 test("a struck Lobber closes to throwing range and stops", () => {
@@ -83,6 +129,7 @@ test("the smack works in all four directions too", () => {
 test("ranges: hits at 3 and 6 units, misses at 9 (the projectile is spent at max range)", () => {
   for (const [dist, expectHit] of [[3, true], [6, true], [9, false]]) {
     const s = createState(arena([dummyEnemy("t", 20 + dist, 20)]), {});
+    freeze(s); // Measure projectile reach against a stationary target.
     face(s, DIRS.east);
     const ev = ticks(s, 120, SPILL);
     assert.equal(ev.some((e) => e.type === "hit"), expectHit, `distance ${dist}`);

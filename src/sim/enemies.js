@@ -223,7 +223,6 @@ function approach(state, e, def, dx, dy, dist, dt) {
   if (dist <= (e.boss==="foreman" ? 4 : def.trigger)) {
     const facing = a.lob ? aim : cardinal(aim.x, aim.y);
     if (a.lob || inLane(facing, dx, dy, a.radius)) {
-      e.provoked = false;
       e.mode = "attack";
       e.t = 0;
       e.hitPlayer = false;
@@ -259,6 +258,21 @@ function lunge(state, e, stride) {
   e.y = next.y;
 }
 
+// Normal enemies can see across a nearby open patrol boundary. Scripted
+// encounters still wait for their own region and unlock conditions.
+const NOTICE_RANGE = 9;
+function seesPlayer(state, e, range, dx, dy, dist) {
+  if (!e.provoked) {
+    if (dist > range) return false;
+    if (e.zone && !insideRect(state.player,e.zone) &&
+        (e.boss || e.requires || dist > NOTICE_RANGE)) return false;
+  }
+  // The brewery's low vats allow the existing overhead keg throw.
+  return !dist || !activeColliders(state).some(b =>
+    !(e.kind === "lobber" && b.kind === "vat") &&
+    rayHitsBox(e.x,e.y,dx/dist,dy/dist,b,0,0,dist));
+}
+
 export function stepEnemies(state, dt) {
   const p = state.player;
   const sight = state.waves.list[state.waves.next - 1]?.encounterSight ?? state.room.encounterSight;
@@ -270,16 +284,20 @@ export function stepEnemies(state, dt) {
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
 
-    if (p.defeated) e.provoked = false;
-    // An adjacent floor section may be within hearing range but unreachable.
-    if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && !e.provoked && dist>(e.sight ?? def.sight)) ||
-      (dist && (e.mode==="idle" || e.kind==="lobber" || state.room.plan?.wild || state.room.plan?.solidCover) &&
-        activeColliders(state).some(b=>rayHitsBox(e.x,e.y,toX/dist,toY/dist,b,0,0,dist))))) {
-      e.provoked=false; e.mode="idle"; e.duelCommit=false; e.t=0;
+    // Sight starts a fight. A projectile can start one beyond the patrol's
+    // normal range, and neither a retreat nor a missed swing ends it.
+    if (p.defeated || e.disabled) e.provoked = false;
+    const range = e.ordinary ? def.sight : e.sight ?? sight ?? Math.max(NOTICE_RANGE, def.sight);
+    const engaged = !e.drill && !e.disabled && !p.defeated && seesPlayer(state,e,range,toX,toY,dist);
+    if (engaged) e.provoked = true;
+    else if (!e.drill && e.mode !== "stun") {
+      e.mode = "idle";
+      e.duelCommit = false;
+      e.t = 0;
       continue;
     }
     // The Guardian marks Jack's last position more often below half health.
-    if (e.kind === "guardian" && dist <= def.sight && (!e.zone || Math.abs(toY)<=6.5) && !p.defeated) {
+    if (e.kind === "guardian" && engaged && dist <= def.sight) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
@@ -367,8 +385,6 @@ export function stepEnemies(state, dt) {
         e.mode = "chase"; e.t = 0; e.hitPlayer = false;
         if (e.duel) { e.duelOpening = false; e.duelCommit = false; }
       }
-    } else if (p.defeated || (!e.provoked && dist > (e.ordinary ? def.sight : e.sight ?? sight ?? def.sight))) {
-      e.mode = "idle";
     } else {
       approach(state, e, def, toX, toY, dist, dt);
     }
