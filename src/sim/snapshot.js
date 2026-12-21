@@ -18,14 +18,14 @@ export function snapshot(state) {
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
-    gates: state.gates.map((g) => ({ id: g.id, x: g.x, y: g.y, w: g.w, h: g.h, open: g.open, openWhen: g.openWhen })),
+    gates: state.gates.map((g) => ({ id: g.id, art:g.art, x: g.x, y: g.y, w: g.w, h: g.h, open: g.open, openWhen: g.openWhen })),
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
       ...(e.tankardReceiverPad && {tankardReceiverPad:e.tankardReceiverPad}),
       ...(e.duel && {duel:true, duelCommit:!!e.duelCommit, duelOpening:!!e.duelOpening}),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
-      scale: ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
+      scale: e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
     hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, kind: h.source?.kind, bolt: h.bolt && { ...h.bolt }, age: h.t, delay: h.delay, launch: h.launch && { ...h.launch }, active: h.t > h.delay, t: h.t <= h.delay ? h.t / h.delay : (h.t - h.delay) / h.life })),

@@ -1,0 +1,33 @@
+import {insideRect} from "../sim/freight.js";
+
+export function floorMap(story,{room,player,gates}) {
+  const {plan}=room, surveyed=story.get("uw_survey");
+  const visible=plan.chambers.filter(c=>story.get(c.visit) || surveyed && !c.secret);
+  const known=plan.passages.filter(p=>story.get(p.visit) ||
+    surveyed && [p.a,p.b].every(id=>visible.some(c=>c.id===id)));
+  const scale=124/room.bounds.maxY;
+  const rect=([x,y,r,b],color)=>`<rect x="${x}" y="${y}" width="${r-x}" height="${b-y}" fill="${color}"/>`;
+  const rooms=visible.map(c=>rect(c.rect,story.get(c.visit)?"#906032":"#cdb581")).join("");
+  const roads=known.map(p=>p.parts.map(box=>rect(box,story.get(p.visit)?"#96663b":"#cdb581")).join("")).join("");
+  const floor=plan.rows.map((row,y)=>Array.from(row.matchAll(/\.+/g),m=>
+    "M"+m.index+" "+y+"h"+m[0].length+"v1H"+m.index+"Z").join("")).join("");
+  const water=gates.filter(g=>g.art==="water" && !g.open && visible.some(c=>insideRect(g,c.rect)))
+    .map(g=>rect([g.x-g.w/2,g.y-g.h/2,g.x+g.w/2,g.y+g.h/2],"#548893")).join("");
+  const names=visible.map(c=>{
+    const [l,t,r,b]=c.rect;
+    if(r-l<8 || b-t<4) return "";
+    const outline=story.get(c.visit)?"#664328":"#cdb581";
+    return `<text stroke="${outline}" stroke-width="1.4" paint-order="stroke" x="${(l+r)/2}" y="${(t+b)/2+1}" text-anchor="middle" fill="${story.get(c.visit)?"#fff2c7":"#382613"}" font-size="4.3">${c.label}</text>`;
+  }).join("");
+  const locks=gates.filter(g=>g.art==="bars" && g.id!=="sump" && (known.some(p=>p.parts.some(b=>insideRect(g,b))) ||
+    visible.some(c=>insideRect(g,c.rect)))).map(g=>`<rect x="${g.x-2}" y="${g.y-2}" width="4" height="4" stroke="#382613" fill="${g.open?"#73e8a2":"#b52b24"}"/>`).join("");
+  return `<svg viewBox="0 0 300 138" role="img" aria-label="${room.name} floor map" style="display:block;width:100%;font-size:7px">
+    <g transform="translate(11 6) scale(${scale*1.28} ${scale})"><defs><clipPath id="walkable"><path d="${floor}"/></clipPath></defs>
+    <g clip-path="url(#walkable)">${roads}${rooms}${water}</g>${names}${locks}
+    <circle cx="${player.x}" cy="${player.y}" r="2.6" fill="#ffe463" stroke="#312116"/></g>
+    <g transform="translate(204 28)" fill="#ffe3a5"><text>${room.name}</text>
+    <text y="15">${surveyed?"Dungeon Survey":"Jack’s sketch"}</text>
+    <text y="32">● Gold · Jack</text><text y="44">■ Brown · visited</text>
+    ${surveyed?'<text y="56">■ Sand · unexplored</text>':""}
+    <text y="68">■ Red · locked</text><text y="80">■ Green · open</text></g></svg>`;
+}

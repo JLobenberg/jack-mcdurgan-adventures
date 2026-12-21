@@ -34,6 +34,7 @@ export const ATLAS_CELLS = {
 };
 
 export const ICON_FOR = {
+  uw_keeper_key:"master_tap_key", uw_regulator_key:"master_tap_key", uw_warden_seal:"corkscrew_token",
   root_guardian_key: "master_tap_key", root_stores_key: "master_tap_key",
   hops: "hops",
   water: "water",

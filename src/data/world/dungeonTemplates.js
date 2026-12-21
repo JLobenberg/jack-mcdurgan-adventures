@@ -1,3 +1,4 @@
+import { underworks } from "./underworks.js";
 // Small reusable examples, separate from Adventure and the Sandbox save.
 import { dungeonCrawl } from "./dungeonCrawl.js";
 import { battle, gate, join, link, site } from "./sites.js";
@@ -86,7 +87,7 @@ export const DUNGEON_TEMPLATES = [
   {id:"dungeon-type-1",label:"Type 1 · Shortcut Loop",start:entry.id,rooms:[entry,turn,cache]},
   {id:"dungeon-type-2",label:"Type 2 · Pumpworks",start:floor.id,rooms:[floor,store]},
   {id:"dungeon-type-3",label:"Type 3 · Guardian Route",start:porch.id,rooms:[porch,ward,boss]},
-  dungeonCrawl
+  dungeonCrawl, underworks
 ];
 export function templateRegistry(id) {
   const t=DUNGEON_TEMPLATES.find(spec=>spec.id===id);

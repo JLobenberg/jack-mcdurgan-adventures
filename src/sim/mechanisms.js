@@ -1,3 +1,4 @@
+import { freightAction, tickFreight, moveCargo } from "./freight.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { activeColliders } from "./gates.js";
@@ -14,15 +15,21 @@ export function installMechanisms(state, story) {
   });
   state.colliders.push(...state.blocks);
   state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
-    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:"push the cask along its rail", device:{block:b}
+    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
 }
 
 export function useDevice(state, story, target) {
   const a = target.device;
-  if (!story.matches(a.when)) return a.lockedMessage || "Still locked";
+  if (!story.matches(a.when)) {
+    if(a.inspect) story.apply({[a.inspect]:true});
+    return a.lockedMessage || "Still locked";
+  }
+  if(a.control) return freightAction(state,story,a);
   if (a.flag && story.get(a.flag)) return a.item ? "Already collected" : "Already activated";
+  if (a.bundle) return freightAction(state,story,a);
   if (a.block) {
+    if(a.block.weight) return moveCargo(state,story,a.block);
     const b = a.block, x=b.x+b.dx, y=b.y+b.dy;
     if (b.n>=b.steps) return "The cask is seated";
     if (activeColliders(state).some(c=>c!==b && Math.abs(c.x-x)<(c.w+1)/2 && Math.abs(c.y-y)<(c.h+1)/2)
@@ -39,6 +46,7 @@ export function useDevice(state, story, target) {
 }
 
 export function tickMechanisms(state, story) {
+  if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;
   if (ration && !state.collected.has(ration.id) && !story.get("got_" + ration.id)) {
@@ -54,12 +62,15 @@ export function tickMechanisms(state, story) {
       state.events.push({type:"mechanism",message:t.breakMessage || "Passage cleared"});
     }
   }
+  for(const t of state.targets) if(t.loot && story.get(t.breakFlag)) {
+    const id=t.id+"_loot";
+    if(!story.get("got_"+id) && !state.collected.has(id) && !state.pickups.some(k=>k.id===id))
+      state.pickups.push({id,kind:t.loot,x:t.x,y:t.y});
+  }
   if (state.interactables.some(i => i.hideWhen && story.get(i.hideWhen)))
     state.interactables = state.interactables.filter(i => !i.hideWhen || !story.get(i.hideWhen));
-  for (const i of state.room.interactables || []) {
-    if (i.revealWhen && story.get(i.revealWhen) && !state.interactables.includes(i)) state.interactables.push(i);
-  }
   for (const p of state.plates) {
+    if(p.requires==="weight") continue;
     const on = o=>Math.hypot(o.x-p.x,o.y-p.y)<.65;
     if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {
       p.lit = true;
@@ -73,7 +84,14 @@ export function tickMechanisms(state, story) {
       state.events.push({type:"mechanism",message:rule.message});
     }
   }
+  for (const i of state.room.interactables || []) {
+    if (i.revealWhen && story.get(i.revealWhen) && !state.interactables.includes(i)) state.interactables.push(i);
+  }
   for (const source of state.room.emitters || []) {
+    if(source.half) {
+      const boss=state.enemies.find(e=>e.id===source.guardian);
+      if(!boss || boss.hp>boss.maxHp/2) continue;
+    }
     if (story.get(source.off) || (source.remote && story.get(source.remote))) {
       state.hazards = state.hazards.filter(h=>h.source!==source);
       continue;

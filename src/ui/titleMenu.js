@@ -24,7 +24,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
     if (screen === "development") return [...standalone.map(campaignItem),
-      ...(dungeons.length ? [{id:"dungeons",label:"Dungeons"}] : []), { id:"back",label:"Back" }];
+      ...(dungeons.length ? [{id:"dungeons",label:"Test Dungeons"}] : []), { id:"back",label:"Back" }];
     if (screen === "dungeons") return [...dungeons.map(campaignItem), {id:"back",label:"Back"}];
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
     if (screen === "campaign") return [{ id: "continue", label: "Continue" }, { id: "ask-erase", label: "New Game" }, { id: "back", label: "Back" }];
@@ -76,7 +76,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
         : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: controlsHeading(), lines: controlRows(), scroll: true }
         : screen === "development" ? { layout: "center", small: SMALL, big: "Development", heading: "", lines: [] }
-        : screen === "dungeons" ? {layout:"center",small:"Development",big:"Dungeons",heading:"",lines:[],scrollItems:true}
+        : screen === "dungeons" ? {layout:"center",small:"Development",big:"Test Dungeons",heading:"",lines:[],scrollItems:true}
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };

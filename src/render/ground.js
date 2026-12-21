@@ -1,3 +1,4 @@
+import {paintMasonry} from "./freight.js";
 import { grassRow, isCellar, cellarTile, wooded, surfaceGrid } from "./environment.js";
 import { paintInterior } from "./interior.js";
 import { paintEdges, paintTreeline } from "./valleyEdges.js";
@@ -44,7 +45,11 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
   texture.generateMipmaps = false;
   texture.colorSpace = THREE.SRGBColorSpace;
 
-  if (room.indoor) {
+  if(room.plan) {
+    ctx.fillStyle="#111217";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    paintMasonry(ctx,room.plan).then(()=>{texture.needsUpdate=true;});
+  } else if (room.indoor) {
     paintInterior(ctx, room.indoor);
     texture.needsUpdate = true;
   } else if (room.terrain && terrainDef && atlasUrl) {

@@ -3,7 +3,8 @@
 // a fair, readable telegraph and damage only happens in the active ticks.
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
 import { cardinal } from "./movement.js";
-import { resolveWorld } from "./collision.js";
+import { insideRect } from "./freight.js";
+import { resolveWorld, rayHitsBox } from "./collision.js";
 import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
@@ -79,6 +80,7 @@ export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.zone && { zone:spec.zone, sight:spec.sight, requires:spec.requires, boss:spec.boss }),
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       ...(spec.kind === "brewhand" && spec.duel && spec.tankardReceiverPad
         ? {tankardReceiverPad:spec.tankardReceiverPad} : {}),
@@ -195,6 +197,10 @@ function castSeal(state, e) {
   for (const offset of enraged ? [0, -2.6, 2.6] : [0, e.horizontal ? 2.6 : -2.6]) {
     const x = p.x + (e.horizontal ? offset : 0), y = p.y + (e.horizontal ? 0 : offset);
     if (x < 0 || y < 0 || x > state.room.bounds.maxX || y > state.room.bounds.maxY) continue;
+    if(e.zone) {
+      const dx=x-e.x, dy=y-e.y, d=Math.hypot(dx,dy);
+      if(!insideRect({x,y},e.zone) || (d && activeColliders(state).some(b=>rayHitsBox(e.x,e.y,dx/d,dy/d,b,0,0,d)))) continue;
+    }
     addHazard(state, x, y, { delay: 45, life: 36, r: 1.35, damage: 1 });
     const mark = state.hazards.at(-1);
     mark.source = { guardian: e.id, kind: "seal" };
@@ -214,7 +220,7 @@ function approach(state, e, def, dx, dy, dist, dt) {
   const a = attackFor(e);
   const aim = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
   let direction = aim;
-  if (dist <= def.trigger) {
+  if (dist <= (e.boss==="foreman" ? 4 : def.trigger)) {
     const facing = a.lob ? aim : cardinal(aim.x, aim.y);
     if (a.lob || inLane(facing, dx, dy, a.radius)) {
       e.mode = "attack";
@@ -262,12 +268,19 @@ export function stepEnemies(state, dt) {
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
 
+    // An adjacent floor section may be within hearing range but unreachable.
+    if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && dist>(e.sight ?? def.sight)) ||
+      (dist && (e.mode==="idle" || e.kind==="lobber") &&
+        activeColliders(state).some(b=>rayHitsBox(e.x,e.y,toX/dist,toY/dist,b,0,0,dist))))) {
+      e.mode="idle"; e.duelCommit=false; e.t=0;
+      continue;
+    }
     // The Guardian marks Jack's last position more often below half health.
-    if (e.kind === "guardian" && dist <= def.sight && !p.defeated) {
+    if (e.kind === "guardian" && dist <= def.sight && (!e.zone || Math.abs(toY)<=6.5) && !p.defeated) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
-        if (state.room.id === "wild_gate" && e.id === "wild_keeper") {
+        if (e.boss==="warden" || (state.room.id === "wild_gate" && e.id === "wild_keeper")) {
           castSeal(state, e);
         } else if (state.room.pressure) {
           // At half health, adjacent pipes join the warning. Alternate rows
@@ -306,7 +319,18 @@ export function stepEnemies(state, dt) {
       }
       if (e.duel && e.duelCommit && e.t === a.windup) state.events.push({type:"duelStrike",id:e.id});
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
-      if (a.lunge && phase === "active") lunge(state, e, a.lunge.speed * dt);
+      if (a.lunge && phase === "active") {
+        const x=e.x,y=e.y;
+        lunge(state,e,(e.boss==="foreman" ? 18 : a.lunge.speed)*dt);
+        if(e.boss==="foreman" && (e.t===a.windup+a.active-1 ||
+          (dist>1 && Math.hypot(e.x-x,e.y-y)<.05))) {
+          for(const side of [-1,1]) {
+            addHazard(state,e.x+side*2*e.facing.y,e.y+side*2*e.facing.x,{delay:42,life:28,r:1.3,damage:1});
+            state.hazards.at(-1).source={kind:"steam",guardian:e.id};
+          }
+          if(dist>1) { e.duelOpening=true; e.t=a.windup+a.active-1; }
+        }
+      }
       if (!a.lob && phase === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
         const dx = p.x - e.x, dy = p.y - e.y;
@@ -336,7 +360,7 @@ export function stepEnemies(state, dt) {
         e.mode = "chase"; e.t = 0; e.hitPlayer = false;
         if (e.duel) { e.duelOpening = false; e.duelCommit = false; }
       }
-    } else if (p.defeated || dist > (e.ordinary ? def.sight : sight ?? def.sight)) {
+    } else if (p.defeated || dist > (e.ordinary ? def.sight : e.sight ?? sight ?? def.sight)) {
       e.mode = "idle";
     } else {
       approach(state, e, def, toX, toY, dist, dt);

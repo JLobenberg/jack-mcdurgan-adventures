@@ -109,6 +109,10 @@ function beginSession() {
   url.searchParams.set("skiptitle", "1");
   url.searchParams.set("playing", "1");
   history.replaceState(null, "", url);
+  // The fullscreen shell outlives each floor. Refresh should read the
+  // current tab checkpoint even when the run started through the menu.
+  if (room.plan && window.parent !== window && window.frameElement?.id==="game-frame")
+    window.parent.history.replaceState(null, "", "?campaign="+campaign.id+"&skiptitle=1&playing=1");
 }
 const debugRoom = registry[params.get("room")];
 const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || registry[rawSave && rawSave.room];
@@ -136,6 +140,7 @@ const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
 const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
+const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
 const gamepad = createGamepad();
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
@@ -217,6 +222,7 @@ else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a 
 // from the highest story tier before clamping the shared drink reservoir.
 if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));
 const loadout = state.player.loadout;
+if (room.plan && !loaded) loadout.ownedWeapons.push("wooden_tankard","hopglass_decanter");
 if (shootTest && !loaded) {
   loadout.ownedWeapons.push("hopglass_decanter");
   equipWeapon(loadout,"hopglass_decanter");
@@ -252,7 +258,7 @@ const objective = room.cast ? (mode = padMode) => companyObjective(story, room.i
 if (storyRun && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, storyRun ? state : null);
+const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, storyRun || room.plan ? state : null);
 let practice = null, skipHeld = null;
 function skipLesson() {
   if (!fieldGuide.skip()) return false;
@@ -357,12 +363,12 @@ const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
 });
-const wallet = storyRun && room.cast ? document.createElement("span") : null;
+const wallet = room.plan || (storyRun && room.cast) ? document.createElement("span") : null;
 if (wallet) {
   wallet.className = "coin wallet";
   wallet.hidden = true;
   upperHud.append(wallet);
-  settlePayments(story);
+  if (!room.plan) settlePayments(story);
 }
 let paidVersion = story.version;
 // Solo test rooms have no cast. They still use Jack's portrait and party controls.
@@ -417,8 +423,17 @@ function interact(choice, space = false) {
     }
     if (device.panel && sandbox) { openPause(); pauseMenu.openPanel(); return; }
     if (device.to && story.matches(device.when)) return goToRoom(device.to);
-    hud.say(useDevice(state,story,hit.target),2300);
-    sfx.play("select");
+    const previous = story.version;
+    const sequence=room.plan?.sequence, scale=room.plan?.scale;
+    const misses=sequence && story.get(sequence.flag+"_misses");
+    hud.say(useDevice(state,story,hit.target),room.plan ? 4100 : 2300);
+    if (machinerySfx && previous !== story.version) {
+      const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
+      const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
+      machinerySfx.play(rejected || heavy ? "clunk" : "chain");
+      if(device.flag===room.dungeon.completion && story.get(device.flag)) renderer.shake(.5);
+    }
+    else sfx.play("select");
     return;
   }
   if (hit?.target.door) {
@@ -685,7 +700,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, retry:room.plan ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -696,7 +711,12 @@ function manualSave() {
   lastStoryVersion = story.version; sinceSave = 0;
   return "Game saved";
 }
-function exitToTitle() { session.clear(); leave(location.pathname + "?returnToTitle=1", false); }
+function exitToTitle() {
+  session.clear();
+  if (room.plan && window.parent !== window && window.frameElement?.id==="game-frame")
+    window.parent.history.replaceState(null, "", window.parent.location.pathname);
+  leave(location.pathname + "?returnToTitle=1", false);
+}
 function openPause() {
   clearActions();
   if (!started || pauseOpen || leaving || dialogue.isOpen) return;
@@ -1251,7 +1271,7 @@ function frame(now) {
   if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!journal.open) syncMug();
-  if (started && wallet && story.version !== paidVersion) {
+  if (started && wallet && !room.plan && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;
     if (earned) flash("+" + earned + " Schnitzel Coin");
@@ -1309,7 +1329,8 @@ function frame(now) {
   const snap = snapshot(state);
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   collisionLegend.hidden = !snap.showCombatOutlines;
-  if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
+  if (room.plan) snap.mechanisms = story.snapshot();
+  else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||

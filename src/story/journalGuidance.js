@@ -28,5 +28,7 @@ export function testJournalGoal({room,story,kind,complete=false,padMode=false}) 
   const task = room.dungeon?.completion && story.get(room.dungeon.completion)
     ? room.completeHint || (kind === "sandbox" ? "Complete. Return to explore or reset from the developer panel." : "Complete. Return to explore or restart from the pause menu.")
     : room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint;
-  return {test:true,title:room.name,text:task};
+  const seq=room.plan?.sequence;
+  const hint=seq && !story.get(seq.flag) && story.get(seq.flag+"_misses")>=2 ? seq.hint : null;
+  return {test:true,title:room.name,text:task,...(hint && {task:hint})};
 }

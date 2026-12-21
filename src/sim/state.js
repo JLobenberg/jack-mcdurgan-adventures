@@ -76,7 +76,7 @@ export function restoreVictories(state, story) {
 
 // Back to the start of the room: full health, enemies and dummies reset.
 export function respawn(state) {
-  const { x, y } = state.room.playerStart;
+  const { x, y } = state.retryPoint || state.room.playerStart;
   Object.assign(state.player, { x, y, prevX: x, prevY: y, vx: 0, vy: 0, facing: { x: 0, y: 1 }, attack: null,
     hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
@@ -84,7 +84,11 @@ export function respawn(state) {
   // return survivors to their original posts with their remaining HP.
   const patrol = state.enemies.filter(e => e.ordinary).map(e => e.hp <= 0 ? e :
     { ...buildEnemy(e.ordinary), ordinary: e.ordinary, hp: e.hp });
+  const beaten = state.room.plan ? new Set(state.enemies.filter(e=>e.hp<=0).map(e=>e.id)) : null;
   state.enemies = [...buildEnemies(state.room), ...patrol];
+  if(beaten) for(const e of state.enemies) if(beaten.has(e.id)) {
+    e.hp=0; e.mode="dead"; e.dropped=true;
+  }
   state.waves = buildWaves(state.room);
   restoreVictories(state);
   state.pickups = buildPickups(state.room, state.collected).concat(state.ground.filter(k => k.room === state.room.id));

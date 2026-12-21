@@ -1,3 +1,4 @@
+import {freightLayer} from "./freight.js";
 import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
 import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
@@ -194,6 +195,11 @@ export function createRenderer(canvas, room, opts = {}) {
       gateMeshes.set(g.id,[]);
       continue;
     }
+    if (room.plan && ["bars","crack"].includes(g.art)) { gateMeshes.set(g.id,[]); continue; }
+    if (room.plan && g.art==="barrel") {
+      gateMeshes.set(g.id,[placeArt(cellar["brewery-barrel-a"],g.x,g.y+.5)]);
+      continue;
+    }
     if (tilted && g.art === "crate") {
       gateMeshes.set(g.id, [placeArt(crateArt(), g.x, g.y + g.h/2)]);
       continue;
@@ -319,7 +325,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const floorStrip = art => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT,
     art.frameH / PIXELS_PER_UNIT, { flat: true, key: false });
   const warning = floorStrip(kegTarget), spill = floorStrip(kegSpill), spray = kegStrip(kegSpray);
-  const kegEffects = Array.from({ length: 8 }, () => {
+  const kegEffects = Array.from({ length: room.plan ? 8 + room.emitters.length : 8 }, () => {
     const flight = flying.make(), burst = landing.make();
     const target = warning.make(), puddle = spill.make(), jets = spray.make();
     target.mesh.renderOrder = puddle.mesh.renderOrder = LAYER.SHADOW - 30;
@@ -338,7 +344,7 @@ export function createRenderer(canvas, room, opts = {}) {
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
-  const boltStrip = tilted && room.id === "wild_gate" && createEffectStrip(
+  const boltStrip = tilted && (room.id === "wild_gate" || room.enemies?.some(e=>e.boss==="warden")) && createEffectStrip(
     vesselBolt.file, vesselBolt.cols, 1, spriteWorldHeight(16), { key: false });
   const bolts = boltStrip && hazardMeshes.map(() => {
     const q = boltStrip.make();
@@ -346,7 +352,7 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(q.mesh);
     return q;
   });
-  const steam = tilted && room.pressure && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false});
+  const steam = tilted && (room.pressure || room.plan) && createEffectStrip(steamStrip(),8,2.5,spriteWorldHeight(32),{key:false});
   const plumes = steam && hazardMeshes.map(() => {
     const puff = steam.make();
     scene.add(puff.mesh);
@@ -453,7 +459,7 @@ export function createRenderer(canvas, room, opts = {}) {
   scene.add(shadow);
 
   const overlays = [];
-  const blockArt = (room.blocks || []).map(b => environment.cellar ? placeArt(environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
+  const blockArt = (room.blocks || []).map(b => !b.weight && environment.cellar ? placeArt(environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
   // Opaque floor inlays sort below boots and casks, unlike debug overlays.
   function inlay(x,y,w,h,color,layer) {
     const m=buildFootprintOverlay({x,y,w,h},color);
@@ -461,6 +467,25 @@ export function createRenderer(canvas, room, opts = {}) {
     m.renderOrder=LAYER.GROUND+layer;
     scene.add(m);
     return m;
+  }
+  let drawFreight;
+  if(room.plan) {
+    const canvas=document.createElement("canvas");
+    canvas.width=48*16; canvas.height=32*16;
+    const texture=new THREE.CanvasTexture(canvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.minFilter=texture.magFilter=THREE.NearestFilter;
+    texture.generateMipmaps=false;
+    const layer=inlay(0,0,48,32,0xffffff,9);
+    Object.assign(layer.material,{map:texture,alphaTest:.5,opacity:1});
+    const update=freightLayer(room,canvas.getContext("2d"));
+    const caches=room.plan.fixtures.filter(o=>o.kind==="chest").map(o=>({
+      flag:o.flag,shut:placeArt(treasureArt(false),o.x,o.y+.5),open:placeArt(treasureArt(true),o.x,o.y+.5)
+    }));
+    drawFreight=snap=>{
+      update(snap,layer);
+      for(const c of caches) { c.open.visible=!!snap.mechanisms[c.flag];c.shut.visible=!c.open.visible; }
+    };
   }
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
@@ -533,6 +558,7 @@ export function createRenderer(canvas, room, opts = {}) {
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {
       if (ambient) ambient.update(frameDt);
+      drawFreight?.(snap);
       drawCombatOutlines(snap);
       const pose = snap.company || {};
       const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;

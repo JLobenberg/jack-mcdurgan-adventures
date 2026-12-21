@@ -1,3 +1,4 @@
+import {floorMap} from "./floorMap.js";
 import { renderMap } from "./maps.js";
 import { categories } from "../data/tutorials.js";
 import { lessonIcon } from "./tutorialView.js";
@@ -23,9 +24,9 @@ export function createJournal(
   shade.hidden = true;
   stage.append(shade, panel);
   shade.onclick = close;
-  const tabs = mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
+  const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
   if (mapState?.room.dungeon?.id === "dry_root") tabs.splice(2,0,"cellar");
-  const labels = { cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  const labels = { floor:"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let tab = "quests",
     filter = null,
     selected = 0;
@@ -42,13 +43,14 @@ export function createJournal(
   }
   function render() {
     drawn = key();
-    const map = tab === "world" || tab === "town" || tab === "cellar";
+    const map = tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
     panel.classList.toggle("cartography", map);
     panel.classList.toggle("quest-log", tab === "quests" && !!objective);
     panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
     panel.append(el);
-    if (map) el.innerHTML = renderMap(tab, story, mapState);
+    if (tab==="floor") el.innerHTML=floorMap(story,mapState);
+    else if (map) el.innerHTML = renderMap(tab, story, mapState);
     else if (tab === "quests") draw();
     else {
       const pages = entries(),
@@ -82,7 +84,7 @@ export function createJournal(
         device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
-        (tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
+        (tab === "floor" ? "Underworks" : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"

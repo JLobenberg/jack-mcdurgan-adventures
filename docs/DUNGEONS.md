@@ -55,3 +55,56 @@ Install mechanisms before restoring player collision. Tick them before combat
 at 60 Hz. Use the regular story conditions, wave triggers, inventory, snapshot
 and save pipeline. Only the sandbox injects the developer panel. Run
 `npm test` for mechanism, combat, navigation and storage tests.
+
+## The Forgotten Underworks
+
+Start **Development → Test Dungeons → Dungeon Crawl V2 · Forgotten Underworks**
+or open [a fresh run](https://jlobenberg.github.io/jack-mcdurgan-adventures/?campaign=dungeon-crawl-v2&newgame=1).
+The original Dungeon Crawl remains a separate benchmark. This run uses the
+per-tab session only. A refresh resumes it. Returning to title or choosing
+Restart Underworks clears the run. Use the Journal’s Floor map to view
+visited chambers. The survey desk adds documented areas on each floor.
+
+### Building a continuous floor
+
+- `freightFloor` in `src/data/world/freightFloor.js` compiles half-open tile
+  rectangles for chambers and multi-part passages. Cut interior masonry
+  with `finish`. The resulting cells drive native 16px terrain, merged
+  collider boxes and journal geometry. Give chambers globally distinct IDs.
+  The `secret_` prefix hides rooms and connecting routes from the survey.
+- `group` associates each enemy with its chamber. Sight and obstructions
+  gate engagement. A `requires` flag can defer attacks until a partition opens.
+  A `bossReward` pairs one enemy ID, protected inventory item and victory flag.
+  Set a checkpoint rectangle and safe landing outside the combat region.
+- Connected switches use ordinary device flags, `revealWhen`, gate
+  `openWhen` and rules with multiple conditions. Indicators read the same
+  flags. Breakable gates use a target and a matching pry interaction.
+- Rotary stations share an ordered node list, initial settings, per-node
+  ports and a goal. Each pipe carries a required prefix of node positions
+  and a polyline. Set the downstream drain to require the latched output.
+- Weighted rails pair a block ID with its own plate. Interact to send cargo
+  to the other end, or operate the reset. Weight derives from current
+  occupancy. Only a matching sum permanently latches the mechanism.
+- Ordered devices share a flag, prefix and ordered symbols. The step,
+  mistakes and socket lights are independent of earlier floors. The
+  optional journal clue appears after two misses.
+- Keep new fixture artwork in the presentation layer. `src/render/freight.js`
+  draws temporary symbols, gauges, lift, chains and rail cargo. Underkeep
+  masonry, cellar tiles, animated torches, trap kit, existing enemies,
+  chest, steam and seal effects are reused. Two one-shot sound cues use
+  the game's mute settings. Campaign progression remains independent.
+
+### Regression route (spoilers)
+
+1. Strike or pry the casks in the western warehouse. Pull the Hook.
+   Seat the eastern cask with four pushes and pull the Wheel. Check both
+   orders. The optional Keeper’s Key and Survey never gate the stairs.
+2. Route the inlet through A, B and C to the wheel. Operate its crank.
+   In the opposite wing load 2 and 3. Check the regulator from both
+   approaches. Defeat the Foreman and take the northern lift.
+3. Follow the loading scenes from south to north. Use Cask, Hook, Wheel,
+   Bell. Either steam bank can be isolated before facing the Warden.
+   Ride the north hoist and use the original lift pedestal to complete.
+4. Check reload, defeat and backtracking at each stage. Run
+   `node --test test/underworks.test.js` for geometry, puzzle and boss
+   regression tests and `npm test` for the full suite.
