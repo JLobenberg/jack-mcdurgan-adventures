@@ -315,9 +315,8 @@
     #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     #stage.skinned { --u: calc(var(--s) * 1px); }
-    /* Half the previous desktop scale (.86 × .75). Keep at least 14px text
-       where the stage allows it. Frame, text and native click targets share one unit. */
-    #stage.skinned #dialogue { --u: max(calc(.3225 * var(--unit)), min(1.4px, calc(1.2 * var(--unit)))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+    /* Scale the frame, text, portraits and choices together. Keep the frame inside the stage. */
+    #stage.skinned #dialogue { --u: clamp(calc(.403125 * var(--unit)), 1.75px, calc(1.2 * var(--unit))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: var(--reading-weight) calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) var(--game-font); color: var(--text-color);

@@ -440,7 +440,8 @@ function interact(choice, space = false) {
     const previous = story.version;
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
-    hud.say(useDevice(state,story,hit.target),room.plan ? 4100 : 2300);
+    const message = useDevice(state,story,hit.target);
+    if (message) hud.say(message,room.plan ? 4100 : 2300);
     if (machinerySfx && previous !== story.version) {
       const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
       const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
@@ -502,7 +503,7 @@ function syncMug() {
     if (ev.type === "duelCounter") { hud.journalNotice("Counter!", 900); continue; }
     if(ev.type==="spring") {combatSfx.play("heal");continue;}
     if (ev.type === "mechanism") {
-      hud.say(ev.message,2200);
+      if (ev.message) hud.say(ev.message,2200);
       if(room.plan?.wild && ev.message.startsWith("Echo Custodian")) stage.sound("echo");
       else if(room.plan?.wild && ev.message==="Plate latched") stage.sound("slide");
       else sfx.play("select");

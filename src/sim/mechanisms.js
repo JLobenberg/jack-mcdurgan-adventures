@@ -48,12 +48,12 @@ export function useDevice(state, story, target) {
       return "Stand clear of the rail";
     b.x=target.x=x; b.y=y; target.y=y+.5;
     story.apply({[b.id]:++b.n});
-    return b.n===b.steps ? "Cask seated" : "Cask moved";
+    return b.n===b.steps ? "Cask seated" : "";
   }
   if (a.item && !addItem(state.player.inventory,a.item).ok) return BACKPACK_FULL_MESSAGE;
   if (a.item) state.opened.add(a.flag);
   if (a.flag) story.apply({[a.flag]:true,...a.set});
-  return a.message || (a.item ? "Found "+itemDef(a.item).name : "Activated");
+  return a.message ?? (a.item ? "Found "+itemDef(a.item).name : "Activated");
 }
 
 export function tickMechanisms(state, story) {
@@ -70,7 +70,7 @@ export function tickMechanisms(state, story) {
     if (story.get(t.breakFlag)) t.hp = 0;
     else if (t.hp <= 0) {
       story.apply({[t.breakFlag]:true});
-      state.events.push({type:"mechanism",message:t.loot==="roll" ? "Barrel smashed" : t.breakMessage || "Passage cleared"});
+      state.events.push({type:"mechanism",message:t.breakMessage ?? "Passage cleared"});
     }
   }
   for(const t of state.targets) if(t.loot && story.get(t.breakFlag)) {

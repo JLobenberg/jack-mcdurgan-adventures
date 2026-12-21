@@ -83,6 +83,11 @@
   background: #f1d38a;
   border-color: #fff1c7;
 }
+/* Keep tutorial sizing local to the lesson and its journal page. */
+#lesson,
+#journal:has([data-tab="library"][aria-pressed="true"]) {
+  zoom: .75;
+}
 #lesson {
   position: relative;
   width: clamp(calc(80 * var(--unit)), calc(128 * var(--unit) - 48px), calc(108 * var(--unit)));

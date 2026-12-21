@@ -68,8 +68,8 @@ export function freightFloor(number,name,w,h,x,y,chambers,passages) {
   }
   function breakable(id,x,y,art="crate",loot) {
     gate(id,x,y,1,1,id,art);
-    r.targets.push({id,x,y,hp:1,radius:.5,breakFlag:id,loot,breakMessage:loot?"Something rolled out!":"Timber splintered"});
-    r.interactables.push({id,x,y:y+.5,w:1,d:1,hideWhen:id,prompt:"pry apart",device:{flag:id,message:"Pried loose"}});
+    r.targets.push({id,x,y,hp:1,radius:.5,breakFlag:id,loot,breakMessage:""});
+    r.interactables.push({id,x,y:y+.5,w:1,d:1,hideWhen:id,prompt:"pry apart",device:{flag:id,message:""}});
   }
   function group(zone,...members) {
     const {rect}=plan.chambers.find(c=>c.id===zone);

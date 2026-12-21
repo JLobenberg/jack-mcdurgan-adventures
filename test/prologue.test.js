@@ -588,7 +588,7 @@ test("stone handle cannot be pulled through the concealing barrel or the back wa
 });
 
 test("a point-blank Beer Blast stops at cover and can still strike the barrel itself",()=>{
-  const s=enter(PROLOGUE_START,createStory());
+  const story=createStory(), s=enter(PROLOGUE_START,story);
   Object.assign(s.player,{x:52,y:72.5});
   const shoot=()=>{
     spawnProjectile(s,{facing:{x:0,y:-1},damage:1});
@@ -602,4 +602,11 @@ test("a point-blank Beer Blast stops at cover and can still strike the barrel it
   s.colliders.pop();
   shoot();
   assert.equal(barrel.hp,0);
+  tickMechanisms(s,story);
+  assert.ok(story.get(barrel.breakFlag));
+  assert.ok(s.pickups.some(k=>k.id===barrel.id+"_loot"));
+  assert.ok(s.events.some(e=>e.type==="mechanism" && e.message===""));
+  const cask=s.interactables.find(i=>i.id==="wl_cask1");
+  assert.equal(useDevice(s,story,cask),"");
+  assert.ok(story.get(cask.device.flag));
 });
