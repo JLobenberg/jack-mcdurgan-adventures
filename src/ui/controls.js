@@ -25,6 +25,7 @@ const bindings = [
   ["Confirm permanent discard", "Delete", "Y at warning"],
   ["Pack help / Craft help", "H / C", "Y / X"],
   ["Clear pick / back", "Esc", "LB clears pick, B backs out"],
+  ["Village Market tabs / goods", "Left, right / up, down", "D-pad left, right / up, down"],
   ["Open journal", "Tab", "View", "Journal and maps"],
   ["Quests, tutorials and maps", "Left / Right", "D-pad left / right"],
   ["Select lesson", "Up / Down", "D-pad up / down"],

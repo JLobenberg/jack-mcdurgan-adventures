@@ -50,6 +50,8 @@ import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
 import { restoreVictories } from "./sim/state.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
+import { balance, settlePayments } from "./sim/market.js";
+import { createMarket } from "./ui/market.js";
 import { releaseStack } from "./sim/groundItems.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
@@ -301,6 +303,18 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
+const tradePrompt = document.getElementById("prompt");
+tradePrompt.addEventListener("click", () => {
+  if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
+});
+const wallet = storyRun && room.cast ? document.createElement("span") : null;
+if (wallet) {
+  wallet.className = "coin wallet";
+  wallet.hidden = true;
+  upperHud.append(wallet);
+  settlePayments(story);
+}
+let paidVersion = story.version;
 const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
@@ -330,6 +344,17 @@ function interact(choice, space = false) {
   const hit = findInteractable(state);
   if (hit?.target.device) {
     const device = hit.target.device;
+    if (device.market) {
+      invMenu.reset();
+      market = createMarket(state.player.inventory, story, closeInventory, () => {
+        saveNow();
+        sfx.play("select");
+      });
+      invOpen = true;
+      invDrawn = "";
+      sfx.play("select");
+      return;
+    }
     if (device.panel && sandbox) { openPause(); pauseMenu.openPanel(); return; }
     if (device.to && story.matches(device.when)) return goToRoom(device.to);
     hud.say(useDevice(state,story,hit.target),2300);
@@ -584,7 +609,7 @@ function openPause() {
 function closePause() { pauseOpen = false; pauseView.hide(); }
 // ---- The backpack (I or RS; also available from the pause menu) ------------------------------------------------------------------------
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
-let discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
+let market = null, discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
   release: (stack, action) => releaseStack(state, stack, action),
   heal: amount => {
@@ -632,6 +657,7 @@ function changeVessel() {
   saveNow();
 }
 const invView = createInventoryView(stageEl, {
+  onMarket: action => market?.select(action),
   onStack: action => { if (invOpen) invSound(invMenu.stackAction(action)); },
   onSwap: changeVessel,
   onClickSlot: i => { if (invOpen) invSound(invMenu.clickSlot(i)); },
@@ -644,7 +670,7 @@ function openInventory() {
   fieldGuide.discover({ pack: true });
   discardShown = false; invMenu.reset(); invOpen = true; invDrawn = ""; sfx.play("select");
 }
-function closeInventory() { if (!invOpen) return; invOpen = false; invView.hide(); sfx.play("move"); }
+function closeInventory() { if (!invOpen) return; invOpen = false; market = null; invView.hide(); sfx.play("move"); }
 // Keys while the backpack is open. True if the key was used.
 function invInput(code) {
   if (code === "KeyG") { invSound(invMenu.stackAction("open")); return true; }
@@ -664,6 +690,12 @@ function invInput(code) {
   return true;
 }
 function drawInventory() {
+  if (market) {
+    const v = { market:market.view() };
+    const sig = JSON.stringify([v,device]);
+    if (sig !== invDrawn) { invDrawn = sig; invView.show(v, null, null, device); }
+    return;
+  }
   const v = invMenu.view();
   discardShown = invMenu.warning;
   const liquid = DRINKS.find(d => d.id === loadout.drink) || DRINKS[0];
@@ -673,6 +705,7 @@ function drawInventory() {
     fill: `${loadout.fill}/${capacity(loadout)}`,
     effect: loadout.fill ? liquid.summary : "Dry · Half melee damage, no drink effect"
   };
+  if (wallet) header.coins = balance(story);
   if (story.get("co_fittings")) header.alternate = otherVessel(loadout)?.name;
   const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
   const sig = JSON.stringify([v, header, keys, device]);
@@ -777,6 +810,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     return;
   }
+  if (market) { e.preventDefault(); e.titleHandled = true; market.input(e.code); return; }
   if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
   if (started && !pauseOpen && !dialogue.isOpen && e.code === "KeyK" && skipLesson()) { e.titleHandled = true; e.preventDefault(); return; }
   if (menuInput(e.code)) { e.titleHandled = true; e.preventDefault(); }
@@ -844,6 +878,7 @@ function padPress(b) {
     return;
   }
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
+  if (market) { market.input(b === "pack" ? "Escape" : code); return; }
   if (journal.open) { journal.input(b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
   if (!started && titleView.editName(b)) return;
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
@@ -977,6 +1012,11 @@ function frame(now) {
   if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!journal.open) syncMug();
+  if (started && wallet && story.version !== paidVersion) {
+    const earned = settlePayments(story);
+    paidVersion = story.version;
+    if (earned) flash("+" + earned + " Schnitzel Coin");
+  }
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
@@ -988,10 +1028,10 @@ function frame(now) {
   }
   journal.update();
   if (started) {
-    const blocked = pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
+    const blocked = !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
-    const picked = invOpen ? bag[invMenu.picked]?.itemId : null;
-    const lesson = fieldGuide.tick({ blocked, pack: invOpen, picked, device, modes: loadout.drink !== "lager" });
+    const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
+    const lesson = fieldGuide.tick({ blocked, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     const step = invOpen && padMode && lesson?.target === "item" ? lesson.id + ":" + lesson.position : "";
@@ -1023,7 +1063,14 @@ function frame(now) {
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
-  renderParty?.(state.party, started && !pauseOpen && !invOpen && !journal.open && !leaving);
+  const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
+  renderParty?.(state.party, partyVisible);
+  if (wallet) {
+    wallet.hidden = !partyVisible;
+    const amount = String(balance(story));
+    if (wallet.textContent !== amount) wallet.textContent = amount;
+  }
+  tradePrompt.classList.toggle("trade", !!near?.target.device?.market);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
     { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },

@@ -1,14 +1,17 @@
-// The player's backpack: a fixed row of slots, a separate list of key items, and the crafting / use rules. Pure data in and
+// The player's backpack: two or three rows of slots, a separate list of key items, and the crafting / use rules. Pure data in and
 // out (no DOM, no Three.js, no story): callers pass what they need (an unlock check, the story) so this runs in Node tests.
-//   inventory = { backpack: Array(10) of { itemId, qty } | null, keyItems: string[] }
+//   inventory = { backpack: array of { itemId, qty } | null, keyItems: string[] }
 // The equipped weapon and the active drink mode are NOT stored here: they live in the player's loadout (`mug`, `drink`), the single
 // source of truth; `inventoryView()` and the save add them as `equippedWeapon` / `activeDrinkMode`.
-import { BACKPACK_SLOTS, LEGACY_ITEM_IDS, itemDef } from "../data/inventory_items.js";
+import { BACKPACK_SLOTS, REINFORCED_SLOTS, LEGACY_ITEM_IDS, itemDef } from "../data/inventory_items.js";
 import { RECIPES, MUG_FOR } from "../data/recipes.js";
 
 export const BACKPACK_FULL_MESSAGE = "Backpack full \u2014 drink or combine something first.";
 
-export function createInventory() { return { backpack: Array.from({ length: BACKPACK_SLOTS }, () => null), keyItems: [] }; }
+export function createInventory(tier = 0) {
+  const capacity = tier === 1 ? REINFORCED_SLOTS : BACKPACK_SLOTS;
+  return { backpack: Array(capacity).fill(null), keyItems: [] };
+}
 
 export const countOf = (inv, itemId) => inv.backpack.reduce((n, s) => n + (s && s.itemId === itemId ? s.qty : 0), 0);
 export const hasKeyItem = (inv, id) => inv.keyItems.includes(id);
@@ -142,13 +145,13 @@ export function useItem(inv, itemId, ctx) {
 
 // ---- save / validation ----------------------------------------------------------------------------------------------------
 export function serializeInventory(inv) {
-  return { backpack: inv.backpack.map((s) => (s ? { itemId: s.itemId, qty: s.qty } : null)), keyItems: [...inv.keyItems] };
+  return { packTier: inv.backpack.length === REINFORCED_SLOTS ? 1 : 0, backpack: inv.backpack.map((s) => (s ? { itemId: s.itemId, qty: s.qty } : null)), keyItems: [...inv.keyItems] };
 }
 // Untrusted value -> a clean inventory (never throws; bad slots become empty, over-stacks are clamped, unknown ids are dropped).
 export function sanitizeInventory(raw) {
-  const inv = createInventory();
+  const inv = createInventory(raw?.packTier);
   if (!raw || typeof raw !== "object") return inv;
-  const slots = Array.isArray(raw.backpack) ? raw.backpack.slice(0, BACKPACK_SLOTS) : [];
+  const slots = Array.isArray(raw.backpack) ? raw.backpack.slice(0, inv.backpack.length) : [];
   slots.forEach((s, i) => {
     const def = s && typeof s === "object" ? itemDef(LEGACY_ITEM_IDS[s.itemId] || s.itemId) : null;
     if (!def || def.keyItem || !Number.isInteger(s.qty) || s.qty < 1) return;

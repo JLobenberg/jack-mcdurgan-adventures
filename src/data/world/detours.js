@@ -77,6 +77,7 @@ export function addDetours(meadow, garden, road, village) {
     prop("mushrooms-gold-a", 9, 23), prop("fern-a", 14, 23));
   village.npcs.push(actor("garden_farmer", "Farmer Kit", "wimblydumf", 12, 21));
   cue(village, "beds", 17, 19, "Tankard sign ahead · A farmer waves from the south garden", { farm_help: false });
+  cue(village, "market", 35, 21, "Market · Pie table beside the Eastern Cottage");
   village.encounterWhen = "farm_help";
   hens(village, "farm_clear", [10,25], [13,25]);
   village.conversations = { garden_farmer: { variants: [

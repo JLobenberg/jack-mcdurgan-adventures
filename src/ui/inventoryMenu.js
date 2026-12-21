@@ -1,4 +1,4 @@
-// Inventory screen logic (pure: no DOM). A 2 x 5 grid over the backpack's 10 slots. Controls (keys, pad and mouse all land here):
+// Inventory screen logic (pure: no DOM). Five columns with one extra row when reinforced. Controls (keys, pad and mouse all land here):
 //   move the cursor with the arrows / D-pad          confirm (Enter / E / Space / A) or click a slot
 //   confirm on an item  = pick it; compatible partners light up
 //   confirm on a partner = combine (instant)          confirm on the picked item again = use it (a brew tops the mug up)
@@ -10,7 +10,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { itemDef } from "../data/inventory_items.js";
 import { craft, useItem, partnersOf } from "../sim/inventory.js";
 
-export const COLS = 5, ROWS = 2;
+export const COLS = 5;
 
 // inv: the live inventory object. ctx: { flagOn(flag), level(), mugFull(), topUp(n), equippedMug(), equipMug(id), mugName(id) } (the same context crafting / use take).
 export function createInventoryMenu(inv, ctx) {
@@ -81,10 +81,10 @@ export function createInventoryMenu(inv, ctx) {
         return;
       }
       if (choice) { choice.index = Math.min(choice.options.length - 1, Math.max(0, choice.index + (dx || dy))); return; }
-      const x = Math.min(COLS - 1, Math.max(0, (cursor % COLS) + dx)), y = Math.min(ROWS - 1, Math.max(0, Math.floor(cursor / COLS) + dy));
+      const x = Math.min(COLS - 1, Math.max(0, (cursor % COLS) + dx)), y = Math.min(inv.backpack.length / COLS - 1, Math.max(0, Math.floor(cursor / COLS) + dy));
       cursor = y * COLS + x;
     },
-    setCursor(i) { if (i >= 0 && i < COLS * ROWS) cursor = i; },
+    setCursor(i) { if (i >= 0 && i < inv.backpack.length) cursor = i; },
     // Confirm on the cursor's slot. Returns { sound: "select"|"move"|"no"|"craft"|"use", changed } so the caller can play a blip.
     confirm() {
       if (manage) return stackAction(actions[manage.focus]);
@@ -134,7 +134,7 @@ export function createInventoryMenu(inv, ctx) {
       return {
         manage: manage && { ...manage, name:itemDef(manage.kind).name, active:actions[manage.focus] },
         releasable: !choice && !!cur && canRelease(cur.itemId),
-        slots, cols: COLS, rows: ROWS,
+        slots, cols: COLS, rows: inv.backpack.length / COLS,
         tooltip: cur ? { name: itemDef(cur.itemId).name, text: itemDef(cur.itemId).tip, qty: cur.qty, usable: !!itemDef(cur.itemId).use } : null,
         message,
         choice: choice ? { options: choice.options.map((r) => ({ id: r.id, name: r.name })), index: choice.index } : null,

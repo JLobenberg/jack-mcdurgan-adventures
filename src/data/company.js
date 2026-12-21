@@ -153,6 +153,9 @@ village.interactables = ROOMS.schnitzelfritz_01.interactables
   .filter((i) => ["lane-sign", "laundry"].includes(i.id))
   .map((i) => ({ ...i }));
 village.interactables.find((i) => i.id === "lane-sign").dialogue = "company-lane";
+// The existing pie table is solid. Trade from its south edge.
+village.interactables.push({ id:"village-market", x:41, y:27, w:2.8, d:.85,
+  prompt:"trade at the village market", device:{ market:true } });
 const forest = rottenWoods();
 forest.cast = cast;
 rooms.push(forest);

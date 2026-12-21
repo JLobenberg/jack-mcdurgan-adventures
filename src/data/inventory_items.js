@@ -5,6 +5,7 @@
 //   use        what "use" does from the inventory: { topUp: n } adds n drink to the mug (blocked while the mug is full);
 //              { upgrade: true } applies the part to the equipped mug through a weapon_upgrade recipe (data/recipes.js)
 export const BACKPACK_SLOTS = 10;
+export const REINFORCED_SLOTS = 15;
 export const DEFAULT_WEAPON = "chipped_pub_glass"; // the equipped weapon is the mug (ids in src/data/items.js MUGS)
 export const DEFAULT_DRINK_MODE = "lager";
 

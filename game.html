@@ -73,6 +73,7 @@
               border: calc(var(--s) * 1px) solid #cfe3cf; font: var(--reading-weight) calc(var(--s) * 5px) var(--game-font); white-space: nowrap;
               pointer-events: none; }
     #prompt.show { display: block; }
+    #prompt.trade { pointer-events: auto; cursor: pointer; }
     #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s linear; z-index: 40; }
     #fade.on { opacity: 1; pointer-events: auto; }
     #fade.instant { transition: none; }
@@ -111,10 +112,42 @@
     #journal .q span { display: block; color: #cfe3cf; }
     #journal .q.done b, #journal .q.done span { color: #8fb08f; }
     #journal .meta { margin-top: calc(var(--s) * 3px); color: #f1d38a; }
-    /* Backpack (I): a centred panel with a 2 x 5 grid. Sized in picture px like the rest of the UI. */
+    /* Backpack (I): a centred panel with five columns. Sized in picture px like the rest of the UI. */
     #inventory { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(8, 14, 8, .55);
                  font: var(--reading-weight) calc(var(--s) * 6.75px) / 1.25 var(--game-font); color: #f2f7f2; }
     #inventory.show { display: flex; }
+    .coin::before {
+      content: ""; display: inline-block; width: calc(12 * var(--unit)); height: calc(12 * var(--unit));
+      background: url("./assets/ui/schnitzel-coin.png") center / contain no-repeat;
+      image-rendering: pixelated; vertical-align: middle; margin-right: .35em;
+    }
+    .wallet:not([hidden]) {
+      background: #122921; color: #ffdf8e; border: var(--unit) solid #b0864e;
+      padding: var(--unit) calc(3 * var(--unit)); white-space: nowrap;
+      font: 700 calc(8 * var(--unit))/1.2 var(--game-font);
+    }
+    #inventory .panel.bag, #inventory .panel.market { width: calc(230 * var(--unit)); }
+    #stage:has(#lesson.beside:not([hidden])) #inventory .bag { margin-right: calc(48 * var(--unit)); }
+    #inventory .purse { color: #ffdf8e; float: right; }
+    #inventory .bag .keys { gap: var(--unit) calc(3 * var(--unit)); }
+    #inventory .bag .slot { height: calc(21 * var(--unit)); }
+    #inventory .bag .slot .ic { --cs: calc(19 * var(--unit)); }
+    #inventory .market { text-align: center; font-size: calc(7.5 * var(--unit)); }
+    #inventory .market .choice { justify-content: center; }
+    #inventory .market .choice button { padding: .45em .9em; }
+    #inventory .market .goods { display: grid; gap: calc(2 * var(--unit)); margin: .6em 0; }
+    #inventory .market .goods button {
+      display: flex; align-items: center; gap: .6em; justify-content: center;
+      background: #102219; color: #fff1c7; border: var(--unit) solid #4c694f;
+      padding: .25em .65em; font: inherit; cursor: pointer;
+    }
+    #inventory .market .goods .cur { background: #294535; border-color: #f4c36d; }
+    #inventory .market .goods button:hover { border-color: #fff1c7; }
+    #inventory .market .goods small { margin-left: auto; color: #cfe3cf; }
+    #inventory .market .goods b { color: #ffdf8e; width: 2em; text-align: right; }
+    #inventory .market .goods .ic { --cs: calc(14 * var(--unit)); }
+    #inventory .market .hint { font-size: .9em; }
+    #inventory .market strong { display: block; margin-top: 1em; color: #ffdf8e; }
     #inventory .panel { box-sizing: border-box; width: calc(var(--s) * 176px); padding: calc(var(--s) * 5px); background: #162216; border: calc(var(--s) * 1px) solid #cfe3cf; }
     #inventory h3 { display: flex; justify-content: space-between; margin: 0 0 calc(var(--s) * 2px); font-size: calc(var(--s) * 8px); color: #f1d38a; font-weight: 800; }
     #inventory .x { all: unset; cursor: pointer; color: #cfe3cf; padding: 0 calc(var(--s) * 2px); }

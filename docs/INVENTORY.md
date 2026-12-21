@@ -2,6 +2,16 @@
 
 Open with **I** (keyboard) or **click the right stick (RS)** or **Start menu > Inventory** (pad). Tab stays the journal. The world pauses while it is open.
 
+## Village Market
+
+Take Eastern Lane south to the cottage. Face the pie table beside the washing line and use E, A or the trade prompt. Left and right switch tabs. Up and down select goods. Every trade offers a preview with Cancel selected. Right then Enter or A completes a trade, as does tapping its confirmation.
+
+One party wallet starts at 12 Schnitzel Coin. Completing Bridge Road earns 8, clearing Common Fields earns 6 and finishing the Root Cellar earns 6. Each payment writes a receipt in the same story snapshot as the balance. Loading older saves credits completed milestones once.
+
+Water costs 2, Pub Pretzels and Yeast Clumps cost 3 each, and Fresh Foam Refills cost 4. The stall pays 2 for Spiced Peat or a Stout Charge Flask and 1 for each surplus Yeast Clump. It reserves the last yeast. Repeatable enemy drops and their foam recipe have no sale value.
+
+The Reinforced Backpack costs 18 and adds five empty slots even when the original ten are full. Save the game normally to keep purchases. The optional inventory field `packTier` must be the number 1 for expansion. Missing and unknown values retain ten slots.
+
 ## Drop and discard
 
 Highlight an expendable stack and press **G** or **LT**, or tap **Drop / Discard**. Left and right change the amount. Up and down choose an action. Use Enter or A to select it.
@@ -17,7 +27,7 @@ The optional `ground` list lives alongside the inventory in the same save and ch
 |---|---|---|
 | `equippedWeapon` | the loadout's `mug` | the mug tier id (`chipped_pub_glass` by default); the story's `mug_tier` still decides which mug you have |
 | `activeDrinkMode` | the loadout's `drink` | `lager / stout / ipa / shandy` |
-| `backpack` | `state.player.inventory.backpack` | exactly 10 slots, each `{ itemId, qty } \| null`, stacks up to the item's `maxStack` |
+| `backpack` | `state.player.inventory.backpack` | 10 slots or 15 with the Reinforced Backpack, each `{ itemId, qty } \| null`, stacks up to the item's `maxStack` |
 | `keyItems` | `state.player.inventory.keyItems` | ids; never take a slot, cannot be dropped or sold |
 
 Only `backpack` and `keyItems` are new state; the weapon and drink mode are read from the loadout so there is one source of truth. The snapshot (`snapshot().player.inventory`) and the save both report all four.
@@ -40,7 +50,7 @@ Only `backpack` and `keyItems` are new state; the weapon and drink mode are read
 - `KEY_ITEM_FLAGS`: a story flag hands over a key item once (now `q_woods_key_found` gives the Master Tap Key).
 
 ## Saves
-`SAVE_VERSION` is now 2 and carries `inventory: { equippedWeapon, activeDrinkMode, backpack, keyItems }`. Version 1 saves still load (no inventory; the bridge fills it from the counters). `sanitizeInventory` clamps stacks, drops unknown / non-key ids and trims the pack to 10 slots, so a hand-edited save cannot break anything.
+`SAVE_VERSION` is now 2 and carries `inventory: { equippedWeapon, activeDrinkMode, backpack, keyItems }`. Version 1 saves still load (no inventory; the bridge fills it from the counters). `sanitizeInventory` clamps stacks, drops unknown / non-key ids and validates the saved tier before reading 10 or 15 slots, so a hand-edited save cannot break anything.
 
 ## Placeholders and open choices
 Icons are coloured squares with a letter until the art side supplies item art. The recipes (hops + water = Fresh Brew; Fresh Brew + hops = Bitter Brew once `drink_ipa` is on) and their numbers are placeholders for the director to tune.
