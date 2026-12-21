@@ -1,3 +1,4 @@
+import { TEST_BATTLE } from "../../sim/combatProfile.js";
 import { site } from "./sites.js";
 import { playlists } from "../music.js";
 
@@ -8,7 +9,7 @@ const room = site(RANGED_AIM_TEST, 16, 14, playlists.brewery, {}, null,
 room.eightWayTankard = true;
 room.name = RANGED_AIM_LABEL;
 room.aimPractice = true;
-room.decanterRangeScale = 1.2;
+room.decanterRangeScale = TEST_BATTLE.decanterRangeScale;
 room.foamSplashRadiusScale = 1.2;
 room.playerStart = {x:8,y:7};
 room.lights = [[4,4],[14,4],[4,10],[14,10]];

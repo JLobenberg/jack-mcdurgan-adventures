@@ -8,6 +8,7 @@ import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
 import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
+import { combatProfileFor, roomForCombatProfile } from "./sim/combatProfile.js";
 import { createSession } from "./save/session.js";
 import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
@@ -79,6 +80,7 @@ const sandbox = campaign.id === "sandbox";
 const forkPilot = campaign.id === BREWHAND_FORK;
 const dungeonTemplate = !!campaign.template;
 const shootTest = campaign.id === RANGED_AIM_TEST;
+const battleProfile = combatProfileFor(campaign);
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
@@ -112,7 +114,7 @@ const debugRoom = registry[params.get("room")];
 const candidate = debugRoom || (adventure && companyRooms[rawSave?.room]) || registry[rawSave && rawSave.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = loaded || debugRoom ? candidate : registry[campaign.start];
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[campaign.start],battleProfile);
 const state = createState(room, propDefs);
 if (started) beginSession();
 
@@ -685,7 +687,7 @@ function manualSave() {
 }
 function exitToTitle() { session.clear(); leave(location.pathname + "?returnToTitle=1", false); }
 function openPause() {
-  if (shootTest) clearActions();
+  if (battleProfile) clearActions();
   if (!started || pauseOpen || leaving || dialogue.isOpen) return;
   if (journal.open) journal.toggle();
   pauseMenu.open(); pauseOpen = true;
@@ -761,7 +763,7 @@ const invView = createInventoryView(stageEl, {
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
 });
 function openInventory() {
-  if (shootTest) clearActions();
+  if (battleProfile) clearActions();
   if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
   fieldGuide.discover({ pack: true });
@@ -881,7 +883,7 @@ function menuInput(code) {
   return false;
 }
 const actions = createActionInput();
-const shoot = shootTest ? createRangedAim() : null;
+const shoot = battleProfile ? createRangedAim() : null;
 const aimMark = document.getElementById("shoot-aim-marker");
 const shootControls = document.getElementById("shoot-controls");
 const shootFire = shootControls.querySelector("[data-fire]");
@@ -1170,7 +1172,7 @@ function frame(now) {
   const frameSeconds = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
 
-  const pad = gamepad.poll(frameSeconds, shootTest && !pausedForUI());
+  const pad = gamepad.poll(frameSeconds, !!battleProfile && !pausedForUI());
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) {
     document.activeElement?.closest("#party button")?.blur();
@@ -1247,14 +1249,16 @@ function frame(now) {
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
   if (shoot) {
-    chapter.hidden = paused;
-    shootControls.hidden = paused || !canShoot();
-    shootMove.hidden = paused;
     const aiming = !paused && canShoot() && shoot.isAiming(now);
-    const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
-    chapter.textContent = room.name + " · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
-      aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "Arrow keys") + " changes target" :
-      key + " tap: target in your aim · hold: choose target");
+    shootControls.hidden = paused || !canShoot();
+    shootMove.hidden = paused || (!shootTest && !canShoot());
+    if (shootTest) {
+      chapter.hidden = paused;
+      const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
+      chapter.textContent = room.name + " · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
+        aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "Arrow keys") + " changes target" :
+        key + " tap: target in your aim · hold: choose target");
+    }
     aimMark.hidden = !aiming;
   }
   if (combatPilot) {

@@ -341,3 +341,81 @@ test("only 4-Axis Combat Foam Splash expands evenly to a 2.4-radius ring",()=>{
   assert.equal(current.s.targets[n+1].hp,base.s.targets[n+1].hp);
   assert.equal(current.s.projectiles.length,0);
 });
+
+test("Development profile is recreated per entry, while the identical story room keeps legacy combat in Adventure",async()=>{
+  const {combatProfileFor,roomForCombatProfile}=await import("../src/sim/combatProfile.js");
+  const {CAMPAIGNS,campaignById}=await import("../src/data/campaigns.js");
+  const {companyRooms}=await import("../src/data/company.js");
+  const {sandboxRooms}=await import("../src/data/world/sandbox.js");
+  const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const {makeTransitionSave,sanitizeSave}=await import("../src/save/save.js");
+  const {restoreState,respawn}=await import("../src/sim/index.js");
+  const {createStory}=await import("../src/story/story.js");
+  const {mugDef,blastTuning}=await import("../src/sim/loadout.js");
+  const {createSession}=await import("../src/save/session.js");
+  const {buildEnemies}=await import("../src/sim/enemies.js");
+  const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const stock=campaignById("adventure"), dev=campaignById("labyrinth"), shared=companyRooms.wild_fork;
+  const original=JSON.stringify(shared);
+  assert.equal(combatProfileFor(stock),null);
+  assert.equal(combatProfileFor({id:"adventure",development:true}),null);
+  for(const c of CAMPAIGNS.filter(c=>c!==stock))assert.ok(combatProfileFor(c),c.id);
+  const make=(r,c)=>roomForCombatProfile(r,combatProfileFor(c));
+  const normal=make(shared,stock), preview=make(shared,dev);
+  assert.equal(normal,shared);
+  assert.notEqual(preview,shared);
+  assert.equal(normal.aimPractice,undefined);
+  assert.equal(preview.aimPractice,true);
+  assert.equal(preview.eightWayTankard,true);
+  assert.equal(preview.foamSplashRadiusScale,undefined);
+  assert.equal(normal.enemies.find(e=>e.id==="wild_hand").duel,undefined);
+  assert.equal(preview.enemies.find(e=>e.id==="wild_hand").duel,true);
+  assert.equal(preview.enemies.find(e=>e.id==="wild_hand").tankardReceiverPad,.125);
+  assert.ok(preview.enemies.every(e=>e.kind==="brewhand"||(!e.duel&&!e.tankardReceiverPad)));
+  const s=createState(preview,props), a=createState(normal,props), f={x:Math.SQRT1_2,y:-Math.SQRT1_2}, dt=1/60;
+  step(s,{press:{action:"attack",moveX:1,moveY:-1}},dt);
+  step(a,{press:{action:"attack",moveX:1,moveY:-1}},dt);
+  assert.deepEqual(s.player.attack.facing,f);
+  assert.deepEqual(a.player.attack.facing,{x:0,y:-1});
+  const store=new Map(), kv={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+  const devSession=createSession("labyrinth.0",undefined,kv), advSession=createSession("adventure.2","test-owner",kv);
+  const story=createStory();
+  const transition=makeTransitionSave(s,story,{room:shared.id,...shared.playerStart});
+  assert.equal(devSession.write(transition,null),true);
+  assert.equal(advSession.read(),null);
+  assert.equal(JSON.stringify(transition).includes("decanterRangeScale"),false);
+  for (const c of [dev,stock]) {
+    const reopened=make(shared,c), state=createState(reopened,props);
+    restoreState(state,sanitizeSave(devSession.read().save,reopened,5));
+    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,c===dev ? true : undefined);
+    respawn(state);
+    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,c===dev ? true : undefined);
+  }
+  assert.equal(JSON.stringify(shared),original);
+  const stretch=(room,c)=>blastTuning(make(room,c),mugDef("hopglass_decanter")).range;
+  assert.equal(stretch(shared,dev),10.5);assert.equal(stretch(shared,stock),8.75);
+
+  for (const [source,c] of [[sandboxRooms,campaignById("sandbox")],[templateRegistry("dungeon-crawl"),campaignById("dungeon-crawl")]]) {
+    let brewhands=0;
+    for(const typed of Object.values(source)){
+      const r=make(typed,c);
+      assert.equal(r.eightWayTankard,true);
+      assert.equal(r.foamSplashRadiusScale,undefined);
+      assert.equal(stretch(typed,c),10.5);
+      for (const group of [r,...r.waves||[]]) for(const e of buildEnemies(group)) {
+        if(e.kind==="brewhand"){brewhands++;assert.equal(e.duel,true);assert.equal(e.tankardReceiverPad,.125);}
+        else{assert.equal(e.duel,undefined);assert.equal(e.tankardReceiverPad,undefined);}
+      }
+    }
+    assert.ok(brewhands>0);
+  }
+  const aim=make(rangedAimRooms[RANGED_AIM_TEST],campaignById(RANGED_AIM_TEST));
+  assert.equal(aim.foamSplashRadiusScale,1.2);
+  assert.ok(aim.enemies.every(e=>!e.duel&&!e.tankardReceiverPad),"stationary aim dummies stay inert");
+  const wooden=createState(preview,props);
+  wooden.player.facing={x:0,y:-1};
+  step(wooden,{press:{action:"ranged",prototypeShot:true,shotDirection:{x:1,y:0}}},dt);
+  assert.equal(wooden.projectiles.length,0,"non-Decanter keeps normal windup even with prototype press metadata");
+  assert.equal(wooden.player.attack.range,7);
+  assert.deepEqual(wooden.player.attack.facing,{x:0,y:-1});
+});
