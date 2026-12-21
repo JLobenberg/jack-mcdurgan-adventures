@@ -22,7 +22,7 @@ function installCask({dry_tap:pub,dry_village:town,dry_crossing:road}){
     round_guild:{variants:[
       {when:{round_cask_member:true},lines:["Evening, fellow member. The minutes of our last meeting are still drying."]},
       {when:{round_exposed:true},lines:[
-        "He’s paying everyone back. Four coins for your trouble. Welcome to the Bottomless Cask.",
+        "He’s paying everyone back. Four Schnitzelcoins for your trouble. Welcome to the Bottomless Cask.",
         jack("Am I free to join other guilds?"),
         "Of course. Half of us are in the choir. You can tell which half."
       ],set:{round_cask_member:true,schnitzel_coin:{add:4}}},
@@ -115,7 +115,7 @@ export function roundSides({get}){
     const missing=samples.filter(([flag])=>!get(flag));
     const notes=samples.filter(([flag])=>get(flag)).map(([,place,taste])=>place+" — "+taste);
     sides.push({title:"The Bottomless Cask",done:get("round_cask_member"),
-      text:get("round_cask_member") ? "Guild member. Four coins paid. Free to join other guilds." :
+      text:get("round_cask_member") ? "Guild member. Four Schnitzelcoins paid. Free to join other guilds." :
         get("round_exposed") ? "Refunds promised. Report to the publican at the Dry Tap." :
         !get("round_tasting") ? "Ask the publican at the bar about tasting work." :
         !missing.length ? "The cart water matches the ale. Confront the seller east of the village square." :

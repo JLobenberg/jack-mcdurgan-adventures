@@ -1,3 +1,4 @@
+import { currencyName } from "../data/currency.js";
 import {changeFlame} from "./wild.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
@@ -69,7 +70,7 @@ export function freightAction(state,story,a) {
     for(const id of a.bundle) if(!addItem(copy,id).ok) return BACKPACK_FULL_MESSAGE;
     Object.assign(inv,copy);
     story.apply({[a.flag]:true,schnitzel_coin:{add:a.coins||0}});
-    return a.bundle.map(id=>itemDef(id).name).join(" · ")+(a.coins?" · +"+a.coins+" coins":"");
+    return a.bundle.map(id=>itemDef(id).name).join(" · ")+(a.coins?" · +"+a.coins+" "+currencyName(a.coins):"");
   }
   if (a.control==="valve" || a.control==="reset") {
     if(story.get(circuit.flag)) return "Pressure steady. The wheel is turning.";

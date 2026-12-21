@@ -1,3 +1,4 @@
+import { currencyName } from "../data/currency.js";
 import { addItem, canAdd, countOf, removeItem } from "./inventory.js";
 import { itemDef, BACKPACK_SLOTS, REINFORCED_SLOTS } from "../data/inventory_items.js";
 
@@ -51,7 +52,7 @@ export function quote(inv, story, tab, id) {
   if (upgrade && capacity !== BACKPACK_SLOTS) error = "Already reinforced.";
   else if (sale && !held) error = "None to sell.";
   else if (sale && held <= (row.reserve ?? 0)) error = "Keep your last Yeast Clump for baking.";
-  else if (after < 0) error = "Need " + (-after) + " more coins.";
+  else if (after < 0) error = "Need " + (-after) + " more " + currencyName(-after) + ".";
   else if (after >= 1e6) error = "Your wallet is full.";
   else if (tab === "Buy" && !canAdd(inv,id)) error = "Backpack full. Free a slot first.";
   return { name, held, price:row.price, after, error };

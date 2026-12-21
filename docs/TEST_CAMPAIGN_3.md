@@ -64,5 +64,5 @@ to check leads. Neither quest changes a door condition or the ending.
   showing the seal. Decline and return later, or accept and sample the
   west cask inside, the porter’s flask west of the pub and the water on
   the Bridge Road cart in any order. Confront the seller east of the
-  square and report back for four coins and nonexclusive membership.
+  square and report back for four Schnitzelcoins and nonexclusive membership.
   Check that repeat visits after a reload give no additional payment.

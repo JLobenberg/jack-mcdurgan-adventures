@@ -6,7 +6,7 @@ Open with **I** (keyboard) or **click the right stick (RS)** or **Start menu > I
 
 Take Eastern Lane south to the cottage. Face the pie table beside the washing line and use E, A or the trade prompt. Left and right switch tabs. Up and down select goods. Every trade offers a preview with Cancel selected. Right then Enter or A completes a trade, as does tapping its confirmation.
 
-One party wallet starts at 12 Schnitzel Coin. Completing Bridge Road earns 8, clearing Common Fields earns 6 and finishing the Root Cellar earns 6. Each payment writes a receipt in the same story snapshot as the balance. Loading older saves credits completed milestones once.
+One party wallet starts at 12 Schnitzelcoins. Completing Bridge Road earns 8, clearing Common Fields earns 6 and finishing the Root Cellar earns 6. Each payment writes a receipt in the same story snapshot as the balance. Loading older saves credits completed milestones once.
 
 Water costs 2, Pub Pretzels and Yeast Clumps cost 3 each, and Fresh Foam Refills cost 4. The stall pays 2 for Spiced Peat or a Stout Charge Flask and 1 for each surplus Yeast Clump. It reserves the last yeast. Repeatable enemy drops and their foam recipe have no sale value.
 

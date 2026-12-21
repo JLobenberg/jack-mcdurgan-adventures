@@ -1,3 +1,4 @@
+import { currencyName } from "./data/currency.js";
 import * as lastRound from "./data/lastRound.js";
 import { storyRooms } from "./data/storyRooms.js";
 import { cellarPreview } from "./data/cellarRoutes.js";
@@ -385,6 +386,7 @@ tradePrompt.addEventListener("click", () => {
 const wallet = room.plan || (storyRun && room.cast) ? document.createElement("span") : null;
 if (wallet) {
   wallet.className = "coin wallet";
+  wallet.setAttribute("role", "img");
   wallet.hidden = true;
   upperHud.append(wallet);
   if (!room.plan || room.plan.rootV2) settlePayments(story);
@@ -1348,7 +1350,7 @@ function frame(now) {
   if (!menuOpen() && wallet && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;
-    if (earned) flash("+" + earned + " Schnitzel Coin");
+    if (earned) flash("+" + earned + " " + currencyName(earned));
   }
   if (!menuOpen()) for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (!pausedForUI() && !practice && !company?.active) checkZones();
@@ -1415,8 +1417,11 @@ function frame(now) {
   renderParty(state.party, partyVisible, state.player);
   if (wallet) {
     wallet.hidden = !partyVisible;
-    const amount = String(balance(story));
-    if (wallet.textContent !== amount) wallet.textContent = amount;
+    const amount = balance(story);
+    if (wallet.textContent !== String(amount)) {
+      wallet.textContent = String(amount);
+      wallet.setAttribute("aria-label", amount + " " + currencyName(amount));
+    }
   }
   tradePrompt.classList.toggle("trade", !!near?.target.device?.market);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used

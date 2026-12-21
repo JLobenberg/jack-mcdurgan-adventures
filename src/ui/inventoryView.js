@@ -1,3 +1,4 @@
+import { currencyName } from "../data/currency.js";
 // Inventory screen DOM (the logic is in inventoryMenu.js). A centred panel inside the stage: title, the equipped weapon and drink mode,
 // a five-column grid (icon, stack count), key items, a tooltip line and a hint line. Mouse: click a slot to pick / combine / use.
 // One atlas cell as a CSS sprite (CSS picks the cell from --c / --r; pixelated). Falls back to the letter chip when there is no art.
@@ -87,7 +88,7 @@ export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwa
         <button class="link" data-help="craft">${device==="pad"?"X · ":device==="mouse"?"":"C · "}Craft Help</button>
         <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
         + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} ${v.choice ? "" : `<button class="link${v.header ? " cur" : ""}" data-weapon="">${device === "mouse" ? "" : "↑ "}Weapons</button>`}</div>`
-        + (header.coins !== undefined ? `<div class="purse"><span class="coin">${header.coins} Schnitzel Coin</span> · ${v.slots.filter(s=>s.qty).length} / ${v.slots.length} slots used</div>` : "")
+        + (header.coins !== undefined ? `<div class="purse"><span class="coin">${header.coins} ${currencyName(header.coins)}</span> · ${v.slots.filter(s=>s.qty).length} / ${v.slots.length} slots used</div>` : "")
         + `<div class="eq">${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}<br>${esc(header.effect)}</div>`
         + (header.alternate ? `<div class="eq"><button class="link" data-swap>${device === "pad" ? "RB · " : device === "mouse" ? "" : "V · "}Equip ${esc(header.alternate)}</button>
           </div>` : "")

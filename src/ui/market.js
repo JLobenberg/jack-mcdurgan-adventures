@@ -1,3 +1,4 @@
+import { currencyName } from "../data/currency.js";
 import { balance, quote, stock, trade } from "../sim/market.js";
 import { BACKPACK_SLOTS, REINFORCED_SLOTS } from "../data/inventory_items.js";
 import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
@@ -71,7 +72,7 @@ export function marketHtml(v, device, iconHtml) {
   const content = pending ? `
     <strong>${current.name}${upgrade ? "" : " ×1"}</strong>
     <p>${upgrade ? preview : "In pack " + current.held + " → " + (current.held + (tab === "Sell" ? -1 : 1))}</p>
-    <p>Schnitzel Coin · ${coins} → ${current.after}</p>
+    <p>Schnitzelcoins · ${coins} → ${current.after}</p>
     <div class="choice">${button("back","Cancel",!yes)}${button("yes",tab + " · " + current.price,yes)}</div>`
     : `<div class="choice tabs">${tabs.map(t=>button(t,t,t===tab)).join("")}</div>
     <div class="goods">${rows.map((r,i) => button(i, upgrade ? r.name + " · " + r.price :
@@ -79,7 +80,7 @@ export function marketHtml(v, device, iconHtml) {
     <div class="msg">${v.message || (upgrade ? current.error || preview : tab === "Sell" ?
       "Only surplus stock · Keep one yeast for baking" : "Prices per item · Select to review")}</div>`;
   return `<div class="panel market" role="dialog" aria-label="Village Market">
-    <h3>Village Market <span class="coin">${coins} Schnitzel Coin</span>
+    <h3>Village Market <span class="coin">${coins} ${currencyName(coins)}</span>
     <button class="x" data-market="back" aria-label="Back">×</button></h3>
     <div class="eq">${v.slots === REINFORCED_SLOTS ? "Reinforced " : ""}Backpack · ${v.used} / ${v.slots} slots used</div>
     ${content}<div class="hint">${hint}</div></div>`;

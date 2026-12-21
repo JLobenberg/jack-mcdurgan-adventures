@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { balance, settlePayments, trade, stock } from "../src/sim/market.js";
-import { createMarket } from "../src/ui/market.js";
+import { createMarket, marketHtml } from "../src/ui/market.js";
 import { createInventoryMenu } from "../src/ui/inventoryMenu.js";
 import { createInventory, sanitizeInventory, addItem, countOf, craft } from "../src/sim/inventory.js";
 import { createState, restoreState, respawn } from "../src/sim/state.js";
@@ -153,4 +153,21 @@ test("market confirmation starts on Cancel, rechecks stock and commits a sale on
   menu.select("yes");
   assert.equal(saves,1);
   assert.equal(balance(story),2);
+});
+
+test("Schnitzelcoin labels reflect the existing balance, shortfall and price",()=>{
+  const story=createStory({schnitzel_coin:1}),inv=createInventory();
+  const menu=createMarket(inv,story,()=>{},()=>{});
+  const html=()=>marketHtml(menu.view(),"keys",()=>"");
+  assert.match(html(),/1 Schnitzelcoin</);
+  assert.equal(menu.view().rows[0].error,"Need 1 more Schnitzelcoin.");
+  assert.equal(menu.view().rows[1].error,"Need 2 more Schnitzelcoins.");
+  story.apply({schnitzel_coin:12});
+  menu.select(0);
+  assert.match(html(),/12 Schnitzelcoins</);
+  assert.match(html(),/Schnitzelcoins · 12 → 10/);
+  assert.equal(balance(story),12);
+  menu.select("yes");
+  assert.equal(balance(story),10);
+  assert.equal(countOf(inv,"water"),1);
 });
