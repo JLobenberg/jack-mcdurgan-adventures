@@ -187,7 +187,7 @@ export const lines = {
     ["Mr. Farty Pants", "HO HO HO! MAGNIFICENT!"],
     ["Melvin", "Should we ask for directions first?"],
     ["Jack", "Aye. Good thinking."],
-    ["Mayor McWuzzle", "East. Start at the farms. We found the brewery cart there."],
+    ["Mayor McWuzzle", "East. Start at the farms. That’s where we lost Nell’s trail."],
     ["Mr. Farty Pants", "And Nell? The woman who drives it?"],
     ["Mayor McWuzzle", "I sent six of my staff to look for her. I've been setting seven places at supper."],
     ["Jack", "We'll bring them home."],
@@ -212,7 +212,9 @@ export const lines = {
     ["Jack", "Right. Whoever you are, we're here."],
     ["Mr. Farty Pants", "Jack?"],
     ["Jack", "Aye?"],
-    ["Mr. Farty Pants", "Would you mind terribly if I went and got the pie?"]
+    ["Mr. Farty Pants", "Would you mind terribly if I went and got the pie?"],
+    ["Melvin", "There’s a search party mark on that fence. It points north, to Timber Road."],
+    ["Jack", "Bring the pie. We’ll check the sign at the fork in the woods."]
   ],
   wake: [
     ["Jack", "Well, at least I've got the important thing."],

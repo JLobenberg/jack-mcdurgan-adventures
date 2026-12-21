@@ -1,3 +1,5 @@
+import { rescueQuest, sideQuests } from "./companyQuests.js";
+import { deliveryFollowup } from "../data/world/detours.js";
 import { roadTalk } from "../data/roadTalk.js";
 import { defense, textFor } from "../data/tutorials.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
@@ -22,9 +24,7 @@ const route = [
   ["walk", "dry_crossing", "Follow the north road to Schnitzelfritz."],
   ["assist", "dry_crossing", "Clear the road with Melvin."],
   ["tap", "dry_village", "Follow the road west to the tankard sign."],
-  ["publican", "dry_tap", "Enter the tavern and approach the publican."],
-  ["friends", "dry_village", "Follow Eastern Lane to the pies by the cottage."],
-  ["business", "dry_office", "Meet Mayor McWuzzle in the office north of the pub."]
+  ["publican", "dry_tap", "Enter the tavern and approach the publican."]
 ];
 const flag = (id) => (id.startsWith("wild_") || id.startsWith("co_") ? id : "co_" + id);
 export function companyObjective(story, room, padMode = false) {
@@ -33,34 +33,9 @@ export function companyObjective(story, room, padMode = false) {
     const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));
     return { number: 0, title: area.name, location: area.name, task: text, text, company: true };
   }
-  const done = story.get("co_business");
-  const [beat, goal, task] = route.find(([id]) => !story.get(flag(id))) || [
-    "farm",
-    "dry_fields",
-    "Search the eastern farms for Nell, the missing brewery cart driver."
-  ];
-  const title = story.get("co_knocking") && room !== "dry_fields" ? places[room] : done
-    ? "Trouble on the Farms"
-    : story.get("co_publican")
-      ? "The Dry Tap Affliction"
-      : "The Unlikely Company";
-  let text = task;
-  if (goal !== room) {
-    if (room === "dry_office" || room === "dry_tap") text = "Leave by the south door.";
-    if (room === "dry_orchard") text = story.get("orchard_gate") ? "North to Bridge Road or east to the meadow." : "Return east to Barstool Meadow.";
-    if (room === "dry_arrival") text = "Take the north road with Melvin.";
-    if (room === "dry_crossing") text = "Continue north across the bridge.";
-    if (room === "dry_village" && goal === "dry_fields") text = "Follow the east road to the farms.";
-  }
-  if (beat === "co_first") text = story.get("lesson_sparring") > 0 ? "Practice with the chicken." : textFor(defense, padMode ? "pad" : "keys");
-  if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
-  if (room === "dry_office" && beat === "business") text = "Approach McWuzzle’s desk.";
-  if (room === "dry_fields") text = "Investigate the aggressive livestock.";
-  if (story.get("co_knocking")) {
-    text = ({
-      dry_fields: "West to town, then north to the woods.",
-      dry_village: "Explore the woods beyond the north gate.",
-      dry_forest: "Follow the cart road east to the Root Cellar.",
+  let local;
+  if (area?.dungeon?.id === "dry_root") {
+    local = ({
       dry_root: story.get("root_drain") ? "Take the east sluice to the vats." : "Pumps north · Survey Office south.",
       dry_survey: story.get("root_survey") ? "Cellar map copied · North to the hall." : "Check the surveyor’s desk.",
       dry_settling: story.get("root_guardian_key") ? "North to the Deep Vault." : story.get("root_settled") ? "Take the key from the empty tank." : "Divert the return pipe west of the tank.",
@@ -70,17 +45,22 @@ export function companyObjective(story, room, padMode = false) {
       dry_stores: "Return east to the pumps.",
       dry_vats: story.get("root_waves") ? "North to the Settling Chamber." : "Clear the vat floor.",
       dry_vault: "Dodge the Guardian’s marked strikes."
-    })[room] || "Part 1 complete · Explore with your company.";
-    if (story.get("root_done")) text = room === "dry_vault" ? (story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.") : "Root Cellar clear · Explore the valley.";
+    })[room];
+    if (story.get("root_done")) local = room === "dry_vault" ? (story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.") : "Root Cellar clear · Explore the valley.";
   }
-  return {
-    number: 1,
-    title,
-    task: story.get("co_knocking") ? "Someone answered from beneath the farms. Part 1 complete." : task,
-    text,
-    location: places[room],
-    company: true
-  };
+  const base = { number: 1, location: places[room], company: true, sides: sideQuests(story), local };
+  const main = rescueQuest(story, room);
+  if (main) return { ...base, ...main };
+  const [beat, goal, task] = route.find(([id]) => !story.get(flag(id)));
+  let text = task;
+  if (goal !== room) {
+    if (room === "dry_orchard") text = story.get("orchard_gate") ? "North to Bridge Road or east to the meadow." : "Return east to Barstool Meadow.";
+    if (room === "dry_arrival") text = "Take the north road with Melvin.";
+    if (room === "dry_crossing") text = "Continue north across the bridge.";
+  }
+  if (beat === "co_first") text = story.get("lesson_sparring") > 0 ? "Practice with the chicken." : textFor(defense, padMode ? "pad" : "keys");
+  if (room === "dry_tap" && beat === "publican") text = "Walk up to the bar.";
+  return { ...base, title: "The Unlikely Company", text, task };
 }
 
 export function nextScene(state, story) {
@@ -133,6 +113,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
     lines: ["Eastern Lane. Follow the washing round the bend to the cottage of Mr. Farty Pants."]
   };
   const id = state.room.id;
+  function offerLead() {
+    conversations.delivery_followup = deliveryFollowup;
+    state.interactables = [...state.interactables, { id:"delivery_followup", dialogue:"delivery_followup",
+      name:"Publican", prompt:"ask about Nell’s rounds", x:12, y:7.25, w:4, d:1 }];
+  }
+  if (id === "dry_tap" && story.get("co_delivery")) offerLead();
   // Returning from the pub, recruiting a companion and leaving the mayor
   // each open a short new window for a relevant village exchange.
   function talkArea() {
@@ -202,8 +188,12 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       state.player.attack = null;
       state.enemies = buildEnemies(state.room);
     }
-    if (old === "publican") notify("The Dry Tap Affliction · Follow Eastern Lane", 3300);
-    if (old === "business") notify("Quest unlocked · Trouble on the Farms", 3300);
+    if (old === "delivery") {
+      offerLead();
+      dialogue.open("delivery_followup", "Publican");
+    }
+    if (old === "publican") notify("Find Nell · Follow Eastern Lane", 3300);
+    if (old === "business") notify("Find Nell and the six · East to the farms", 3300);
     stage.end(old);
   }
   function roadScene(dt) {

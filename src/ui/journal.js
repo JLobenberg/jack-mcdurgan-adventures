@@ -76,6 +76,9 @@ export function createJournal(
         : device() === "mouse"
           ? "Choose a tab or lesson to read it."
           : "← → Tabs   ↑ ↓ Lessons   PgUp/Dn Scroll   Esc Back";
+    if (tab === "quests" && objective)
+      footer.textContent = device() === "pad" ? "D-pad ← → Tabs   LB/RB Scroll   B Back" :
+        device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
         (tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
@@ -116,7 +119,7 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location } = objective();
+      const { number, title, text, task, company, location, sides = [], local } = objective();
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
@@ -125,7 +128,9 @@ export function createJournal(
             : "Jack";
         el.innerHTML = `<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${text} ${text === task ? "" : task}</span></div>
-          <div class="meta">${location}<br>${party}<br>Hops ${hops} · Water ${water}</div>`;
+          ${local ? `<div class="q"><b>${location}</b><span>${local}</span></div>` : ""}
+          ${sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>SIDE · ${q.title}${q.done ? " · Done" : ""}</b><span>${q.text}</span></div>`).join("")}
+          <div class="meta">${location} · ${party}<br>Hops ${hops} · Water ${water}</div>`;
         return;
       }
       const clues = [

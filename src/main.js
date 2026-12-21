@@ -233,8 +233,9 @@ function updateAdventure(dt) {
   if (chapterVersion !== story.version || chapterPad !== padMode) {
     chapterPad = padMode;
     chapterVersion = story.version;
-    const { number, title, text } = objective();
-    chapter.textContent = room.cast ? title + "\n" + text : `Ch. ${number} · ${title}\n${text}`;
+    const { number, title, text, local, location } = objective();
+    const lines = local && campaign.id === "cellar" ? [location, local] : [title, text, local].filter(Boolean);
+    chapter.textContent = room.cast ? lines.join("\n") : `Ch. ${number} · ${title}\n${text}`;
   }
   if (!celebrated && story.get("dry_done") && !pausedForUI()) {
     if (!rumbleTime) { saveNow(); renderer.shake(0.6); rumble.play("kill"); }

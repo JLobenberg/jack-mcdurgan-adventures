@@ -102,7 +102,7 @@ test("the screenplay resumes on the saved line, recruits once and ends at the fa
   run.move(12, 8);
   run.hear("publican");
   run = visit("dry_village", story);
-  assert.equal(companyObjective(story, "dry_village").title, "The Dry Tap Affliction");
+  assert.equal(companyObjective(story, "dry_village").title, "MAIN · Find Nell");
   run.move(36, 27);
   run.hear("pies");
   run.hear("friends");
@@ -110,7 +110,7 @@ test("the screenplay resumes on the saved line, recruits once and ends at the fa
   run = visit("dry_office", story);
   run.move(12, 8);
   run.hear("business");
-  assert.equal(companyObjective(story, "dry_village").title, "Trouble on the Farms");
+  assert.equal(companyObjective(story, "dry_village").title, "MAIN · Find Nell and the six");
   for (const [room, x, y] of [
     [START, 19, 11],
     ["dry_village", 38, 27],
@@ -603,4 +603,91 @@ test("Kit accepts a return after declining and pays the agreed reward once acros
     assert.equal(story.get("garden_foam"),choice ? 2 : false);
     assert.equal(objective(),task);
   }
+});
+
+test("the rescue trail reaches its playable limit without any side quest or cellar progress", () => {
+  const story = createStory(joined);
+  const farms = visit("dry_fields",story);
+  farms.state.player.inventory.backpack.fill({itemId:"hops",qty:10});
+  farms.win();
+  farms.hear("knocking");
+  const woods = visit("dry_forest",story);
+  woods.state.player.inventory = farms.state.player.inventory;
+  const before = companyObjective(story,"dry_forest");
+  assert.match(before.title,/MAIN.*Nell.*six/);
+  assert.match(before.text,/fork/);
+  assert.deepEqual(before.sides,[]);
+  converse(woods.state.room,story,"forest-fork");
+  const resumed = createStory();
+  visit("dry_forest",resumed,makeSave(woods.state,story));
+  assert.equal(resumed.get("nell_trail"),true);
+  assert.match(companyObjective(resumed,"dry_village").task,/isn’t playable/);
+  for (const key of ["cart_note","farm_help","root_drain","root_done","root_apron"]) assert.equal(resumed.get(key),false);
+  const older = createStory({co_knocking:true,root_done:true});
+  assert.match(companyObjective(older,"dry_forest").text,/fork/);
+  assert.match(companyObjective(older,"dry_vault").local,/hoist/i);
+  assert.equal(older.get("nell_trail"),false);
+});
+
+test("the publican remembers a deferred or saved lead without paying for the same docket again", () => {
+  for (const [i,flag,goal,other,reply] of [
+    [0,"cart_route","forest_load","orchard_cache",/staves/],
+    [1,"cart_cache","orchard_cache","forest_load",/pretzel/]
+  ]) {
+    const story = createStory({...joined,cart_open:true,cart_note:true,co_delivery:true,hops:2,water:2});
+    const pub = visit("dry_tap",story);
+    function ask(run) {
+      const bar = run.state.interactables.find(o => o.id==="delivery_followup");
+      assert.ok(run.dialogue.open(bar.dialogue,bar.name));
+      run.dialogue.update(60);
+    }
+    ask(pub);
+    assert.equal(pub.dialogue.chooseIndex(2),"chose");
+    pub.dialogue.close();
+    assert.equal(story.get(flag),false);
+    const main = companyObjective(story,"dry_village").text;
+    ask(pub);
+    assert.equal(pub.dialogue.chooseIndex(i),"chose");
+    const again = visit("dry_tap",story,makeSave(pub.state,story));
+    assert.equal(story.get(flag),true);
+    assert.equal(story.get(i ? "cart_route":"cart_cache"),false);
+    assert.equal(companyObjective(story,"dry_village").text,main);
+    story.apply({[other]:true});
+    assert.equal(companyObjective(story,"dry_tap").sides[0].done,false);
+    story.apply({[goal]:true});
+    assert.equal(companyObjective(story,"dry_tap").sides[0].done,true);
+    ask(again);
+    assert.match(again.dialogue.view().text,reply);
+    assert.ok(!again.dialogue.choosing);
+    while (again.dialogue.isOpen) again.advance();
+    assert.equal(story.get("cart_reported"),true);
+    ask(again);
+    assert.equal(again.dialogue.view().speaker,"Publican");
+    converse(companyRooms.dry_crossing,story,"cart");
+    assert.equal(story.get("hops"),2);
+    assert.equal(story.get("water"),2);
+  }
+});
+
+test("the journal tracks Kit only after acceptance and carries unpaid gifts across a full-pack reload", () => {
+  const story = createStory({...joined,cart_note:true,co_delivery:true});
+  const village = visit("dry_village",story);
+  const quest = () => companyObjective(story,"dry_village");
+  const main = quest().text;
+  const talk = i => converse(village.state.room,story,"garden_farmer",i);
+  talk(2);
+  assert.equal(quest().sides.length,1);
+  talk(1);
+  village.director.update(.1);
+  assert.match(quest().sides[1].text,/foam refills/);
+  village.win();
+  assert.match(quest().sides[1].text,/Return to Kit/);
+  village.state.player.inventory.backpack.fill({itemId:"hops",qty:10});
+  talk();
+  const reload = visit("dry_village",story,makeSave(village.state,story));
+  assert.equal(reload.state.enemies.length,0);
+  assert.match(quest().sides[1].text,/pending/);
+  talk();
+  assert.equal(story.get("garden_foam"),2);
+  assert.equal(quest().text,main);
 });

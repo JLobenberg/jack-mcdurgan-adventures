@@ -169,7 +169,7 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   assert.ok(hall.cast.every(n => story.get(n.joinedWhen)));
   assert.ok(hall.gates.every(g => !story.get(g.openWhen)));
   assert.ok(!Object.keys(c.initial).some(k => k.startsWith("root_") || k.startsWith("got_")));
-  assert.match(companyObjective(story,hall.id).text,/Pumps north/);
+  assert.match(companyObjective(story,hall.id).local,/Pumps north/);
   const pack = createInventory();
   for (const [id, qty] of Object.entries(c.kit)) assert.ok(addItem(pack,id,qty).ok);
   assert.ok(pack.backpack.includes(null));

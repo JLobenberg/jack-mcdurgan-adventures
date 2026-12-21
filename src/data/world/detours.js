@@ -83,8 +83,38 @@ export function addDetours(meadow, garden, road, village) {
     { when: { farm_help: true }, lines: ["Just south of me, in the beds. Come back when they're gone."] },
     { lines: [{ text: "Those hens dug up my whole garden. Could you run them off?", choices: [
       { text: "Happy to help", set: { farm_help: true }, lines: ["Bless you. Just south of here. Come back when it's quiet."] },
-      { text: "What's it worth?", set: { farm_help: true, farm_haggle: true }, lines: ["Two foam refills. Hens are just south of me. Come back for your pay."] },
+      { text: "For a fee", set: { farm_help: true, farm_haggle: true }, lines: ["Two foam refills. Any more and I’ll hire the hens to clear you out. They’re just south of me."] },
       { text: "Maybe later", lines: ["I'll keep glaring at them. Pub's north of here, by the tankard sign."] }
     ] }] }
   ] } };
 }
+
+// The first exchange still plays once. A place at the counter lets players
+// defer the choice, recover it on older saves, or hear the result later.
+export const deliveryFollowup = { variants: [
+  { when: { cart_reported:true, cart_route:true }, lines:["I’ve set aside a wheel for Nell. Just in case she wants to build a barrel."] },
+  { when: { cart_reported:true, cart_cache:true }, lines:["If Melvin asks, I’m out of pretzels."] },
+  { when: { cart_route:true, forest_load:true }, set:{cart_reported:true}, lines: [
+    { speaker:"Jack", text:"Eleven staves. The twelfth was holding the wheel on." },
+    "Nell’s handiwork. She’d mend a cart with a sandwich if you’d lend her the bread."
+  ] },
+  { when: { cart_cache:true, orchard_cache:true }, set:{cart_reported:true}, lines: [
+    { speaker:"Jack", text:"Found a pretzel in the orchard stores." },
+    "Just the one? She always left two.",
+    { speaker:"Melvin", text:"I may have remembered something." }
+  ] },
+  { when: { cart_route:true }, lines:["West at the fork in the Rotten Woods. Check the slip on the logging camp cart."] },
+  { when: { cart_cache:true }, lines:["West of Barstool Meadow. Past the hens, look for the chest by the orchard board."] },
+  { lines:[{ text:"Nell always made a stop on her rounds. What are you after?", choices:[
+    { text:"Her route", set:{cart_route:true}, lines:[
+      "West at the fork in the Rotten Woods. Read the slip on the logging camp cart.",
+      { speaker:"Jack", text:"A paper trail. That’s a first for a woman who drives through hedges." }
+    ] },
+    { text:"Her supply cache", set:{cart_cache:true}, lines:[
+      "Old orchard, west of Barstool Meadow. She kept a chest past the hens.",
+      { speaker:"Jack", text:"She hired the hens, did she?" },
+      "No. They took over."
+    ] },
+    { text:"Maybe later", lines:["You know where to find me. I’m minding a glass."] }
+  ] }] }
+] };

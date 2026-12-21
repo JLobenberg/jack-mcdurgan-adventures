@@ -50,6 +50,12 @@ export function rottenWoods() {
   }
   put("fallen-log-a",36,59);
   inspect(r,prop("sign-a",37,53),"forest-fork","Timber Road","read the fingerpost",[
+    {when:{co_knocking:true,nell_trail:false},lines:[
+      "West · Logging camp and old shrine. East · Brewery carts to the Root Cellar.",
+      {speaker:"Melvin",text:"Same mark as the fence. Six names on the back. All in different hands."},
+      {speaker:"Mr. Farty Pants",text:"And Nell’s?"},
+      {speaker:"Jack",text:"No. But we know the six got this far. We’ll keep looking."}
+    ],set:{nell_trail:true}},
     {lines:["West · Logging camp and old shrine. East · Brewery carts to the Root Cellar. No racing on the bend."]}]);
   // The logging camp's last delivery is still strapped to the cart.
   put("house-small-a",17,44);

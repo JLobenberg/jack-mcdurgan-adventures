@@ -45,9 +45,22 @@ wilderness uses the woodland playlist and shares its playhead across rooms.
 
 After the prologue the Company route resumes in `dry_arrival`.
 The graph below still serves earlier Dry Valley slots. Keep its IDs and
-flags separate. The Company route ends its current script with the knock
-at the farms (`co_knocking`). After this beat the north village gate
-opens for optional exploration. No Part II mission depends on this detour.
+flags separate. The Dry Tap starts the search for Nell. Follow Eastern Lane to
+the cottage, then speak to the mayor. Clear the eastern farms and answer
+the knock (`co_knocking`) to open the north village gate. Read the sign
+at the south fork of Timber Road (`nell_trail`). This is the current end
+of the playable search. The Root Cellar is optional.
+
+Journal → Quests derives progress from the same saved flags as the world.
+Neither of these side quests is required for the search.
+
+- Nell’s Rounds begins with the overturned cart on Bridge Road. Bring
+  the note to the Dry Tap. Ask about the logging camp or orchard stores,
+  or return to the bar later. The original cache and slip flags count
+  even if the player found them before asking. Return for a callback.
+- Kit’s Seedlings starts on accepting the southwest garden job. Helping
+  freely earns pretzels. Negotiating earns foam refills. The payment
+  waits for backpack space and does not repeat.
 
 - From the south fork of the 80 × 64 Rotten Woods, go west through the
   logging camp to the shrine, or follow the carts northeast to the stone road.
