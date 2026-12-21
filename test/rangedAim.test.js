@@ -31,17 +31,25 @@ test("fresh physical release commits once; threshold is inclusive; cancelled pre
 });
 test("tap and hold share a 120 degree forward fan, range and unobstructed line of sight",()=>{
   const ts=[t("ahead",0,5),t("closer-side",2,3),t("behind",0,-2),t("far",0,10),t("dead",0,2,0)];
-  assert.equal(aimCandidates(p,f,ts,[],7,.3,{nearest:true})[0].target.id,"closer-side");
   assert.equal(aimCandidates(p,f,ts,[],7,.3)[0].target.id,"ahead");
-  assert.deepEqual(aimCandidates(p,f,[t("at",0,7.6),t("past",0,7.601)],[],7,.3,{nearest:true,muzzle:.6}).map(v=>v.target.id),["at"]);
+  assert.deepEqual(aimCandidates(p,f,[t("at",0,7.6),t("past",0,7.601)],[],7,.3,{muzzle:.6}).map(v=>v.target.id),["at"]);
   const wall={x:0,y:3,w:1,h:1};
   assert.deepEqual(aimCandidates(p,f,ts,[wall],7,.3).map(v=>v.target.id),["closer-side"]);
-  assert.deepEqual(aimCandidates(p,f,ts,[wall],7,.3,{nearest:true}).map(v=>v.target.id),["closer-side"]);
   const ring=[t("center",0,4),t("zz-left",-2.4,3.2),t("aa-right",2.4,3.2)];
-  assert.equal(aimCandidates(p,f,ring,[],7,.3,{nearest:true})[0].target.id,"center");
+  assert.equal(aimCandidates(p,f,ring,[],7,.3)[0].target.id,"center");
   const opts=aimCandidates(p,f,ring,[],7,.3);
   assert.equal(cycleAim(opts,"center",-1),"zz-left");
   assert.equal(cycleAim(opts,"center",1),"aa-right");
+});
+test("a clear aligned shot wins; the nearest similarly aligned target wins within a fixed 7 degree band",()=>{
+  const polar=(id,d,deg)=>t(id,d*Math.sin(deg*Math.PI/180),d*Math.cos(deg*Math.PI/180));
+  const centered=polar("center",6,0), nearOff=polar("near-off",2,18), nearAligned=polar("near-aligned",3,6);
+  const pick=targets=>aimCandidates(p,f,targets,[],7,.3)[0]?.target.id;
+  assert.equal(pick([nearOff,centered]),"center");
+  assert.equal(pick([centered,nearOff,nearAligned]),"near-aligned");
+  assert.equal(pick([polar("chained-off",1,12),nearAligned,centered]),"near-aligned");
+  assert.equal(pick([polar("z",3,-6),polar("a",3,6)]),"a");
+  assert.equal(pick([polar("behind",2,180),polar("side",2,90)]),undefined);
 });
 test("pad D-pad emits one physical edge, not movement stick or held menu repeat",()=>{
   const pad={axes:[0,0],buttons:Array(16).fill(0)};

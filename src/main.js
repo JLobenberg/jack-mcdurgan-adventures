@@ -885,10 +885,10 @@ const touchMove = {moveX:0,moveY:0};
 let touchStick = null;
 const shootFacing = () => state.player.facing;
 const canShoot = () => !!shoot && !pausedForUI() && !state.player.defeated && loadout.mug === "hopglass_decanter";
-function aimList(nearest = false, facing = shootFacing()) {
+function aimList(facing = shootFacing()) {
   const d = ATTACKS.spill.projectile;
   return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
-    d.range * (mugDef(loadout.mug).blastRange ?? 1), d.radius,{nearest,muzzle:d.muzzle});
+    d.range * (mugDef(loadout.mug).blastRange ?? 1), d.radius,{muzzle:d.muzzle});
 }
 function chooseAim(opts, id) { return opts.find(o => o.target.id === id) || opts[0]; }
 function rotateAim(direction) {
@@ -904,7 +904,7 @@ function releaseShot(source, direction) {
   const length = Math.hypot(direction.moveX || 0,direction.moveY || 0);
   const tapFacing = length ? {x:direction.moveX/length,y:direction.moveY/length} : f;
   const shotDirection = shot.aimed ? chooseAim(aimList(),shot.selected)?.direction || f
-    : aimList(true,tapFacing)[0]?.direction || tapFacing;
+    : aimList(tapFacing)[0]?.direction || tapFacing;
   actions.press("ranged",{}, { prototypeShot:true, shotDirection });
 }
 if (shoot) {
@@ -1246,7 +1246,7 @@ function frame(now) {
     const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
     chapter.textContent = "Shoot Test · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
       aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "← / →") + " changes target" :
-      key + " tap: nearest target · hold: aim");
+      key + " tap: target in your aim · hold: choose target");
     aimMark.hidden = !aiming;
   }
   if (combatPilot) {

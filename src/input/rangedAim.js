@@ -1,5 +1,6 @@
 // Development-only tap/hold controller. A cancelled press never becomes a shot.
 export const AIM_HOLD_MS = 200;
+const ALIGNMENT_TOLERANCE = 7 * Math.PI / 180;
 export function createRangedAim() {
   let press = null;
   return {
@@ -37,7 +38,7 @@ function intersects(x, y, dx, dy, wall, radius, muzzle, distance) {
   }
   return near <= far;
 }
-export function aimCandidates(player, facing, targets, walls, range, radius, {nearest = false, muzzle = 0} = {}) {
+export function aimCandidates(player, facing, targets, walls, range, radius, {muzzle = 0} = {}) {
   const options = [];
   for (const target of targets) {
     if (target.hp <= 0) continue;
@@ -50,11 +51,16 @@ export function aimCandidates(player, facing, targets, walls, range, radius, {ne
     options.push({ target, direction:{x:dx,y:dy}, distance,
       angle:Math.atan2(facing.x*dy - facing.y*dx,dot) });
   }
-  const angle = (a,b) => Math.abs(a.angle)-Math.abs(b.angle);
-  const id = (a,b) => a.target.id.localeCompare(b.target.id);
-  return options.sort((a,b) => nearest
-    ? (Math.abs(a.distance-b.distance) > 1e-6 ? a.distance-b.distance : angle(a,b) || id(a,b))
-    : angle(a,b) || a.distance-b.distance || id(a,b));
+  // Favor where Jack is facing. Use distance only within 7° of the best
+  // alignment; a single fixed band keeps sorting transitive.
+  const error = o => Math.abs(o.angle);
+  const band = options.reduce((best,o) => Math.min(best,error(o)),Infinity) + ALIGNMENT_TOLERANCE;
+  const rank = o => error(o) <= band ? 0 : 1;
+  const byAngle = (a,b) => error(a)-error(b);
+  const byDistance = (a,b) => a.distance-b.distance;
+  return options.sort((a,b) => rank(a)-rank(b) ||
+    (rank(a) ? byAngle(a,b) || byDistance(a,b) : byDistance(a,b) || byAngle(a,b)) ||
+    a.target.id.localeCompare(b.target.id));
 }
 export function cycleAim(options, selected, direction) {
   // Order horizontally on screen, then by offset from facing when x ties.
