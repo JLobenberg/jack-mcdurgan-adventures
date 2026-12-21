@@ -94,6 +94,10 @@ export function rottenWoods() {
     r.enemies.push(...pack);
     r.triggers.push({id:name,whenDefeated:pack.map(e=>e.id),set:{["forest_"+name]:true}});
   }
+  // The southeast spur bends south toward the stump and Iron Band.
+  // This flock belongs to the party vignette, never to an encounter.
+  r.rescuePocket = { x:69, y:45, radius:2.5,
+    birds:[[63,44],[66,40],[72,41],[75,45],[73,50],[65,49]] };
   // The logging loop, well clear of the shrine, delivery cart and cellar.
   r.ordinary = {
     when: {},

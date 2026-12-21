@@ -51,6 +51,7 @@ import { restoreVictories } from "./sim/state.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
 import { balance, settlePayments } from "./sim/market.js";
+import { createRoamingView } from "./render/roaming.js";
 import { createMarket } from "./ui/market.js";
 import { releaseStack } from "./sim/groundItems.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
@@ -316,6 +317,10 @@ if (wallet) {
 }
 let paidVersion = story.version;
 const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits);
+const puffSheet = companyArt["mr-farty-pants-fart"];
+const roaming = adventure && puffSheet && room.cast?.some(c => c.id === "pants") &&
+  !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
+  createRoamingView(stageEl,state,story,puffSheet,music,portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, notify: (text, ms) => hud.say(text, ms) });
@@ -1062,6 +1067,8 @@ function frame(now) {
   const snap = snapshot(state);
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
+  if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
+    lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty?.(state.party, partyVisible);

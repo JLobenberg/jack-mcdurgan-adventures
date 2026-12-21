@@ -55,7 +55,7 @@ export function punchFrame(sheet, swing) {
   return null;
 }
 
-function onceFrame(durations, ms) {
+export function onceFrame(durations, ms) {
   if (ms < 0) return null;
   for (const [frame, duration] of durations.entries()) {
     ms -= duration;

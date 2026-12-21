@@ -116,10 +116,16 @@ export function createRenderer(canvas, room, opts = {}) {
   // NPCs: standing characters from the same sheets as Jack. Feet are the anchor; they sort
   // with props and Jack by feet y, and get a contact shadow like Jack.
   const art = opts.companyArt || {};
-  const fart = room.id === "dry_village" && art["mr-farty-pants-fart"];
+  const fart = room.cast?.some(c => c.id === "pants") && art["mr-farty-pants-fart"];
   const gas = fart?.effects;
   const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1);
   if (cloud) scene.add(cloud.mesh);
+  // All six poofs share the release cloud's texture and frame.
+  const poofs = cloud && room.rescuePocket ? room.rescuePocket.birds.map(() => {
+    const mesh = cloud.mesh.clone();
+    scene.add(mesh);
+    return mesh;
+  }) : [];
   const npcSprites = new Map(); // id -> { spr, base }
   for (const n of [...(room.npcs || []), ...(room.cast || []), ...(room.extraCast || [])]) {
     if (tilted) {
@@ -575,7 +581,7 @@ export function createRenderer(canvas, room, opts = {}) {
           mesh.visible = spr.loaded;
         }
         m.shadow.visible = !dead;
-        const showBar = !dead; // every living enemy carries a health bar
+        const showBar = !dead && !e.scenic;
         m.bar.group.visible = showBar;
         if (showBar) {
           m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH) * e.scale) + 0.15, ey);
@@ -654,10 +660,20 @@ export function createRenderer(canvas, room, opts = {}) {
         else guardBar.fill.material.color.setHex(frac > 0.5 ? 0x6ab4ff : frac > 0.25 ? 0xf2b830 : 0xe0304a); // blue, amber, then red as it runs low
         guardBar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(y, true) + 5; });
       }
+      // Keep a walking stumble on its stride. At rest the full fall
+      // pivots at the feet, with the same transform on Jack's hand.
+      const side = pose.trip && pose.actors.find(c => c.id === "melvin")?.x < x ? -1 : 1;
+      const trip = side * (pose.trip || 0) * (walking ? .75 : 1.38);
       if (carried) {
         const grip = gripPose(p, stride, row);
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
+        if (trip) {
+          const h = grip.height-grip.y;
+          tankard.position.x = x + grip.x*Math.cos(trip) - h*Math.sin(trip);
+          tankard.position.y = grip.y + grip.x*Math.sin(trip) + h*Math.cos(trip) + .4*pose.trip;
+          tankard.rotation.z += trip;
+        }
         tankard.scale.x = -grip.side;
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
@@ -752,6 +768,11 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.scale.set(1 + 0.1 * dash, height, 1);
         sprite.mesh.position.set(x, spriteH * height / 2, y);
         sprite.mesh.rotation.z = p.dodge ? -0.18 * p.dodge.dx * dash : 0;
+        if (trip) {
+          sprite.mesh.rotation.z = trip;
+          sprite.mesh.position.x -= spriteH/2*Math.sin(trip);
+          sprite.mesh.position.y = spriteH/2*Math.cos(trip) + .4*pose.trip;
+        }
         sprite.mesh.renderOrder = order;
         if (tankard.visible) {
           // Project the moving grip into Jack's upright plane (45° camera).
@@ -815,10 +836,16 @@ export function createRenderer(canvas, room, opts = {}) {
         spr.mesh.scale.y = h;
         spr.mesh.position.set(ax, worldH * h / 2 + lunge * 0.17, ay);
         spr.mesh.rotation.z = -c.facing.x * lunge * 0.28;
+        if (c.trip) {
+          const tilt = side * c.trip * (c.moving ? .75 : 1.38);
+          spr.mesh.rotation.z = -tilt;
+          spr.mesh.position.x += worldH/2*Math.sin(tilt);
+          spr.mesh.position.y = worldH/2*Math.cos(tilt) + .4*c.trip;
+        }
         sh.position.set(ax, 0.02, ay);
         spr.mesh.renderOrder = sortOrder(ay, true);
         const row = facingToRow(c.facing, ROW.south);
-        if (cloud?.loaded && spr === alt && c.cloud != null) {
+        if (cloud?.loaded && c.cloud != null) {
           const puff = cloudPose(fart, row, c.cloud);
           cloud.setFrame(c.cloud, 0);
           cloud.mesh.position.set(ax + puff.x / PIXELS_PER_UNIT, spriteWorldHeight(puff.height), ay);
@@ -831,6 +858,14 @@ export function createRenderer(canvas, room, opts = {}) {
         if (spr === alt) spr.setFrame(punch ?? c.frame, punch === null ? row : actor.punchRow);
         else spr.setFrame(c.moving ? 1 + Math.floor(c.walk / 0.31) % 4 : 0, row);
       }
+      poofs.forEach((mesh,i) => {
+        const bird = pose.poofs?.[i];
+        mesh.visible = !!bird && cloud.loaded;
+        if (mesh.visible) {
+          mesh.position.set(bird.x, .85, bird.y);
+          mesh.renderOrder = sortOrder(bird.y,true)+1;
+        }
+      });
       follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt, pose.focus);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;

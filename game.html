@@ -44,6 +44,18 @@
     #stage #chapter.above { top: calc(var(--s) * 6px); bottom: auto; left: auto; right: calc(var(--s) * 24px); transform: none; }
     #chapter::first-line { color: #f1c76d; }
     #stage:has(#inventory.show) #hint { visibility: hidden; }
+    #roam-caption:not([hidden]) {
+      position: absolute; left: 50%; bottom: calc(9 * var(--unit)); transform: translateX(-50%);
+      width: calc(215 * var(--unit)); display: flex; gap: calc(4 * var(--unit)); align-items: center;
+      background: #702529; color: #fff8df; border: var(--unit) solid #dfa956;
+      box-shadow: 0 0 0 var(--unit) #20170e; padding: calc(3 * var(--unit));
+      font: var(--reading-weight) calc(7 * var(--unit))/1.3 var(--game-font);
+      pointer-events: none;
+    }
+    #roam-caption[data-voice="jack"] { background: #134b35; }
+    #roam-caption strong { display: block; color: #ffdf90; }
+    #roam-caption img { width: calc(23 * var(--unit)); height: calc(23 * var(--unit)); object-fit: cover; }
+    #stage:has(#roam-caption:not([hidden])) #chapter { visibility: hidden; }
     #hint:not(:empty) { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 3;
       color: #fff1c7; background: #1a120fe6; padding: calc(var(--s) * 3px); text-align: center;
       font: var(--reading-weight) calc(var(--s) * 6px) var(--game-font); pointer-events: none; }

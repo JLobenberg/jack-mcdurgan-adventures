@@ -118,6 +118,10 @@ export function createSfx({
       if (p && p.catch) p.catch(() => {}); // blocked before the first gesture: skip silently
       return true;
     },
+    stop() {
+      for (const clip of playingIn.values()) clip.pause();
+      playingIn.clear();
+    },
     setVolume(v) { vol = Math.min(1, Math.max(0, v)); for (const [name, a] of clips) a.volume = level(name); },
     get volume() { return vol; },
     has: (name) => clips.has(name)
