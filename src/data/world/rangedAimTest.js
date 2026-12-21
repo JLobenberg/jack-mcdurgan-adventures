@@ -4,7 +4,7 @@ import { playlists } from "../music.js";
 
 export const RANGED_AIM_TEST = "ranged-aim-test";
 export const RANGED_AIM_LABEL = "4-Axis Combat";
-const room = site(RANGED_AIM_TEST, 16, 14, playlists.brewery, {}, null,
+const room = site(RANGED_AIM_TEST, 16, 14, playlists.dungeon, {}, null,
   { id:RANGED_AIM_TEST, style:"cellar" });
 room.eightWayTankard = true;
 room.name = RANGED_AIM_LABEL;

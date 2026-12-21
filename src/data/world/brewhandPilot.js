@@ -4,7 +4,7 @@ import { site } from "./sites.js";
 import { playlists } from "../music.js";
 
 export const BREWHAND_PILOT = "brewhand-pilot";
-const room = site(BREWHAND_PILOT, 17, 13, playlists.brewery, {}, null,
+const room = site(BREWHAND_PILOT, 17, 13, playlists.dungeon, {}, null,
   { id:BREWHAND_PILOT, style:"cellar" });
 room.eightWayTankard = true;
 room.name = "Brewhand Pilot";

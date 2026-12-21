@@ -18,8 +18,8 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // Leaving the dungeon releases it, including any fading tracks.
 export function createDungeonPlayer(factory = createMusic) {
   let id = null, music = null;
-  return (destination, tracks) => {
-    if (destination && destination === id) return { music, continuing: true };
+  return (destination, tracks, continuingRun = true) => {
+    if (continuingRun && destination && destination === id) return { music, continuing: true };
     music?.setHidden(true);
     id = destination;
     music = id ? factory({ tracks: structuredClone(tracks) }) : null;
@@ -156,7 +156,15 @@ export function createMusic({
           }
         } else if (nextIn !== null) {
           nextIn -= dt;
-          if (nextIn <= 0) { nextIn = null; listIndex = (listIndex + 1) % list.length; start(list[listIndex], fadeIn, false); }
+          if (nextIn <= 0) {
+            nextIn = null;
+            listIndex = (listIndex + 1) % list.length;
+            const id = list[listIndex];
+            // After a one-shot intro, a single exploration track should loop
+            // just as it does on direct entry, without a gap on every repeat.
+            if (list.length === 1) list = null;
+            start(id, fadeIn, !list);
+          }
         }
       }
       for (let i = fading.length - 1; i >= 0; i--) {

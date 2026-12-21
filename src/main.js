@@ -162,7 +162,9 @@ const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 
 // A browser can require a gesture even after travelling within the same tab.
 const shell = (() => { try { return window.parent.dungeonPlayer; } catch { return null; } })();
-const dungeonAudio = shell?.(started && musicTracks.length ? room.dungeon?.id : null, musicTracks);
+// Continue can start in this very frame. Let the shell own its player from
+// the title onward, but only carry a playhead between rooms of an active run.
+const dungeonAudio = shell?.(musicTracks.length ? room.dungeon?.id : null, musicTracks, started && params.has("playing"));
 const music = dungeonAudio?.music ?? createMusic({ tracks: musicTracks });
 music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });

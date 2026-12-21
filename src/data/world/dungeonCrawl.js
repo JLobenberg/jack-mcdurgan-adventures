@@ -7,7 +7,7 @@ export const DUNGEON_CRAWL = "dungeon-crawl";
 const done = "crawl_complete";
 const dungeon = {id:"dev_crawl",style:"cellar",completion:done};
 const room=(id,name,hint,w,h,openings,entry="south")=>{
-  const r=site("dev_crawl_"+id,w,h,playlists.brewery,openings,entry,dungeon);
+  const r=site("dev_crawl_"+id,w,h,playlists.dungeon,openings,entry,dungeon);
   return Object.assign(r,{name,hint,retryOnDefeat:true,localDefeatRetry:true});
 };
 const foe=(id,kind,x,y)=>({id:"crawl_"+id,kind,x,y});

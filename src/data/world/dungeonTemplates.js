@@ -8,7 +8,7 @@ import { prop } from "../dryValley.js";
 
 export const templateRooms = {};
 function room(key, name, hint, openings, entry, dungeon) {
-  const r = site(key,24,18,playlists.brewery,openings,entry,dungeon);
+  const r = site(key,24,18,playlists.dungeon,openings,entry,dungeon);
   Object.assign(r,{name,hint,retryOnDefeat:true});
   templateRooms[r.id] = r;
   return r;

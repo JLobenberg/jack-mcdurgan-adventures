@@ -6,7 +6,7 @@ import { prop } from "../dryValley.js";
 const dungeon = { id:"lab", style:"cellar", completion:"lab_done" };
 export const sandboxRooms = {};
 function chamber(id, name, hint, openings, entry) {
-  const r = site("lab_"+id, 24, 18, playlists.brewery, openings, entry, dungeon);
+  const r = site("lab_"+id, 24, 18, playlists.dungeon, openings, entry, dungeon);
   Object.assign(r,{name,hint,plates:[],blocks:[],emitters:[],rules:[],resetFlags:[]});
   sandboxRooms[r.id] = r;
   return r;

@@ -1,14 +1,13 @@
 // Each passage is a union of half-open rectangles. The same plan drives
 // masonry, blockers, encounter zones and survey discovery.
 import {freightFloor} from "./freightFloor.js";
-import {playlists} from "../music.js";
 
 export const seals=["stone","flame","echo"];
 const names={stone:"Stone",flame:"Flame",echo:"Echoes"};
 function labyrinth(id,name,w,h,x,y,chambers,paths) {
   const floor=freightFloor(id==="wild_halls"?1:2,name,w,h,x,y,chambers,paths);
   const {r,plan,fixture,device}=floor;
-  Object.assign(r,{id,cast:[],musicPlaylist:playlists.woods,
+  Object.assign(r,{id,cast:[],
     dungeon:{id:"wild_halls",style:"cellar",completion:"wild_crossed"}});
   plan.wild=true;
   plan.survey="wl_survey";

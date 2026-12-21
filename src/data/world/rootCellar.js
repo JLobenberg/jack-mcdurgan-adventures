@@ -20,7 +20,7 @@ function cue(room,x,y,keys,when) {
 export function rootCellar(woods) {
   const dungeon = { id: "dry_root", style: "cellar", completion: "root_done" };
   const chamber = (id, name, openings, entry) => {
-    const r = site(id,24,18,playlists.brewery,openings,entry,dungeon);
+    const r = site(id,24,18,playlists.dungeon,openings,entry,dungeon);
     r.name = name;
     for (const x of [6,18]) for (const y of [5,13])
       r.obstacles.push({ kind:"pillar", x,y,w:1,h:1 });

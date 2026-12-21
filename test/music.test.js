@@ -194,7 +194,8 @@ test("regional rotations avoid adjacent takes and reserve the title and tavern t
   assert.notEqual(PUB_MUSIC, companyRooms.dry_arrival.musicPlaylist[0]);
   const used = new Set();
   const song = id => id.replace(/-take-\d+$/, "");
-  for (const { indoor, musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {
+  for (const { id, dungeon, indoor, musicPlaylist: ids } of Object.values({...ROOMS,...companyRooms})) {
+    if (dungeon || id === "brewery_dungeon_01") continue;
     if (indoor === "tap") {
       assert.deepEqual(ids, [PUB_MUSIC]);
       used.add(PUB_MUSIC);
@@ -377,4 +378,119 @@ test("dungeon doors preserve the playing track and playlist position until exit"
   assert.equal(made[1].paused, true);
   assert.equal(enter(null, TRACKS).music, null);
   assert.equal(players.length, 2);
+});
+
+const exploration = "a-shortcut-through-the-sillywood-take-2";
+
+test("campaign and development dungeons share one score, including the untagged Brewery", async () => {
+  const { storyRooms } = await import("../src/data/storyRooms.js");
+  const { ORIGINAL, LAST_ROUND } = await import("../src/save/slots.js");
+  const { buildWorld, practiceStart } = await import("../src/data/bitterRivals.js");
+  const { cellarPreview } = await import("../src/data/cellarRoutes.js");
+  const { sandboxRooms } = await import("../src/data/world/sandbox.js");
+  const { DUNGEON_TEMPLATES } = await import("../src/data/world/dungeonTemplates.js");
+  const { brewhandPilotRooms } = await import("../src/data/world/brewhandPilot.js");
+  const { brewhandForkRooms } = await import("../src/data/world/brewhandFork.js");
+  const { rangedAimRooms } = await import("../src/data/world/rangedAimTest.js");
+  const { dungeonSmash } = await import("../src/data/world/dungeonSmash.js");
+  const practice = buildWorld({ story: { flags: { ...practiceStart, tc3_bitter_accepted: true } } }, {}, new Map());
+  const worlds = [
+    ROOMS, companyRooms, storyRooms(ORIGINAL, { room: "dry_vault" }), storyRooms(ORIGINAL),
+    storyRooms(LAST_ROUND), buildWorld(), practice, cellarPreview, sandboxRooms,
+    ...DUNGEON_TEMPLATES.map(t => t.rooms), brewhandPilotRooms, brewhandForkRooms,
+    rangedAimRooms, [dungeonSmash(17)]
+  ];
+  for (const world of worlds) {
+    for (const room of Object.values(world)) {
+      if (room.dungeon || room.id === "brewery_dungeon_01") {
+        assert.deepEqual(room.musicPlaylist, [exploration], room.id);
+      } else {
+        assert.notDeepEqual(room.musicPlaylist, [exploration], room.id);
+      }
+    }
+  }
+  assert.deepEqual(practice.dry_tap.musicPlaylist, [PUB_MUSIC]);
+  assert.deepEqual(practice.uw_1.musicPlaylist, [exploration]);
+  assert.equal(ROOMS.dry_hollow.musicPlaylist[0], "beyond-the-burping-hills-take-2");
+});
+
+test("direct entry and the end of the pub intro both loop the full dungeon track", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  const room = companyRooms.wild_halls;
+  for (const co_pint of [true, false]) {
+    const made = [];
+    const music = createMusic({ tracks, storage: null, audioFactory(url) {
+      const a = { url, currentTime: 0, duration: 100, paused: true,
+        play() { this.paused = false; }, pause() { this.paused = true; } };
+      made.push(a);
+      return a;
+    } });
+    startRegionMusic(music, room, openingMusic(room, { co_pint }, { introTime: 14 }));
+    if (!co_pint) {
+      assert.equal(music.currentId, PUB_MUSIC);
+      assert.equal(made[0].loop, false);
+      assert.equal(music.introTime, 14);
+      made[0].ended = true;
+      music.update(0.1);
+      music.update(3);
+    }
+    const loop = made.at(-1);
+    assert.equal(music.currentId, exploration);
+    assert.equal(loop.url, "./assets/audio/music/" + exploration + ".mp3");
+    assert.equal(loop.currentTime, 0);
+    assert.equal(loop.loop, true);
+    assert.equal(music.introTime, null);
+    loop.currentTime = 99;
+    music.update(4);
+    music.update(4);
+    assert.equal(loop.volume, 0.68);
+    assert.equal(made.at(-1), loop);
+    music.setMuted(true);
+    assert.equal(loop.paused, true);
+    music.setMuted(false);
+    assert.equal(loop.paused, false);
+    assert.equal(loop.currentTime, 99);
+  }
+});
+
+test("in-place Continue carries music through stairs but a fresh launch releases the old player", () => {
+  const enter = createDungeonPlayer(() => setup().music);
+  const title = enter("lab", TRACKS, false);
+  title.music.play("b");
+  title.music.unlock();
+  startRegionMusic(title.music, { musicPlaylist: ["a"] });
+  const next = enter("lab", TRACKS, true);
+  assert.equal(next.music, title.music);
+  assert.equal(next.music.currentId, "a");
+  const fresh = enter("lab", TRACKS, false);
+  assert.notEqual(fresh.music, next.music);
+  assert.equal(fresh.continuing, false);
+});
+
+test("a short pub scene hands off once, and Sillywood still rotates normally in the forest", () => {
+  const { tracks } = JSON.parse(readFileSync("assets/audio/music/manifest.json", "utf8"));
+  const made = [];
+  const music = createMusic({ tracks, storage: null, audioFactory() {
+    const audio = { play() {}, pause() {} };
+    made.push(audio);
+    return audio;
+  } });
+  const room = companyRooms.wild_halls;
+  startRegionMusic(music, room, openingMusic(room));
+  // The opening scene can finish before the intro song does.
+  music.playlist(room.musicPlaylist);
+  assert.equal(music.currentId, exploration);
+  assert.equal(music.introTime, null);
+  assert.equal(made.at(-1).loop, true);
+  const forest = companyRooms.dry_forest;
+  startRegionMusic(music, forest);
+  assert.ok(forest.musicPlaylist.includes(exploration));
+  for (const id of forest.musicPlaylist) {
+    assert.equal(music.currentId, id);
+    assert.equal(made.at(-1).loop, false);
+    made.at(-1).ended = true;
+    music.update(0.1);
+    music.update(3);
+  }
+  assert.equal(music.currentId, forest.musicPlaylist[0]);
 });

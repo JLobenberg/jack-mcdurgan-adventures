@@ -8,7 +8,7 @@ export const PROLOGUE_START = "wild_halls";
 const dungeon = { id: "wild_grove", style: "wild", completion: "wild_crossed" };
 function clearing(id, name, w, h, north, south, objectives) {
   const doors = { ...(north && { north }), ...(south && { south }) };
-  const r = site("wild_" + id, w, h, playlists.woods, doors, south ? "south" : "north", dungeon);
+  const r = site("wild_" + id, w, h, playlists.dungeon, doors, south ? "south" : "north", dungeon);
   return Object.assign(r, { name, objectives, cast: [], keepEncounter: true, clearMessage: "The northern path is clear." });
 }
 function copse(r, ...points) {

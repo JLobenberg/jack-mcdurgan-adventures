@@ -13,6 +13,7 @@ export const PUB_MUSIC = "mr-farty-pants-magnificent-entrance-take-2";
 // Separate takes across the wraparound too. The pub theme is reserved for the opening and taverns.
 export const playlists = {
   tavern: [PUB_MUSIC],
+  dungeon: [woods2],
   clearing: [roads, valley2, woods, hills2, valley, hills, woods2],
   valley: [valley, roads, hills, woods2, valley2, woods, hills2],
   woods: [woods, roads, woods2, hills],

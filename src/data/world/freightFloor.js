@@ -4,7 +4,7 @@ import { playlists } from "../music.js";
 import { site } from "./sites.js";
 
 export function freightFloor(number,name,w,h,x,y,chambers,passages) {
-  const r=site("uw_"+number,w,h,playlists.brewery,{},null,
+  const r=site("uw_"+number,w,h,playlists.dungeon,{},null,
     {id:"underworks",style:"cellar",completion:"uw_complete"});
   const plan={doors:{},number,chambers:[],passages:[],fixtures:[],pipes:[],carts:[]};
   Object.assign(r,{name,plan,playerStart:{x,y},props:[],barriers:[],lights:[],rules:[],emitters:[],
