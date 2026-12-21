@@ -6,7 +6,7 @@ Room travel and reloads use the same slot and route. Save Game commits
 progress to that slot. Returning to the title without saving leaves
 the named save alone.
 
-Development → Test Campaign 2 runs the previous Adventure, including
+Development → Test Campaigns → Test Campaign 2 runs the previous Adventure, including
 Root Cellar V2. Use `?campaign=test2&skiptitle=1` for direct access.
 Its independent keys are `jack-mcdurgan.save.v1.test2` and
 `jack.play.test2.0`. Both development campaigns save on room arrivals
@@ -14,7 +14,7 @@ and allow confirmed reset of their own data only.
 
 ## Test Campaign 3
 
-Open Development → Test Campaign 3. The direct link
+Open Development → Test Campaigns → Test Campaign 3. The direct link
 `?campaign=test3&skiptitle=1` resumes the test campaign or starts at the pub
 if no checkpoint exists. New Game asks for confirmation before reset.
 
@@ -69,14 +69,14 @@ to check leads. Neither quest changes a door condition or the ending.
 
 ## A Matter of Taste · Test Campaign 3 only
 
-Development → Tasting Vault · Practice starts at the Dry Tap with both
+Development → Quest & Systems → Tasting Vault · Practice starts at the Dry Tap with both
 companions and the freight road available. Its URL is
 `?campaign=test3&slice=taste&skiptitle=1`. Progress stays in the tab under
 `jack.play.test3.taste`. Reload during play to resume. Start Practice
 again from the menu for a clean run. The healing lesson is skipped in
 this seed so it won't interrupt the duel.
 
-For normal progression, use Development → Test Campaign 3. Once Farty
+For normal progression, use Development → Test Campaigns → Test Campaign 3. Once Farty
 joins, speak to either brewer at the east table, including after supper.
 Declining leaves the offer available. The usual requirements for freight
 still apply. Get Granny’s recipe, visit the mayor, then collect the hops

@@ -90,44 +90,89 @@ test("a named Adventure always opens its slot list, even when another campaign w
   assert.equal(menu.view().screen, "campaign");
 });
 
-test("Development groups only dungeons and keeps nested Continue, erase and Back behavior", async () => {
-  const {CAMPAIGNS} = await import("../src/data/campaigns.js");
-  const {listSaves,saveKey} = await import("../src/save/save.js");
-  const storage={getItem:k=>k===saveKey("sandbox") ? JSON.stringify({v:2,room:"lab_prep"}) : null};
-  const menu = createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
-  assert.deepEqual(menu.view().items,["Start the Adventure","Dungeon Smash","Development","Options","How to Play"]);
-  assert.equal(menu.pick(1),"new:smash");
-  menu.pick(2);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test · Brewhand Pilot","4-Axis Combat","Test Campaign 2","Test Campaign 3","Test Dungeons","Wild Labyrinth","Tasting Vault · Practice","Back"]);
-  assert.equal(menu.pick(7),"taste");
-  assert.equal(menu.pick(6),"new:labyrinth");
-  assert.equal(menu.pick(3),"new:test2");
-  assert.equal(menu.pick(4),"new:test3");
-  assert.equal(menu.pick(1),"new:brewhand-pilot");
-  assert.equal(menu.pick(2),"new:ranged-aim-test");
-  menu.pick(5);
-  assert.equal(menu.view().screen,"dungeons");
-  assert.deepEqual(menu.view().items,["Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar",
-    "Receiving Dock","Combat Test · Labyrinth Fork","Type 1 · Shortcut Loop","Type 2 · Pumpworks",
-    "Type 3 · Guardian Route","Dungeon Crawl","Dungeon Crawl V2 · Forgotten Underworks","Root Cellar V2","Original Labyrinth","Back"]);
-  menu.pick(1);
-  assert.equal(menu.pick(0),"continue:sandbox");
-  menu.pick(1);
-  assert.equal(menu.pick(1),"erase:sandbox");
-  menu.back();
-  assert.equal(menu.view().screen,"dungeons");
-  assert.equal(menu.view().selected,1);
-  for (const [i,id] of [[2,"labyrinth"],[3,"cellar"],[4,"dock"],[5,"brewhand-fork"],
-    [6,"dungeon-type-1"],[7,"dungeon-type-2"],[8,"dungeon-type-3"],[9,"dungeon-crawl"],[10,"dungeon-crawl-v2"],[11,"root-cellar-v2"]]) {
-    assert.equal(menu.pick(i),"new:"+id);
-    assert.ok(CAMPAIGNS.find(c=>c.id===id).sessionOnly);
+function pickLabel(menu, label) {
+  const row = menu.view().items.indexOf(label);
+  assert.notEqual(row, -1, label);
+  return menu.pick(row);
+}
+
+const groups = {
+  "Test Campaigns": ["test", "test2", "test3"],
+  Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
+    "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"],
+  Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
+  "Quest & Systems": ["taste"]
+};
+
+test("every Development launch has one category and its original action", async () => {
+  const { CAMPAIGNS } = await import("../src/data/campaigns.js");
+  const { listSaves } = await import("../src/save/save.js");
+  const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, null), slotCampaign: "adventure" });
+  assert.deepEqual(menu.view().items, ["Start the Adventure", "Dungeon Smash", "Development", "Options", "How to Play"]);
+  assert.equal(menu.pick(0), "slots");
+  assert.equal(menu.pick(1), "new:smash");
+  pickLabel(menu, "Development");
+  assert.deepEqual(menu.view().items, [...Object.keys(groups), "Back"]);
+  const launches = [];
+  for (const [folder, ids] of Object.entries(groups)) {
+    pickLabel(menu, folder);
+    const v = menu.view();
+    assert.equal(v.big, folder);
+    assert.ok(v.scrollItems);
+    assert.equal(v.selected, 0);
+    const labels = ids.map(id => id === "taste" ? "Tasting Vault · Practice" : CAMPAIGNS.find(c => c.id === id).label);
+    assert.deepEqual(v.items, [...labels, "Back"]);
+    ids.forEach((id, row) => {
+      const action = menu.pick(row);
+      assert.equal(action, id === "taste" ? "taste" : "new:" + id);
+      launches.push(action);
+    });
+    menu.move(1);
+    assert.equal(menu.view().items[menu.view().selected], "Back");
+    menu.pick();
+    assert.equal(menu.view().items[menu.view().selected], folder);
   }
-  assert.equal(menu.pick(12),"new:labyrinth-legacy");
-  menu.pick(13);
-  assert.equal(menu.view().screen,"development");
-  assert.equal(menu.view().items[menu.view().selected],"Test Dungeons");
+  const expected = CAMPAIGNS.filter(c => c.development).map(c => "new:" + c.id);
+  assert.deepEqual(launches.sort(), [...expected, "taste"].sort());
   menu.back();
-  assert.equal(menu.view().screen,"main");
+  assert.equal(menu.view().items[menu.view().selected], "Development");
+});
+
+test("saved tests retain Continue, protected reset and focus while temporary launches ignore stale saves", async () => {
+  const { CAMPAIGNS } = await import("../src/data/campaigns.js");
+  const { listSaves } = await import("../src/save/save.js");
+  const storage = { getItem: () => JSON.stringify({ v: 2, room: "wild_gate" }) };
+  const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure", lastId: "test3" });
+  assert.equal(menu.pick(), "slots");
+  assert.equal(menu.pick(1), "new:smash");
+  pickLabel(menu, "Development");
+  for (const [folder, ids] of Object.entries(groups)) {
+    pickLabel(menu, folder);
+    ids.forEach((id, row) => {
+      if (id === "taste") return assert.equal(menu.pick(row), "taste");
+      if (CAMPAIGNS.find(c => c.id === id).sessionOnly) return assert.equal(menu.pick(row), "new:" + id);
+      menu.pick(row);
+      assert.equal(menu.pick(), "continue:" + id);
+      menu.back();
+      assert.equal(menu.view().selected, row);
+      menu.pick();
+      pickLabel(menu, "New Game");
+      assert.equal(menu.view().selected, 0);
+      assert.equal(menu.view().items[0], "Keep my progress");
+      assert.equal(menu.pick(1), "erase:" + id);
+      menu.back();
+      assert.equal(menu.view().big, folder);
+      assert.equal(menu.view().selected, row);
+    });
+    menu.back();
+    assert.equal(menu.view().items[menu.view().selected], folder);
+  }
+});
+
+test("Development hides empty categories and Practice without Test Campaign 3", () => {
+  const menu = createTitleMenu({ campaigns: [{ ...C(false)[0], development: true }] });
+  pickLabel(menu, "Development");
+  assert.deepEqual(menu.view().items, ["Test Campaigns", "Back"]);
 });
 
 test("Wild Labyrinth always starts in the Halls, even with stale save data", async () => {
@@ -141,8 +186,8 @@ test("Wild Labyrinth always starts in the Halls, even with stale save data", asy
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.move(2);
   menu.pick();
-  menu.pick(5);
-  menu.select(2);
+  pickLabel(menu, "Dungeons");
+  menu.select(menu.view().items.indexOf("Wild Labyrinth"));
   assert.equal(menu.view().items[menu.view().selected], "Wild Labyrinth");
   assert.equal(menu.pick(), "new:labyrinth");
   const shortcut = campaignById("labyrinth");
@@ -178,9 +223,9 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   const storage = { getItem: () => JSON.stringify({ v: 2, room: "dry_vault" }) };
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.pick(2);
-  menu.pick(5);
+  pickLabel(menu, "Dungeons");
   assert.equal(menu.view().items.filter(label => label === "Root Cellar").length, 1);
-  assert.equal(menu.pick(3), "new:cellar");
+  assert.equal(pickLabel(menu, "Root Cellar"), "new:cellar");
   const c = campaignById("cellar");
   assert.ok(c.development && c.sessionOnly);
   const hall = companyRooms[c.start], story = createStory(c.initial);

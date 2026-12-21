@@ -1,9 +1,9 @@
 # Dungeon testing
 
-Open **Development → Dungeon Sandbox**. The existing Test Campaign and Combat
-Test are in the same menu. Adventure uses its original named slots. The sandbox
-uses `jack-mcdurgan.save.v1.sandbox` and a separate tab session. Use Save Game,
-F9 or Save and exit for durable progress. Travel checkpoints alone are temporary.
+Open **Development → Dungeons → Dungeon Sandbox**. Adventure uses its original
+named slots. The sandbox uses `jack-mcdurgan.save.v1.sandbox` and a separate
+tab session. Use Save Game, F9 or Save and exit for durable progress. Travel
+checkpoints alone are temporary.
 
 ## Play route
 
@@ -58,7 +58,7 @@ and save pipeline. Only the sandbox injects the developer panel. Run
 
 ## The Forgotten Underworks
 
-Start **Development → Test Dungeons → Dungeon Crawl V2 · Forgotten Underworks**
+Start **Development → Dungeons → Dungeon Crawl V2 · Forgotten Underworks**
 or open [a fresh run](https://jlobenberg.github.io/jack-mcdurgan-adventures/?campaign=dungeon-crawl-v2&newgame=1).
 The original Dungeon Crawl remains a separate benchmark. This run uses the
 per-tab session only. A refresh resumes it. Returning to title or choosing
@@ -117,10 +117,11 @@ visited chambers. The survey desk adds documented areas on each floor.
 
 ## Wild Labyrinth V2
 
-New Adventure slots enter `wild_halls` after the pub scene. Development →
-Wild Labyrinth starts at the awakening chamber with a separate temporary
-session. Preserve the seven old Wild room IDs for existing slots and the
-Fork combat test. Both versions use the same Valley reveal and meadow.
+New Adventure slots enter `wild_halls` after the pub scene.
+Development → Dungeons → Wild Labyrinth starts at the awakening chamber
+with a separate temporary session. Preserve the seven old Wild room IDs
+for existing slots and the Fork combat test. Both versions use the same
+Valley reveal and meadow.
 
 The two maps in `src/data/world/wildHalls.js` share the floor compiler,
 survey, collision, regional encounters, checkpoints and machinery with
@@ -149,7 +150,7 @@ after reading the survey. Hidden rooms appear only after a visit.
 The 104 × 88 upper plan retains the prototype anchors. The Depths are
 72 × 56. Old Depths saves resume at the new landing. Incomplete legacy
 torch and bell sequences restart. Completed locks and seals carry over.
-Development → Test Dungeons → Original Labyrinth runs the earlier layout
+Development → Dungeons → Original Labyrinth runs the earlier layout
 in a temporary session. Neither development route uses named slots.
 
 The two floors use the existing Underworks masonry, doors, plinths,
@@ -162,7 +163,7 @@ per-barrel rolls are stored in the normal story save. See
 
 ## Root Cellar V2
 
-Open **Development → Test Dungeons → Root Cellar V2** or use
+Open **Development → Dungeons → Root Cellar V2** or use
 `?campaign=root-cellar-v2&newgame=1`. This session-only preview owns
 the cellar, Rotten Woods and Receiving Dock. The village exit is disabled.
 Restart from pause to clear the temporary run, including both adjoining areas.

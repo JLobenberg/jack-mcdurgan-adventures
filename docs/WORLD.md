@@ -31,10 +31,11 @@ Field hints allow movement and dodging. K, a held A or the Skip button
 dismisses a hint. The journal keeps discovered pages. Healing waits for a
 safe victory after injury. The optional pack and hints never gate the route.
 
-For a temporary test run choose **Development → Wild Labyrinth**.
-This starts at the grove with movement enabled, skipping the pub and wake-up.
+For a temporary test run choose **Development → Dungeons → Wild Labyrinth**.
+This starts in the Halls with movement enabled, skipping the pub and wake-up.
 Travel keeps a separate tab checkpoint, including beyond the gate. Saving is
-disabled. Exit to Main Menu discards this run. Relaunching starts at the grove.
+disabled. Exit to Main Menu discards this run. For the grove,
+choose **Development → Dungeons → Original Labyrinth**.
 
 The hood and amber glow are temporary canvas effects. The vessel carving,
 traveler’s cart and pack, brass handle, threshold and Guardian reuse existing
@@ -66,7 +67,7 @@ Neither of these side quests is required for the search.
   logging camp to the shrine, or follow the carts northeast to the stone road.
   A smaller mushroom path rejoins the road. A spur south of the barrels
   leads to an iron band. Four groups have separate persistent victory flags.
-For direct testing, choose **Development → Root Cellar** or open
+For direct testing, choose **Development → Dungeons → Root Cellar** or open
 `?campaign=cellar&newgame=1`. Each launch starts in the flooded entrance
 hall with the party, a Wooden Tankard, two pretzels and brewing supplies.
 Room travel uses a temporary checkpoint. Leaving for the main menu discards
