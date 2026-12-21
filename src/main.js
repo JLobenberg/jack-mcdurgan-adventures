@@ -85,8 +85,9 @@ if (newGame) {
 }
 const permanent = newGame ? null : saves?.read();
 const session = createSession(campaign.id + "." + (saves?.id || 0), permanent?.runId);
-const resume = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.read() : null;
-const rawSave = resume?.save ?? permanent;
+const playback = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
+const resume = playback?.checkpoint;
+const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
 function beginSession() {
   if (!resume) session.clear();
   const url = new URL(location.href);
@@ -517,6 +518,10 @@ function leave(url, stayFaded, to) {
 }
 function goToRoom(to) {
   if (leaving) return;
+  if (adventure && !saves.read()) {
+    flash("Save changed or unavailable. Check your slot on the title screen.", 4500);
+    return;
+  }
   // Apply destination effects only to the outgoing save. Failed writes leave the current room intact.
   const nextStory = createStory();
   nextStory.load(story.toJSON());

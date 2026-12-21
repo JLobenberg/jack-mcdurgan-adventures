@@ -93,6 +93,14 @@ export function checkpointBattle(state, story, destination) {
   enterPatrolArea(state.room, destination, story);
   if (state.room.keepEncounter && state.room.id !== destination.id) {
     const hp = Object.fromEntries(state.enemies.filter(e=>!e.ordinary).map(e=>[hpFlag(state.room,e),Math.max(0,e.hp)]));
+    // A retry resets the wave counter. Forget any reinforcements saved
+    // on an earlier retreat that haven't arrived in this attempt.
+    for (const wave of state.waves.list.slice(state.waves.next)) {
+      for (const enemy of wave.enemies) {
+        const key = hpFlag(state.room, enemy);
+        if (typeof story.get(key) === "number") hp[key] = false;
+      }
+    }
     story.apply(hp);
   }
   if (!destination?.keepEncounter) return {};

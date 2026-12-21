@@ -310,8 +310,12 @@ test("travel checkpoints are isolated by slot and run and discard leaves the exp
   assert.deepEqual(session.read().save.story.flags, next.story.flags);
   assert.equal(session.read().introTime, 23);
   assert.equal(createSession("adventure.2", "a", storage).read(), null);
-  assert.equal(createSession("adventure.1", "replacement", storage).read(), null);
+  const replacement = createSession("adventure.1", "replacement", storage);
+  assert.equal(replacement.read(), null);
+  assert.deepEqual(replacement.inspect(), { checkpoint: null, replaced: true });
+  assert.equal(session.inspect().replaced, false);
   session.clear();
+  assert.deepEqual(replacement.inspect(), { checkpoint: null, replaced: false });
   assert.equal(session.read(), null);
   assert.ok(original);
   assert.deepEqual(durable.read(), original);

@@ -38,8 +38,8 @@ export function restoreState(state, data) {
   restorePatrol(state, data);
   // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
   for (const wave of state.waves.list) {
-    // A retreat after a retry can leave old reinforcement HP in the checkpoint.
-    if (wave.reservePosts && state.enemies.some(e => data.enemies[e.id] !== 0)) break;
+    // Older retreat checkpoints may include reinforcements alongside a live first wave.
+    if (state.room.keepEncounter && state.enemies.some(e => !e.ordinary && data.enemies[e.id] !== 0)) break;
     if (!wave.enemies.some(e => Object.hasOwn(data.enemies, e.id))) break;
     state.enemies.push(...waveEnemies(wave,state));
     state.waves.next += 1;

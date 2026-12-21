@@ -5,15 +5,21 @@ export function createSession(id, runId, storage) {
   function access() {
     return storage ?? window.sessionStorage;
   }
+  // A missing checkpoint can fall back to the named save. A checkpoint
+  // from a different run must never start the replacement adventure.
+  function inspect() {
+    let entry;
+    try {
+      entry = JSON.parse(access().getItem(key));
+    } catch {
+      entry = null;
+    }
+    const replaced = !!entry && entry.runId !== runId;
+    return { checkpoint: replaced ? null : entry, replaced };
+  }
   return {
-    read() {
-      try {
-        const entry = JSON.parse(access().getItem(key));
-        return entry && entry.runId === runId ? entry : null;
-      } catch {
-        return null;
-      }
-    },
+    inspect,
+    read: () => inspect().checkpoint,
     write(save, introTime) {
       if (!save) return false;
       try {

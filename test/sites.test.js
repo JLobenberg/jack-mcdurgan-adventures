@@ -1,4 +1,4 @@
-import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
+import { checkpointBattle, installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
 import { countOf, addItem, useItem, BACKPACK_FULL_MESSAGE } from "../src/sim/inventory.js";
 import { guardCapacity } from "../src/sim/attacks.js";
 import { stepHazards } from "../src/sim/hazards.js";
@@ -9,7 +9,7 @@ import { site, battle } from "../src/data/world/sites.js";
 import { createState, restoreState, restoreVictories, respawn } from "../src/sim/state.js";
 import { stepWaves, WAVE_DELAY } from "../src/sim/waves.js";
 import { createStory } from "../src/story/story.js";
-import { makeSave, sanitizeSave } from "../src/save/save.js";
+import { makeSave, makeTransitionSave, sanitizeSave } from "../src/save/save.js";
 import { companyRooms } from "../src/data/company.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
@@ -38,6 +38,49 @@ test("a cleared site stays empty across travel, retries and slot reload", () => 
 });
 
 const defs = indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")), "props");
+
+test("old Vat Floor checkpoints cannot bring reinforcements into a live first wave", () => {
+  const room = companyRooms.dry_vats;
+  const original = createState(room, defs);
+  const save = makeSave(original, createStory());
+  Object.assign(save.enemies, { porter: 0, keg: 1 });
+  const state = createState(room, defs);
+  restoreState(state, sanitizeSave(save, room, 5));
+  assert.deepEqual(state.enemies, original.enemies);
+  assert.equal(state.waves.next, 0);
+});
+
+for (const [id, exit] of [["dry_vats", "dry_root"], ["dry_fields", "dry_village"]]) {
+  test(`${id} forgets the previous attempt's reinforcements after a retry and retreat`, () => {
+    const props = { ...defs, ...indexDefs(JSON.parse(readFileSync("assets/buildings/manifest.json")), "buildings") };
+    const room = companyRooms[id], outside = createState(companyRooms[exit], props);
+    const story = createStory();
+    let state = createState(room, props);
+    function retreat() {
+      checkpointBattle(state, story, outside.room);
+      const save = makeTransitionSave(outside, story, { room:id, ...room.playerStart });
+      save.enemies = checkpointBattle(outside, story, room);
+      state = createState(room, props);
+      restoreState(state, sanitizeSave(save, room, 5));
+    }
+    const first = state.enemies.length;
+    for (const e of state.enemies) e.hp = 0;
+    for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
+    state.enemies[first].hp = 0;
+    retreat();
+    assert.equal(state.enemies[first].hp, 0, "normal retreats preserve progress");
+    respawn(state);
+    if (id === "dry_fields") {
+      for (const e of state.enemies) e.hp = 0;
+      stepWaves(state); // Leave while the warning is still showing.
+    }
+    retreat();
+    assert.equal(state.enemies.length, first);
+    for (const e of state.enemies) e.hp = 0;
+    for (let i = 0; i <= WAVE_DELAY; i++) stepWaves(state);
+    assert.ok(state.enemies[first].hp > 0);
+  });
+}
 
 test("Root Cellar search requires the vent before drainage and both waves before the vault", () => {
   let story = createStory();
