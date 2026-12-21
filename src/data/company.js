@@ -1,3 +1,4 @@
+import { addDetours } from "./world/detours.js";
 import { prologue } from "./world/prologue.js";
 import { rootCellar } from "./world/rootCellar.js";
 import { rottenWoods } from "./world/woods.js";
@@ -62,13 +63,12 @@ meadow.encounterSight = 11;
 encounter(meadow, [{ kind: "chicken", id: "poultry", x: 16, y: 12 }], "co_first");
 meadow.interactables = ROOMS.dry_meadow.interactables;
 link(meadow, "north", road, "south", "co_affliction", "Meet the fellow searching the bushes at the bend.");
-link(meadow, "west", garden, "east", "co_gravy", "Deal with that chicken first.");
+link(meadow, "west", garden, "east", "co_affliction", "Meet Melvin at the bushes first.");
 link(garden, "east", meadow, "west");
 garden.interactables = ROOMS.dry_garden.interactables
   .filter((i) => i.id === "dry-meadow-road")
   .map((i) => ({ ...i, dialogue: "company-road" }));
-frameValley(garden, { east: true });
-garden.terrain.rows = garden.terrain.rows.map((row, y) => (y < 5 ? row.replaceAll("p", "g") : row));
+frameValley(garden, { east: true, north: true });
 
 road.terrain.rows = Array.from({ length: 22 }, (_, y) => {
   const center = 16 + Math.round(2 * Math.sin((y * Math.PI) / 10));
@@ -86,7 +86,7 @@ for (let i = 0; i < 9; i++)
     );
     if (i % 2) road.props.push(prop(i % 3 ? "rock-moss-small-b" : "rock-moss-large-b", root + side * 3, 3.7 + i * 2));
   }
-frameValley(road, { north: true, south: true });
+frameValley(road, { west: true, north: true, south: true });
 road.encounterSight = 13;
 encounter(
   road,
@@ -205,6 +205,7 @@ function interior(id, x, y, inn) {
 }
 interior("dry_tap", 14, 14, true);
 interior("dry_office", 15, 7, false);
+addDetours(meadow, garden, road, village);
 // Apply woodland variants only to the new rooms. Custom scenery can
 // override the base rock footprint in sim/props.js.
 for (const r of prologue(meadow)) {

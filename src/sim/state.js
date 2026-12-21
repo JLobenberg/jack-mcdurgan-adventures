@@ -50,7 +50,8 @@ export function restoreState(state, data) {
 export function restoreVictories(state, story) {
   if (!state.room.dungeon && !state.room.id.startsWith("dry_")) return;
   if (story && state.room.clearFlag) state.cleared = !!story.get(state.room.clearFlag);
-  if (state.cleared) {
+  if (story && state.room.encounterWhen) state.awaitingEncounter = !story.get(state.room.encounterWhen);
+  if (state.awaitingEncounter || state.cleared) {
     state.enemies = [];
     state.waves.next = state.waves.list.length;
     return;

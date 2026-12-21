@@ -57,11 +57,12 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
     };
     const forest = wooded(room.id);
     const decals = cellar ? env.spills : forest ? [] : env.blooms;
-    const extras = [cellar ? null : env.grass, room.bridge ? env.paving : null, ...decals];
+    const extras = [cellar ? null : env.grass, room.bridge ? env.paving : null, ...decals, ...(room.ruts ? env.ruts : [])];
     Promise.all([
       load(cellar ? env.floorUrl : atlasUrl),
       ...extras.map((url) => url && load(url).catch(() => null))
     ]).then(([img, grass, paving, ...marks]) => {
+      const ruts = marks.splice(decals.length);
       const roads = forest && grass && woodlandRoads(img);
       for (let y = 0; y < grid.h; y++) {
         for (let x = 0; x < grid.w; x++) {
@@ -94,6 +95,10 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
           } else stamp(img, col, row);
         }
       }
+      room.ruts?.forEach(([x,y], i) => {
+        const track = ruts[i % ruts.length];
+        if (track) ctx.drawImage(track, x * TILE, y * TILE);
+      });
       paintEdges(ctx, room);
       texture.needsUpdate = true;
       if (room.edges) {

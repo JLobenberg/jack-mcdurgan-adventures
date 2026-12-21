@@ -195,7 +195,8 @@ if (sandbox) {
   state.player.invulnerable = !!story.get("lab_immune");
   if (!loaded) supply(state.player.inventory);
 }
-if (room.dungeon) installMechanisms(state,story);
+const mechanisms = room.dungeon || room.mechanisms;
+if (mechanisms) installMechanisms(state,story);
 if (loaded) restoreState(state, loaded); // after the mug tier, so the saved fill is clamped to the right capacity
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
@@ -799,6 +800,7 @@ function roomFeedback(dt) {
   else if (cleared && !wasCleared) { hud.say("DUNGEON CLEARED\nThe gate grinds open", 4500); flash("The clear gate is open"); }
   wasCleared = cleared;
   if (!cleared && !pauseOpen && !leaving) for (const c of room.cues || []) {
+    if (!story.matches(c.when)) continue;
     const here = inZone(state.player, c);
     if (here && !cueInside.has(c.id) && !cueDone.has(c.id)) { cueDone.add(c.id); hud.say(padMode ? c.pad : c.keys, 5200); }
     if (here) cueInside.add(c.id); else cueInside.delete(c.id);
@@ -845,7 +847,7 @@ function frame(now) {
   freeze -= stopped;
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => {
-    if (room.dungeon && !state.player.defeated) tickMechanisms(state,story);
+    if (mechanisms && !state.player.defeated) tickMechanisms(state,story);
     step(state, actions.consume(held), dt);
   });
 

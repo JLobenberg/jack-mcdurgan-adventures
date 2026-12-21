@@ -1,3 +1,5 @@
+import { worldMap } from "../src/ui/maps.js";
+import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
 import { memoryBeat, memoryEnd } from "../src/render/melvinMemory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -495,5 +497,110 @@ test("the flashback cues fire once even when a frame spans the entire keg drop",
       sounds.push(...memoryBeat(frame / fps, (frame - 1) / fps).sounds);
     }
     assert.deepEqual(sounds, ["thought", "thump", "clink"]);
+  }
+});
+
+
+function converse(room, story, id, choice) {
+  const dialogue = createDialogue({ conversations: room.conversations, story });
+  assert.ok(dialogue.open(id));
+  while (dialogue.isOpen) {
+    dialogue.update(60);
+    if (dialogue.choosing) {
+      assert.ok(Number.isInteger(choice));
+      dialogue.chooseIndex(choice);
+    } else dialogue.advance();
+  }
+}
+
+test("orchard loop opens after Melvin and the hens, preserves the bridge encounter and cache", () => {
+  const story = createStory({ co_pint:true, co_wake:true, co_chicken:true, co_leaf:true,
+    co_first:true, co_gravy:true, visited_dry_orchard:true });
+  const west = companyRooms.dry_arrival.exits.find(e => e.id === "west");
+  assert.ok(!story.matches(west.when));
+  story.apply({co_affliction:true});
+  assert.ok(story.matches(west.when));
+  const meadow = visit(START, story);
+  meadow.move(8,11);
+  meadow.hear("orchard_hint");
+  const garden = visit("dry_orchard", story);
+  installMechanisms(garden.state,story);
+  const activate = (s,id) => useDevice(s,story,s.interactables.find(i => i.id === id));
+  activate(garden.state,"latch");
+  activate(garden.state,"cache");
+  assert.equal(story.get("orchard_gate"),false);
+  assert.equal(story.get("orchard_cache"),false);
+  assert.equal(worldMap(story,"dry_crossing").roads.length,0);
+  garden.win();
+  activate(garden.state,"cache");
+  activate(garden.state,"latch");
+  const back = visit("dry_orchard",story,makeSave(garden.state,story));
+  installMechanisms(back.state,story);
+  assert.ok(back.state.opened.has("orchard_cache"));
+  assert.equal(activate(back.state,"cache"),"Already collected");
+  assert.equal(story.get("hops"),1);
+  assert.equal(back.state.enemies.length,0);
+  assert.equal(worldMap(story,"dry_crossing").roads.length,1);
+  const road = visit("dry_crossing",story);
+  const north = road.state.room.exits.find(e => e.id === "north");
+  road.move(3,11);
+  road.hear("walk");
+  assert.ok(!story.matches(north.when));
+  road.win();
+  road.hear("assist");
+  assert.ok(story.matches(north.when));
+});
+
+test("cart can be pried or broken, pays once and adds one exchange at the pub", () => {
+  for (const pry of [true,false]) {
+    const story = createStory({co_walk:true,co_help:true,co_assist:true});
+    const {state} = visit("dry_crossing",story);
+    installMechanisms(state,story);
+    const read = () => converse(state.room,story,"cart");
+    read();
+    assert.equal(story.get("cart_note"),false);
+    if (pry) useDevice(state,story,state.interactables.find(i => i.id === "cargo"));
+    else state.targets.find(t => t.id === "cargo").hp = 0;
+    tickMechanisms(state,story);
+    assert.ok(!state.interactables.some(i => i.id === "cargo"));
+    read();
+    const restored = visit("dry_crossing",story,makeSave(state,story));
+    assert.ok(restored.state.gates.find(g => g.id === "cargo").open);
+    read();
+    assert.equal(story.get("hops"),2);
+    assert.equal(story.get("water"),2);
+    const pub = visit("dry_tap",story);
+    pub.move(12,8);
+    pub.hear("publican");
+    pub.hear("delivery");
+    const again = visit("dry_tap",story);
+    again.move(12,8);
+    assert.ok(!again.dialogue.isOpen);
+  }
+});
+
+test("Kit accepts a return after declining and pays the agreed reward once across saves", () => {
+  for (const choice of [0,1]) {
+    const story = createStory({co_assist:true,co_affliction:true,co_walk:true,co_first:true,co_chicken:true});
+    const village = visit("dry_village",story);
+    const objective = () => companyObjective(story,"dry_village").text;
+    const task = objective();
+    const talk = i => converse(village.state.room,story,"garden_farmer",i);
+    talk(2);
+    village.director.update(.1);
+    assert.equal(village.state.enemies.length,0);
+    assert.equal(story.get("farm_help"),false);
+    talk(choice);
+    village.director.update(.1);
+    assert.equal(village.state.enemies.length,2);
+    assert.equal(objective(),task);
+    village.win();
+    const back = visit("dry_village",story,makeSave(village.state,story));
+    assert.equal(back.state.enemies.length,0);
+    talk();
+    talk();
+    assert.equal(story.get("garden_pretzels"),choice ? false : 2);
+    assert.equal(story.get("garden_foam"),choice ? 2 : false);
+    assert.equal(objective(),task);
   }
 });

@@ -34,6 +34,17 @@ export const lastPint = [
 ];
 
 export const lines = {
+  orchard_hint: [
+    ["Melvin", "Village is north. West is the old orchard. We kept provisions there."],
+    ["Jack", "We?"],
+    ["Melvin", "Apparently. I remember hiding the key. Fortunately the gate's only jammed."]
+  ],
+  delivery: [
+    ["Jack", "Found Nell's cart tipped over by the bridge. She left this."],
+    ["Publican", "‘Keep my glass out.’ She writes that on every docket."],
+    ["Jack", "Where's her glass?"],
+    ["Publican", "You're leaning on it."]
+  ],
   wild_pint: [
     ["Jack", "Three men it took to get that horse out of the snug. And who got him in there in the first place?"],
     ["Jack", "Jack McDurgan. Single-handed."],

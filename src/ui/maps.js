@@ -80,6 +80,7 @@ export function worldMap(story, id) {
   const roads = [];
   for (const node of nodes)
     for (const exit of rooms[node.key].exits) {
+      if (exit.when?.orchard_gate && !story.get("orchard_gate")) continue;
       const dest = nodes.find((n) => n.key === exit.to?.room);
       if (dest && node.key < dest.key) roads.push([node, dest]);
     }

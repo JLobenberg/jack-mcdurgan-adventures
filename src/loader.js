@@ -53,6 +53,7 @@ export async function loadAssetDefs(base = "./assets") {
     propDefs: { ...indexDefs(props, "props", base), ...indexDefs(buildings || {}, "buildings", base) },
     environment: {
       grass: `${batch(1)}/grass-meadows.png`,
+      ruts: ["a", "b"].map(id => `${batch(2)}/tracks/wagon-ruts-ew-${id}.png`),
       blooms: ["wildflowers-a", "wildflowers-c", "clover-b"].map((id) => `${batch(1)}/decals/${id}.png`),
       paving: `${batch(3)}/dirt-to-stone.png`,
       spills: ["ale-spill-a", "beer-foam-b", "cellar-moisture-b"].map((id) => `${batch(5)}/decals/${id}.png`),

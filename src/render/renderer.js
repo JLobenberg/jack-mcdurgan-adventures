@@ -1,4 +1,4 @@
-import { treasureArt } from "./treasure.js";
+import { treasureArt, crateArt } from "./treasure.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
 import { drawFist, handle } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
@@ -162,6 +162,10 @@ export function createRenderer(canvas, room, opts = {}) {
   // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
   const gateMeshes = new Map();
   for (const g of room.gates || []) {
+    if (tilted && g.art === "crate") {
+      gateMeshes.set(g.id, [placeArt(crateArt(), g.x, g.y + g.h/2)]);
+      continue;
+    }
     if (tilted && g.art && scenery[g.art]) {
       gateMeshes.set(g.id,[placeArt(scenery[g.art],g.x,g.y+g.h/2)]);
       continue;

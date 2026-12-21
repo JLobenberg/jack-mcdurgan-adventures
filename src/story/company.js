@@ -21,7 +21,7 @@ const route = [
   ["affliction", "dry_arrival", "Meet the stranger by the bushes east of the bend."],
   ["walk", "dry_crossing", "Follow the north road to Schnitzelfritz."],
   ["assist", "dry_crossing", "Clear the road with Melvin."],
-  ["tap", "dry_village", "Cross the bridge. Find the pub to the west."],
+  ["tap", "dry_village", "Follow the road west to the tankard sign."],
   ["publican", "dry_tap", "Enter the tavern and approach the publican."],
   ["friends", "dry_village", "Follow Eastern Lane to the pies by the cottage."],
   ["business", "dry_office", "Meet Mayor McWuzzle in the office north of the pub."]
@@ -47,7 +47,7 @@ export function companyObjective(story, room, padMode = false) {
   let text = task;
   if (goal !== room) {
     if (room === "dry_office" || room === "dry_tap") text = "Leave by the south door.";
-    if (room === "dry_orchard") text = "Return east to Barstool Meadow.";
+    if (room === "dry_orchard") text = story.get("orchard_gate") ? "North to Bridge Road or east to the meadow." : "Return east to Barstool Meadow.";
     if (room === "dry_arrival") text = "Take the north road with Melvin.";
     if (room === "dry_crossing") text = "Continue north across the bridge.";
     if (room === "dry_village" && goal === "dry_fields") text = "Follow the east road to the farms.";
@@ -95,6 +95,7 @@ export function nextScene(state, story) {
       if (has("co_first") && !has("gravy")) return "gravy";
       if (has("gravy") && !has("leaf") && near(19, 11.25, 3)) return "leaf";
       if (has("leaf") && !has("affliction")) return "affliction";
+      if (has("affliction") && !has("orchard_hint") && near(8, 11, 3)) return "orchard_hint";
       break;
     case "dry_crossing":
       if (!has("walk")) return "walk";
@@ -107,6 +108,7 @@ export function nextScene(state, story) {
       break;
     case "dry_tap":
       if (!has("publican") && near(12, 6, 3.2)) return "publican";
+      if (has("publican") && story.get("cart_note") && !has("delivery") && near(12, 6, 3.2)) return "delivery";
       break;
     case "dry_fields":
       if (has("fields_clear") && has("business") && !has("knocking") &&
@@ -260,6 +262,10 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       }
       if (scene && !dialogue.isOpen) finish();
       if (!scene && !dialogue.isOpen) {
+        if (state.awaitingEncounter && story.get(state.room.encounterWhen)) {
+          state.awaitingEncounter = false;
+          state.enemies = buildEnemies(state.room);
+        }
         const key = nextScene(state, story) || (!holdBanter && roadScene(dt));
         if (key) begin(key);
       }

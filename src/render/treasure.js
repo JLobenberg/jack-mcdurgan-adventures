@@ -42,3 +42,26 @@ export function treasureArt(open) {
   }
   return {id:open?"chest-open":"chest-shut",size:[32,24],url:tile.toDataURL()};
 }
+
+export function crateArt() {
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 16;
+  const ctx = tile.getContext("2d");
+  const ink = "#38201c", oak = "#99522a", edge = "#e29947";
+  function slat(x,y,w,h,color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x,y,w,h);
+  }
+  slat(0,0,16,16,ink);
+  for (let x=1;x<15;x+=3) slat(x,2,2,12,oak);
+  for (let i=2;i<13;i++) {
+    slat(i,i,2,2,edge);
+    slat(i,14-i,2,2,edge);
+  }
+  for (const y of [1,12]) {
+    slat(1,y,14,3,oak);
+    slat(1,y,14,1,edge);
+    for (const x of [2,13]) slat(x,y+1,1,1,ink);
+  }
+  return { id: "crate", size: [16,16], url: tile.toDataURL() };
+}

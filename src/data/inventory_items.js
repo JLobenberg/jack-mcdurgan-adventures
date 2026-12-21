@@ -47,7 +47,7 @@ export const PICKUP_ITEMS = {
 
 // Story counters that dialogue effects can still add to (the toppled cart gives hops and water): the game moves them into the
 // backpack as room allows, so conversations did not have to change.
-export const COUNTER_ITEMS = { hops: "hops", water: "water" };
+export const COUNTER_ITEMS = { garden_pretzels: "pub_pretzel", garden_foam: "fresh_foam_refill", hops: "hops", water: "water" };
 
 // A story flag that hands over a key item (it appears in keyItems with a toast the first time the flag is true).
 export const KEY_ITEM_FLAGS = { dry_key: "master_tap_key", q_woods_key_found: "master_tap_key", q_ledger_found: "mason_ledger" };

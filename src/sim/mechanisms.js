@@ -19,7 +19,7 @@ export function installMechanisms(state, story) {
 
 export function useDevice(state, story, target) {
   const a = target.device;
-  if (!story.matches(a.when)) return "Still locked";
+  if (!story.matches(a.when)) return a.lockedMessage || "Still locked";
   if (a.flag && story.get(a.flag)) return a.item ? "Already collected" : "Already activated";
   if (a.block) {
     const b = a.block, x=b.x+b.dx, y=b.y+b.dy;
@@ -43,9 +43,11 @@ export function tickMechanisms(state, story) {
     if (story.get(t.breakFlag)) t.hp = 0;
     else if (t.hp <= 0) {
       story.apply({[t.breakFlag]:true});
-      state.events.push({type:"mechanism",message:"Passage cleared"});
+      state.events.push({type:"mechanism",message:t.breakMessage || "Passage cleared"});
     }
   }
+  if (state.interactables.some(i => i.hideWhen && story.get(i.hideWhen)))
+    state.interactables = state.interactables.filter(i => !i.hideWhen || !story.get(i.hideWhen));
   for (const p of state.plates) {
     const on = o=>Math.hypot(o.x-p.x,o.y-p.y)<.65;
     if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {
