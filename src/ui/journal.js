@@ -129,7 +129,12 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location, sides = [], local, why, returnText, trackLedger, trackDock, clues: trail = [] } = objective();
+      const { number, title, text, task, test, company, location, sides = [], local, why, returnText, trackLedger, trackDock, clues: trail = [] } = objective();
+      if (test) {
+        el.innerHTML = `<h3>${title}</h3><div class="q"><b>Next step</b><span>${text}</span>
+          ${task ? `<span>${task}</span>` : ""}</div><div class="meta">Hops ${hops} · Water ${water}</div>`;
+        return;
+      }
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"

@@ -55,6 +55,7 @@ import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugD
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
 import { restoreVictories } from "./sim/state.js";
+import { journalStepKey, testJournalGoal } from "./story/journalGuidance.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
 import { balance, settlePayments } from "./sim/market.js";
@@ -243,7 +244,12 @@ Object.assign(conversations, room.conversations);
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
-const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
+const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
+  campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
+const objective = room.cast ? (mode = padMode) => companyObjective(story, room.id, mode) :
+  adventure ? () => dryObjective(story, room.id) :
+    testGoalKind ? (mode = padMode) => testJournalGoal({room,story,kind:testGoalKind,
+      complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
 if (storyRun && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
@@ -275,47 +281,51 @@ let cue = null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
+let journalStamp = journalStepKey(objective?.(false)), journalVersion = story.version;
+let journalTracked = !!story.get("track_nell"), lastBoutClear = false;
+let testJournalIntro = !!testGoalKind && newGame;
 
-// Compare earned clues against this room’s initial state. Loading, opening
-// the journal and re-reading a record never trigger an update.
-const journalChanges = [
-  "co_publican", "co_friends", "co_business", "co_knocking", "co_pipe_lead",
-  "nell_trail", "nell_marks", "root_survey", "root_drain", "root_guardian_key", "root_done", "nell_ledger", "dock_trail"
-].filter(flag => !story.get(flag));
-function updateAdventure(dt) {
-  const obscured = pausedForUI() || !!practice || !!company?.active;
-  chapter.hidden = !!room.cast || obscured;
-  if (chapterVersion !== story.version || chapterPad !== padMode) {
-    chapterPad = padMode;
-    if (room.cast && started) {
-      for (let i = journalChanges.length - 1; i >= 0; i--) {
-        if (!story.get(journalChanges[i])) continue;
-        pendingJournal = true;
-        journalChanges.splice(i, 1);
-      }
-    }
-    chapterVersion = story.version;
-    const goal = objective();
-    const { number, title, text, local, location } = goal;
-    cue = ledgerCue(companyRooms, room, story, goal);
-    if (cue) {
-      needle.hidden = !!cue.search;
-      destination.textContent = cue.search ? "Search this area" : places[cue.room];
-    }
-    const lines = local && campaign.id === "cellar" ? [location, local] : [title, text, local].filter(Boolean);
-    chapter.textContent = room.cast ? lines.join("\n") : `Ch. ${number} · ${title}\n${text}`;
+function updateJournalProgress() {
+  const hidden = pausedForUI() || !!practice || !!company?.active || state.player.defeated;
+  const boutClear = combatPilot && state.enemies.every(e=>e.hp<=0);
+  if (started && objective && (journalVersion !== story.version || lastBoutClear !== boutClear)) {
+    const next = journalStepKey(objective(false));
+    const tracking = !!story.get("track_nell");
+    if (next !== journalStamp && journalTracked === tracking) pendingJournal = true;
+    journalStamp = next;
+    journalVersion = story.version;
+    journalTracked = tracking;
+    lastBoutClear = boutClear;
   }
-  if (!obscured && !state.player.defeated) {
-    if (!endpointShown && story.get("dock_trail")) {
+  if (!hidden) {
+    const shortcut = padMode ? "View" : "Tab";
+    if (storyRun && !endpointShown && story.get("dock_trail")) {
       endpointShown = true;
       pendingJournal = false;
       hud.journalNotice("End of this preview · You can still explore", 4100);
     } else if (pendingJournal) {
       pendingJournal = false;
-      hud.journalNotice("Journal updated · " + (padMode ? "View" : "Tab"), 2600);
+      testJournalIntro = false;
+      hud.journalNotice("Journal updated · " + shortcut, 2600);
+    } else if (testJournalIntro) {
+      testJournalIntro = false;
+      hud.journalNotice("Journal for the next step · " + shortcut, 2600);
     }
   }
-  hud.showJournalNotice(!obscured && !state.player.defeated);
+  hud.showJournalNotice(!hidden);
+}
+
+function updateAdventure(dt) {
+  const obscured = pausedForUI() || !!practice || !!company?.active;
+  if (chapterVersion !== story.version || chapterPad !== padMode) {
+    chapterPad = padMode;
+    chapterVersion = story.version;
+    cue = ledgerCue(companyRooms, room, story, objective());
+    if (cue) {
+      needle.hidden = !!cue.search;
+      destination.textContent = cue.search ? "Search this area" : places[cue.room];
+    }
+  }
   compass.hidden = !cue || obscured || state.player.defeated;
   if (!compass.hidden && !cue.search) {
     const angle = Math.atan2(cue.y - state.player.y, cue.x - state.player.x);
@@ -1253,30 +1263,14 @@ function frame(now) {
     shootControls.hidden = paused || !canShoot();
     shootMove.hidden = paused || (!shootTest && !canShoot());
     if (shootTest) {
-      chapter.hidden = paused;
+      // This is feedback for a held action, not a permanent objective.
+      chapter.hidden = !aiming;
       const key = padMode ? "RB" : matchMedia("(pointer:coarse)").matches ? "Blast" : "X";
-      chapter.textContent = room.name + " · " + (loadout.mug !== "hopglass_decanter" ? "Equip Hopglass Decanter in the backpack" :
-        aiming ? "Release " + key + " to fire · " + (padMode ? "D-pad" : "Arrow keys") + " changes target" :
-        key + " tap: target in your aim · hold: choose target");
+      chapter.textContent = "Release " + key + " to fire · " + (padMode ? "D-pad" : "Arrow keys") + " changes target";
     }
     aimMark.hidden = !aiming;
   }
-  if (combatPilot) {
-    chapter.hidden = pausedForUI();
-    chapter.textContent = state.enemies.every(e => e.hp <= 0)
-      ? (forkPilot ? "Fork clear" : "Brewhand defeated") + " · Retry from the pause menu"
-      : (forkPilot ? "Labyrinth Fork · Eastern ruins\n" : "Brewhand Pilot · ") +
-        (padMode ? "X Smack · LB Block · B Dodge" : "Z Smack · Shift Block · Space Dodge");
-    hud.showJournalNotice(!pausedForUI() && !state.player.defeated);
-  }
-  if ((sandbox || dungeonTemplate) && started) {
-    chapter.hidden = pausedForUI();
-    chapter.classList.toggle("above",state.player.y>12);
-    const message = dungeonTemplate && story.get(room.dungeon.completion) ? room.completeHint || "Complete · Restart from the pause menu"
-      : room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint;
-    const hint = room.name+"\n"+message;
-    if (chapter.textContent !== hint) chapter.textContent = hint;
-  }
+  updateJournalProgress();
   journal.update();
   if (started) {
     const blocked = !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
@@ -1347,7 +1341,7 @@ function frame(now) {
     aimMark.classList.toggle("locked",!!picked);
   }
   if (guide) {
-    guideLabel.hidden = chapter.hidden || story.get("dry_guide");
+    guideLabel.hidden = pausedForUI() || !!practice || !!company?.active || story.get("dry_guide");
     if (!guideLabel.hidden) {
       const { left, top } = renderer.npcLabelPosition(guide);
       guideLabel.style.left = left + "%";

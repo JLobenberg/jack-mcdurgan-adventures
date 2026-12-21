@@ -419,3 +419,31 @@ test("Development profile is recreated per entry, while the identical story room
   assert.equal(wooden.player.attack.range,7);
   assert.deepEqual(wooden.player.attack.facing,{x:0,y:-1});
 });
+
+test("journal guides Development puzzles and notices only changed goals rather than arbitrary story edits",async()=>{
+  const {journalStepKey,testJournalGoal}=await import("../src/story/journalGuidance.js");
+  const {createStory}=await import("../src/story/story.js");
+  const {companyObjective}=await import("../src/story/company.js");
+  const {dryObjective}=await import("../src/story/dryValley.js");
+  const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
+  const story=createStory(), sluice=templateRegistry("dungeon-crawl").dev_crawl_sluice;
+  const guidance=()=>testJournalGoal({room:sluice,story,kind:"dungeon"});
+  assert.match(guidance().text,/vent the west pipe|Vent west/);
+  const before=journalStepKey(guidance());
+  story.apply({unrelated_flavor:true});
+  assert.equal(journalStepKey(guidance()),before);
+  story.apply({crawl_vent:true});
+  assert.match(guidance().text,/east crank/);
+  assert.notEqual(journalStepKey(guidance()),before);
+  story.apply({crawl_drain:true});
+  assert.match(guidance().text,/North tunnel open/);
+  const legacyBefore=journalStepKey(dryObjective(story,"dry_meadow"));
+  story.apply({dry_hens:true});
+  assert.notEqual(journalStepKey(dryObjective(story,"dry_meadow")),legacyBefore);
+  const first=companyObjective(story,"wild_fork");
+  story.apply({wild_fork_clear:true});
+  assert.notEqual(journalStepKey(companyObjective(story,"wild_fork")),journalStepKey(first));
+  const aim=testJournalGoal({room:rangedAimRooms[RANGED_AIM_TEST],story,kind:"aim",padMode:true});
+  assert.match(aim.text,/Tap RB/);
+  assert.match(aim.text,/D-pad/);
+});
