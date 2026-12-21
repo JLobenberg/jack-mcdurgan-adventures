@@ -55,10 +55,10 @@ export function freightAction(state,story,a) {
   const {circuit,scale,sequence}=state.room.plan;
   if(a.control==="torch" || a.control==="resetFire") return changeFlame(state.room.plan,story,a);
   if(a.control==="resetRail") {
-    const b=state.blocks[0];
+    const b=a.rail ? state.blocks.find(block=>block.id===a.rail) : state.blocks[0];
     if(b.n===b.steps) return "The pressure plate is latched.";
-    const start=state.room.blocks[0];
-    if(Math.hypot(state.player.x-start.x,state.player.y-start.y)<1.2) return "Stand clear of the rail.";
+    const start=state.room.blocks.find(spec=>spec.id===b.id);
+    if([state.player,...state.enemies.filter(e=>e.hp>0)].some(p=>Math.hypot(p.x-start.x,p.y-start.y)<1.2)) return "Stand clear of the rail.";
     placeCargo(state,story,b,0);
     return "The cask rolls back.";
   }
@@ -113,7 +113,21 @@ export function tickFreight(state,story) {
     }
   for(const road of r.plan.passages)
     if(!story.get(road.visit) && road.parts.some(rect=>insideRect(p,rect))) story.apply({[road.visit]:true});
+  for(const wave of state.waves.list) if(wave.complete) {
+    const ids=[...wave.after,...wave.enemies.map(e=>e.id)];
+    const crew=state.enemies.filter(e=>ids.includes(e.id));
+    if(story.get(wave.complete)) {
+      state.waves.next=state.waves.list.length;
+      for(const e of crew) {e.hp=0;e.dropped=true;}
+    } else if(crew.length===ids.length && crew.every(e=>e.hp<=0)) {
+      story.apply({[wave.complete]:true});
+      state.events.push({type:"mechanism",message:wave.clearMessage || "Area clear."});
+    }
+  }
   const check=r.plan.checkpoint;
+  const last=r.plan.finalCheckpoint;
+  if(last && story.matches(last.when) && insideRect(p,last.rect) && !story.get(last.flag))
+    story.apply({[last.flag]:true});
   if(check) {
     if(check.rect && !story.get(check.flag) && story.get(check.requires) && insideRect(p,check.rect))
       story.apply({[check.flag]:true});
@@ -121,6 +135,7 @@ export function tickFreight(state,story) {
       story.apply({[check.flag]:true,[check.flag+"_alt"]:true});
     if(story.get(check.flag)) state.retryPoint=story.get(check.flag+"_alt")?check.alternate:check;
   }
+  if(last && story.get(last.flag)) state.retryPoint=last;
   if(r.plan.wild && story.get("wl_bound") && r.id==="wild_halls") state.retryPoint={x:52,y:36};
   if(r.plan.scale) weigh(state,story);
   for(const cart of r.plan.carts) {

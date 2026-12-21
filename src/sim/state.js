@@ -39,7 +39,8 @@ export function restoreState(state, data) {
   // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
   for (const wave of state.waves.list) {
     // Older retreat checkpoints may include reinforcements alongside a live first wave.
-    if (state.room.keepEncounter && state.enemies.some(e => !e.ordinary && data.enemies[e.id] !== 0)) break;
+    if (state.room.keepEncounter && state.enemies.some(e =>
+      !e.ordinary && (!wave.after || wave.after.includes(e.id)) && data.enemies[e.id] !== 0)) break;
     if (!wave.enemies.some(e => Object.hasOwn(data.enemies, e.id))) break;
     state.enemies.push(...waveEnemies(wave,state));
     state.waves.next += 1;
@@ -86,10 +87,13 @@ export function respawn(state) {
     { ...buildEnemy(e.ordinary), ordinary: e.ordinary, hp: e.hp });
   const beaten = state.room.plan ? new Set(state.enemies.filter(e=>e.hp<=0).map(e=>e.id)) : null;
   state.enemies = [...buildEnemies(state.room), ...patrol];
+  const deployed = state.waves.list.slice(0,state.waves.next).filter(w=>w.after);
+  for(const wave of deployed) state.enemies.push(...waveEnemies(wave,state));
   if(beaten) for(const e of state.enemies) if(beaten.has(e.id)) {
     e.hp=0; e.mode="dead"; e.dropped=true;
   }
   state.waves = buildWaves(state.room);
+  state.waves.next = deployed.length;
   restoreVictories(state);
   state.pickups = buildPickups(state.room, state.collected).concat(state.ground.filter(k => k.room === state.room.id));
   state.puddles = [];

@@ -39,7 +39,7 @@ export function findInteractable(state, { reach = 0.6, minDot = 0.5 } = {}) {
     const facingOk = dist < 1e-6 || (dx * p.facing.x + dy * p.facing.y) / dist >= minDot;
     if (!facingOk) continue;
     // A barrel, cask or fitted device can be its own solid collider.
-    if (state.room?.plan?.wild && dist > 0 && activeColliders(state).some(w =>
+    if ((state.room?.plan?.wild || state.room?.plan?.solidCover) && dist > 0 && activeColliders(state).some(w =>
       w !== t.device?.block && w.id !== "gate:" + t.id &&
       !(w.x === box.x && w.y === box.y) &&
       rayHitsBox(p.x, p.y, dx/dist, dy/dist, w, 0, 0, dist - 1e-6))) continue;

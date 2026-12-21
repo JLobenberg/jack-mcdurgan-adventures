@@ -34,8 +34,11 @@ export function waveEnemies(group, state, rush = false) {
 
 export function stepWaves(state) {
   const w = state.waves;
-  if (!w.list.length || w.next >= w.list.length || alive(state) || state.player.defeated) return;
+  if (!w.list.length || w.next >= w.list.length || state.player.defeated) return;
   const wave = w.list[w.next];
+  // A shared map can contain unrelated patrols. Only the named guards
+  // hold up a local wave. Ordinary room-wide battles keep their old rule.
+  if (wave.after ? state.enemies.some(e=>wave.after.includes(e.id) && e.hp>0) : alive(state)) return;
   if (!w.wait && wave.warning) state.events.push({type:"mechanism",message:wave.warning});
   if (w.wait < WAVE_DELAY) { w.wait += 1; return; }
   w.next += 1; w.wait = 0;

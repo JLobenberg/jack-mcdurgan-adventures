@@ -273,7 +273,7 @@ export function stepEnemies(state, dt) {
     if (p.defeated) e.provoked = false;
     // An adjacent floor section may be within hearing range but unreachable.
     if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && !e.provoked && dist>(e.sight ?? def.sight)) ||
-      (dist && (e.mode==="idle" || e.kind==="lobber" || state.room.plan?.wild) &&
+      (dist && (e.mode==="idle" || e.kind==="lobber" || state.room.plan?.wild || state.room.plan?.solidCover) &&
         activeColliders(state).some(b=>rayHitsBox(e.x,e.y,toX/dist,toY/dist,b,0,0,dist))))) {
       e.provoked=false; e.mode="idle"; e.duelCommit=false; e.t=0;
       continue;

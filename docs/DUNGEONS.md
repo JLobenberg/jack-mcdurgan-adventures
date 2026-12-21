@@ -160,7 +160,7 @@ and the barred window are drawn in the floor overlay. Puzzle flags and
 per-barrel rolls are stored in the normal story save. See
 `test/prologue.test.js` for the two orders, circuit and migration checks.
 
-## Root Cellar V2 · Stage A
+## Root Cellar V2 · Stage B
 
 Open **Development → Test Dungeons → Root Cellar V2** or use
 `?campaign=root-cellar-v2&newgame=1`. This session-only preview owns
@@ -173,11 +173,23 @@ when adding them so the survey does not disclose them.
 
 ### Walkthrough and anchors
 
-Walk east from the blocked Woods entrance. The hall branches north to the
-Pump House and optional western stores, south to the Survey Office, and
-east to the Vat Floor. Go north through the staggered vat aisles. Release
-the return bar on the west side of Settling, then continue north to the vault.
-The Dock and hoist are scenery only. No encounter or reward logic runs.
+Walk east and take the Keeper’s Brass Key from the stump. The south
+office desk sets `root_survey` and `nell_marks`. Cyan marks floodwater.
+The optional stores west of the pumps retain the three `got_root_cache_*`
+claims. Push the short rail cask twice for the tap. Pry the north wall
+for the Oak Stave. Each reward has its own receipt and can be retried.
+
+In the Pump House, break the two casks under VENT. Pull the handle, turn
+A and B to direct pressure to the wheel and turn the east crank. The
+`root_drain` flag is sufficient to restore a solved circuit. Take the
+supplies on the exposed walk and clear both Vat Floor crews. Steam on
+the east edge is optional. No other patrol is required for `root_waves`.
+
+Enter Settling from the south. The west bolt opens the return passage.
+Push the west rail cask five times and pull the exposed handle north of
+the tanks. Take the Guardian Key from the drained tank. The outer lock
+opens onto a checkpoint at (80, 23). The inner door remains closed.
+Vault, Dock and hoist coordinates below are reserved for Stage C.
 
 | Area | Safe tile (x, y) | Purpose |
 |---|---|---|
@@ -202,5 +214,5 @@ For Stage C, route new adventures only after versioning the route and
 testing both transitions. If migration is later required, map old rooms
 to validated safe tiles above and explicitly map every one-time claim
 before writing a converted slot. Do not reuse legacy physical coordinates.
-Stage B covers puzzles, hazards, enemies and rewards. Stage C owns the
-Guardian, ledger and external links.
+Stage C owns the Guardian, apron, ledger and external links. Keep
+`root_apron` and `got_root_ration` reserved until then.

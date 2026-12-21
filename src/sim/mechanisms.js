@@ -9,6 +9,9 @@ import { addHazard } from "./hazards.js";
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
   if(state.room.plan?.wild) initWild(state,story);
+  const circuit=state.room.plan?.circuit;
+  if(circuit?.solvedBy && story.get(circuit.solvedBy) && !story.get(circuit.flag))
+    story.apply({...circuit.goal,[circuit.flag]:true});
   state.opened = new Set(state.room.props.filter(p=>p.chest && story.get(p.chest)).map(p=>p.chest));
   state.plates = (state.room.plates || []).map(p=>({...p, lit:!!story.get(p.flag)}));
   state.blocks = (state.room.blocks || []).map(spec=>{
@@ -95,7 +98,7 @@ export function tickMechanisms(state, story) {
     }
   }
   for (const i of state.room.interactables || []) {
-    if (i.revealWhen && story.get(i.revealWhen) && !state.interactables.includes(i)) state.interactables.push(i);
+    if (i.revealWhen && story.get(i.revealWhen) && !(i.hideWhen && story.get(i.hideWhen)) && !state.interactables.includes(i)) state.interactables.push(i);
   }
   for (const source of state.room.emitters || []) {
     if(source.half) {

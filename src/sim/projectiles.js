@@ -41,7 +41,7 @@ export function stepProjectiles(state, dt) {
     const tg = targets.find((t) => t.hp > 0 && !pr.hit.includes(t.id) && Math.hypot(t.x - pr.x, t.y - pr.y) <= pr.radius + t.radius);
     // At point-blank range the muzzle may already be inside the cover.
     // Test the whole approach, allowing a shot to strike the barrel itself.
-    if (tg && state.room.plan?.wild) {
+    if (tg && (state.room.plan?.wild || state.room.plan?.solidCover)) {
       const back = pr.travelled + ATTACKS.spill.projectile.muzzle;
       const x = pr.x - pr.dx * back, y = pr.y - pr.dy * back;
       const d = Math.hypot(tg.x - x, tg.y - y);

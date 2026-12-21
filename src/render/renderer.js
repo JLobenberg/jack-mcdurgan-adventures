@@ -463,7 +463,7 @@ export function createRenderer(canvas, room, opts = {}) {
   scene.add(shadow);
 
   const overlays = [];
-  const blockArt = (room.blocks || []).map(b => !b.weight && environment.cellar ? placeArt(environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
+  const blockArt = (room.blocks || []).map(b => !b.weight && environment.cellar ? placeArt(b.reinforced ? kit["barrel-reinforced-intact"] : environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
   // Opaque floor inlays sort below boots and casks, unlike debug overlays.
   function inlay(x,y,w,h,color,layer) {
     const m=buildFootprintOverlay({x,y,w,h},color);
@@ -491,15 +491,16 @@ export function createRenderer(canvas, room, opts = {}) {
       if(o.kind!=="chest" && !(o.kind==="desk" && o.flag)) continue;
       const skins=o.kind==="desk"?["surveyor-desk-occupied","surveyor-desk-collected"]:cacheSkins(o.flag);
       const flooded=["uw_pool_chest","uw_vault"].includes(o.flag);
-      caches.push({flag:o.flag,flooded,
+      caches.push({flag:o.flag,flooded,revealWhen:o.revealWhen,
         shut:skins?prop(skins[0]):flooded?null:placeArt(treasureArt(false),o.x,o.y+.5),
         open:skins?prop(skins[1]):placeArt(treasureArt(true),o.x,o.y+.5)});
     }
     drawFreight=snap=>{
       update(snap,layer);
       for(const c of caches) {
-        c.open.visible=!!snap.mechanisms[c.flag] && (!c.flooded || snap.mechanisms.uw_drain);
-        if(c.shut) c.shut.visible=!c.open.visible;
+        const shown=!c.revealWhen || snap.mechanisms[c.revealWhen];
+        c.open.visible=!!shown && !!snap.mechanisms[c.flag] && (!c.flooded || snap.mechanisms.uw_drain);
+        if(c.shut) c.shut.visible=!!shown && !c.open.visible;
       }
     };
   }

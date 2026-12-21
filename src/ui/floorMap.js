@@ -11,7 +11,7 @@ export function floorMap(story,{room,player,gates}) {
   const roads=known.map(p=>p.parts.map(box=>rect(box,story.get(p.visit)?"#96663b":"#cdb581")).join("")).join("");
   const floor=plan.rows.map((row,y)=>Array.from(row.matchAll(/\.+/g),m=>
     "M"+m.index+" "+y+"h"+m[0].length+"v1H"+m.index+"Z").join("")).join("");
-  const water=gates.filter(g=>g.art==="water" && !g.open && visible.some(c=>insideRect(g,c.rect)))
+  const water=gates.filter(g=>g.art==="water" && !g.open && (visible.some(c=>insideRect(g,c.rect)) || known.some(p=>p.parts.some(b=>insideRect(g,b)))))
     .map(g=>rect([g.x-g.w/2,g.y-g.h/2,g.x+g.w/2,g.y+g.h/2],"#548893")).join("");
   const current=(plan.wild || plan.compactLabels) && player && visible.find(c=>insideRect(player,c.rect));
   const names=visible.map(c=>{

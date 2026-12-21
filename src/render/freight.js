@@ -236,6 +236,8 @@ export function freightLayer(room,ctx,kit) {
           box(x+dx+1,y-30,2,37,"#78808b");
         }
         for(const dy of [-30,3]) box(x-24,y+dy,48,4,ink);
+      } else if(g.id==="seam") {
+        draw(g.open?"cracked-wall-breached":"cracked-wall-intact",x,y+8);
       } else if(g.id==="library") {
         draw("secret-bookshelf-"+(g.open?"open":"closed"),x,y+8);
       } else if(g.art==="bars" && g.w>g.h && !g.open) {
@@ -252,7 +254,12 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(k==="desk" || k==="bridge") continue;
-      if(k==="inscription") label(o.label,x,y);
+      if(k==="pipeSocket") {
+        if(!on) draw("pressure-outlet-closed",x,y+8);
+      } else if(k==="keySlot") {
+        if(on) draw("lift-seal-pedestal-empty",x,y+8);
+      } else if(k==="crank") stamp("brewery-crank"+(on?"-open":""),x,y+8);
+      else if(k==="inscription") label(o.label,x,y);
       else if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
       else if(k==="westMark") {
         if(!on) draw("thick-wall-block",x,y+8);

@@ -76,7 +76,7 @@ export function paintReservoir(ctx,id,dry,art) {
     const water=edge?"floor-shallow":variant<2?"water-variation-"+(variant+1):"floor-deep";
     art.draw(ctx,"reservoir-"+(dry?"floor-drained":water),x,y);
     if(edge && dry) art.draw(ctx,"reservoir-waterline-stain",x,y);
-    if(id==="pool" && Math.abs(x+8-width/2)<24)
+    if((id==="pool" && Math.abs(x+8-width/2)<24) || (id==="rc2_sluice" && Math.abs(y+8-height/2)<24))
       art.draw(ctx,"reservoir-walkway-"+(dry?"exposed":"flooded"),x,y);
   }
 }

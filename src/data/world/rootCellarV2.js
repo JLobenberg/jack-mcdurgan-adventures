@@ -1,6 +1,6 @@
 import { freightFloor } from "./freightFloor.js";
 
-// Stage A. These are safe centre points, not portal zones. Nothing here
+// Stage B. These are safe centre points, not portal zones. Nothing here
 // connects to Adventure until the legacy continuation policy is in place.
 export const cellarAnchors = {
   woods: [7, 61], hall: [41, 62], survey: [42, 79], pumps: [41, 41],
@@ -9,17 +9,17 @@ export const cellarAnchors = {
 };
 
 function cellar() {
-  const {r, plan, posts, fixture, device, gate, finish} = freightFloor(
-    1, "Root Cellar V2", 104, 88, ...cellarAnchors.woods, [
+  const {r, plan, posts, fixture, device, gate, finish, breakable, vent} = freightFloor(
+    2, "Root Cellar V2", 104, 88, ...cellarAnchors.woods, [
       ["entry","Entrance Hall",28,52,56,71], ["office","Survey Office",32,73,53,86],
       ["stores","Bonded Stores",4,24,26,48], ["pumps","Pump House",30,24,56,48],
       ["vats","Vat Floor",60,51,100,81], ["settling","Settling Chamber",60,25,97,47],
-      ["vault","Deep Vault",62,3,98,22]
+      ["vault","Deep Vault",62,3,98,22], ["secret_cache","Wall Cache",12,13,23,20]
     ], [
       ["entry","entry",[3,57,14,65],[12,59,20,63],[17,55,21,63],[18,55,30,59]],
       ["entry","office",[39,69,44,75]],
       ["entry","pumps",[37,46,42,54],[40,48,47,52],[44,46,48,52]],
-      ["pumps","stores",[24,33,32,38]],
+      ["pumps","stores",[24,33,32,38]], ["stores","secret_cache",[16,19,19,25]],
       ["entry","vats",[54,60,59,65],[56,62,63,67]],
       ["vats","settling",[83,45,88,54],[78,47,86,50],[77,48,81,53]],
       ["settling","pumps",[54,33,62,37]],
@@ -28,24 +28,125 @@ function cellar() {
     ]);
   r.id = "dev_root_cellar_v2";
   r.dungeon = {id:r.id, style:"cellar"};
-  r.hint = "Survey Office south of the hall. East through the vats leads to the Settling Chamber. The Woods, Dock and hoist are sealed.";
-  r.hints = [["rc2_return","The Settling Chamber now connects to the pumps. The Deep Vault lies north."]];
   plan.title = r.name;
   plan.compactLabels = true;
-  plan.survey = "rc2_survey";
   plan.finishes = {entry:3, office:1, stores:1, pumps:0, settling:3, vault:0};
   for (const area of [...plan.chambers,...plan.passages]) area.visit = "rc2_"+area.visit;
   const [x,y] = cellarAnchors.settling;
   plan.checkpoint = {flag:"rc2_seen_settling", x, y};
 
-  // The barred western return can only be released from the settling side.
-  gate("rc2_shutter",58,35,1,4,"rc2_return");
-  plan.reinforcedBars = true;
-  device("rc2_return",63,32,"lever","unbar the pump passage",
-    {message:"The bar lifts. The Pump House is open to the west."});
-  device(plan.survey,46,77,"desk","study the cellar survey",
-    {message:"Cellar survey copied to the journal."});
+  // The survey, key pocket and unique loot share the legacy receipts.
+  plan.survey = "root_survey";
+  plan.solidCover = true;
+  r.hint = "The east sluice is flooded. Look for the vent in the western Pump House. The office lies south.";
+  r.hints = [
+    ["rc2_at_vault","Deep Vault reached. The inner door stays sealed in this preview."],
+    ["root_guardian_key","Take the Guardian Key to the north lock."],
+    ["root_settled","Something brass glints in the drained settling tank."],
+    ["rc2_weight","The cask has raised the return handle by the north pipe."],
+    ["root_waves","Look for the reinforced cask on the west rail in Settling."],
+    ["root_drain","The east sluice is dry. Cross to the Vat Floor and clear both crews."],
+    ["rc2_feed","The wheel turns. The eastern drain crank is ready."],
+    ["root_air","Trace the blue pipe to the wheel. Turn the brass valves to redirect the flow."],
+    ["rc2_exposed","The western vent lever is exposed."],
+    ["root_survey","Six chalk strokes mark the vault. The west vent controls the flooded route east."]
+  ];
+  r.props.push({id:"rock-small-a",art:"stump-with-key",x:35,y:60});
+  r.interactables.push({id:"root_key",x:35,y:60,w:1.5,d:1,prompt:"search the keeper’s stump",
+    device:{flag:"root_key",item:"root_stores_key",message:"Keeper’s Brass Key · Bonded Stores west of the pumps."}});
+  device("root_survey",46,77,"desk","study the cellar survey",
+    {set:{nell_marks:true},message:"Six chalk strokes beside Nell’s ledger. Cellar survey copied."});
+  gate("stores_lock",28,35.5,1,5,"root_key");
+  fixture("inscription",29,32,null,{label:"BONDED STORES"});
+  gate("rc2_shutter",58,35,1,4,"root_return");
+  device("root_return",63,32,"lever","unbar the pump passage",
+    {when:{root_waves:true},message:"West passage open to the Pump House."});
 
+  // Break or pry both staves in front of the recessed vent.
+  for(const x of [32,33]) breakable("rc2_cover_"+x,x,30,"barrel","roll");
+  r.rules.push({flag:"rc2_exposed",when:{rc2_cover_32:true,rc2_cover_33:true},message:"A vent handle behind the casks."});
+  device("root_air",32.5,28.5,"lever","vent the western pipe",
+    {when:{rc2_exposed:true},message:"Air escapes. The first valve has pressure."},{revealWhen:"rc2_exposed"});
+  fixture("inscription",33,27,null,{label:"VENT"});
+  fixture("inscription",52,30,null,{label:"DRAIN"});
+  plan.circuit={solvedBy:"root_drain",flag:"rc2_feed",nodes:["root_air","rc2_a","rc2_b"],
+    initial:{rc2_a:false,rc2_b:false},goal:{root_air:true,rc2_a:true,rc2_b:true}};
+  for(const [id,x,label,ports] of [
+    ["rc2_a",39,"A",["west tank","east pipe"]],["rc2_b",47,"B",["east tank","wheel"]]
+  ]) device(id,x,40,"valve","turn valve "+label,
+    {control:"valve",label,ports,when:{root_air:true},lockedMessage:"Vent the west pipe first."});
+  posts("vat",[39,44],[47,44]);
+  plan.pipes=[
+    [[1],[[32.5,28.5],[36,28.5],[36,38],[39,38],[39,40]]],
+    [[1,0],[[39,40],[39,44]]],[[1,1],[[39,40],[47,40]]],
+    [[1,1,0],[[47,40],[47,44]]],[[1,1,1],[[47,40],[47,34],[43,34],[43,32]]]
+  ];
+  device("root_drain",52,32,"crank","turn the eastern drain crank",
+    {when:{root_air:true,rc2_feed:true},lockedMessage:"Vent west, then feed the wheel between the tanks.",
+      message:"Sluice drained. The maintenance walk and supplies are clear."});
+  gate("rc2_sluice",57.5,63.5,5,7,"root_drain","water");
+  device("root_supplies",56,65,"chest","open the sluice supplies",
+    {when:{root_drain:true},bundle:["fresh_foam_refill","pub_pretzel"]},{revealWhen:"root_drain"});
+
+  // Cargo is solid, indestructible and resettable until it latches.
+  r.blocks=[]; r.plates=[];
+  function rail(id,x,y,steps,flag,resetX) {
+    r.blocks.push({id,x,y,dx:1,dy:0,steps,reinforced:true});
+    r.plates.push({x:x+steps,y,flag,requires:"block"});
+    device(id+"_reset",resetX,y-3,"lever","return the reinforced cask",{control:"resetRail",rail:id});
+  }
+  rail("rc2_bond",15,41,2,"rc2_bonded",15);
+  rail("rc2_cask",63,39,5,"rc2_weight",61);
+  for(const [i,item] of ["brass_tap","pub_pretzel","yeast_clump"].entries()) {
+    const flag="got_root_cache_"+i;
+    device(flag,9+4*i,33,"chest","open bonded stock",{item,
+      ...(i===0 && {when:{rc2_bonded:true},lockedMessage:"A blue plate is engraved on the clasp."})});
+  }
+  gate("seam",17.5,22,3,1,"root_niche","crack");
+  r.targets.push({id:"seam",x:17.5,y:22,hp:1,radius:.8,breakFlag:"root_niche",breakMessage:"The masonry gives way."});
+  r.interactables.push({id:"seam",x:17.5,y:22.5,w:3,d:1,prompt:"pry the cracked stone",hideWhen:"root_niche",
+    device:{flag:"root_niche",message:"A cache behind the wall."}});
+  device("root_stave",17,16,"chest","open the wall cache",{item:"oak_stave",when:{root_niche:true}});
+  device("rc2_lunch",49,64,"chest","open the lunch tin",{bundle:["pub_pretzel","hops"]});
+  device("rc2_tools",95,62,"chest","open the service chest",{bundle:["iron_band","water"]});
+  device("rc2_steam",91,64,"lever","isolate the steam line",{message:"The east vents fall quiet."});
+  for(const x of [92,94,96]) vent(x,63,"rc2_steam",x*9,{period:185,delay:65,life:38,r:1});
+
+  // Only the four vat guards own the north gate. Other patrols are optional.
+  const crew=(id,kind,x,y)=>({id,kind,x,y,zone:[60,51,100,81],sight:10});
+  r.enemies.push(crew("scurry","swarmer",72,63),crew("rush","grunt",75,62));
+  r.waves=[{id:"vat_relief",after:["scurry","rush"],complete:"root_waves",
+    clearMessage:"Vat Floor clear · North to Settling.",
+    warning:"Boots on the grating. Another crew!",
+    enemies:[crew("porter","brewhand",78,61),crew("keg","lobber",84,62)],
+    reservePosts:[[72,68],[79,68]]}];
+  gate("rc2_vats",82.5,50,11,1,"root_waves");
+  function pack(zone,...members) {
+    for(const [kind,x,y] of members) r.enemies.push({id:"rc2_enemy_"+x+"_"+y,kind,x,y,zone,sight:6});
+  }
+  pack([16,55,32,63],["swarmer",24,57],["grunt",28,58]);
+  pack([32,62,55,71],["shambler",38,67],["swarmer",46,65]);
+  pack([36,45,49,54],["grunt",43,49],["swarmer",40,47]);
+  pack([4,25,24,36],["shambler",11,31],["swarmer",20,31]);
+  pack([60,68,98,80],["grunt",87,74],["lobber",92,71]);
+  pack([83,26,96,45],["swarmer",89,38],["shambler",88,32]);
+  pack([65,26,75,31],["grunt",70,29]);
+  for(const [x,y] of [[12,59],[18,60],[30,57],[31,57],[35,66],[51,62],[52,62],
+    [35,80],[36,80],[48,79],[33,35],[34,35],[39,28],[45,28],[53,36],
+    [6,32],[7,32],[16,28],[19,45],[64,63],[71,57],[73,57],[95,72],[89,78],
+    [65,73],[66,56],[78,76],[69,32],[66,35],[88,42],[89,42],[91,29]])
+    breakable("rc2_barrel_"+x+"_"+y,x,y,"barrel","roll");
+
+  fixture("pipeSocket",72,28,"rc2_weight");
+  device("root_settled",72,28,"lever","divert the return pipe",
+    {when:{rc2_weight:true},message:"The settling tank drains. Brass glints below."},{revealWhen:"rc2_weight"});
+  gate("rc2_tank",79,37,5,3,"root_settled","water");
+  device("root_guardian_key",79,37,"key","take the Guardian Key",
+    {when:{root_settled:true},item:"root_guardian_key"},{revealWhen:"root_settled",hideWhen:"root_guardian_key"});
+  fixture("keySlot",79,37,"root_settled");
+  gate("rc2_outer",80,25,6,1,"root_guardian_key","bars","key");
+  gate("rc2_inner",80,21.5,6,1,null,"bars","boss");
+  plan.finalCheckpoint={flag:"rc2_at_vault",when:{root_guardian_key:true},rect:[79,22.5,81,24.2],x:80,y:23};
   function solid(kind,x,y,w,h,extra) {
     fixture(kind,x,y,null,extra);
     r.barriers.push({kind:"fitting",x,y,w,h});
@@ -53,6 +154,7 @@ function cellar() {
   solid("lift",80,4,4,1.6);
   solid("bell",42,57,2,1);
   solid("wheel",43,32,6,3,{size:7});
+  plan.fixtures.at(-1).flag="rc2_feed";
   solid("wheel",34,40,3,2,{size:4});
   solid("wheel",90,34,3,2,{size:4});
   solid("books",36,76,2,1);
@@ -84,7 +186,7 @@ function cellar() {
     [4,24,9,28],[21,24,26,27],[4,45,12,48],[22,40,26,48],
     [13,24,15,32],[12,38,14,44],[17,38,22,40],[4,36,8,38],
     [30,24,37,27],[49,24,56,28],[30,44,36,48],[50,39,56,48],
-    [37,31,38,37],[48,31,49,38],[40,36,46,37],[30,30,33,31],
+    [37,31,38,37],[48,31,49,38],[40,36,46,37],[30,30,31,31],
     [60,51,68,54],[60,54,64,58],[94,51,100,59],[60,76,69,81],
     [92,76,100,81],[96,70,100,76],[71,59,77,60],[82,59,89,60],
     [68,65,72,67],[90,66,96,68],[73,69,84,70],[79,74,81,81],

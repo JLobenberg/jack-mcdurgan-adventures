@@ -95,7 +95,7 @@ export function step(state, intent, dt) {
       addFx(state, "foam", p.x + swing.facing.x * along - swing.facing.y * side, p.y + swing.facing.y * along + swing.facing.x * side, swing.facing.x * 0.02, swing.facing.y * 0.02);
     }
   }
-  const walls = (swing?.kind === "splash" || state.room.plan?.wild) && phase === "active" ? activeColliders(state) : undefined;
+  const walls = (swing?.kind === "splash" || state.room.plan?.wild || state.room.plan?.solidCover) && phase === "active" ? activeColliders(state) : undefined;
   for (const hit of tickAttack(p, [...state.targets, ...living], walls)) {
     // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
     state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
