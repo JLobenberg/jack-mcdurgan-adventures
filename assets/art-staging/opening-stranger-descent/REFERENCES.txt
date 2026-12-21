@@ -1,0 +1,16 @@
+Pinned commit 2052feed79feb857f31c4cf8200b447df0b4b94d. Download these existing project files by their basename to ../refs for the optional preview source. Git blob SHA verified locally before rendering.
+96008daa7ba813b8a215bae472e8efb8996f3f2a src/render/companyStage.js
+bac38598eb8bada440bc2a3bcaac719cfd2047d0 src/render/interior.js
+f905e5754ccee1384a78c0be4ce7dd77b0cfdb0a src/render/companyActions.js
+9264c0615dc3da87413d15e0e1190ffe9c3f8c12 src/render/tankard.js
+0c241778f362d29f3608f6a66d8eeb5858276980 src/data/companyLines.js
+fc6881be6127a573945ebcfd2ec15401a1368161 assets/art-staging/character-animation-batch-7/manifest.json
+98a1c67b80d2f1cc2fc87722abc09f3ae13eaed9 assets/art-staging/character-animation-batch-7/sprites/jack-drink.png
+b83c07c49fcb98de26803f48a43e04a6f62026a1 assets/sprites/jack.png
+e80e603205c5b8682e2f9dfec7591f228f7b7694 assets/sprites/combat/beer-tankard-game.png
+dc736ec1f32b4730d0b067271acbbf6fc4b010ee assets/art-staging/dark-dungeon-starter/underkeep-arch.png
+6f3d2b136ca521cdbd639f93397bb8d016b36844 assets/art-staging/dark-dungeon-starter/underkeep-wall-repeat.png
+328dc41a26748e89ad19837aa5cfb67d6b53a3fe assets/art-staging/dark-dungeon-starter/underkeep-floor-a.png
+a6a54f227336d3c54ddf5e58b6a79b7540820f21 assets/art-staging/forgotten-underworks/B-architecture/png/under-load-bearing-pillar.png
+274bd8a73d939699a13f6675d1e2966eece1f7b6 assets/ui/portrait-frame.png
+e1f42254965beac9cd0e44996ca724658384da68 assets/ui/dialogue-frame.png

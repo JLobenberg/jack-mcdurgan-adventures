@@ -1,0 +1,10 @@
+15/15 reference Git blob hashes match pinned commit.
+sprites/opening-stranger.png | RGBA (80, 40) | binary alpha, grid & art-specific checks PASS | sha256 200b9f9eac305547ead87d539144528c9fc3cd30e7d9a29c9a8ef27ddcb2ca35
+sprites/jack-fall.png | RGBA (96, 32) | binary alpha, grid & art-specific checks PASS | sha256 be7d899ff49079c5231240541bfae6b1be1ebf6a7430b1124a4c09cfb4917976
+portraits/stranger.png | RGBA (32, 32) | binary alpha, grid & art-specific checks PASS | sha256 549ca29114f70f1159001f1f205f74e1bbfdcb2530e3c920911efc0f2d1ca3d0
+arrived | same-source scene diff confined to visitor area: (227, 54, 307, 151)
+offer | same-source scene diff confined to visitor area: (216, 54, 307, 151)
+sip | same-source scene diff confined to visitor area: (215, 54, 307, 151)
+Six 384x216 storyboard stills; final exact black; reduced-motion sample native.
+GIF: 18 frames, 3500 ms, one pass, last frame black.
+No integrated game or live behavior test claimed.

@@ -1,0 +1,50 @@
+{
+  "scope": "opening art review only; no runtime or manifest integration",
+  "auditCommit": "2052feed79feb857f31c4cf8200b447df0b4b94d",
+  "viewport": [384,216],
+  "nativeTileSize": [16,16],
+  "assets": [
+    {
+      "file": "sprites/opening-stranger.png",
+      "suggestedRuntimePath": "assets/sprites/opening-stranger.png",
+      "sheetSize": [80,40],
+      "frameSize": [40,40],
+      "frameCount": 2,
+      "frames": ["rest/arrival","offer/extended hand"],
+      "anchor": [20,40],
+      "lastOpaqueRow": 39,
+      "renderScale": 2.5,
+      "relativeDrawRect": [-50,-6,100,100],
+      "originalTranslate": ["410 - Math.round(148*arrival)",57],
+      "screenFootY": 151,
+      "frameRule": "original beat < 2 -> 0; otherwise 1 (luminous), before beat remap",
+      "orientation": "screen-left, no mirror",
+      "alpha": [0,255]
+    },
+    {
+      "file": "sprites/jack-fall.png",
+      "suggestedRuntimePath": "assets/art-staging/character-animation-batch-7/sprites/jack-fall.png",
+      "sheetSize": [96,32],
+      "frameSize": [32,32],
+      "frames": ["flail", "tuck", "curl"],
+      "anchor": [16,16],
+      "anchorType": "rotation center, NOT ground feet",
+      "gripsFramePx": [[26,15],[23,18],[28,13]],
+      "frameRule": "u=clamp((t-1.30)/1.65); u<.24 ->0; u<.67 ->1; else 2",
+      "attachment": {"existingFile":"assets/sprites/combat/beer-tankard-game.png","sourceSize":[50,48],"sourceGripUV":[0.82,0.4791666666666667],"drawSizeInActorPx":[17.2,16.4],"mirrorX":true,"drawExistingFistOverHandle":true},
+      "alpha": [0,255]
+    },
+    {
+      "file": "portraits/stranger.png",
+      "suggestedRuntimePath": "assets/art-staging/dialogue-portraits/portraits/stranger.png",
+      "size": [32,32],
+      "speakerNames": ["Stranger"],
+      "optional": true,
+      "note": "Current Stranger has no dialogue portrait. Do not register automatically: portrait changes text width/pagination, requires separate approval and verification.",
+      "alpha": [0,255]
+    }
+  ],
+  "durationSeconds": 3.4,
+  "reducedMotionDurationSeconds": 3.4,
+  "newWorldArt": false
+}
