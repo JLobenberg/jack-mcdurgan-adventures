@@ -141,7 +141,7 @@ const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
 const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const gamepad = createGamepad();
+const gamepad = createGamepad({ filterSnapback: !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
 let dialogueWasOpen = false;
@@ -1203,7 +1203,7 @@ function frame(now) {
   const frameSeconds = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
 
-  const pad = gamepad.poll(frameSeconds, !pausedForUI());
+  const pad = gamepad.poll(frameSeconds, !pausedForUI(), shoot.active);
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) {
     document.activeElement?.closest("#party button")?.blur();

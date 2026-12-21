@@ -6,11 +6,59 @@ const mk = (btn = [], axes = [0, 0]) => {
   const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: btn.includes(i), value: btn.includes(i) ? 1 : 0 }));
   return { connected: true, axes, buttons };
 };
-function rig() {
+function rig(filterSnapback = false) {
   let pad = null;
-  const g = createGamepad({ getPads: () => [pad] });
+  const g = createGamepad({ filterSnapback, getPads: () => [pad] });
   return { g, set: (p) => { pad = p; } };
 }
+
+test("Development ignores a short opposite kick with or without a center sample", () => {
+  const {g,set} = rig(true);
+  for (const middle of [[], [0]]) {
+    for (const x of [1,...middle,-.39,0]) {
+      set(mk([], [x,0]));
+      const {intent,presses} = g.poll(.016,true);
+      assert.equal(intent.moveX,x === 1 ? 1 : 0);
+      assert.ok(!presses.includes("left"));
+    }
+  }
+  set(mk([], [.8,.7])); g.poll(.016,true);
+  set(mk([], [-.31,-.2]));
+  const bounce = g.poll(.016,true);
+  assert.deepEqual([bounce.intent.moveX,bounce.intent.moveY],[0,0]);
+  assert.deepEqual(bounce.presses,[]);
+  assert.equal(g.poll(.05,true).intent.moveX,-1);
+});
+
+test("snapback filtering respects intentional turns, aim, menus, D-pad and reconnect", () => {
+  const {g,set} = rig(true);
+  const push = (x, buttons=[], tuned=true, aiming=false) => {
+    set(mk(buttons,[x,0]));
+    return g.poll(.016,tuned,aiming).intent.moveX;
+  };
+  assert.equal(push(.34),1);
+  assert.equal(push(-.9),-1);
+  assert.equal(push(.4),0);
+  assert.equal(push(.4),0);
+  assert.equal(push(.4),0);
+  assert.equal(push(.4),1);
+  assert.equal(push(-.4,[BUTTONS.rb]),-1);
+  push(1);
+  assert.equal(push(-.4,[],true,true),-1);
+  push(1);
+  assert.equal(push(-.45,[],false),-1);
+  push(1);
+  assert.equal(push(.8,[BUTTONS.left]),-1);
+  push(1);
+  set(null); g.poll(.016,true);
+  assert.equal(push(-.4),-1);
+  set(mk()); g.poll(.1,true);
+  assert.equal(push(.34),1);
+  const adventure = rig();
+  adventure.set(mk([],[1,0])); adventure.g.poll(.016,true);
+  adventure.set(mk([],[-.31,0]));
+  assert.equal(adventure.g.poll(.016,true).intent.moveX,-1);
+});
 
 test("left stick and D-pad give 8-way movement; the dead zone ignores drift", () => {
   assert.deepEqual([readPad(mk([], [0.2, -0.3])).moveX, readPad(mk([], [0.2, -0.3])).moveY], [0, 0]);

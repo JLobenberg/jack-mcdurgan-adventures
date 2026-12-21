@@ -40,7 +40,7 @@ export function readPad(pad, moving = false) {
 
 // During play, from a cardinal, enter the neighboring diagonal
 // at 20°; if already diagonal, keep it until within 15° of a cardinal.
-// Neutral chooses at 18°. No time filter, and radial dead zones stay the same.
+// Neutral chooses at 18°. The rebound check runs after sector selection.
 const STICK_OCTANTS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
 function tunedStickSector(pad, prior) {
   const x = pad.axes?.[0] || 0, y = pad.axes?.[1] || 0;
@@ -54,32 +54,49 @@ function tunedStickSector(pad, prior) {
   return Math.abs(offset) + 1e-9 >= threshold*Math.PI/180 ? diagonal : cardinal;
 }
 
-export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
+export function createGamepad({ filterSnapback = false, getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
   let prev = new Set();
   let repeatAt = { up: 0, down: 0, left: 0, right: 0 };
   let clock = 0;
   let sector = null;
+  let lastStick = null;
   let connected = false, stickActive = false, prevDpadLeft = false, prevDpadRight = false;
   let prevDpadUp = false, prevDpadDown = false;
   const none = { intent: { moveX: 0, moveY: 0, attack: false, ranged: false, splash: false, dodge: false, block: false }, presses: [] };
 
   return {
-    poll(dt = 1 / 60, tuned = false) {
+    poll(dt = 1 / 60, tuned = false, aiming = false) {
       clock += dt;
       let pads;
       try { pads = getPads(); } catch { pads = []; } // permissions policy may deny access
       const pad = Array.from(pads || []).find((p) => p && p.connected !== false);
       connected = !!pad;
+      const filter = filterSnapback && tuned && pad && !aiming && !pressed(pad,BUTTONS.rb);
+      if (lastStick && (!filter || lastStick.pad !== pad.index || clock - lastStick.time > .060)) lastStick = null;
       if (!pad) { sector = null; prevDpadLeft = prevDpadRight = prevDpadUp = prevDpadDown = false; stickActive = false; prev = new Set(); return none; }
       const s = readPad(pad, stickActive);
       const directions = ["up", "down", "left", "right"];
       if (tuned && !directions.some(n => pressed(pad,BUTTONS[n]))) {
         sector = tunedStickSector(pad,sector);
         [s.moveX,s.moveY] = STICK_OCTANTS[sector] || [0,0];
+        if (filter && sector != null) {
+          const [x = 0, y = 0] = pad.axes;
+          const radius = Math.hypot(x,y);
+          // Compare raw directions even if we skipped the center sample.
+          // Suppressed samples never extend the window for a held reversal.
+          if (lastStick && radius < .6 && x*lastStick.x + y*lastStick.y < -.8*radius) {
+            s.moveX = s.moveY = 0;
+          } else {
+            lastStick = { x:x/radius, y:y/radius, time:clock, pad:pad.index };
+          }
+        }
         for (const n of directions) s.held.delete(n);
         if (s.moveX) s.held.add(s.moveX > 0 ? "right" : "left");
         if (s.moveY) s.held.add(s.moveY > 0 ? "down" : "up");
-      } else sector = null;
+      } else {
+        sector = null;
+        lastStick = null;
+      }
       stickActive = s.stickActive;
       const presses = [];
       for (const n of ACTION_BUTTONS) if (s.held.has(n) && !prev.has(n)) presses.push(n);
