@@ -34,6 +34,8 @@ export const CAMPAIGNS = [
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
   { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:RANGED_AIM_LABEL,
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
+  { id:"test3", label:"Test Campaign 3", development:true, start:PROLOGUE_START,
+    initial:{mug_tier:2,uw_b:true} },
   { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },
   ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit})=>({id,label,start,development:true,dungeon:true,

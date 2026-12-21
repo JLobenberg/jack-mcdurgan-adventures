@@ -133,7 +133,7 @@ export function listSaves(campaigns, storage = browserStorage()) {
 }
 
 // One store = one campaign's save file.
-export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_CAMPAIGN, key = saveKey(campaign) } = {}) {
+export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_CAMPAIGN, key = saveKey(campaign), remember = true } = {}) {
   const legacy = campaign === LEGACY_CAMPAIGN && key === saveKey(campaign);
   const body = (save) => JSON.stringify({ ...save, savedAt: 0 });
   function isCurrent(save) {
@@ -174,7 +174,7 @@ export function createSaveStore({ storage = browserStorage(), campaign = LEGACY_
       if (isCurrent(save)) return false;
       try { storage.setItem(key, JSON.stringify({ ...save, campaign })); }
       catch { return false; }
-      try { storage.setItem(LAST_CAMPAIGN_KEY, campaign); } catch { /* Continue is optional */ }
+      try { if (remember) storage.setItem(LAST_CAMPAIGN_KEY, campaign); } catch { /* Continue is optional */ }
       return true;
     },
     isCurrent,

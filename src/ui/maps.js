@@ -115,7 +115,7 @@ export function townMap(story, { room, player }) {
         ["Eastern Cottage", 38, 26]
       ];
   marks.push(["Southern Bridge", town.bridge.x, town.bridge.y + town.bridge.depth / 2]);
-  const closed = town.exits.filter((z) => z.blocked || !story.matches(z.when));
+  const closed = (room.townExits || town.exits).filter((z) => z.blocked || !story.matches(z.when));
   return { town, marks, closed, pin };
 }
 

@@ -9,7 +9,7 @@ import { buildEnemies } from "../sim/enemies.js";
 
 const groups = roadTalk.map(({ room, when, lines }) => ({ room, when, ids: Object.keys(lines) }));
 export const exchanges = groups.flatMap(group => group.ids);
-const scripts = Object.assign({}, lines, ...roadTalk.map(group => group.lines));
+const defaultScripts = Object.assign({}, lines, ...roadTalk.map(group => group.lines));
 
 export function eligibleExchanges(room, story) {
   if (!story.get("co_affliction")) return [];
@@ -144,7 +144,9 @@ export function nextScene(state, story) {
 
 // Story state is serialized by the existing slot store. Save the source line
 // rather than its page so switching screen sizes never skips part of a scene.
-export function createCompany({ state, story, conversations, dialogue, paginate, notify, stage }) {
+export function createCompany({ state, story, conversations, dialogue, paginate, notify, stage, director }) {
+  const scripts = director?.scripts || defaultScripts;
+  const sceneFor = director?.nextScene || nextScene;
   conversations["company-road"] = { lines: ["East to Barstool Meadow. If the milestone follows you home, please return it."] };
   conversations["company-lane"] = {
     lines: ["Eastern Lane. Follow the washing round the bend to the cottage of Mr. Farty Pants."]
@@ -209,7 +211,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       speaker, text: variant?.crossed && story.get("wild_crossed") ? variant.crossed : text
     }));
     pageMap = script.flatMap(({ text, speaker }, i) => Array(paginate ? paginate(text, speaker).length : 1).fill(i));
-    const set = { [flag(key)]: true };
+    const set = { [flag(key)]: true, ...director?.effects?.[key] };
     // The old meadow director checks these two prerequisites independently.
     if (key === "wild_pint") set.co_pint = true;
     if (key === "wild_wake") set.co_wake = true;
@@ -322,7 +324,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
           state.awaitingEncounter = false;
           state.enemies = buildEnemies(state.room);
         }
-        const key = nextScene(state, story) || (!holdBanter && roadScene(dt));
+        const key = sceneFor(state, story) || (!holdBanter && roadScene(dt));
         if (key) begin(key);
       }
       if (scene) {
@@ -333,7 +335,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
           const progress = { ["line_" + scene]: beat };
           if (scene === "leaf") progress.leaf_banter = 2;
           if (scene === "pies") progress.pie_banter = true;
-          if (scene === "publican") progress.nell_intro = true;
+          if (!director && scene === "publican") progress.nell_intro = true;
           story.apply(progress);
           stage.cue(scene, beat);
         }
