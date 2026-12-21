@@ -11,7 +11,7 @@ export const drinkDef = (id) => DRINKS.find((d) => d.id === id) || DRINKS[0];
 export const capacity = (l) => mugOf(l.mug).capacity;
 export const isDrink = (id) => DRINKS.some((d) => d.id === id);
 
-// The prototype range applies only where that test opt-in is authored.
+// Target selection and projectile travel use the same Decanter range.
 export function blastTuning(room,vessel) {
   const scale = vessel.id === DECANTER.id ? room.decanterRangeScale : undefined;
   return {range:ATTACKS.spill.projectile.range*(vessel.blastRange ?? 1)*(scale ?? 1), exactRange:scale !== undefined};

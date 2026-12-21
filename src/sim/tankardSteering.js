@@ -1,4 +1,4 @@
-// Development labs only: staggered release of a diagonal often leaves one
+// Staggered release of a diagonal often leaves one
 // adjacent axis sampled for a few ticks. Keep the directional intent long
 // enough to fence off that roll-off from a deliberate new steering command.
 const SETTLE_TICKS = 5; // ~83 ms at the fixed 60 Hz step

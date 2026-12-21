@@ -143,7 +143,7 @@ test("nonattacking ring survives; buffered release starts exactly one nonhoming 
   assert.equal(s.projSeq,undefined);
   const f={x:Math.SQRT1_2,y:Math.SQRT1_2};
   assert.equal(action.finish("keys",90).aimed,false);
-  input.press("ranged",{}, {prototypeShot:true,shotDirection:f});
+  input.press("ranged",{}, {decanterShot:true,shotDirection:f});
   // Release is accepted with no sim needed. Next single tick starts and launches exactly one shot.
   step(s,input.consume(clock),1/60);
   assert.equal(s.projSeq,1);
@@ -157,7 +157,7 @@ test("nonattacking ring survives; buffered release starts exactly one nonhoming 
   assert.ok(s.events.some(e=>e.type==="hit" && e.id==="aim_post_1"));
 });
 
-test("Decanter prototype releases facing on the next tick, without redirecting the shot or skipping recovery",()=>{
+test("Decanter releases facing on the next tick, without redirecting the shot or skipping recovery",()=>{
   const room=rangedAimRooms[RANGED_AIM_TEST];
   const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
   const setup=room=>{
@@ -168,7 +168,7 @@ test("Decanter prototype releases facing on the next tick, without redirecting t
     return s;
   };
   const dt=1/60, right={x:1,y:0};
-  const shot={press:{action:"ranged",prototypeShot:true,shotDirection:right}};
+  const shot={press:{action:"ranged",decanterShot:true,shotDirection:right}};
   const s=setup(room);
   step(s,shot,dt);
   assert.equal(s.projectiles.length,1);
@@ -185,8 +185,8 @@ test("Decanter prototype releases facing on the next tick, without redirecting t
   const still=setup(room); step(still,shot,dt);
   for(let i=0;i<35;i++)step(still,{},dt);
   assert.deepEqual(still.player.facing,right,"idle keeps the initial shot facing");
-  // Even with the prototype press metadata, a normal room retains its stock movement lock.
-  const normal=setup({...room,aimPractice:false});
+  // Even with the Decanter press metadata, a normal room retains its stock movement lock.
+  const normal=setup({...room,decanterAim:false});
   step(normal,shot,dt);
   for(let i=0;i<=ATTACKS.spill.windup;i++)step(normal,{moveY:-1},dt);
   assert.equal(normal.projSeq,1);
@@ -272,7 +272,7 @@ test("a short axis release around a diagonal smack does not replace the swing or
   assert.deepEqual(explicit.player.facing,{x:-1,y:0},"different direction turns immediately");
 });
 
-test("only the Decanter in 4-Axis Combat gets 20% extra travel, and aim uses the same limit",async()=>{
+test("only the Decanter gets 20% extra travel, and aim uses the same limit",async()=>{
   const {blastTuning,mugDef}=await import("../src/sim/loadout.js");
   const room=rangedAimRooms[RANGED_AIM_TEST], vessel=mugDef("hopglass_decanter"), d=ATTACKS.spill.projectile;
   const {range,exactRange}=blastTuning(room,vessel);
@@ -296,7 +296,7 @@ test("only the Decanter in 4-Axis Combat gets 20% extra travel, and aim uses the
     s.player.loadout.ownedWeapons.push(vessel.id);
     equipWeapon(s.player.loadout,vessel.id);
     s.player.facing=f;
-    step(s,{press:{action:"ranged",prototypeShot:true,shotDirection:f}},1/60);
+    step(s,{press:{action:"ranged",decanterShot:true,shotDirection:f}},1/60);
     const shot=s.projectiles[0];
     for(let i=0;i<85;i++)step(s,{},1/60);
     return {s,shot};
@@ -313,7 +313,7 @@ test("only the Decanter in 4-Axis Combat gets 20% extra travel, and aim uses the
   assert.equal(empty.s.projectiles.length,0);
 });
 
-test("only 4-Axis Combat Foam Splash expands evenly to a 2.4-radius ring",()=>{
+test("Foam Splash expands evenly to a 2.4-radius ring",()=>{
   const room=rangedAimRooms[RANGED_AIM_TEST], props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
   const dt=1/60, at=room.playerStart, splash=ATTACKS.splash;
   const cases=[[1,0],[-1,0],[0,1],[0,-1],[Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
@@ -342,9 +342,8 @@ test("only 4-Axis Combat Foam Splash expands evenly to a 2.4-radius ring",()=>{
   assert.equal(current.s.projectiles.length,0);
 });
 
-test("Development profile is recreated per entry, while the identical story room keeps legacy combat in Adventure",async()=>{
-  const {combatProfileFor,roomForCombatProfile}=await import("../src/sim/combatProfile.js");
-  const {CAMPAIGNS,campaignById}=await import("../src/data/campaigns.js");
+test("Adventure and Development share battle rules on entry, restore and retry without changing room definitions",async()=>{
+  const {roomForCombatProfile}=await import("../src/sim/combatProfile.js");
   const {companyRooms}=await import("../src/data/company.js");
   const {sandboxRooms}=await import("../src/data/world/sandbox.js");
   const {templateRegistry}=await import("../src/data/world/dungeonTemplates.js");
@@ -355,20 +354,17 @@ test("Development profile is recreated per entry, while the identical story room
   const {createSession}=await import("../src/save/session.js");
   const {buildEnemies}=await import("../src/sim/enemies.js");
   const props=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
-  const stock=campaignById("adventure"), dev=campaignById("labyrinth"), shared=companyRooms.wild_fork;
+  const shared=companyRooms.wild_fork;
   const original=JSON.stringify(shared);
-  assert.equal(combatProfileFor(stock),null);
-  assert.equal(combatProfileFor({id:"adventure",development:true}),null);
-  for(const c of CAMPAIGNS.filter(c=>c!==stock))assert.ok(combatProfileFor(c),c.id);
-  const make=(r,c)=>roomForCombatProfile(r,combatProfileFor(c));
-  const normal=make(shared,stock), preview=make(shared,dev);
-  assert.equal(normal,shared);
-  assert.notEqual(preview,shared);
-  assert.equal(normal.aimPractice,undefined);
-  assert.equal(preview.aimPractice,true);
+  const make=roomForCombatProfile;
+  const normal=make(shared), preview=make(shared);
+  assert.notEqual(normal,shared);
+  assert.notEqual(normal.enemies,preview.enemies);
+  assert.deepEqual(normal,preview);
+  assert.equal(normal.decanterAim,true);
   assert.equal(preview.eightWayTankard,true);
-  assert.equal(preview.foamSplashRadiusScale,undefined);
-  assert.equal(normal.enemies.find(e=>e.id==="wild_hand").duel,undefined);
+  assert.equal(preview.foamSplashRadiusScale,1.2);
+  assert.equal(normal.enemies.find(e=>e.id==="wild_hand").duel,true);
   assert.equal(preview.enemies.find(e=>e.id==="wild_hand").duel,true);
   assert.equal(preview.enemies.find(e=>e.id==="wild_hand").tankardReceiverPad,.125);
   assert.ok(preview.enemies.every(e=>e.kind==="brewhand"||(!e.duel&&!e.tankardReceiverPad)));
@@ -376,7 +372,7 @@ test("Development profile is recreated per entry, while the identical story room
   step(s,{press:{action:"attack",moveX:1,moveY:-1}},dt);
   step(a,{press:{action:"attack",moveX:1,moveY:-1}},dt);
   assert.deepEqual(s.player.attack.facing,f);
-  assert.deepEqual(a.player.attack.facing,{x:0,y:-1});
+  assert.deepEqual(a.player.attack.facing,f);
   const store=new Map(), kv={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
   const devSession=createSession("labyrinth.0",undefined,kv), advSession=createSession("adventure.2","test-owner",kv);
   const story=createStory();
@@ -384,24 +380,25 @@ test("Development profile is recreated per entry, while the identical story room
   assert.equal(devSession.write(transition,null),true);
   assert.equal(advSession.read(),null);
   assert.equal(JSON.stringify(transition).includes("decanterRangeScale"),false);
-  for (const c of [dev,stock]) {
-    const reopened=make(shared,c), state=createState(reopened,props);
-    restoreState(state,sanitizeSave(devSession.read().save,reopened,5));
-    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,c===dev ? true : undefined);
+  assert.equal(advSession.write(transition,null),true);
+  for (const session of [devSession,advSession]) {
+    const reopened=make(shared), state=createState(reopened,props);
+    restoreState(state,sanitizeSave(session.read().save,reopened,5));
+    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,true);
     respawn(state);
-    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,c===dev ? true : undefined);
+    assert.equal(state.enemies.find(e=>e.id==="wild_hand").duel,true);
   }
   assert.equal(JSON.stringify(shared),original);
-  const stretch=(room,c)=>blastTuning(make(room,c),mugDef("hopglass_decanter")).range;
-  assert.equal(stretch(shared,dev),10.5);assert.equal(stretch(shared,stock),8.75);
+  const stretch=room=>blastTuning(make(room),mugDef("hopglass_decanter")).range;
+  assert.equal(stretch(shared),10.5);
 
-  for (const [source,c] of [[sandboxRooms,campaignById("sandbox")],[templateRegistry("dungeon-crawl"),campaignById("dungeon-crawl")]]) {
+  for (const source of [companyRooms,sandboxRooms,templateRegistry("dungeon-crawl")]) {
     let brewhands=0;
     for(const typed of Object.values(source)){
-      const r=make(typed,c);
+      const r=make(typed);
       assert.equal(r.eightWayTankard,true);
-      assert.equal(r.foamSplashRadiusScale,undefined);
-      assert.equal(stretch(typed,c),10.5);
+      assert.equal(r.foamSplashRadiusScale,1.2);
+      assert.equal(stretch(typed),10.5);
       for (const group of [r,...r.waves||[]]) for(const e of buildEnemies(group)) {
         if(e.kind==="brewhand"){brewhands++;assert.equal(e.duel,true);assert.equal(e.tankardReceiverPad,.125);}
         else{assert.equal(e.duel,undefined);assert.equal(e.tankardReceiverPad,undefined);}
@@ -409,13 +406,13 @@ test("Development profile is recreated per entry, while the identical story room
     }
     assert.ok(brewhands>0);
   }
-  const aim=make(rangedAimRooms[RANGED_AIM_TEST],campaignById(RANGED_AIM_TEST));
+  const aim=make(rangedAimRooms[RANGED_AIM_TEST]);
   assert.equal(aim.foamSplashRadiusScale,1.2);
   assert.ok(aim.enemies.every(e=>!e.duel&&!e.tankardReceiverPad),"stationary aim dummies stay inert");
   const wooden=createState(preview,props);
   wooden.player.facing={x:0,y:-1};
-  step(wooden,{press:{action:"ranged",prototypeShot:true,shotDirection:{x:1,y:0}}},dt);
-  assert.equal(wooden.projectiles.length,0,"non-Decanter keeps normal windup even with prototype press metadata");
+  step(wooden,{press:{action:"ranged",decanterShot:true,shotDirection:{x:1,y:0}}},dt);
+  assert.equal(wooden.projectiles.length,0,"non-Decanter keeps normal windup even with Decanter press metadata");
   assert.equal(wooden.player.attack.range,7);
   assert.deepEqual(wooden.player.attack.facing,{x:0,y:-1});
 });
@@ -446,4 +443,25 @@ test("journal guides Development puzzles and notices only changed goals rather t
   const aim=testJournalGoal({room:rangedAimRooms[RANGED_AIM_TEST],story,kind:"aim",padMode:true});
   assert.match(aim.text,/Tap RB/);
   assert.match(aim.text,/D-pad/);
+});
+
+test("the wider splash reaches across open thresholds but stops at closed gates and scenery", async () => {
+  const {roomForCombatProfile}=await import("../src/sim/combatProfile.js");
+  const room=roomForCombatProfile({
+    id:"test", bounds:{minX:0,minY:0,maxX:12,maxY:12}, playerStart:{x:6,y:6},
+    gates:[{id:"door",x:7,y:6,w:.25,h:2}],
+    obstacles:[{kind:"pillar",x:5,y:5,w:.5,h:.5}],
+    targets:[t("pastDoor",8.6,6),t("behindPillar",4.3,4.3),t("clear",6,8.6)]
+  });
+  for (const open of [true,false]) {
+    const state=createState(room);
+    state.gates[0].open=open;
+    step(state,{press:{action:"splash"}},1/60);
+    for (let i=0;i<ATTACKS.splash.windup;i++) step(state,{},1/60);
+    const [door,wall,clear]=state.targets;
+    assert.equal(snapshot(state).player.attack.hitbox.r,2.4);
+    assert.equal(door.hp<3,open);
+    assert.equal(wall.hp,3);
+    assert.ok(clear.hp<3);
+  }
 });

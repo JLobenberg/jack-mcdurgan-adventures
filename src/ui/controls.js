@@ -2,14 +2,16 @@
 // C casts in the field but opens recipe help inside the backpack.
 const bindings = [
   // Action, keyboard, standard controller, optional section heading
-  ["Move · four-way combat aim", "Arrow keys", "Left stick or D-pad", "Exploration"],
+  ["Move · eight directions", "Arrow keys", "Left stick or D-pad", "Exploration"],
   ["Talk / inspect / continue", "E or Enter", "A"],
   ["Advance dialogue", "Space", null],
   ["Leave optional dialogue", null, "B"],
   ["Dialogue choices", "Up / Down then Enter, or 1–4", "Up / Down then A"],
   ["Tankard check", "T", "Click left stick (LS)"],
-  ["Tankard Smack (close range)", "Z", "X", "Combat"],
+  ["Tankard Smack · eight directions", "Z", "X", "Combat"],
   ["Beer Blast (free shot)", "X", "RB"],
+  ["Hopglass Decanter · aim", "Hold X · arrows select · release to fire", "Hold RB · D-pad selects · release to fire"],
+  ["Brewhand counter", "Block or dodge, then Z", "Block or dodge, then X"],
   ["Foam Splash (2 drink charges)", "C", "RT"],
   ["Dodge", "Space", "B"],
   ["Block (hold facing the attacker)", "Shift", "LB"],

@@ -1,3 +1,5 @@
+import { rayHitsBox } from "./collision.js";
+
 // Attacks, defined in the simulation. Gameplay timing lives HERE, in fixed ticks (60 per
 // second), never in animation: the renderer only plays whatever phase the sim reports.
 // An attack is windup (telegraph, harmless) -> active (the hitbox exists, damage happens)
@@ -118,7 +120,7 @@ function overlapsReceiver(player, attack, box, target) {
 
 // Advance the swing by one tick; on "active" ticks, damage every target the hitbox overlaps
 // (once per target per swing). Returns the targets hit this tick.
-export function tickAttack(player, targets) {
+export function tickAttack(player, targets, walls = []) {
   const a = player.attack;
   if (!a) return [];
   const def = ATTACKS[a.kind];
@@ -128,6 +130,12 @@ export function tickAttack(player, targets) {
     for (const tg of targets) {
       if (tg.hp <= 0 || a.hit.includes(tg.id)) continue;
       if (overlapsReceiver(player,a,box,tg)) {
+        if (a.kind === "splash") {
+          // A wider ring still stops at closed gates and solid scenery.
+          const dx = tg.x - player.x, dy = tg.y - player.y, distance = Math.hypot(dx, dy);
+          if (distance && walls.some(w => w.kind !== "target" &&
+              rayHitsBox(player.x, player.y, dx/distance, dy/distance, w, 0, 0, distance))) continue;
+        }
         a.hit.push(tg.id);
         const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
         if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(0, tg.hp - dmg);

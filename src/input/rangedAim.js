@@ -1,4 +1,6 @@
-// Development-only tap/hold controller. A cancelled press never becomes a shot.
+import { rayHitsBox } from "../sim/collision.js";
+
+// Decanter tap/hold controller. A cancelled press never becomes a shot.
 export const AIM_HOLD_MS = 200;
 const ALIGNMENT_TOLERANCE = 7 * Math.PI / 180;
 export function createRangedAim() {
@@ -21,23 +23,6 @@ export function createRangedAim() {
   };
 }
 
-// Reject rays through the same solid boxes a blast would collide with,
-// conservatively allowing clearance for the projectile's radius.
-function intersects(x, y, dx, dy, wall, radius, muzzle, distance) {
-  let near = muzzle, far = distance;
-  for (const [p, d, center, width] of [[x,dx,wall.x,wall.w],[y,dy,wall.y,wall.h]]) {
-    const half = width/2 + radius;
-    if (Math.abs(d) < 1e-8) {
-      if (p < center-half || p > center+half) return false;
-      continue;
-    }
-    const a = (center-half-p)/d, b = (center+half-p)/d;
-    near = Math.max(near, Math.min(a,b));
-    far = Math.min(far, Math.max(a,b));
-    if (near > far) return false;
-  }
-  return near <= far;
-}
 export function aimCandidates(player, facing, targets, walls, range, radius, {muzzle = 0} = {}) {
   const options = [];
   for (const target of targets) {
@@ -47,7 +32,7 @@ export function aimCandidates(player, facing, targets, walls, range, radius, {mu
     const dx = x/distance, dy = y/distance;
     const dot = dx*facing.x + dy*facing.y;
     if (dot < 0.5 - 1e-8 || walls.some(w => w.kind !== "target" &&
-        intersects(player.x,player.y,dx,dy,w,radius,muzzle,distance))) continue;
+        rayHitsBox(player.x,player.y,dx,dy,w,radius,muzzle,distance))) continue;
     options.push({ target, direction:{x:dx,y:dy}, distance,
       angle:Math.atan2(facing.x*dy - facing.y*dx,dot) });
   }

@@ -67,7 +67,7 @@ export const ENEMIES = {
   }
 };
 
-// Pilot-only timings. The reward is extra time, not more damage or health.
+// A successful defense extends the Brewhand’s recovery.
 export const DUEL_GUARD_WINDOW = 15;
 const duelAttack = { ...ENEMIES.brewhand.attack, recovery:18 };
 const duelOpened = { ...duelAttack, recovery:46 };

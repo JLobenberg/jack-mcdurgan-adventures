@@ -24,7 +24,7 @@ export function stepActions(state, intent) {
     const aimed = press.moveX || press.moveY ? press : intent;
     const x = Math.sign(aimed.moveX || 0), y = Math.sign(aimed.moveY || 0);
     const len = Math.hypot(x, y);
-    const aimedDecanter = state.room.aimPractice && press.action === "ranged" && press.prototypeShot &&
+    const aimedDecanter = state.room.decanterAim && press.action === "ranged" && press.decanterShot &&
       p.loadout.mug === "hopglass_decanter";
     const hint = press.action === "attack" && state.room.eightWayTankard
       ? meleeFacingHint(p,{x,y},state.tick) : null;

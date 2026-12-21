@@ -17,8 +17,8 @@ export const defense = {
 export const drills = [
   {
     move: "attack", title: "Tankard Smack", target: "#abilities",
-    keys: "Jack stays put for practice. Turn with the arrows. Press Z when the chicken comes close.",
-    pad: "Jack stays put for practice. Turn with the left stick. Press X when the chicken comes close."
+    keys: "Jack stays put. Aim in eight directions with the arrows. Press Z when the chicken comes close.",
+    pad: "Jack stays put. Aim in eight directions with the left stick. Press X when the chicken comes close."
   },
   {
     move: "ranged", title: "Beer Blast", target: "#abilities",

@@ -50,7 +50,7 @@ export function step(state, intent, dt) {
   stepActions(state, intent);
   for (const k in p.cooldowns) if (p.cooldowns[k] > 0) p.cooldowns[k] -= 1;
 
-  // A prototype Decanter shot creates its own straight projectile. It still
+  // An aimed Decanter shot creates its own straight projectile. It still
   // has action recovery after launch, but Jack no longer has to face or stand
   // in the firing pose while the shot is in flight.
   const locked = (p.attack && !p.attack.releasedForMovement) || p.knockTicks > 0 || p.dodge;
@@ -95,7 +95,8 @@ export function step(state, intent, dt) {
       addFx(state, "foam", p.x + swing.facing.x * along - swing.facing.y * side, p.y + swing.facing.y * along + swing.facing.x * side, swing.facing.x * 0.02, swing.facing.y * 0.02);
     }
   }
-  for (const hit of tickAttack(p, [...state.targets, ...living])) {
+  const walls = swing?.kind === "splash" && phase === "active" ? activeColliders(state) : undefined;
+  for (const hit of tickAttack(p, [...state.targets, ...living], walls)) {
     // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
     state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
     addFx(state, "impact", hit.x, hit.y);

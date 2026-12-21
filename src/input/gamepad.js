@@ -38,7 +38,7 @@ export function readPad(pad, moving = false) {
   return { dpadLeft, dpadRight, dpadUp, dpadDown, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
-// 4-Axis Combat only. From a cardinal, enter the neighboring diagonal
+// During play, from a cardinal, enter the neighboring diagonal
 // at 20°; if already diagonal, keep it until within 15° of a cardinal.
 // Neutral chooses at 18°. No time filter, and radial dead zones stay the same.
 const STICK_OCTANTS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];

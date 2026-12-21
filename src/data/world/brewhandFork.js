@@ -1,5 +1,4 @@
-// Same authored Fork, approach and enemies as the campaign. Only this
-// Development registry opts the original eastern Brewhand into the pilot.
+// Repeatable Development copy of the campaign Fork, with the same Brewhand duel.
 import { companyRooms } from "../company.js";
 
 export const BREWHAND_FORK = "brewhand-fork";

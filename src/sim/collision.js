@@ -54,3 +54,20 @@ export function resolveWorld(player, bounds, obstacles, passes = 4) {
   player.x = clamp(player.x, bounds.minX + r, bounds.maxX - r);
   player.y = clamp(player.y, bounds.minY + r, bounds.maxY - r);
 }
+
+// Intersect a finite ray with an expanded box. Direction must be a unit vector.
+export function rayHitsBox(x, y, dx, dy, wall, radius, muzzle, distance) {
+  let near = muzzle, far = distance;
+  for (const [p, d, center, width] of [[x,dx,wall.x,wall.w],[y,dy,wall.y,wall.h]]) {
+    const half = width/2 + radius;
+    if (Math.abs(d) < 1e-8) {
+      if (p < center-half || p > center+half) return false;
+      continue;
+    }
+    const a = (center-half-p)/d, b = (center+half-p)/d;
+    near = Math.max(near, Math.min(a,b));
+    far = Math.min(far, Math.max(a,b));
+    if (near > far) return false;
+  }
+  return near <= far;
+}
