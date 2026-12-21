@@ -130,23 +130,29 @@ test("party HUD follows recruitment and restored membership without rebuilding p
   const { cast } = await import("../src/data/company.js");
   const ownerDocument = {
     createElement() {
-      return { style: {}, children: [], append(el) { this.children.push(el); }, setAttribute() {} };
+      return {
+        style: { setProperty(k, v) { this[k] = v; } },
+        children: [], append(el) { this.children.push(el); }, setAttribute(k, v) { this[k] = v; }
+      };
     }
   };
   const stage = { ...ownerDocument.createElement(), ownerDocument };
   const render = createPartyHud(stage, cast, portraits);
   const [panel] = stage.children;
-  const labels = () => panel.children.filter(card => !card.hidden).map(card => card.children[1].textContent);
+  const labels = () => panel.children.filter(card => !card.hidden).map(card => card.children[0].children[1].textContent);
   assert.ok(panel.hidden);
-  render([], true);
+  render([], true, { hp:3, maxHp:5 });
   assert.deepEqual(labels(), ["Jack"]);
+  const jack = panel.children[0].children[0];
+  assert.match(jack["aria-label"], /Jack · 3 of 5 hearts/);
+  assert.equal(jack.style["--health"], "60%");
   render([{ id: "melvin" }], true);
   assert.deepEqual(labels(), ["Jack", "Melvin"]);
   render([], false);
   assert.ok(panel.hidden);
   render([{ id: "pants" }, { id: "melvin" }], true);
   assert.deepEqual(labels(), ["Jack", "Melvin", "Mr. Farty Pants"]);
-  assert.deepEqual(panel.children.map(card => card.children[0].src), labels().map(name => portraits.get(name).src));
+  assert.deepEqual(panel.children.map(card => card.children[0].children[0].src), labels().map(name => portraits.get(name).src));
   render([], true);
   assert.deepEqual(labels(), ["Jack"]);
 });

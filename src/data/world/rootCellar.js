@@ -35,9 +35,11 @@ export function rootCellar(woods) {
   const vault = chamber("dry_vault","Deep Vault",{south:12,north:12,east:9},"south");
   join(woods,"east",hall,"west");
   join(hall,"south",survey,"north");
+  // The compass breaks equal-length ties in exit order. Prefer the signed
+  // east route from the hall even once the pump shortcut is available.
+  join(hall,"east",vat,"west","root_drain","Flooded. Check the pumps to the north.");
   join(hall,"north",pump,"south");
   join(pump,"west",pantry,"east","root_key","A little brass lock. The keeper left a key by the stairs.");
-  join(hall,"east",vat,"west","root_drain","Flooded. Check the pumps to the north.");
   join(vat,"north",basin,"south","root_waves","Clear the vat floor first.");
   join(basin,"north",vault,"south","root_guardian_key","Find the Guardian Key in the settling tank.");
   link(basin,"west",pump,"east","root_return","Lift the service bolt beside the door.");
@@ -45,8 +47,8 @@ export function rootCellar(woods) {
   gate(basin,"north","root_guardian_key");
   gate(basin,"west","root_return");
   gate(pump,"east","root_return");
-  link(woods,"north",vault,"north",dungeon.completion,"The hoist is barred from below.");
-  link(vault,"north",woods,"north",dungeon.completion,"The Guardian blocks the hoist.");
+  link(woods,"north",vault,"north",dungeon.completion,"The hoist is barred from below.", "Down");
+  link(vault,"north",woods,"north",dungeon.completion,"The Guardian blocks the hoist.", "Up");
   gate(hall,"east","root_drain");
   gate(pump,"west","root_key");
   gate(vat,"north","root_waves");

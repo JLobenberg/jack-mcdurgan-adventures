@@ -34,6 +34,7 @@ const bindings = [
   ["Scroll text", "Page Up / Page Down", "LB / RB"],
   ["All lessons from Help", "Enter", "A"],
   ["Pause, save or exit", "M (Esc also backs out of menus)", "Start", "Menus and saves"],
+  ["Party names", "P to focus · Enter for Party", "Start → Party"],
   ["Navigate / select / back", "Up or Down / Enter / Esc", "D-pad / A / B"],
   ["Save to this slot", "F9 or Menu → Save Game", "Start → Save Game"],
   ["Exit without saving", "Keep last save only", "Keep last save only"],

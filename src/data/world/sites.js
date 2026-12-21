@@ -34,10 +34,10 @@ export function site(id, width, height, musicPlaylist, openings, entry, dungeon 
   return room;
 }
 
-export function link(room, direction, other, entry, flag, message) {
+export function link(room, direction, other, entry, flag, message, hoist = null) {
   const zone = room.portalZones[direction], spawn = other.spawns[entry];
   if (!zone || !spawn) throw new Error("Missing threshold on " + room.id + " to " + other.id);
-  room.exits.push({ ...zone, id: direction, to: { room: other.id, ...spawn },
+  room.exits.push({ ...zone, id: direction, to: { room: other.id, ...spawn, ...(hoist && { hoist }) },
     when: flag ? { [flag]: true } : undefined, lockedMessage: message });
 }
 

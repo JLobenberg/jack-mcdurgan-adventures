@@ -7,7 +7,7 @@ const HEART = `<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="
 
 // Build the cards once. Recruitment, travel and restored saves all use the
 // same live follower list, so nearby story actors never appear prematurely.
-export function createPartyHud(stage, cast, portraits) {
+export function createPartyHud(stage, cast, portraits, openParty) {
   const doc = stage.ownerDocument;
   const panel = doc.createElement("ul");
   panel.id = "party";
@@ -15,24 +15,38 @@ export function createPartyHud(stage, cast, portraits) {
   panel.hidden = true;
   const cards = [{ id: "jack", name: "Jack" }, ...cast].map(({ id, name }) => {
     const card = doc.createElement("li");
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.onclick = openParty;
+    button.setAttribute("aria-label", name + " · View party");
+    card.append(button);
     const portrait = portraits.get(name);
     if (portrait) {
       const image = doc.createElement("img");
       image.alt = "";
       setPortrait(image, portrait);
-      card.append(image);
+      button.append(image);
     }
     const label = doc.createElement("span");
     label.textContent = name;
-    card.append(label);
+    button.append(label);
     panel.append(card);
-    return { id, card };
+    return { id, card, button };
   });
   stage.append(panel);
-  return (party, visible) => {
+  let lastHp, lastMax;
+  return (party, visible, player) => {
     const hidden = !visible;
     if (panel.hidden !== hidden) panel.hidden = hidden;
     if (!visible) return;
+    // Only Jack has a health pool. Companions cannot take damage.
+    if (player && (player.hp !== lastHp || player.maxHp !== lastMax)) {
+      lastMax = player.maxHp;
+      lastHp = player.hp;
+      const jack = cards[0].button;
+      jack.style.setProperty("--health", 100 * player.hp / player.maxHp + "%");
+      jack.setAttribute("aria-label", `Jack · ${player.hp} of ${player.maxHp} hearts · View party`);
+    }
     for (const { id, card } of cards) {
       const absent = id !== "jack" && !party.some(member => member.id === id);
       if (card.hidden !== absent) card.hidden = absent;

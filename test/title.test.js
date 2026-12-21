@@ -174,3 +174,20 @@ test("Root Cellar starts a fresh temporary Company run with the farm gate open a
   for (const [id, qty] of Object.entries(c.kit)) assert.ok(addItem(pack,id,qty).ok);
   assert.ok(pack.backpack.includes(null));
 });
+
+test("Party is available only with a roster and returns focus to its pause row", async () => {
+  const { createPauseMenu } = await import("../src/ui/pauseMenu.js");
+  assert.ok(!createPauseMenu().view().items.includes("Party"));
+  const party = ["Jack · 4/5 hearts"];
+  const menu = createPauseMenu({ party: () => party });
+  const row = menu.view().items.indexOf("Party");
+  menu.pick(row);
+  assert.deepEqual(menu.view().lines, party);
+  menu.back();
+  assert.equal(menu.view().selected, row);
+  party.push("Melvin");
+  menu.openParty();
+  assert.deepEqual(menu.view().lines, party);
+  menu.pick();
+  assert.equal(menu.view().screen, "main");
+});

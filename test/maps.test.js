@@ -1,3 +1,4 @@
+import { inZone } from "../src/sim/interact.js";
 import { readFileSync } from "node:fs";
 import { indexDefs } from "../src/sim/props.js";
 import test from "node:test";
@@ -151,4 +152,49 @@ test("only the signed ledger reveals the east freight route, and tracking stops 
   story.apply({dock_trail:true});
   assert.equal(cueFor(story,"dry_dock"),null);
   assert.equal(cueFor(story,vault.id),null);
+});
+
+test("cellar thresholds land beyond the reciprocal trigger, including the two north hoists", () => {
+  const opposite = { north:"south", south:"north", east:"west", west:"east" };
+  const story = createStory();
+  for (const room of Object.values(companyRooms)) {
+    if (room.dungeon?.id !== "dry_root" && room.id !== "dry_forest") continue;
+    for (const exit of room.exits) {
+      const next = companyRooms[exit.to.room];
+      if (room.id === "dry_forest" && !next.dungeon) continue;
+      const back = next.exits.find(z => z.to.room === room.id);
+      assert.ok(back, room.id);
+      assert.equal(inZone(exit.to, back), false);
+      const lift = exit.id === "north" && back.id === "north";
+      if (lift) {
+        assert.equal(exit.to.hoist, room.id === "dry_vault" ? "Up" : "Down");
+        assert.deepEqual(exit.when, { root_done:true });
+        assert.ok(!story.matches(exit.when));
+      } else {
+        assert.equal(back.id, opposite[exit.id]);
+        assert.equal(exit.to.hoist, undefined);
+      }
+      assert.equal(exit.to.x, next.spawns[back.id].x);
+      assert.equal(exit.to.y, next.spawns[back.id].y);
+    }
+  }
+});
+
+test("dock tracking follows the cellar plan and switches at the service bolt", () => {
+  const story = createStory({ co_knocking:true, root_done:true, nell_ledger:true, track_nell:true,
+    root_survey:true, root_waves:true, root_guardian_key:true, root_drain:true });
+  const check = (room, direction) => {
+    const door = companyRooms[room].exits.find(e => e.id === direction);
+    assert.deepEqual(cueFor(story, room), { x:door.x, y:door.y, room:door.to.room });
+    assert.ok(cellarMap(story, room).routes.some(({a,b,locked}) =>
+      !locked && [a.key,b.key].includes(room) && [a.key,b.key].includes(door.to.room)));
+  };
+  check("dry_root", "east");
+  check("dry_pump", "south");
+  check("dry_vats", "north");
+  check("dry_settling", "north");
+  check("dry_vault", "east");
+  story.apply({root_return:true});
+  check("dry_pump", "east");
+  check("dry_root", "east");
 });

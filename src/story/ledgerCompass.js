@@ -16,12 +16,22 @@ function passages(room, story) {
 // Ledger search ends at the cellar. After reading it, follow unlocked
 // cellar doors to the dock without targeting individual clues.
 export function firstPassage(rooms, start, destination, story) {
+  // Prefer the surveyed interior route over a shorter detour out through
+  // the woods. Fall back to the hoist if an older save lacks a cellar key.
+  if (start.dungeon?.id === "dry_root" && destination === "dry_dock") {
+    const interior = findPassage(rooms, start, destination, story, true);
+    if (interior) return interior;
+  }
+  return findPassage(rooms, start, destination, story, false);
+}
+
+function findPassage(rooms, start, destination, story, insideOnly) {
   const queue = [{ room: start }];
   const seen = new Set([start.id]);
   for (const { room, first } of queue) {
     for (const passage of passages(room, story)) {
       const next = rooms[(passage.door || passage.to).room];
-      if (!next || seen.has(next.id)) continue;
+      if (!next || seen.has(next.id) || (insideOnly && next.dungeon?.id !== "dry_root")) continue;
       if (next.id === destination) return first || passage;
       if (next.dungeon && !(destination === "dry_dock" && next.dungeon.id === "dry_root")) continue;
       seen.add(next.id);

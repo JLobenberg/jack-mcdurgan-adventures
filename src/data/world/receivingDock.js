@@ -9,10 +9,6 @@ export function receivingDock(vault) {
   dock.quiet = true;
   join(vault, "east", dock, "west", "nell_ledger", "The freight gate needs the dispatch record.");
   gate(vault, "east", "nell_ledger");
-  // The party column would cover the gate and the east-bank tally at
-  // native camera scale. Clear just these two approaches after the fight.
-  vault.clearPartyHud = {x:21,y:9,w:9,h:7};
-  dock.clearPartyHud = {x:24,y:9,w:10,h:8};
   vault.lights = [[19,7],[19,12]];
   dock.lights = [[7,5],[11,7],[11,12],[17,7],[17,12],[25,6],[25,14]];
   const put = (art,x,y) => dock.props.push(prop("rock-small-a",x,y,art));

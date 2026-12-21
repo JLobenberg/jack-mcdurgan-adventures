@@ -243,6 +243,7 @@ function cellar(story,state) {
       ${n.current ? at(6-half,0,pin) : ""}`)).join("") +
     at(15,76,pin)+'<text x="23" y="78">Jack</text><text x="10" y="91">Solid · visited</text>'+
     '<text x="10" y="103">Dotted · unexplored</text><text x="10" y="115" fill="#983821">Red · closed</text>'+
+    (story.get("root_done") ? '<text x="290" y="131" text-anchor="end">Vault north · Hoist to Rotten Woods</text>' : "") +
     (state.room.id === "dry_dock"
       ? '<text x="10" y="131">Dock · '+(story.get("dock_drained") ? "drained" : "flooded")+'</text>'
       : '<text x="10" y="131">Sluice · '+(story.get("root_drain") ? "drained" : "flooded")+'</text>');

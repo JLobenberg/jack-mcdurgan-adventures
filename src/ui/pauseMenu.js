@@ -6,7 +6,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
-export function createPauseMenu({ sessionOnly = false, panel = null, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
+export function createPauseMenu({ sessionOnly = false, panel = null, party = null, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "";
@@ -15,11 +15,13 @@ export function createPauseMenu({ sessionOnly = false, panel = null, getOptions 
     main: (() => {
       const o = getOptions();
       return [{ id: "resume", label: "Resume" }, ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
+        ...(party ? [{ id: "party", label: "Party" }] : []),
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
         { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }];
     })(),
+    party: [{id:"back", label:"Back"}],
     panel: panel?.items(),
     flags: [{id:"back",label:"Back"}],
     wipe: [{id:"back",label:"Cancel"},{id:"erase-lab",label:"Reset sandbox"}],
@@ -33,6 +35,7 @@ export function createPauseMenu({ sessionOnly = false, panel = null, getOptions 
   const go = (s, sel = 0) => { screen = s; selected = sel; notice = ""; };
   const api = {
     open() { go("main"); },
+    openParty() { if (party) go("party"); },
     openPanel() { if (panel) go("panel"); },
     openSummary(lines, title = "Pilot Complete") { summary = lines; summaryTitle = title; go("summary"); },
     openDefeat() { go("defeat"); }, // 0 hp in a room that waits for a choice: Retry Room / Return to Main Menu
@@ -49,6 +52,8 @@ export function createPauseMenu({ sessionOnly = false, panel = null, getOptions 
         if (id==="reset" || id==="erase-lab") return id;
         notice=panel.run(id); return null;
       }
+      if (id === "party") { api.openParty(); return null; }
+      if (screen === "party") { go("main"); selected = items().findIndex(x => x.id === "party"); return null; }
       if (id === "controls") { go("controls"); return null; }
       if (id === "back") { const exit = screen === "confirm-exit"; go(exit ? returnScreen : "main"); selected = items().findIndex(x => x.id === (exit ? "exit" : "controls")); return null; }
       if (id === "exit") {
@@ -60,10 +65,11 @@ export function createPauseMenu({ sessionOnly = false, panel = null, getOptions 
     },
     back() {
       if (["panel","flags","wipe"].includes(screen)) { screen==="panel" ? go("main",1) : go("panel"); return; }
-      if (screen === "controls" || screen === "confirm-exit") api.pick(items().length - 1); },
+      if (screen === "party" || screen === "controls" || screen === "confirm-exit") api.pick(items().length - 1); },
     view() {
       const v = {
         main: { small: sessionOnly ? "Temporary session" : "", big: "Paused", heading: notice, lines: [] },
+        party: { small:"", big:"Party", lines:screen === "party" ? party() : [] },
         panel: {small:"",big:"Developer",heading:notice,lines:[]},
         flags: {small:"",big:"Dungeon state",heading:"Flags and counters",lines:screen==="flags" ? panel.flags() : [],scroll:true},
         wipe: {small:"",big:"Start over?",heading:"Erase only the Dungeon Sandbox save?",lines:[]},

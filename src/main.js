@@ -322,7 +322,11 @@ if (wallet) {
   settlePayments(story);
 }
 let paidVersion = story.version;
-const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits);
+const renderParty = room.cast && createPartyHud(upperHud, room.cast, portraits, () => {
+  if (pausedForUI() || state.player.defeated) return;
+  openPause();
+  pauseMenu.openParty();
+});
 const puffSheet = companyArt["mr-farty-pants-fart"];
 const roaming = adventure && puffSheet && room.cast?.some(c => c.id === "pants") &&
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
@@ -482,21 +486,34 @@ fadeEl.id = "fade";
 stageEl.append(fadeEl);
 function consumeFade() {
   try {
-    if (!sessionStorage.getItem("jack-fade")) return false;
+    const ticket = sessionStorage.getItem("jack-fade");
     sessionStorage.removeItem("jack-fade");
-    return true;
+    return ticket;
   } catch { return false; }
 }
-if (consumeFade()) { // we arrived through a fade-out: fade back in
+const arrival = consumeFade();
+let waitingForRelease = arrival === "hoist:" + room.id && !!resume;
+if (waitingForRelease) {
+  state.player.facing = { x: 0, y: 1 };
+  state.player.aim = { ...state.player.facing };
+  const landing = document.createElement("div");
+  landing.id = "landing";
+  landing.setAttribute("role", "status");
+  landing.textContent = "Old hoist · " + places[room.id] + " · North landing";
+  stageEl.append(landing);
+  setTimeout(() => landing.remove(), 3200);
+}
+if (arrival) { // we arrived through a fade-out: fade back in
   fadeEl.className = "on instant";
   requestAnimationFrame(() => requestAnimationFrame(() => { fadeEl.className = ""; }));
 }
-function leave(url, stayFaded) {
+function leave(url, stayFaded, to) {
   if (leaving) return;
   leaving = true;
-  if (stayFaded) try { sessionStorage.setItem("jack-fade", "1"); } catch { /* optional effect */ }
+  if (to?.hoist) fadeEl.textContent = "Old hoist · " + to.hoist + " to " + places[to.room];
+  if (stayFaded) try { sessionStorage.setItem("jack-fade", to?.hoist ? "hoist:" + to.room : "1"); } catch { /* optional effect */ }
   fadeEl.classList.add("on");
-  setTimeout(() => location.replace(url), 320);
+  setTimeout(() => location.replace(url), to?.hoist ? 850 : 320);
 }
 function goToRoom(to) {
   if (leaving) return;
@@ -515,7 +532,7 @@ function goToRoom(to) {
   // Play the threshold chord while the departing frame still has an
   // unlocked audio context. A new frame may need another user gesture.
   if (to.set?.wild_crossed) stage.sound("join");
-  leave(campaignUrl("skiptitle=1&playing=1"), true);
+  leave(campaignUrl("skiptitle=1&playing=1"), true, to);
 }
 
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
@@ -609,7 +626,11 @@ function titleAction(action) {
   else toggleOption(action);
 }
 
-const pauseMenu = createPauseMenu({ getOptions, sessionOnly: campaign.sessionOnly, panel: sandbox ? labPanel(state,story) : null });
+const partyRoster = room.cast && (() => [
+  `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
+  ...room.cast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
+]);
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: campaign.sessionOnly, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -843,6 +864,16 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     return;
   }
+  if (e.code === "KeyP" && !e.ctrlKey && !e.metaKey && !e.altKey && renderParty && !pausedForUI() && !state.player.defeated) {
+    const buttons = [...upperHud.querySelectorAll("#party li:not([hidden]) button")];
+    buttons[(buttons.indexOf(document.activeElement) + 1) % buttons.length]?.focus();
+    e.preventDefault();
+    return;
+  }
+  if (document.activeElement?.closest("#party") && !pausedForUI()) {
+    if (e.code === "Enter") { e.titleHandled = true; return; }
+    document.activeElement.blur();
+  }
   if (market) { e.preventDefault(); e.titleHandled = true; market.input(e.code); return; }
   if (journal.open) { journal.input(e.code); e.titleHandled = true; e.preventDefault(); return; }
   if (started && !pauseOpen && !dialogue.isOpen && e.code === "KeyK" && skipLesson()) { e.titleHandled = true; e.preventDefault(); return; }
@@ -1008,7 +1039,19 @@ function frame(now) {
 
   const pad = gamepad.poll(frameSeconds);
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
-  if (pad.presses.length) { music.unlock(); stage?.unlock(); }
+  if (pad.presses.length) {
+    document.activeElement?.closest("#party button")?.blur();
+    music.unlock();
+    stage?.unlock();
+  }
+  // A held stick survives the iframe navigation. Both hoist doors are
+  // north, so consume that hold before it can queue another trip.
+  if (waitingForRelease) {
+    if (pad.intent.moveY < 0) {
+      pad.intent.moveX = pad.intent.moveY = 0;
+      pad.presses = pad.presses.filter(key => !["up", "left", "right"].includes(key));
+    } else waitingForRelease = false;
+  }
   const wasPaused = pausedForUI();
   const closingOverlay = (journal.open || (lessons.visible && !lessons.field && !practice)) && pad.presses.includes("b");
   const selectingLesson = lessons.hasButtons;
@@ -1100,8 +1143,7 @@ function frame(now) {
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
-  const atFreight = room.clearPartyHud && story.get("root_done") && inZone(state.player,room.clearPartyHud);
-  renderParty?.(state.party, partyVisible && !atFreight);
+  renderParty?.(state.party, partyVisible, state.player);
   if (wallet) {
     wallet.hidden = !partyVisible;
     const amount = String(balance(story));

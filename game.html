@@ -26,7 +26,10 @@
       font:bold calc(23px * var(--s)) Georgia,serif; }
     .valley-reveal small, .valley-reveal span { font:800 .46em var(--game-font); letter-spacing:.16em; }
     .valley-reveal span { margin-top:1.4em; color:#fffce0; }
-    #dialogue { z-index:6; }
+    /* Scale the entire composed box, including the choice hit targets. */
+    #dialogue { z-index:6; scale: .75; transform-origin: center bottom; }
+    #stage.remembering #dialogue { transform-origin: center top; }
+    @media (max-width: 1151px), (max-height: 647px) { #dialogue { scale: 1; } }
     #game { position: absolute; inset: 0; width: 100%; height: 100%;
             image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
     #fs { position: fixed; top: 8px; right: 8px; z-index: 10; width: 36px; height: 36px; padding: 0; cursor: pointer;
@@ -87,6 +90,13 @@
     #prompt.show { display: block; }
     #prompt.trade { pointer-events: auto; cursor: pointer; }
     #fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s linear; z-index: 40; }
+    #fade, #landing { color: #ffe4a0; font: 800 calc(8 * var(--unit)) var(--game-font); }
+    #fade { display: grid; place-items: center; }
+    #landing {
+      position: absolute; left: 50%; transform: translateX(-50%); bottom: 26%;
+      pointer-events: none; white-space: nowrap; background: #122921ed;
+      border: var(--unit) solid #b0864e; padding: .25em .65em;
+    }
     #fade.on { opacity: 1; pointer-events: auto; }
     #fade.instant { transition: none; }
     /* Title screen: covers the picture, world paused behind it. */
@@ -215,28 +225,30 @@
       display: flex; align-items: flex-start; gap: calc(4 * var(--unit)); pointer-events: none;
     }
     #party:not([hidden]) {
-      display: flex; flex-direction: column; gap: var(--unit); margin: 0; padding: var(--unit); list-style: none; pointer-events: none;
-      border: calc(3.5 * var(--unit)) solid #a66b39;
-      border-image: var(--cf-img) 7 fill / 1 stretch; image-rendering: pixelated;
-      color: #fff1c7; text-shadow: 0 1px #120e09;
-      font: 700 max(10px, calc(6.5 * var(--unit)))/1.15 var(--game-font);
+      display: flex; gap: var(--unit); margin: 0; padding: 0; list-style: none;
+      font: 800 max(12px, calc(6 * var(--unit)))/1.25 var(--game-font);
     }
-    #party::before {
-      content: attr(aria-label); text-align: center; color: #f1d38a;
-      font-weight: 700; font-size: 1.15em; letter-spacing: .04em;
+    #party button {
+      position: relative; display: block; padding: 0; border: 0; background: #142d27;
+      font: inherit; color: #fff1c7; cursor: pointer; pointer-events: auto;
     }
-    #party li:not([hidden]) {
-      display: flex; flex-direction: column; align-items: center; gap: var(--unit);
-      min-width: calc(24 * var(--unit)); padding: var(--unit) calc(2 * var(--unit)); text-align: center;
-      background: #142d27; border: max(1px, calc(.5 * var(--unit))) solid #b0864e;
-      box-shadow: inset 0 0 0 max(1px, calc(.5 * var(--unit))) #0d1916;
-    }
-    #party span { max-width: 4.75em; text-wrap: balance; }
+    #party button:is(:hover,:focus-visible) { outline: var(--unit) solid #ffe5a4; }
     #party img, #dialogue .portrait img { object-fit: cover; }
     #party img {
-      width: calc(16 * var(--unit)); height: calc(16 * var(--unit)); image-rendering: pixelated;
-      padding: calc(2.5 * var(--unit)); background: var(--portrait-img) center / contain no-repeat;
+      display: block; width: max(20px, calc(13 * var(--unit))); aspect-ratio: 1;
+      padding: calc(2 * var(--unit)); background: var(--portrait-img) center / contain no-repeat;
     }
+    #party li:first-child button::after {
+      content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: max(2px, var(--unit));
+      background: linear-gradient(to right, #ed4152 var(--health), #351c21 var(--health));
+    }
+    #party span {
+      display: none; position: absolute; top: calc(100% + 2 * var(--unit)); right: 0;
+      pointer-events: none; white-space: nowrap; padding: .2em .5em;
+      background: #142d27; border: 1px solid #b0864e;
+    }
+    #party button:is(:hover,:focus-visible) span { display: block; }
+    #party:has(button:focus-visible) button:not(:focus-visible) span { display: none; }
     #hearts { position: absolute; left: calc(var(--s) * 4px); top: calc(var(--s) * 4px); display: flex; gap: calc(var(--s) * 1px); pointer-events: none; }
     #hearts .heart { display: block; width: calc(var(--s) * 7px); height: calc(var(--s) * 6px); }
     #hearts .heart svg { width: 100%; height: 100%; display: block; }
@@ -269,9 +281,9 @@
     #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     #stage.skinned { --u: calc(var(--s) * 1px); }
-    /* Dialogue boxes are drawn at 86% of the normal art scale (the frame, text, nameplate, choices all follow --u). */
-    #stage.skinned #dialogue { --u: calc(var(--s) * .86px); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
-      padding: 0; min-height: 0; left: 50%; right: auto; transform: translateX(-50%); bottom: calc(var(--u) * var(--frame-bottom));
+    /* Keep the original art proportions. At 1x, fit a larger type scale inside the 384px stage. */
+    #stage.skinned #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+      padding: 0; min-height: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: var(--reading-weight) calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) var(--game-font); color: var(--text-color);
       font-synthesis: none; }
