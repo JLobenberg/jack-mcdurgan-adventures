@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createState, step, snapshot, restoreState, PLAYER_MAX_HP, ENEMIES, indexDefs, activeColliders } from "../src/sim/index.js";
-import { createLoadout, setMugTier, setDrink, topUp, capacity, swingMods, slowFactor } from "../src/sim/loadout.js";
+import { createLoadout, swapVessel, setMugTier, setDrink, topUp, capacity, swingMods, slowFactor } from "../src/sim/loadout.js";
 import { resolveCircleAabb } from "../src/sim/collision.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
@@ -302,4 +302,31 @@ test("every mug holds an even amount of drink, so the Foam Splash (cost 2) never
   const { MUGS } = await import("../src/data/items.js");
   const { ATTACKS } = await import("../src/sim/index.js");
   for (const m of MUGS) assert.equal(m.capacity % ATTACKS.splash.cost, 0, `${m.id} holds ${m.capacity}`);
+});
+
+test("tier three trades melee and guard for Blast reach without a refill or a stronger shot", () => {
+  function fire(decanter) {
+    const s = createState(arena(), {});
+    const l = s.player.loadout;
+    setMugTier(l, 2);
+    assert.equal(swapVessel(l), false);
+    setMugTier(l, 3);
+    l.fill = 3;
+    setDrink(l, "stout");
+    if (decanter) assert.ok(swapVessel(l));
+    const melee = swingMods(l);
+    const guard = snapshot(s).player.guard.max;
+    step(s, { ...IDLE, ranged: true }, 1/60);
+    // Opening the bag mid-windup must not change a shot in progress.
+    swapVessel(l);
+    for (let i = 0; i < 10; i++) step(s, IDLE, 1/60);
+    assert.equal(l.fill, 3);
+    assert.equal(melee.drink, "stout");
+    return { guard, melee, shot: s.projectiles[0] };
+  }
+  const close = fire(false), far = fire(true);
+  assert.equal(close.guard, far.guard + 1);
+  assert.ok(close.melee.damage > far.melee.damage && close.melee.reach > far.melee.reach);
+  assert.equal(far.shot.range, close.shot.range * 1.25);
+  assert.equal(far.shot.damage, close.shot.damage);
 });

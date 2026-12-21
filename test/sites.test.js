@@ -1,5 +1,5 @@
 import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
-import { countOf, addItem, BACKPACK_FULL_MESSAGE } from "../src/sim/inventory.js";
+import { countOf, addItem, useItem, BACKPACK_FULL_MESSAGE } from "../src/sim/inventory.js";
 import { guardCapacity } from "../src/sim/attacks.js";
 import { stepHazards } from "../src/sim/hazards.js";
 import { stepEnemies } from "../src/sim/enemies.js";
@@ -218,4 +218,32 @@ test("Guardian vents telegraph, alternate axes at half health, and stop on defea
   boss.hp = 0;
   stepHazards(s);
   assert.equal(s.hazards.length,0);
+});
+
+test("Bridge Road case waits for victory and pack space, remains optional and pays once", () => {
+  const room = companyRooms.dry_crossing;
+  const s = createState(room, defs);
+  const story = createStory({ mug_tier: 2 });
+  installMechanisms(s, story);
+  const claim = () => useDevice(s, story, s.interactables.find(i => i.id === "cooper_case"));
+  const inv = s.player.inventory;
+  claim();
+  assert.equal(countOf(inv, "iron_band"), 0);
+  story.apply({ co_help: true, co_assist: true });
+  assert.ok(addItem(inv, "hops", 100).ok);
+  assert.equal(claim(), BACKPACK_FULL_MESSAGE);
+  assert.ok(!story.get("bridge_band") && !s.opened.has("bridge_band"));
+  assert.ok(story.matches(room.exits.find(z => z.id === "north").when));
+  inv.backpack[0] = null;
+  claim();
+  assert.equal(countOf(inv, "iron_band"), 1);
+  let mug = "wooden_tankard";
+  const ctx = { equippedMug: () => mug, equipMug: id => mug = id, mugName: id => id };
+  assert.equal(useItem(inv, "iron_band", ctx).ok, false);
+  assert.equal(useItem(inv, "iron_band", { ...ctx, flagOn: story.get }).ok, true);
+  assert.equal(mug, "pewter_stein");
+  story.load(sanitizeSave(makeSave(s, story), room, 5).story);
+  installMechanisms(s, story);
+  assert.equal(claim(), "Already collected");
+  assert.equal(countOf(inv, "iron_band"), 0);
 });

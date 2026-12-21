@@ -52,6 +52,12 @@ export function addDetours(meadow, garden, road, village) {
   cue(road, "tracks", 16, 12, "North to the bridge · Cart tracks veer east", { cart_note: false });
   cue(road, "locked", 5, 11, "Orchard gate · Jammed on the far side", { orchard_gate: false });
   cue(road, "loop", 6, 11, "West to the orchard · East to the village road", { orchard_gate: true });
+  road.props.push({ ...prop("rock-small-a", 21, 10, "treasure"), chest: "bridge_band" });
+  road.interactables.push({ id: "cooper_case", x: 21, y: 10, w: 2, d: 1, prompt: "open the cooper’s case",
+    device: { when: { co_help: true }, flag: "bridge_band", item: "iron_band",
+      lockedMessage: "Clear the hens off Bridge Road first.",
+      message: "Iron Band · Select twice in Backpack for a stein and decanter." } });
+  cue(road, "cooper", 16, 8, "Cooper’s case east of the road · Tankard upgrade", { co_help: true, bridge_band: false });
   const cargo = { id: "cargo", x: 22, y: 13.5 };
   const message = "Crate open · Check the overturned cart for supplies";
   road.gates.push({ ...cargo, w: 1, h: .9, openWhen: "cart_open", art: "crate" });

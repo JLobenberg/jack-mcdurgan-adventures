@@ -40,6 +40,7 @@
     #stage:has(#prompt.show) #chapter { bottom: calc(var(--s) * 32px); }
     #stage #chapter.above { top: calc(var(--s) * 6px); bottom: auto; left: auto; right: calc(var(--s) * 24px); transform: none; }
     #chapter::first-line { color: #f1c76d; }
+    #stage:has(#inventory.show) #hint { visibility: hidden; }
     #hint:not(:empty) { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 3;
       color: #fff1c7; background: #1a120fe6; padding: calc(var(--s) * 3px); text-align: center;
       font: var(--reading-weight) calc(var(--s) * 6px) var(--game-font); pointer-events: none; }

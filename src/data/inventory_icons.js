@@ -45,7 +45,7 @@ export const ICON_FOR = {
   mismatched_sock: "mismatched_sock", painted_pebble: "painted_pebble", corkscrew_token: "corkscrew_token",
   cellar_deed: "cellar_deed", mason_ledger: "mason_ledger", melvins_underwear: "melvins_underwear"
 };
-// Mugs: the art has four weapon icons for our five tiers; the Pewter Stein has none yet (letter chip / no icon until art arrives).
+// Tier three uses individual icons outside the original atlas.
 export const MUG_ICON_FOR = {
   chipped_pub_glass: "chipped_pub_glass",
   wooden_tankard: "banded_pint_mug",
@@ -56,6 +56,7 @@ export const DRINK_ICON_FOR = { lager: "lager", stout: "stout", ipa: "ipa", shan
 
 // [col, row] of the art for one of our ids in a map, or null.
 export function iconCell(map, id) {
+  if (map === MUG_ICON_FOR && ["pewter_stein", "hopglass_decanter"].includes(id)) return { file: `./assets/ui/${id.replaceAll("_","-")}.png` };
   if (map === ICON_FOR && id === "cellar_apron") return { file: "./assets/ui/cellar-apron.png" };
   const art = map[id];
   return art && ATLAS_CELLS[art] ? ATLAS_CELLS[art] : null;

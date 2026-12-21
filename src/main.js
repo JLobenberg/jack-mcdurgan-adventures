@@ -40,6 +40,8 @@ import { paginate } from "./ui/paginate.js";
 import { findInteractable, inZone, setGateOpen } from "./sim/index.js";
 import { createStory } from "./story/story.js";
 import { createSaveStore, makeSave, makeTransitionSave, sanitizeSave, lastCampaign, listSaves } from "./save/save.js";
+import { otherVessel, swapVessel } from "./sim/loadout.js";
+import { guardCapacity } from "./sim/attacks.js";
 import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugDef } from "./sim/index.js";
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
@@ -188,6 +190,7 @@ else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a 
 // The mug's tier is a story counter (mug_tier); the pickups already taken are story flags (got_<id>).
 const loadout = state.player.loadout;
 setMugTier(loadout, Number(story.get("mug_tier")) || 1);
+if (story.get("co_fittings") && story.get("co_decanter")) swapVessel(loadout);
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
 if (!loaded && campaign.kit) {
@@ -539,10 +542,18 @@ const invCtx = {
   mugFull: () => loadout.fill >= capacity(loadout), topUp: (n) => topUp(loadout, n),
   equippedMug: () => loadout.mug, mugName: (id) => mugDef(id).name,
   // A mug upgrade replaces the equipped mug: the story's mug_tier counter is the source of truth, so it moves with it (and into the save).
-  equipMug: (id) => { const tier = mugDef(id).tier; story.apply({ mug_tier: tier }); lastTier = tier; setMugTier(loadout, tier); }
+  equipMug: (id) => {
+    lastTier = mugDef(id).tier;
+    story.apply({ mug_tier: lastTier });
+    if (id === "pewter_stein") story.apply({ co_fittings: true, co_decanter: false });
+    setMugTier(loadout, lastTier);
+  }
 };
 const invMenu = createInventoryMenu(state.player.inventory, invCtx);
 function invSound(r) {
+  if (r?.crafted === "pub_pretzel") {
+    fieldGuide.action({ pack: true, crafted: r.crafted });
+  }
   if (r?.used === "fresh_foam_refill") {
     fieldGuide.action({pack:true, picked:r.used, used:r.used, hasRefill:true});
     flash("Foam replenished. Ready to splash!");
@@ -557,7 +568,15 @@ function invSound(r) {
 function packHelp(kind) {
   journal.help(kind === "craft" ? ["craft"] : ["health", "pack"]);
 }
-const invView = createInventoryView(stageEl, { onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: () => closeInventory() });
+function changeVessel() {
+  if (!invOpen || journal.open || !story.get("co_fittings") || !swapVessel(loadout)) return;
+  story.apply({ co_decanter: loadout.mug === "hopglass_decanter" });
+  state.player.guard = Math.min(state.player.guard, guardCapacity(state.player));
+  invMenu.reset();
+  sfx.play("select");
+  saveNow();
+}
+const invView = createInventoryView(stageEl, { onSwap: changeVessel, onClickSlot: (i) => { if (invOpen) invSound(invMenu.clickSlot(i)); }, onClickChoice: (i) => { if (invOpen) invSound(invMenu.clickChoice(i)); }, onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: () => closeInventory() });
 function openInventory() {
   if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
@@ -567,6 +586,7 @@ function openInventory() {
 function closeInventory() { if (!invOpen) return; invOpen = false; invView.hide(); sfx.play("move"); }
 // Keys while the backpack is open. True if the key was used.
 function invInput(code) {
+  if (code === "KeyV") { changeVessel(); return true; }
   if (code === "KeyH" || code === "KeyC") { packHelp(code === "KeyH" ? "pack" : "craft"); return true; }
   if (code === "ArrowLeft") invMenu.move(-1, 0); else if (code === "ArrowRight") invMenu.move(1, 0);
   else if (code === "ArrowUp") invMenu.move(0, -1); else if (code === "ArrowDown") invMenu.move(0, 1);
@@ -577,8 +597,15 @@ function invInput(code) {
 }
 function drawInventory() {
   const v = invMenu.view();
-  const header = { weapon: mugDef(loadout.mug).name, drink: (DRINKS.find((d) => d.id === loadout.drink) || DRINKS[0]).name, fill: `Drink ${loadout.fill}/${capacity(loadout)}`, weaponIcon: iconCell(MUG_ICON_FOR, loadout.mug), drinkIcon: iconCell(DRINK_ICON_FOR, loadout.drink) };
-  const keys = device === "mouse" ? "Click to pick · Click again to use · Click a blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows: move  \u00b7  Enter: pick / combine / use  \u00b7  Esc or I: close";
+  const liquid = DRINKS.find(d => d.id === loadout.drink) || DRINKS[0];
+  const header = {
+    weapon: mugDef(loadout.mug).name, weaponIcon: iconCell(MUG_ICON_FOR, loadout.mug),
+    drink: liquid.name, drinkIcon: iconCell(DRINK_ICON_FOR, liquid.id),
+    fill: `${loadout.fill}/${capacity(loadout)}`,
+    effect: loadout.fill ? liquid.summary : "Dry · Half melee damage, no drink effect"
+  };
+  if (story.get("co_fittings")) header.alternate = otherVessel(loadout)?.name;
+  const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
   const sig = JSON.stringify([v, header, keys]);
   if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
 }
@@ -759,6 +786,7 @@ function padPress(b) {
     }
   }
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (b === "rb") { changeVessel(); return; }
     if (b === "lb") { invMenu.cancel(); return; }
     if (b === "y" || b === "x") { packHelp(b === "y" ? "pack" : "craft"); return; }
     if (b === "start" || b === "back") closeInventory();
@@ -885,7 +913,7 @@ function frame(now) {
     guidedStep = step;
     if (invOpen) drawInventory();
     lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
-      slot, picked && picked !== lesson?.item && !(lesson?.id === "refill" && lesson.position === 4 && ["hops","water"].includes(picked)), DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
+      slot, picked && picked !== lesson?.item && !lesson?.combining, DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
   }
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {

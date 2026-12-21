@@ -16,13 +16,19 @@ export function createInventoryMenu(inv, ctx) {
   let cursor = 0, picked = null, message = "", choice = null; // choice: { a, b, options: [recipe], index }
   const slot = (i) => inv.backpack[i];
   const pickedId = () => (picked !== null && slot(picked) ? slot(picked).itemId : null);
+  function craftResult(r) {
+    message = r.message;
+    if (!r.ok) return { sound: "no" };
+    picked = null;
+    if (r.output.itemId === "pub_pretzel") message += " · Select twice when hurt to eat.";
+    return { sound: "craft", changed: true, crafted: r.output.itemId };
+  }
   // Craft the chosen recipe of a pending two-recipe choice.
   function finishChoice(i) {
     const o = choice.options[i]; if (!o) return { sound: "no" };
     const r = craft(inv, choice.a, choice.b, ctx, o.id);
-    message = r.message; choice = null;
-    if (r.ok) { picked = null; return { sound: "craft", changed: true }; }
-    return { sound: "no" };
+    choice = null;
+    return craftResult(r);
   }
   const api = {
     get cursor() { return cursor; },
@@ -58,10 +64,8 @@ export function createInventoryMenu(inv, ctx) {
       }
       if (!here) { message = "Pick something to combine with."; return { sound: "no" }; }
       const r = craft(inv, first, here.itemId, ctx);
-      message = r.message;
       if (r.choose) { message = ""; choice = { a: first, b: here.itemId, options: r.choose, index: 0 }; return { sound: "select" }; }
-      if (r.ok) { picked = null; return { sound: "craft", changed: true }; }
-      return { sound: "no" };
+      return craftResult(r);
     },
     clickSlot(i) { choice = null; api.setCursor(i); return api.confirm(); },
     clickChoice(i) { return choice ? finishChoice(i) : { sound: "no" }; },

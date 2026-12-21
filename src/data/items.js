@@ -15,14 +15,18 @@ export const MUGS = [
   { id: "royal_keg_mug", name: "Royal Keg Mug", tier: 5, capacity: 14, damage: 3, reach: 1.25, art: "mug-royal-keg.png" }
 ];
 
+// A second fitting at tier three. Both share the same drink and reservoir.
+export const DECANTER = { id: "hopglass_decanter", name: "Hopglass Decanter", tier: 3, capacity: 10,
+  damage: 1.5, reach: 1, blastRange: 1.25, blastPower: 2 };
+
 // What is in the mug. A smack with a wet mug applies the drink's effect (it spends nothing; only the Foam Splash spends drink); a dry
 // mug (0 fill) swings at half damage with no effect. Lager is always available; the others unlock
 // with the story flag `drink_<id>`.
 export const DRINKS = [
-  { id: "lager", name: "Lager", default: true, effect: "foam_knockback", note: "foam knocks enemies back harder and staggers them longer", icon: "drink-lager.png" },
-  { id: "stout", name: "Stout", effect: "slow_puddle", note: "each hit leaves a puddle that halves enemy speed for 4 s", icon: "drink-stout.png" },
-  { id: "ipa", name: "IPA", effect: "anti_curse_gas_pop", note: "double damage against cursed (undead) and gassy enemies", icon: "drink-ipa.png" },
-  { id: "shandy", name: "Shandy", effect: "heal_on_kill_less_damage", note: "x0.75 damage; a kill heals one heart", icon: "drink-shandy.png" }
+  { id: "lager", summary: "Stronger knockback and stagger", name: "Lager", default: true, effect: "foam_knockback", note: "foam knocks enemies back harder and staggers them longer", icon: "drink-lager.png" },
+  { id: "stout", summary: "Slow puddles on hit · 4 seconds", name: "Stout", effect: "slow_puddle", note: "each hit leaves a puddle that halves enemy speed for 4 s", icon: "drink-stout.png" },
+  { id: "ipa", summary: "Double damage vs undead and gas", name: "IPA", effect: "anti_curse_gas_pop", note: "double damage against cursed (undead) and gassy enemies", icon: "drink-ipa.png" },
+  { id: "shandy", summary: "−25% damage · Kills heal one heart", name: "Shandy", effect: "heal_on_kill_less_damage", note: "x0.75 damage; a kill heals one heart", icon: "drink-shandy.png" }
 ];
 
 // Numbers that go with the effects above.

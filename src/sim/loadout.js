@@ -1,9 +1,10 @@
 // The player's mug: which tier, which drink, how much is left. Simulation only (no DOM, no Three.js).
 // Rules (numbers in src/data/items.js): a smack with a wet mug (fill above 0, nothing is spent) applies the drink's
 // effect; a dry mug swings at half damage with no effect.
-import { MUGS, DRINKS, DRINK_TUNING } from "../data/items.js";
+import { DECANTER, MUGS, DRINKS, DRINK_TUNING } from "../data/items.js";
 
-const mugOf = (id) => MUGS.find((m) => m.id === id) || MUGS[0];
+const vessels = [...MUGS, DECANTER];
+const mugOf = (id) => vessels.find((m) => m.id === id) || MUGS[0];
 export const mugDef = mugOf;
 export const drinkDef = (id) => DRINKS.find((d) => d.id === id) || DRINKS[0];
 export const capacity = (l) => mugOf(l.mug).capacity;
@@ -19,6 +20,20 @@ export function setMugTier(l, tier) {
   if (l.mug === m.id) return false;
   l.mug = m.id;
   l.fill = m.capacity;
+  return true;
+}
+
+// Swapping fittings is reversible. Never grant a free refill.
+export function otherVessel(l) {
+  if (l.mug === "pewter_stein") return DECANTER;
+  return l.mug === DECANTER.id ? mugOf("pewter_stein") : null;
+}
+
+export function swapVessel(l) {
+  const next = otherVessel(l);
+  if (!next) return false;
+  l.mug = next.id;
+  l.fill = Math.min(l.fill, next.capacity);
   return true;
 }
 

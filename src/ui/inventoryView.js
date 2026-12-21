@@ -7,12 +7,13 @@ function iconHtml(icon, color, mark) {
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }
 export { iconHtml };
-export function createInventoryView(stage, { onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
+export function createInventoryView(stage, { onSwap, onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
   const el = document.createElement("div");
   el.id = "inventory";
   stage.append(el);
   let shown = false;
   el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-swap]")) { onSwap(); return; }
     const help=e.target.closest("[data-help]");
     if(help){onHelp(help.dataset.help); return;}
     if(e.target.closest("[data-cancel]")){onCancel();return;}
@@ -34,7 +35,9 @@ export function createInventoryView(stage, { onClickSlot, onClickChoice = () => 
       el.innerHTML = `<div class="panel"><h3>Backpack <button class="link" data-help="pack">${device==="pad"?"Y · ":device==="mouse"?"":"H · "}Help</button>
         <button class="link" data-help="craft">${device==="pad"?"X · ":device==="mouse"?"":"C · "}Craft Help</button>
         <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
-        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} \u00b7 ${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}</div>`
+        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} \u00b7 ${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}<br>${esc(header.effect)}</div>`
+        + (header.alternate ? `<div class="eq"><button class="link" data-swap>${device === "pad" ? "RB · " : device === "mouse" ? "" : "V · "}Equip ${esc(header.alternate)}</button>
+          <br>Stein +1 guard, harder hits · Decanter +25% Blast range</div>` : "")
         + `<div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${cells}</div>`
         + `<div class="keys"><em>Key items</em> ${kitems}</div>`
         + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`

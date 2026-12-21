@@ -13,6 +13,8 @@ export const RECIPES = [
     inputs: [{ itemId: "yeast_clump", qty: 1 }, { itemId: "water", qty: 1 }], output: { itemId: "pub_pretzel", qty: 2 } },
   { id: "upgrade_banded_pint_mug", name: "Banded Pint Mug", category: "weapon_upgrade", autoEquip: true,
     inputs: [{ itemId: "chipped_pub_glass", qty: 1 }, { itemId: "iron_band", qty: 1 }], output: { itemId: "banded_pint_mug", qty: 1 } },
+  { id: "upgrade_pewter_stein", name: "Pewter Stein", category: "weapon_upgrade", autoEquip: true, requiresUnlockFlag: "co_help",
+    inputs: [{ itemId: "banded_pint_mug", qty: 1 }, { itemId: "iron_band", qty: 1 }], output: { itemId: "pewter_stein", qty: 1 } },
   { id: "upgrade_pressurized_tap_tankard", name: "Pressurized Tap Tankard", category: "weapon_upgrade", autoEquip: true, requiresUnlockFlag: "brewery_gate_unlocked",
     inputs: [{ itemId: "banded_pint_mug", qty: 1 }, { itemId: "brass_tap", qty: 1 }], output: { itemId: "pressurized_tap_tankard", qty: 1 } },
   { id: "upgrade_royal_keg_mug", name: "Royal Keg Mug", category: "weapon_upgrade", autoEquip: true, requiresUnlockFlag: "brewery_test_cleared",
@@ -24,9 +26,10 @@ export const RECIPES = [
 ];
 
 // The spec names mugs by their art ids; the game's mugs (src/data/items.js) keep their own ids and names. This is the pairing
-// (the spec has four mug steps for our five tiers: the Pewter Stein, tier 3, has no recipe and is reached through the story).
+// Company adds a tier-three fitting without changing the legacy brewery path.
 export const MUG_FOR = {
   chipped_pub_glass: "chipped_pub_glass",
+  pewter_stein: "pewter_stein",
   banded_pint_mug: "wooden_tankard",
   pressurized_tap_tankard: "copper_brewmaster_mug",
   royal_keg_mug: "royal_keg_mug"

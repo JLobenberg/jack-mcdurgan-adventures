@@ -57,7 +57,9 @@ meadow.props.push(
 // ingredient. These use the same one-time pickup flags as the rest of the game.
 meadow.pickups = [
   { id: "meadow_hops", kind: "hops", x: 16, y: 9 },
-  { id: "meadow_water", kind: "water", x: 16, y: 8 }
+  { id: "meadow_water", kind: "water", x: 16, y: 8 },
+  { id: "meadow_yeast", kind: "yeast_clump", x: 16, y: 5 },
+  { id: "meadow_baking_water", kind: "water", x: 16, y: 6 }
 ];
 meadow.encounterSight = 11;
 encounter(meadow, [{ kind: "chicken", id: "poultry", x: 16, y: 12 }], "co_first");

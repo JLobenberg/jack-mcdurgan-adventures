@@ -88,7 +88,7 @@ export const tutorials = [
   ...fieldLessons,
   {
     id: "sluice", category: "movement", title: "Cellar mechanisms",
-    trigger: c => c.mechanisms, available: c => c.mechanisms,
+    trigger: c => c.mechanisms, available: c => c.mechanisms && !c.pack,
     steps: [{
       keys: "Face the cellar plan and press E to read it. Use E on the pump handles to the north. Open gates stay open.",
       pad: "Face the cellar plan and press A to read it. Use A on the pump handles to the north. Open gates stay open.",
@@ -209,6 +209,34 @@ export const tutorials = [
     reference: true, trigger: () => false, steps: [drills[index]]
   })),
   {
+    id: "bake",
+    title: "Bake two Pub Pretzels",
+    category: "craft",
+    trigger: c => c.baking,
+    available: c => c.baking && (c.pack || c.meadow),
+    steps: [
+      {
+        item: "yeast_clump", done: c => c.pack,
+        keys: "Press I. One Yeast Clump and one Water make two pretzels.",
+        pad: "Click RS for Backpack. One Yeast Clump and one Water make two pretzels.",
+        mouse: "Click Backpack. One Yeast Clump and one Water make two pretzels."
+      },
+      {
+        item: "yeast_clump", target: "item",
+        done: c => c.crafted === "pub_pretzel" || ["yeast_clump", "water"].includes(c.picked),
+        keys: "Pick Yeast Clump with the arrows and Enter.",
+        pad: "Pick Yeast Clump with the D-pad and A.",
+        mouse: "Click Yeast Clump."
+      },
+      {
+        item: "water", partner: "yeast_clump", target: "item", done: c => c.crafted === "pub_pretzel",
+        keys: "Enter on the highlighted partner to bake. When hurt, select a pretzel twice to heal up to two hearts.",
+        pad: "A on the highlighted partner to bake. When hurt, press A twice on a pretzel to heal up to two hearts.",
+        mouse: "Click the highlighted partner to bake. When hurt, click a pretzel twice to heal up to two hearts."
+      }
+    ]
+  },
+  {
     id: "refill",
     title: "Brew a foam refill",
     category: "craft",
@@ -237,7 +265,7 @@ export const tutorials = [
         mouse: "Click Hops to pick it."
       },
       {
-        item: "water",
+        item: "water", partner: "hops",
         target: "item",
         done: (c) => c.hasRefill,
         keys: "Select the blue partner and press Enter to combine the ingredients.",

@@ -16,7 +16,7 @@ export const CAMPAIGNS = [
     initial: { mug_tier: 2, co_pint: true, co_wake: true } },
   // Match the party at the farm handoff. All cellar progress starts empty.
   { id: "cellar", development: true, sessionOnly: true, label: "Root Cellar", start: "dry_root",
-    kit: { pub_pretzel: 2, hops: 3, water: 3 },
+    kit: { pub_pretzel: 2, hops: 3, water: 3, yeast_clump: 1, iron_band: 1 },
     initial: { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
       co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
       co_assist: true, co_tap: true, co_publican: true, co_pies: true, co_friends: true,

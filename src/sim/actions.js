@@ -57,9 +57,12 @@ export function stepActions(state, intent) {
   // Resolve the direction before latching the attack. No movement during windup.
   p.aim = { ...facing };
   p.facing = facing;
+  const vessel = mugDef(p.loadout.mug);
+  const power = kind === "spill" ? vessel.blastPower ?? vessel.damage : vessel.damage;
   const mods = kind === "tankard" ? swingMods(p.loadout) :
-    { damage: mugDef(p.loadout.mug).damage * ATTACKS[kind].damageMul };
+    { damage: power * ATTACKS[kind].damageMul };
   if (!tryStartAttack(p, kind, mods)) return;
+  if (kind === "spill") p.attack.range = ATTACKS.spill.projectile.range * (vessel.blastRange ?? 1);
   if (!practicing && kind === "splash") p.loadout.fill -= ATTACKS.splash.cost;
   const details = kind === "tankard" ? { drink: p.attack.drink } :
     kind === "spill" ? { ranged: true } : { splash: true };

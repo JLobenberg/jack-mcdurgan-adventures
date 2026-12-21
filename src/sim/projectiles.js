@@ -11,7 +11,7 @@ export function spawnProjectile(state, atk) {
   state.projSeq = (state.projSeq || 0) + 1;
   state.projectiles.push({
     id: state.projSeq, x: p.x + atk.facing.x * 0.6, y: p.y + atk.facing.y * 0.6,
-    dx: atk.facing.x, dy: atk.facing.y, speed: d.speed, radius: d.radius, range: d.range,
+    dx: atk.facing.x, dy: atk.facing.y, speed: d.speed, radius: d.radius, range: atk.range ?? d.range,
     travelled: 0, damage: atk.damage, hit: []
   });
   state.events.push({ type: "spill", x: p.x, y: p.y });

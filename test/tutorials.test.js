@@ -341,3 +341,26 @@ test("skipping sparring releases movement immediately even with the chicken aliv
   run(1, { moveX: -1 });
   assert.ok(p.x < x);
 });
+
+test("baking teaches either pickup order and ends on crafting even at full health", () => {
+  for (const first of ["water", "yeast_clump"]) {
+    const { guide, inv, story, p } = setup();
+    const second = first === "water" ? "yeast_clump" : "water";
+    addItem(inv, first, 1);
+    assert.equal(guide.tick({}), null);
+    addItem(inv, second, 1);
+    assert.equal(guide.tick({}).id, "bake");
+    const context = { pack: true, device: "pad", picked: first };
+    const menu = createInventoryMenu(inv, {});
+    menu.confirm();
+    assert.equal(guide.tick(context).item, second);
+    menu.setCursor(1);
+    const { crafted } = menu.confirm();
+    assert.equal(crafted, key);
+    guide.action({ ...context, crafted });
+    assert.equal(story.get("lesson_bake"), -1);
+    assert.equal(countOf(inv, key), 2);
+    assert.equal(p.hp, p.maxHp);
+    assert.equal(story.get("lesson_heal"), false);
+  }
+});

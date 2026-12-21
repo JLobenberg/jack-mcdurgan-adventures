@@ -38,7 +38,8 @@ export function createTutorials(story, definitions = tutorials) {
           id: t.id,
           field: t.field,
           title: step.title || t.title,
-          item: step.item === "water" && c.picked === "water" ? "hops" : step.item || t.item,
+          item: step.partner && c.picked === step.item ? step.partner : step.item || t.item,
+          combining: !!step.partner && [step.item, step.partner].includes(c.picked),
           move: step.move,
           position: index + 1,
           total: t.steps.length,
@@ -167,6 +168,7 @@ export function createFieldGuide(state, story) {
         brewLesson: meadow && story.get("co_affliction") &&
           (story.get("lesson_sparring") === -1 || story.get("lesson_foam") === -1 || p.loadout.fill < ATTACKS.splash.cost),
         needsDrink: p.loadout.fill < capacity(p.loadout),
+        baking: has("yeast_clump") && has("water"),
         materials: has("hops") && has("water"),
         hasRefill: has("fresh_foam_refill"),
         supplies: meadow && !ui.pack && available("hops") && available("water"),
