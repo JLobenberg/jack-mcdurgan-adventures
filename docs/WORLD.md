@@ -53,6 +53,12 @@ opens for optional exploration. No Part II mission depends on this detour.
   logging camp to the shrine, or follow the carts northeast to the stone road.
   A smaller mushroom path rejoins the road. A spur south of the barrels
   leads to an iron band. Four groups have separate persistent victory flags.
+For direct testing, choose **Development → Root Cellar** or open
+`?campaign=cellar&newgame=1`. Each launch starts in the flooded entrance
+hall with the party, a Wooden Tankard, two pretzels and brewing supplies.
+Room travel uses a temporary checkpoint. Leaving for the main menu discards
+it without saving to Adventure or Dungeon Sandbox.
+
 - Follow the eastern cart road in the Rotten Woods into the Root Cellar.
   The entrance hall shows the flooded east channel. The optional Survey
   Office south of the hall adds unexplored rooms to Journal → Cellar.

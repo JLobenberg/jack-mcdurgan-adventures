@@ -62,10 +62,9 @@ const campaign = campaignById(params.get("campaign")) || campaignById(lastCampai
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
-// The shortcut shares Company rooms and objectives, never its slot store.
-const labyrinth = campaign.id === "labyrinth";
-const storyRun = adventure || labyrinth;
-const registry = sandbox ? sandboxRooms : labyrinth ? companyRooms : ROOMS;
+// Temporary development runs share Company rooms and objectives, never its slot store.
+const storyRun = adventure || !!campaign.sessionOnly;
+const registry = sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
 const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
@@ -191,6 +190,9 @@ const loadout = state.player.loadout;
 setMugTier(loadout, Number(story.get("mug_tier")) || 1);
 for (const k of room.pickups || []) if (story.get("got_" + k.id)) state.collected.add(k.id);
 state.pickups = buildPickups(room, state.collected);
+if (!loaded && campaign.kit) {
+  for (const [id, qty] of Object.entries(campaign.kit)) addItem(state.player.inventory, id, qty);
+}
 if (sandbox) {
   state.player.invulnerable = !!story.get("lab_immune");
   if (!loaded) supply(state.player.inventory);

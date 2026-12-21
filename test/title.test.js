@@ -95,7 +95,7 @@ test("development tools retain their own continue, erase and back actions", asyn
   const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c=>({...c,hasSave:c.id==="sandbox"})),slotCampaign:"adventure" });
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Wild Labyrinth","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar","Back"]);
   menu.pick(2);
   assert.equal(menu.pick(0),"continue:sandbox");
   menu.pick(1);
@@ -103,7 +103,8 @@ test("development tools retain their own continue, erase and back actions", asyn
   menu.back();
   assert.equal(menu.view().screen,"development");
   assert.equal(menu.pick(3),"new:labyrinth");
-  menu.pick(4);
+  assert.equal(menu.pick(4),"new:cellar");
+  menu.pick(5);
   assert.equal(menu.view().screen,"main");
 });
 
@@ -118,6 +119,7 @@ test("Wild Labyrinth always starts at the playable grove, even with stale save d
   const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
   menu.move(1);
   menu.pick();
+  menu.move(-1);
   menu.move(-1);
   menu.move(-1);
   assert.equal(menu.view().items[menu.view().selected], "Wild Labyrinth");
@@ -143,4 +145,32 @@ test("temporary runs offer an exit confirmation without saving or sandbox contro
   menu.pick();
   assert.equal(menu.pick(), "exit");
   assert.ok(createPauseMenu().view().items.includes("Save Game"));
+});
+
+test("Root Cellar starts a fresh temporary Company run with the farm gate open and cellar untouched", async () => {
+  const { CAMPAIGNS, campaignById } = await import("../src/data/campaigns.js");
+  const { companyRooms } = await import("../src/data/company.js");
+  const { createStory } = await import("../src/story/story.js");
+  const { companyObjective } = await import("../src/story/company.js");
+  const { listSaves } = await import("../src/save/save.js");
+  const { createInventory, addItem } = await import("../src/sim/inventory.js");
+  const storage = { getItem: () => JSON.stringify({ v: 2, room: "dry_vault" }) };
+  const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
+  menu.pick(1);
+  assert.equal(menu.view().items.filter(label => label === "Root Cellar").length, 1);
+  menu.move(-2);
+  assert.equal(menu.pick(), "new:cellar");
+  const c = campaignById("cellar");
+  assert.ok(c.development && c.sessionOnly);
+  const hall = companyRooms[c.start], story = createStory(c.initial);
+  assert.equal(hall.id, "dry_root");
+  assert.equal(hall.dungeon.id, "dry_root");
+  assert.ok(story.matches(companyRooms.dry_village.exits.find(z => z.id === "north").when));
+  assert.ok(hall.cast.every(n => story.get(n.joinedWhen)));
+  assert.ok(hall.gates.every(g => !story.get(g.openWhen)));
+  assert.ok(!Object.keys(c.initial).some(k => k.startsWith("root_") || k.startsWith("got_")));
+  assert.match(companyObjective(story,hall.id).text,/Pumps north/);
+  const pack = createInventory();
+  for (const [id, qty] of Object.entries(c.kit)) assert.ok(addItem(pack,id,qty).ok);
+  assert.ok(pack.backpack.includes(null));
 });
