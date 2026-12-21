@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { createFartySfx } from "../src/audio/fartyPants.js";
 import { createRoaming, introduction } from "../src/story/roaming.js";
 import { roamingPose, swarmPose } from "../src/render/roaming.js";
 import { createStory } from "../src/story/story.js";
@@ -33,6 +35,45 @@ function run(flags = {}, roll = .6, id = "dry_village") {
   }
   return {state,story,sounds,lines,frames,save};
 }
+
+test("Farty uses three distinct versioned recordings with headroom and one shared roaming voice", () => {
+  const clips = [];
+  let muted = false, hidden = false;
+  const options = {
+    isMuted: () => muted, isHidden: () => hidden,
+    audioFactory(url) {
+      const clip = { url, plays: 0, play() { this.plays++; this.paused = false; }, pause() { this.paused = true; } };
+      clips.push(clip);
+      return clip;
+    }
+  };
+  const road = createFartySfx(options);
+  const scene = createFartySfx({ ...options, releaseFile: sheet.audio.existingDiscreet });
+  const files = ["fart-regular-2.wav", "fart-regular-1.wav", "fart-discreet.wav"];
+  assert.equal(clips.length, files.length);
+  for (const [i, clip] of clips.entries()) {
+    const file = "./assets/audio/sfx/farty-pants/" + files[i];
+    const wav = readFileSync(file);
+    const revision = createHash("sha256").update(wav).digest("hex").slice(0, 8);
+    assert.equal(clip.url, file + "?v=" + revision);
+    assert.equal(clip.volume, 0.8);
+    const data = wav.indexOf("data") + 8;
+    let peak = 0;
+    for (let j = data; j < data + wav.readUInt32LE(data - 4); j += 2)
+      peak = Math.max(peak, Math.abs(wav.readInt16LE(j)));
+    assert.ok(peak > 22000 && peak < 24000, files[i]);
+  }
+  road.play("short");
+  road.play("rescue");
+  assert.ok(clips[0].paused && !clips[1].paused);
+  scene.play("release");
+  muted = true;
+  assert.equal(scene.play("release"), false);
+  muted = false;
+  hidden = true;
+  assert.equal(road.play("short"), false);
+  assert.deepEqual(clips.map(c => c.plays), [1, 1, 1]);
+});
 
 test("first walk defers for recruitment, missing companions, menus, threats, farm and idle", () => {
   for (const block of [

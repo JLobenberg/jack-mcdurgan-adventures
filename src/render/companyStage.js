@@ -1,6 +1,7 @@
 import { drawSeal } from "./vesselReveal.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
 import { createSfx } from "../audio/sfx.js";
+import { createFartySfx } from "../audio/fartyPants.js";
 import { createFartCue, dialogueFrame, drinkPose } from "./companyActions.js";
 import { drawFist, handle, pubGrip } from "./tankard.js";
 import { createMemory, memoryBeat } from "./melvinMemory.js";
@@ -131,12 +132,15 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   let title, skip, lastReveal = 0;
   const opening = ["wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
-  const voice = fart && createSfx({
-    sounds: { release: fart.audio.existingDiscreet },
-    baseUrl: ".",
+  const voice = fart && createFartySfx({
+    releaseFile: fart.audio.existingDiscreet,
     isMuted: () => music.muted,
     isHidden: () => document.hidden
   });
+  if (voice) {
+    document.addEventListener("visibilitychange", () => { if (document.hidden) voice.stop(); });
+    window.addEventListener("pagehide", voice.stop);
+  }
   const recall = state.room.id === "dry_crossing" && !story.get("co_walk") && createMemory(canvas, sound);
   const impactSound = recall && createSfx({
     sounds: { thump: "keg-thump.wav" }, volume: 0.63,
@@ -254,6 +258,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       canvas.hidden = true;
     },
     pose(key, i, t) {
+      if (voice && music.muted) voice.stop();
       const { player: p, room, party } = state;
       const first = room.id === "dry_arrival",
         meeting = key === "leaf" || key === "affliction";

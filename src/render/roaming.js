@@ -1,6 +1,6 @@
 import { onceFrame } from "./companyActions.js";
 import { setPortrait } from "../ui/portraits.js";
-import { createSfx } from "../audio/sfx.js";
+import { createFartySfx } from "../audio/fartyPants.js";
 import { createRoaming } from "../story/roaming.js";
 
 const names = { pants:"Mr. Farty Pants", jack:"Jack", melvin:"Melvin" };
@@ -45,8 +45,7 @@ export function roamingPose(base, event, sheet) {
 
 export function createRoamingView(root, state, story, sheet, music, portraits) {
   // CC0 recordings and source credits in assets/audio/sfx/farty-pants/README.md.
-  const sound = createSfx({ baseUrl:"./assets/audio/sfx/farty-pants", volume:.35,
-    sounds:{ short:"fart-regular-2.wav", rescue:"fart-regular-1.wav" },
+  const sound = createFartySfx({
     isMuted:()=>music.muted, isHidden:()=>document.hidden });
   document.addEventListener("visibilitychange", () => { if (document.hidden) sound.stop(); });
   window.addEventListener("pagehide", sound.stop);
