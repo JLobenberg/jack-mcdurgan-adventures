@@ -13,15 +13,16 @@ export function floorMap(story,{room,player,gates}) {
     "M"+m.index+" "+y+"h"+m[0].length+"v1H"+m.index+"Z").join("")).join("");
   const water=gates.filter(g=>g.art==="water" && !g.open && visible.some(c=>insideRect(g,c.rect)))
     .map(g=>rect([g.x-g.w/2,g.y-g.h/2,g.x+g.w/2,g.y+g.h/2],"#548893")).join("");
+  const current=plan.wild && player && visible.find(c=>insideRect(player,c.rect));
   const names=visible.map(c=>{
     const [l,t,r,b]=c.rect;
-    if(r-l<8 || b-t<4) return "";
+    if(c===current || r-l<8 || b-t<4) return "";
     const outline=story.get(c.visit)?"#664328":"#cdb581";
-    return `<text stroke="${outline}" stroke-width="1.4" paint-order="stroke" x="${(l+r)/2}" y="${(t+b)/2+1}" text-anchor="middle" fill="${story.get(c.visit)?"#fff2c7":"#382613"}" font-size="${plan.wild?3.3:4.3}">${c.label}</text>`;
+    return `<text stroke="${outline}" stroke-width="1.4" paint-order="stroke" x="${(l+r)/2}" y="${plan.wild && c.id==="landing"?t+3:(t+b)/2+1}" text-anchor="middle" fill="${story.get(c.visit)?"#fff2c7":"#382613"}" font-size="${plan.wild?3.3:4.3}">${c.label}</text>`;
   }).join("");
   const stairs=plan.fixtures.filter(o=>o.kind==="stairs" && o.label &&
     visible.some(c=>insideRect(o,c.rect))).map(o=>
-      `<text x="${o.x}" y="${o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label==="Down" && plan.wild && !(story.get("wl_stone")&&story.get("wl_flame"))?"Locked":o.label}</text>`).join("");
+      `<text x="${o.x}" y="${plan.wild && o.label==="Up"?o.y+1:o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label==="Down" && plan.wild && !(story.get("wl_stone")&&story.get("wl_flame"))?"Locked":o.label}</text>`).join("");
   const arch=plan.wild && story.get("wl_echo") && room.interactables.find(i=>i.id==="wl_arch");
   const shortcut=arch?rect([arch.x-1.5,arch.y-1.5,arch.x+1.5,arch.y+1.5],"#73e8a2"):"";
   const locks=gates.filter(g=>g.art==="bars" && g.id!=="stoneGrille" && g.id!=="sump" && (known.some(p=>p.parts.some(b=>insideRect(g,b))) ||
@@ -32,7 +33,7 @@ export function floorMap(story,{room,player,gates}) {
     ${player?`<circle cx="${player.x}" cy="${player.y}" r="2.6" fill="#ffe463" stroke="#312116"/>`:""}</g>
     <g transform="translate(204 28)" fill="#ffe3a5"><text>${room.name}</text>
     <text y="15">${surveyed?"Dungeon Survey":"Jack’s sketch"}</text>
-    ${player?'<text y="32">● Gold · Jack</text>':""}<text y="44">■ Brown · visited</text>
+    ${player?`<text y="32">● Gold · Jack</text>`:""}<text y="44">■ Brown · visited</text>
     ${surveyed?'<text y="56">■ Sand · unexplored</text>':""}
-    <text y="68">■ Red · locked</text><text y="80">■ Green · open</text></g></svg>`;
+    <text y="68">■ Red · locked</text><text y="80">■ Green · open</text>${current?`<text y="94">In ${current.label}</text>`:""}</g></svg>`;
 }
