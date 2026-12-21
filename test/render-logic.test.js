@@ -5,6 +5,14 @@ import { readFileSync } from "node:fs";
 import { buildTileGrid, neighbourMask, tileFor, cellHash } from "../src/render/terrain.js";
 import { jackDiagonalRow } from "../src/render/anim.js";
 import { sortOrder, LAYER } from "../src/render/layers.js";
+import { gateArt } from "../src/render/gateArt.js";
+import { ROOMS } from "../src/data/rooms.js";
+import { companyRooms } from "../src/data/company.js";
+import { adventureRoomsFor, cellarPreview } from "../src/data/cellarRoutes.js";
+import { buildLastRound } from "../src/data/lastRound.js";
+import { sandboxRooms } from "../src/data/world/sandbox.js";
+import { DUNGEON_TEMPLATES } from "../src/data/world/dungeonTemplates.js";
+import { brewhandForkRooms } from "../src/data/world/brewhandFork.js";
 import room from "../src/data/room01.js";
 
 const def = JSON.parse(readFileSync("assets/tiles/terrain.json", "utf8"));
@@ -439,5 +447,50 @@ test("the Decanter hangs from the neck and swings its base away from Jack on eit
     assert.ok(swing.angle*x > 0);
     p.loadout.mug = "wooden_tankard";
     assert.equal(gripPose(p,0).x,swing.x);
+  }
+});
+
+test("barred passages use native pairs matching their span in all room registries", () => {
+  const rooms = [ROOMS, companyRooms, adventureRoomsFor(null), cellarPreview, buildLastRound(),
+    sandboxRooms, brewhandForkRooms].flatMap(r => Object.values(r)).concat(DUNGEON_TEMPLATES.flatMap(t => t.rooms));
+  const placements = new Set(), files = new Set();
+  for (const room of rooms) for (const gate of room.gates || []) {
+    const art = gateArt(room, gate);
+    if (!art) continue;
+    const key = room.id + "/" + gate.id;
+    placements.add(key);
+    assert.ok(gate.openWhen && !gate.water && !room.plan?.doors?.[gate.id], key);
+    assert.equal(art.side, gate.h > gate.w, key);
+    const size = art.side ? [16, gate.h * 16] : [gate.w * 16, 40];
+    for (const state of ["closed", "open"]) {
+      const def = art[state];
+      assert.ok(def.url.endsWith("-" + state + ".png"), key);
+      assert.deepEqual(def.size, size, key);
+      const png = readFileSync(def.url);
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], size, def.url);
+      files.add(def.url);
+    }
+  }
+  assert.equal(placements.size, 47);
+  assert.equal(files.size, 18);
+  for (const key of ["wild_halls/west_wall", "wild_halls/stoneGrille", "lab_explore/north",
+    "dry_orchard/north", "rotten_woods_01/woods-thicket"]) assert.ok(!placements.has(key), key);
+});
+
+test("shared rooms use the same gate skins in campaign and practice copies", () => {
+  const last = buildLastRound();
+  const underworks = DUNGEON_TEMPLATES.find(t => t.id === "dungeon-crawl-v2");
+  const skins = room => room.gates.flatMap(g => {
+    const art = gateArt(room, g);
+    return art ? [[g.id, art.closed.id, art.open.id]] : [];
+  });
+  for (const [source, copy] of [
+    [companyRooms.wild_halls, last.wild_halls],
+    [companyRooms.wild_fork, brewhandForkRooms.wild_fork],
+    [cellarPreview.dev_root_cellar_v2, adventureRoomsFor(null).dry_root_v2],
+    ...underworks.rooms.slice(0, 2).map(room => [room, last[room.id]])
+  ]) {
+    assert.ok(skins(source).length, source.id);
+    assert.deepEqual(skins(source), skins(copy), source.id);
   }
 });

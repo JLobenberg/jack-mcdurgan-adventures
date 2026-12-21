@@ -1,3 +1,4 @@
+import { gateArt } from "./gateArt.js";
 import {cacheSkins,paintReservoir,artFrame} from "./underworksArt.js";
 import {freightLayer} from "./freight.js";
 import { combatOutlines, OVERLAY_COLORS } from "./combatOverlay.js";
@@ -181,8 +182,7 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(m);
     targetMeshes.set(t.id, m);
   }
-  // Gates (the north barricade): a wooden block that disappears when the sim says it's open.
-  const gateMeshes = new Map();
+  const gateMeshes = new Map(), openGates = new Map();
   for (const g of room.gates || []) {
     if (g.water) {
       const tile = document.createElement("canvas");
@@ -196,6 +196,24 @@ export function createRenderer(canvas, room, opts = {}) {
       surface.material.map = map;
       channels.push({id:g.id, fitting:g.fitting, map, ctx:tile.getContext("2d")});
       gateMeshes.set(g.id,[]);
+      continue;
+    }
+    const art = gateArt(room, g);
+    if (art) {
+      const feet = g.y + g.h / 2;
+      const placeGate = def => {
+        if (tilted && !art.side) return placeArt(def, g.x, feet);
+        // Project profiles along the floor, above freight details and below Jack.
+        const length = def.size[1] / PIXELS_PER_UNIT;
+        const mesh = buildPropSprite(def, textures, length);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.set(g.x, 0.03, feet - length / 2);
+        mesh.renderOrder = LAYER.GROUND + 10;
+        scene.add(mesh);
+        return mesh;
+      };
+      gateMeshes.set(g.id, [placeGate(art.closed)]);
+      openGates.set(g.id, placeGate(art.open));
       continue;
     }
     if (room.plan && ["bars","crack"].includes(g.art)) { gateMeshes.set(g.id,[]); continue; }
@@ -635,7 +653,11 @@ export function createRenderer(canvas, room, opts = {}) {
         m.position.y = (1.2 * m.scale.y) / 2;
       }
 
-      for (const g of snap.gates) { for (const m of gateMeshes.get(g.id)) m.visible = !g.open; }
+      for (const g of snap.gates) {
+        for (const m of gateMeshes.get(g.id)) m.visible = !g.open;
+        const open = openGates.get(g.id);
+        if (open) open.visible = g.open;
+      }
       // Retry removes later waves. Hide cached meshes until their ids return.
       for (const m of enemyMeshes.values()) {
         m.current.visible = m.shadow.visible = m.bar.group.visible = false;

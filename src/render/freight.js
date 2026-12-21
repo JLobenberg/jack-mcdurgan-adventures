@@ -1,3 +1,4 @@
+import { gateArt } from "./gateArt.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
@@ -207,6 +208,7 @@ export function freightLayer(room,ctx,kit) {
       }
     }
     for(const g of snap.gates) if(near(g.x,g.y)) {
+      if (gateArt(room, g)) continue; // Both states have dedicated meshes.
       const x=g.x*16,y=g.y*16;
       if(g.art==="barrel" && g.open) {
         draw("barrel-small-destroyed",x,y+8);
