@@ -183,7 +183,7 @@ export function freightLayer(room,ctx,kit) {
     const sample=crossing||running||bursting?snap.tick:frame*4;
     const signals=plan.wild?snap.mechanismVersion:"";
     if(last===sample && signals===lastSignals && !snap.daylight) return;
-    if(plan.wild && snap.mechanisms.wl_bound && activation===undefined) activation=last<0?-100:snap.tick;
+    if(plan.wild && snap.mechanisms.wl_flame && activation===undefined) activation=last<0?-100:snap.tick;
     lastSignals=signals;
     last=sample;
     const f=snap.mechanisms, W=ctx.canvas.width,H=ctx.canvas.height;
@@ -312,7 +312,7 @@ export function freightLayer(room,ctx,kit) {
         if(k==="socketWild" && o.flag==="wl_stone" && lit) draw("warden-guardian-statue",x,y-16);
         if(k==="socketWild") {
           const index=["wl_stone","wl_flame","wl_echo"].indexOf(o.flag);
-          torch(x-23,y,!!f.wl_bound && snap.tick-activation>=index*13,snap.tick);
+          torch(x-23,y,!!f.wl_flame && snap.tick-activation>=index*13,snap.tick);
           label(["STONE","FLAME","ECHOES"][index],x,y+22);
         }
         draw("warden-seal-plinth-"+(lit?"activated":"empty"),x,y+8);
@@ -335,9 +335,6 @@ export function freightLayer(room,ctx,kit) {
         }
       } else if(k==="stairs") {
         if(o.flag && !on) continue;
-        if(plan.wild && o.label==="Down" && !(f.wl_stone && f.wl_flame)) {
-          draw("door-seal-closed",x,y+12);label("SEALED",x,y-44);continue;
-        }
         draw(o.label==="Down"?"stone-stair-down":"stone-stair-up",x-16,y-24);
         if(o.label) label(o.label,x,y-26);
       } else if(k==="chain") {

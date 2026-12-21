@@ -46,7 +46,7 @@ export function ledgerCue(rooms, room, story, objective) {
     const echo=story.get("wl_echo");
     const path=echo && room.id==="wild_depths" ? room.interactables.find(i=>i.id==="wl_arch") : null;
     if(path) return {x:path.x,y:path.y,room:path.device.to.room};
-    if(!echo && room.id==="wild_halls" && story.get("wl_seen_hub")) {
+    if(!echo && room.id==="wild_halls" && story.get("wl_seen_hub") && story.get("wl_stone") && story.get("wl_flame")) {
       const stair=room.exits.find(e=>e.id==="Down");
       if(stair && passageOpen(stair,story)) return {x:stair.x,y:stair.y,room:stair.to.room};
     }

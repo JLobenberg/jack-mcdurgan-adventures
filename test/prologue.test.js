@@ -428,12 +428,14 @@ test("Halls and Depths have walkable approaches, no vault bypass and no spawns i
   assert.doesNotMatch(floorMap(story,s),/Gallery/);
   story.apply({wl_survey:true});
   assert.match(floorMap(story,s),/Gallery/);
+  assert.match(floorMap(story,s),/>Down</);
+  assert.doesNotMatch(floorMap(story,s),/>Locked</);
   assert.match(floorMap(story,below),/Archive/);
   assert.doesNotMatch(floorMap(story,s),/Treasury|Reliquary/);
 });
 
-test("both wing orders require the Custodian, pedestal and Guardian even with a full pack",()=>{
-  for(const order of ["sf","fs"]) {
+test("all six seal orders require the Custodian, pedestal and Guardian even with a full pack",()=>{
+  for(const order of ["sfe","sef","esf","fse","fes","efs"]) {
     const story=createStory({co_pint:true,co_wake:true,wild_broken:true});
     let s=enter(PROLOGUE_START,story);
     s.player.inventory.backpack.fill({itemId:"pub_pretzel",qty:5});
@@ -448,52 +450,55 @@ test("both wing orders require the Custodian, pedestal and Guardian even with a 
       tick();
     }
     const stairs=s.room.exits[0];
+    const arch=()=>s.interactables.find(t=>t.id==="wl_arch").device;
+    assert.ok(!story.matches(arch().when));
+    const stoneFirst=order.indexOf("s")<order.indexOf("f");
     for(const which of order){
-      assert.ok(!story.matches(stairs.when));
+      assert.ok(story.matches(stairs.when));
+      use("wl_bound");
+      assert.ok(!story.get("wl_bound"));
+      assert.ok(!walkable(s)(52,18));
       if(which==="s"){
         assert.ok(!s.interactables.some(t=>t.id==="wl_handle"));
-        if(order==="sf"){use("wl_hide_10");use("wl_handle");}
+        if(stoneFirst){use("wl_hide_10");use("wl_handle");}
         use("wl_rail");use("wl_reset_rail");
         assert.equal(s.blocks[0].n,0);
         for(let i=0;i<5;i++){use("wl_rail");s=reload(s,story);}
-        if(order==="fs"){
+        if(!stoneFirst){
           assert.ok(!story.get("wl_divided"));
           use("wl_hide_10");use("wl_handle");
         }
         assert.ok(story.get("wl_divided"));
         use("wl_stone");
-      }else{
+      }else if(which==="f"){
         use("wl_fire_north");use("wl_fire_east");
         assert.ok(!story.get("wl_lit"));
         use("wl_reset_fire");
-        for(const key of order==="sf"?["east","south"]:["west","north"]){
+        for(const key of stoneFirst?["east","south"]:["west","north"]){
           use("wl_fire_"+key);s=reload(s,story);
         }
         assert.ok(story.get("wl_lit"));
         use("wl_flame");
+      }else{
+        s=travel(s,story,stairs.to);
+        for(let i=0;i<2;i++){use("wl_chime_vessel");use("wl_chime_echo");}
+        assert.equal(story.get("wl_song_step"),0);
+        assert.ok(companyObjective(story,s.room.id).clues.some(c=>c.includes("Archive")));
+        for(const key of ["vessel","flame","stone","echo"]){
+          assert.ok(!walkable(s)(36,9));
+          use("wl_chime_"+key);s=reload(s,story);tick();
+        }
+        assert.ok(walkable(s)(36,9));
+        assert.ok(!story.get("wl_echo"));
+        s.enemies.find(e=>e.id==="wl_custodian").hp=0;tick();tick();
+        assert.ok(story.matches(arch().when));
+        assert.match(companyObjective(story,s.room.id).text,/Return to the Rotunda/);
+        s=travel(s,story,s.room.exits[0].to);
+        s=travel(s,story,arch().to);
+        s=travel(s,story,arch().to);
       }
       s=reload(s,story);tick();
     }
-    assert.ok(story.matches(stairs.when));
-    use("wl_bound");
-    assert.ok(!walkable(s)(52,18));
-    const arch=()=>s.interactables.find(t=>t.id==="wl_arch").device;
-    assert.ok(!story.matches(arch().when));
-    s=travel(s,story,stairs.to);
-    for(let i=0;i<2;i++){use("wl_chime_vessel");use("wl_chime_echo");}
-    assert.equal(story.get("wl_song_step"),0);
-    assert.ok(companyObjective(story,s.room.id).clues.some(c=>c.includes("Archive")));
-    for(const key of ["vessel","flame","stone","echo"]){
-      assert.ok(!walkable(s)(36,9));
-      use("wl_chime_"+key);s=reload(s,story);tick();
-    }
-    assert.ok(walkable(s)(36,9));
-    assert.ok(!story.get("wl_echo"));
-    s.enemies.find(e=>e.id==="wl_custodian").hp=0;tick();tick();
-    assert.ok(story.matches(arch().when));
-    s=travel(s,story,s.room.exits[0].to);
-    s=travel(s,story,arch().to);
-    s=travel(s,story,arch().to);
     assert.deepEqual(s.player.inventory.keyItems.sort(),["wl_echo","wl_flame","wl_stone"]);
     assert.ok(!story.get("wl_bound"));
     use("wl_bound");s=reload(s,story);tick();

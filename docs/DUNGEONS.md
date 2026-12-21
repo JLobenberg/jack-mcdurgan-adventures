@@ -131,14 +131,14 @@ after reading the survey. Hidden rooms appear only after a visit.
 ### Validation route (spoilers)
 
 - Break or pry the starting barrel. The survey is in a side passage west
-  of the first encounter. Explore the two upper wings in either order.
+  of the first encounter. All three seals can be recovered in any order.
 - In the west, reveal the lever behind the middle cask. Push the rail
   cask east five times. Either mechanism can be completed first. Use
   the nearby lever to return an unseated cask. Take Stone.
 - Each torch flips itself and its clockwise neighbour. Starting with
   North and South lit, use East then South, or West then North. The
   reset lever works until the gate opens. Take Flame.
-- Both seals unlock the southeast stair. Explore the Catacombs and Archive.
+- The southeast stair is open from the start. Explore the Catacombs and Archive.
   In Resonance, sound Vessel, Flame, Stone and Echo. Defeat the Custodian
   for Echoes. Return via the arch or the stairs.
 - Activate the centre pedestal in the Rotunda. Defeat the Guardian,
@@ -158,7 +158,7 @@ The Custodian shares Guardian art. The existing component and wheel
 icons stand in for Flame and Echoes. Links, indicators, spring markings
 and the barred window are drawn in the floor overlay. Puzzle flags and
 per-barrel rolls are stored in the normal story save. See
-`test/prologue.test.js` for the two orders, circuit and migration checks.
+`test/prologue.test.js` for all six orders, circuit and migration checks.
 
 ## Root Cellar V2 · Stage B
 

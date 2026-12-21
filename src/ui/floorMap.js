@@ -22,7 +22,7 @@ export function floorMap(story,{room,player,gates}) {
   }).join("");
   const stairs=plan.fixtures.filter(o=>o.kind==="stairs" && o.label &&
     visible.some(c=>insideRect(o,c.rect))).map(o=>
-      `<text x="${o.x}" y="${plan.wild && o.label==="Up"?o.y+1:o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label==="Down" && plan.wild && !(story.get("wl_stone")&&story.get("wl_flame"))?"Locked":o.label}</text>`).join("");
+      `<text x="${o.x}" y="${plan.wild && o.label==="Up"?o.y+1:o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label}</text>`).join("");
   const arch=plan.wild && story.get("wl_echo") && room.interactables.find(i=>i.id==="wl_arch");
   const shortcut=arch?rect([arch.x-1.5,arch.y-1.5,arch.x+1.5,arch.y+1.5],"#73e8a2"):"";
   const locks=gates.filter(g=>g.art==="bars" && g.id!=="stoneGrille" && g.id!=="sump" && (known.some(p=>p.parts.some(b=>insideRect(g,b))) ||

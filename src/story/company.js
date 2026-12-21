@@ -31,13 +31,16 @@ export function companyObjective(story, room, padMode = false) {
   const area = companyRooms[room];
   if (area?.plan?.wild) {
     const has=k=>story.get("wl_"+k);
-    const found=["stone","flame","echo"].filter(has).map(k=>({stone:"Stone",flame:"Flame",echo:"Echoes"})[k]);
+    const names={stone:"Stone",flame:"Flame",echo:"Echoes"};
+    const found=Object.keys(names).filter(has).map(k=>names[k]);
+    const missing=Object.values(names).filter(name=>!found.includes(name));
     const text=story.get("wild_guard")?"Open the daylight gateway beyond the Guardian.":
       has("bound")?"Face the Guardian north of the Rotunda.":
+      room==="wild_depths" && has("echo")?"Return to the Rotunda through the Echo arch or the stairs.":
       found.length===3?"Awaken the centre pedestal in the Rotunda.":
       room==="wild_depths"?(has("song")?"Face the Echo Custodian.":"Explore the branches and sound the four pillars."):
       !has("seen_hub")?"Find a way out. Follow the passage north.":
-      has("stone") && has("flame")?"Take the stairs in the southeast of the Rotunda.":"Recover Stone and Flame to open the descent.";
+      missing.length===3?"Recover Stone, Flame and Echoes in any order.":"Recover "+missing.join(" and ")+".";
     const clues=[];
     if(has("seen_west")) clues.push(has("divided")?"The divided stone has opened.":"Two locks on the Stone Vault.");
     if(has("handle")) clues.push("A switch behind the barrels. Something heavy moved on the other side of the wall.");

@@ -91,7 +91,7 @@ export function halls(meadow) {
     fixture("socketWild",[47,52,57][i],34,"wl_"+s);
     r.barriers.push({kind:"fitting",x:[47,52,57][i],y:34,w:1.5,h:1});
   }
-  stairs("Down",65,53,{room:"wild_depths",x:36,y:49},{wl_stone:true,wl_flame:true},"The stair needs Stone and Flame.");
+  stairs("Down",65,53,{room:"wild_depths",x:36,y:49});
   shortcut(40,45,{room:"wild_depths",x:41,y:8});
   r.interactables.push({id:"wl_bound",x:52,y:34.5,w:1.5,d:1,prompt:"awaken the three seals",
     device:{flag:"wl_bound",when:{wl_stone:true,wl_flame:true,wl_echo:true},
