@@ -129,7 +129,7 @@ export function rootCellar(woods) {
         "Six different signatures below. ‘Found Nell’s marks at the dock. Going down after her.’",
         {speaker:"Mr. Farty Pants",text:"They left directions."},
         {speaker:"Jack",text:"Aye. In case anyone came looking. And here we bloody are."}
-      ],set:{nell_ledger:true}},
+      ],set:{nell_ledger:true,track_nell:false}},
       {lines:["The Guardian slams the book shut."]}]);
   chest(vault,16,5,"root_apron","cellar_apron",{root_done:true},"The Guardian holds the latch shut.");
   vault.pickups = [{id:"root_ration",kind:"pub_pretzel",x:10,y:15}];

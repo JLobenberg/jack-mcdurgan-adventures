@@ -102,10 +102,17 @@ export function createJournal(
     render();
     panel.scrollTop = el.scrollTop = 0;
   }
+  function toggleLedger() {
+    if (tab !== "quests" || !objective?.().trackLedger) return;
+    story.apply({ track_nell: !story.get("track_nell") });
+    render();
+    el.scrollTop = 0;
+  }
   panel.onclick = (e) => {
     const data = e.target.closest("button")?.dataset;
     if (!data) return;
     if (data.close !== undefined) close();
+    else if (data.track !== undefined) toggleLedger();
     else if (data.tab) show(data.tab);
     else select(Number(data.index));
   };
@@ -121,14 +128,17 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location, sides = [], local, why, clues: trail = [] } = objective();
+      const { number, title, text, task, company, location, sides = [], local, why, trackLedger, clues: trail = [] } = objective();
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
           : story.get("co_affliction")
             ? "Jack · Melvin"
             : "Jack";
-        el.innerHTML = `<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
+        const tracking = !!story.get("track_nell");
+        const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
+        const track = trackLedger ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ledger</button>` : "";
+        el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
           ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
@@ -178,6 +188,7 @@ export function createJournal(
     },
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
+      else if (tab === "quests" && (code === "KeyT" || code === "Enter")) toggleLedger();
       else if (code === "PageUp" || code === "PageDown") {
         const area = panel.classList.contains("quest-log") ? el : panel.querySelector("article") || panel;
         area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;

@@ -47,7 +47,7 @@ export function companyObjective(story, room, padMode = false) {
       dry_vault: "Dodge the Guardian’s marked strikes."
     })[room];
     if (story.get("root_done") && room === "dry_vault") {
-      local = !story.get("nell_ledger") ? "Ledger on the barrels northwest · Hoist north." :
+      local = !story.get("nell_ledger") ? (story.get("track_nell") ? "Hoist north." : "Ledger on the barrels northwest · Hoist north.") :
         story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.";
     }
   }

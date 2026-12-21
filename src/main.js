@@ -10,7 +10,8 @@ import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { PROLOGUE_START } from "./data/world/prologue.js";
-import { companyRooms, START } from "./data/company.js";
+import { passageOpen, ledgerCue } from "./story/ledgerCompass.js";
+import { companyRooms, places, START } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
@@ -229,6 +230,14 @@ const guide = adventure && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
+const compass = document.createElement("div");
+compass.id = "ledger-compass";
+compass.hidden = true;
+const needle = document.createElement("i");
+const destination = document.createElement("span");
+compass.append(needle, destination);
+if (storyRun && room.cast) stageEl.append(compass);
+let cue = null;
 let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"), rumbleTime = 0;
 
 // Compare earned clues against this room’s initial state. Loading, opening
@@ -252,9 +261,20 @@ function updateAdventure(dt) {
       }
     }
     chapterVersion = story.version;
-    const { number, title, text, local, location } = objective();
+    const goal = objective();
+    const { number, title, text, local, location } = goal;
+    cue = ledgerCue(companyRooms, room, story, goal);
+    if (cue) {
+      needle.hidden = !!cue.search;
+      destination.textContent = cue.search ? "Search this area" : places[cue.room];
+    }
     const lines = local && campaign.id === "cellar" ? [location, local] : [title, text, local].filter(Boolean);
     chapter.textContent = room.cast ? lines.join("\n") : `Ch. ${number} · ${title}\n${text}`;
+  }
+  compass.hidden = !cue || chapter.hidden || state.player.defeated || !!company?.active;
+  if (!compass.hidden && !cue.search) {
+    const angle = Math.atan2(cue.y - state.player.y, cue.x - state.player.x);
+    needle.style.transform = `rotate(${angle}rad)`;
   }
   if (!celebrated && story.get("dry_done") && !pausedForUI()) {
     if (!rumbleTime) { saveNow(); renderer.shake(0.6); rumble.play("kill"); }
@@ -308,7 +328,7 @@ function interact(choice) {
     return;
   }
   if (hit?.target.door) {
-    if (hit.target.id === "dry_office" && !story.get("co_friends")) {
+    if (!passageOpen(hit.target, story)) {
       hud.say(story.get("co_publican") ? "Follow Eastern Lane to the cottage first." : "Check the tavern south of here first.", 2700);
       return;
     }
@@ -453,7 +473,7 @@ function checkZones() {
   for (const z of room.exits || []) {
     if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
     if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
-    const shut = z.blocked || (z.when && !story.matches(z.when));
+    const shut = !passageOpen(z, story);
     if (shut) { // a doorway that is not open: say why, once per visit to it (world graph: lockedMessage)
       if (z.lockedMessage) {
         inside.add(z.id);
@@ -843,7 +863,10 @@ const cueDone = new Set(), cueInside = new Set();
 let wasCleared = room.clearFlag ? !!story.get(room.clearFlag) : false, defeatSince = 0;
 function roomFeedback(dt) {
   const cleared = room.clearFlag ? !!story.get(room.clearFlag) : false;
-  if (cleared && !wasCleared && room.clearMessage) hud.say(room.clearMessage, 3400);
+  if (cleared && !wasCleared && room.clearMessage) {
+    const searching = room.id === "dry_vault" && story.get("track_nell");
+    hud.say(searching ? "Guardian down · Hoist north" : room.clearMessage, 3400);
+  }
   else if (cleared && !wasCleared) { hud.say("DUNGEON CLEARED\nThe gate grinds open", 4500); flash("The clear gate is open"); }
   wasCleared = cleared;
   if (!cleared && !pauseOpen && !leaving) for (const c of room.cues || []) {

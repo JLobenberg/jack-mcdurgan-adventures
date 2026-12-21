@@ -42,7 +42,7 @@ export function rescueQuest(story, room, inCellar = false) {
       const directions = inCellar ? "Search for Nell’s dispatch ledger." :
         room === "dry_forest" ? cleared ? "Take the north hoist back to the Deep Vault." :
           "Follow the cart road northeast to the cellar stairs." : text;
-      return { ...main, text: directions,
+      return { ...main, text: directions, trackLedger: true,
         task: "Search Root Cellar for Nell’s dispatch ledger.",
         why: "It lists every stop on her last run. The six may have followed her route." };
     }

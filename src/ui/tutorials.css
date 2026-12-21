@@ -168,3 +168,35 @@
   outline: var(--unit) solid #fff1ca;
   outline-offset: var(--unit);
 }
+
+#journal [data-track] {
+  float: right;
+  margin: 0 0 .25em .5em;
+  min-height: 24px;
+}
+#ledger-compass:not([hidden]) {
+  position: absolute;
+  pointer-events: none;
+  top: calc(5 * var(--unit));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding: .28em .65em;
+  border: var(--unit) solid #ae8146;
+  border-radius: 1.25em;
+  background: #14271fee;
+  color: #ffe6ad;
+  font: 700 calc(6.5 * var(--unit))/1.2 var(--game-font);
+}
+#ledger-compass i {
+  width: 1.25em;
+  height: 1.25em;
+  background: linear-gradient(#ffe19b 50%, #d69742 50%);
+  clip-path: polygon(0 6%, 100% 50%, 0 94%, 25% 50%);
+}
+/* Leave the upper right free for the cellar lesson and party. */
+#stage:has(#lesson:not([hidden])) #ledger-compass {
+  left: 36%;
+}

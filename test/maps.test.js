@@ -1,8 +1,15 @@
+import { readFileSync } from "node:fs";
+import { indexDefs } from "../src/sim/props.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
 import { companyRooms } from "../src/data/company.js";
 import { recordVisit, worldMap, townMap, renderMap } from "../src/ui/maps.js";
+
+import { firstPassage, ledgerCue } from "../src/story/ledgerCompass.js";
+import { companyObjective } from "../src/story/company.js";
+import { makeSave, sanitizeSave } from "../src/save/save.js";
+import { createState } from "../src/sim/state.js";
 
 test("world map reveals only visited routes and keeps discoveries local to a slot", () => {
   const first = createStory(),
@@ -49,4 +56,73 @@ test("town plan follows road locks and locates Jack indoors without changing sto
   assert.match(renderMap("town", story, state), /The Dry Tap/);
   assert.doesNotMatch(renderMap("world", story, state), /Abandoned Garden/);
   assert.deepEqual(story.toJSON(), before);
+});
+
+const cueFor = (story, id) => ledgerCue(companyRooms, companyRooms[id], story, companyObjective(story, id));
+
+test("ledger compass requires explicit per-slot tracking and retires at the dispatch book", () => {
+  const story = createStory({ co_knocking: true, cart_note: true });
+  const id = "dry_forest";
+  assert.ok(!companyObjective(story, id).trackLedger);
+  story.apply({ nell_trail: true });
+  const objective = companyObjective(story, id);
+  assert.ok(objective.trackLedger);
+  assert.equal(cueFor(story, id), null);
+  story.apply({ track_nell: true });
+  assert.deepEqual(companyObjective(story, id), objective);
+  const room = companyRooms.dry_tap;
+  const defs = indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")), "props");
+  const slot = sanitizeSave(makeSave(createState(room, defs), story), room, 5);
+  const loaded = createStory(slot.story.flags);
+  assert.ok(cueFor(loaded, id));
+  story.apply({ track_nell: false });
+  assert.equal(cueFor(story, id), null);
+  loaded.apply({ nell_ledger: true });
+  assert.equal(cueFor(loaded, id), null);
+  assert.ok(!companyObjective(loaded, id).trackLedger);
+});
+
+test("the ledger follows actual one-way thresholds, including the pub, orchard latch and north hoist", () => {
+  const story = createStory({ track_nell: true, nell_trail: true, co_affliction: true, co_assist: true });
+  assert.equal(cueFor(story, "dry_tap"), null, "the north gate still blocks the route");
+  story.apply({ co_knocking: true });
+  function exit(id, side) {
+    const zone = companyRooms[id].exits.find(e => e.id === side);
+    assert.deepEqual(cueFor(story, id), { x: zone.x, y: zone.y, room: zone.to.room });
+  }
+  exit("dry_tap", "door");
+  exit("dry_office", "door");
+  exit("dry_fields", "west");
+  exit("dry_arrival", "north");
+  exit("dry_crossing", "north");
+  exit("dry_village", "north");
+  exit("dry_orchard", "east");
+  story.apply({ orchard_gate: true });
+  exit("dry_orchard", "north");
+  exit("dry_forest", "east");
+  story.apply({ root_done: true });
+  exit("dry_forest", "north");
+});
+
+test("cellar guidance never provides a target anywhere in the dungeon, even after victory", () => {
+  const story = createStory({ track_nell: true });
+  for (const room of Object.values(companyRooms).filter(r => r.dungeon?.id === "dry_root")) {
+    for (const root_done of [false, true]) {
+      story.apply({ root_done });
+      assert.deepEqual(cueFor(story, room.id), { search: true });
+      assert.doesNotMatch(companyObjective(story, room.id).local || "", /ledger|northwest/i);
+    }
+  }
+});
+
+test("door routing respects the office lock, direction and blocked transitions", () => {
+  const village = companyRooms.dry_village;
+  const story = createStory();
+  assert.equal(firstPassage(companyRooms, village, "dry_office", story), null);
+  story.apply({ co_friends: true });
+  for (const id of ["dry_office", "dry_tap"]) {
+    assert.equal(firstPassage(companyRooms, village, id, story), village.interactables.find(i => i.id === id));
+  }
+  const woods = { ...companyRooms.dry_forest, exits: companyRooms.dry_forest.exits.map(z => ({ ...z, blocked: true })) };
+  assert.equal(firstPassage({ ...companyRooms, dry_forest: woods }, woods, "dry_root", story), null);
 });
