@@ -90,6 +90,18 @@ for (let i = 0; i < 9; i++)
   }
 frameValley(road, { west: true, north: true, south: true });
 road.encounterSight = 13;
+// The orchard spur is quiet during Melvin’s first crossing.
+road.ordinary = {
+  when: { co_walk: true, co_help: true, co_assist: true },
+  members: [
+    { id: "spur-hen", kind: "chicken", drops: ["water"] },
+    { id: "spur-hen-2", kind: "chicken" }
+  ],
+  posts: [
+    [[10, 11], [11, 14]],
+    [[12, 11], [10, 13]]
+  ]
+};
 encounter(
   road,
   [

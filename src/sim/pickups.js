@@ -31,7 +31,8 @@ export function spawnDrops(state) {
     }
     // A drop is "hops" or { kind, chance }: the roll is deterministic (the sim never uses Math.random).
     const roll = (d, i) => typeof d === "string" ? d : ((jitter(state.dropSeq + i + 1, idHash(e.id)) + 1) / 2 < d.chance ? d.kind : null);
-    const drops = (ENEMIES[e.kind].drops || []).map(roll).filter(Boolean);
+    const table = e.ordinary ? e.ordinary.drops : ENEMIES[e.kind].drops;
+    const drops = (table || []).map(roll).filter(Boolean);
     drops.forEach((kind, i) => {
       state.pickups.push({ id: `drop-${state.dropSeq++}`, kind, x: e.x + (i - (drops.length - 1) / 2) * 0.5, y: e.y + 0.2, ttl: DROP_LIFETIME, drop: true });
     });

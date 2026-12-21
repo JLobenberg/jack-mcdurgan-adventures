@@ -1,5 +1,5 @@
 import { worldMap } from "../src/ui/maps.js";
-import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
+import { checkpointBattle, installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
 import { memoryBeat, memoryEnd } from "../src/render/melvinMemory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -18,8 +18,8 @@ import { createDialogue } from "../src/dialogue/dialogue.js";
 import { createCompany, companyObjective, exchanges, eligibleExchanges } from "../src/story/company.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
 import { stepParty } from "../src/sim/party.js";
-import { restoreVictories, restoreState } from "../src/sim/state.js";
-import { makeSave, sanitizeSave } from "../src/save/save.js";
+import { restoreVictories, restoreState, respawn } from "../src/sim/state.js";
+import { makeSave, makeTransitionSave, sanitizeSave } from "../src/save/save.js";
 import { findInteractable, inZone } from "../src/sim/index.js";
 
 function visit(id, story, save, paginate) {
@@ -775,4 +775,103 @@ test("Jack tells the Dry Tap his route before the publican responds, with the sa
     mid.dialogue.update(60);
     assert.match(mid.dialogue.view().text,/Nell/);
   }
+});
+
+function crossArea(state, story, id) {
+  const to = state.room.exits.find(exit => exit.to?.room === id).to;
+  const enemies = checkpointBattle(state, story, companyRooms[id]);
+  return visit(id, story, { ...makeTransitionSave(state, story, to), enemies }).state;
+}
+
+const post = s => s.enemies.filter(e => e.ordinary).map(e => [e.x, e.y]);
+const roadDone = { co_walk:true, co_help:true, co_assist:true, co_affliction:true };
+const woodsDone = { co_knocking:true, forest_camp:true, forest_trail:true, forest_road:true, forest_carts:true };
+
+test("ordinary patrols rotate only across visits and stay away from entrances, controls and solid ground", () => {
+  for (const id of ["dry_crossing", "dry_forest"]) {
+    const story = createStory({ ...roadDone, ...woodsDone, orchard_gate:true, root_done:true });
+    const room = companyRooms[id];
+    for (const entry of room.exits) {
+      let s = visit(entry.to.room, story).state;
+      for (let i = 0; i < room.ordinary.posts.length * 2; i++) {
+        s = crossArea(s, story, id);
+        const expected = room.ordinary.posts[i % room.ordinary.posts.length];
+        assert.deepEqual(post(s), expected, id + " from " + entry.to.room);
+        assert.equal(s.enemies.length, 2);
+        for (const e of s.enemies) {
+          assert.ok(!activeColliders(s).some(c => resolveCircleAabb({...e}, e.radius, c)));
+          for (const p of [...Object.values(room.spawns), ...room.interactables, s.player])
+            assert.ok(Math.hypot(e.x - p.x, e.y - p.y) > 6);
+        }
+        for (let n = 0; n < 90; n++) step(s, {moveX:0,moveY:0}, 1/60);
+        assert.deepEqual(post(s), expected, "no attack at the arrival point");
+        const flags = story.snapshot();
+        worldMap(story, id);
+        restoreVictories(s, story);
+        checkpointBattle(s, story, room);
+        assert.deepEqual(story.snapshot(), flags);
+        s = crossArea(s, story, entry.to.room);
+        if (s.room.id === "dry_vault") assert.equal(s.enemies.length, 0);
+      }
+    }
+  }
+});
+
+test("old slots and the original Bridge Road fight never gain a patrol mid-visit", () => {
+  const story = createStory({co_walk:true});
+  const s = crossArea(visit("dry_arrival",story).state,story,"dry_crossing");
+  assert.deepEqual(s.enemies.map(e => [e.id,e.x,e.y]), [["bridge-hen",16,8],["bridge-hen-2",19,6]]);
+  for (const e of s.enemies) e.hp = 0;
+  evaluateTriggers(s.room.triggers,s.enemies,story);
+  story.apply({co_assist:true});
+  restoreVictories(s,story);
+  assert.equal(s.enemies.length,0);
+  for (const v of [1,2]) {
+    const loaded = visit("dry_crossing",story,{...makeSave(s,story),v}).state;
+    assert.equal(loaded.enemies.length,0);
+    assert.ok(story.get("co_help"));
+  }
+  const back = crossArea(crossArea(s,story,"dry_village"),story,"dry_crossing");
+  assert.equal(post(back).length,2);
+});
+
+test("ordinary kills survive retry and save within a visit but never pay unique loot or unlock a quest", () => {
+  const story = createStory({...roadDone,...woodsDone,bridge_band:true,cart_note:true,nell_ledger:true,root_done:true});
+  for (const id of ["dry_crossing","dry_forest"]) {
+    let s = crossArea(visit("dry_village",story).state, story, id);
+    const flags = story.snapshot();
+    for (const e of s.enemies) e.hp = 0;
+    step(s, {moveX:0,moveY:0}, 1/60);
+    assert.deepEqual(s.pickups.filter(p => p.drop).map(p => p.kind),[id === "dry_crossing" ? "water" : "hops"]);
+    assert.equal(evaluateTriggers(s.room.triggers,s.enemies,story,true),0);
+    respawn(s);
+    s = visit(id,story,makeSave(s,story)).state;
+    for (let i=0; i<120; i++) step(s,{moveX:0,moveY:0},1/60);
+    assert.ok(s.enemies.length === 2 && s.enemies.every(e => e.hp === 0));
+    assert.ok(!s.pickups.some(p => p.drop));
+    assert.deepEqual(story.snapshot(), flags);
+    s = crossArea(crossArea(s,story,"dry_village"),story,id);
+    assert.ok(s.enemies.length === 2 && s.enemies.every(e => e.ordinary && e.hp === e.maxHp));
+    for (const flag of ["bridge_band","cart_note","nell_ledger","root_done"]) assert.ok(story.get(flag));
+  }
+});
+
+test("an unsafe alternate patrol falls back as a group and an occupied lane stays empty", () => {
+  const story = createStory({...woodsDone,patrol_dry_forest:2});
+  const s = visit("dry_forest",story).state;
+  const data = sanitizeSave(makeSave(s,story),s.room,5);
+  s.colliders.push({x:24,y:30,w:1,h:1});
+  restoreState(s,data);
+  assert.deepEqual(post(s),s.room.ordinary.posts[0]);
+  const roadStory = createStory({...roadDone,patrol_dry_crossing:1});
+  const road = visit("dry_crossing",roadStory).state;
+  Object.assign(road.player,{x:11,y:12});
+  const cleared = makeSave(road,roadStory);
+  for (const m of road.room.ordinary.members) cleared.enemies[m.id] = 0;
+  const occupied = visit("dry_crossing",roadStory,cleared).state;
+  assert.deepEqual(post(occupied),[]);
+  Object.assign(occupied.player,{x:16,y:19});
+  const reloaded = visit("dry_crossing",roadStory,makeSave(occupied,roadStory)).state;
+  assert.equal(post(reloaded).length,2);
+  assert.ok(reloaded.enemies.every(e => e.hp === 0));
 });

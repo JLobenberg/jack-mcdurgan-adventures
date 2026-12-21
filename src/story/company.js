@@ -204,7 +204,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   }
   function roadScene(dt) {
     const p = state.player;
-    if (!story.get("co_affliction") || state.room.indoor || state.enemies.some(e => e.hp > 0) ||
+    if (!story.get("co_affliction") || state.room.indoor || state.enemies.some(e => e.hp > 0 && (!e.ordinary || e.mode !== "idle")) ||
         p.attack || p.dodge || p.knockTicks || state.hazards.length || state.projectiles.length) return;
 
     // Resume even a first line (zero) before counting more walking time.

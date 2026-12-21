@@ -94,5 +94,18 @@ export function rottenWoods() {
     r.enemies.push(...pack);
     r.triggers.push({id:name,whenDefeated:pack.map(e=>e.id),set:{["forest_"+name]:true}});
   }
+  // The logging loop, well clear of the shrine, delivery cart and cellar.
+  r.ordinary = {
+    when: {},
+    members: [
+      { id: "loop-walker", kind: "shambler", drops: ["hops"] },
+      { id: "loop-hen", kind: "chicken" }
+    ],
+    posts: [
+      [[16, 34], [19, 32]],
+      [[24, 30], [27, 31]],
+      [[31, 32], [34, 34]]
+    ]
+  };
   return r;
 }

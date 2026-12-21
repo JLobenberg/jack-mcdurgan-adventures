@@ -42,7 +42,7 @@ export function makeSave(state, story, now = Date.now()) {
     player: { x: +p.x.toFixed(3), y: +p.y.toFixed(3), hp: p.hp },
     loadout: { drink: p.loadout.drink, fill: p.loadout.fill },
     inventory: inventoryBlock(p),
-    enemies: Object.fromEntries(state.enemies.map((e) => [e.id, e.hp])),
+    enemies: { ...state.absentPatrolHP, ...Object.fromEntries(state.enemies.map((e) => [e.id, e.hp])) },
     targets: Object.fromEntries(state.targets.map((t) => [t.id, t.hp]))
   };
 }

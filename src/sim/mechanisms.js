@@ -1,6 +1,7 @@
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { activeColliders } from "./gates.js";
+import { enterPatrolArea } from "./patrols.js";
 import { addHazard } from "./hazards.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
@@ -89,8 +90,9 @@ export function tickMechanisms(state, story) {
 // enemy HP map remains authoritative for save/load inside the current room.
 const hpFlag = (r,e) => "hp_"+r.id+"_"+e.id.replaceAll("-","_");
 export function checkpointBattle(state, story, destination) {
+  enterPatrolArea(state.room, destination, story);
   if (state.room.keepEncounter && state.room.id !== destination.id) {
-    const hp = Object.fromEntries(state.enemies.map(e=>[hpFlag(state.room,e),Math.max(0,e.hp)]));
+    const hp = Object.fromEntries(state.enemies.filter(e=>!e.ordinary).map(e=>[hpFlag(state.room,e),Math.max(0,e.hp)]));
     story.apply(hp);
   }
   if (!destination?.keepEncounter) return {};

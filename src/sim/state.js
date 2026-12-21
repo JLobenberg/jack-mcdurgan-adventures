@@ -1,6 +1,7 @@
 import { buildColliders, buildTriggers } from "./props.js";
 import { buildNpcColliders, releaseRecruits } from "./npcs.js";
-import { buildEnemies } from "./enemies.js";
+import { restorePatrol } from "./patrols.js";
+import { buildEnemy, buildEnemies } from "./enemies.js";
 import { PLAYER_MAX_HP } from "./damage.js";
 import { buildGates, activeColliders } from "./gates.js";
 import { resolveWorld } from "./collision.js";
@@ -31,6 +32,7 @@ export function restoreState(state, data) {
   });
   if (stuck) { p.x = state.room.playerStart.x; p.y = state.room.playerStart.y; }
   p.prevX = p.x; p.prevY = p.y;
+  restorePatrol(state, data);
   // Saves include every spawned enemy, even the dead ones. Rebuild those waves before applying health.
   for (const wave of state.waves.list) {
     if (!wave.enemies.some(e => Object.hasOwn(data.enemies, e.id))) break;
@@ -68,7 +70,11 @@ export function respawn(state) {
   Object.assign(state.player, { x, y, prevX: x, prevY: y, vx: 0, vy: 0, facing: { x: 0, y: 1 }, attack: null,
     hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
-  state.enemies = buildEnemies(state.room);
+  // Death is still the same visit. Keep downed ordinary foes down and
+  // return survivors to their original posts with their remaining HP.
+  const patrol = state.enemies.filter(e => e.ordinary).map(e => e.hp <= 0 ? e :
+    { ...buildEnemy(e.ordinary), ordinary: e.ordinary, hp: e.hp });
+  state.enemies = [...buildEnemies(state.room), ...patrol];
   state.waves = buildWaves(state.room);
   restoreVictories(state);
   state.pickups = buildPickups(state.room, state.collected);
