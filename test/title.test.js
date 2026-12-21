@@ -95,13 +95,52 @@ test("development tools retain their own continue, erase and back actions", asyn
   const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c=>({...c,hasSave:c.id==="sandbox"})),slotCampaign:"adventure" });
   assert.deepEqual(menu.view().items,["Start the Adventure","Development","Options","How to Play"]);
   menu.pick(1);
-  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Back"]);
+  assert.deepEqual(menu.view().items,["Test Campaign","Combat Test","Dungeon Sandbox","Wild Labyrinth","Back"]);
   menu.pick(2);
   assert.equal(menu.pick(0),"continue:sandbox");
   menu.pick(1);
   assert.equal(menu.pick(1),"erase:sandbox");
   menu.back();
   assert.equal(menu.view().screen,"development");
-  menu.pick(3);
+  assert.equal(menu.pick(3),"new:labyrinth");
+  menu.pick(4);
   assert.equal(menu.view().screen,"main");
+});
+
+test("Wild Labyrinth always starts at the playable grove, even with stale save data", async () => {
+  const { CAMPAIGNS, campaignById } = await import("../src/data/campaigns.js");
+  const { companyRooms } = await import("../src/data/company.js");
+  const { openingMusic } = await import("../src/data/music.js");
+  const { createStory } = await import("../src/story/story.js");
+  const { nextScene } = await import("../src/story/company.js");
+  const { listSaves } = await import("../src/save/save.js");
+  const storage = { getItem: () => JSON.stringify({ v: 2, room: "wild_gate" }) };
+  const menu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS, storage), slotCampaign: "adventure" });
+  menu.move(1);
+  menu.pick();
+  menu.move(-1);
+  menu.move(-1);
+  assert.equal(menu.view().items[menu.view().selected], "Wild Labyrinth");
+  assert.equal(menu.pick(), "new:labyrinth");
+  const shortcut = campaignById("labyrinth");
+  assert.equal(shortcut.sessionOnly, true);
+  const room = companyRooms[shortcut.start];
+  assert.equal(room.id, "wild_grove");
+  assert.equal(nextScene({ room, player: room.playerStart }, createStory(shortcut.initial)), null);
+  assert.deepEqual(openingMusic(room, shortcut.initial), {});
+});
+
+test("temporary runs offer an exit confirmation without saving or sandbox controls", async () => {
+  const { createPauseMenu } = await import("../src/ui/pauseMenu.js");
+  const menu = createPauseMenu({ sessionOnly: true });
+  assert.ok(!menu.view().items.includes("Save Game"));
+  assert.ok(!menu.view().items.includes("Developer panel"));
+  menu.move(-1);
+  menu.pick();
+  assert.deepEqual(menu.view().items, ["Exit to Main Menu", "Cancel"]);
+  menu.back();
+  assert.equal(menu.view().screen, "main");
+  menu.pick();
+  assert.equal(menu.pick(), "exit");
+  assert.ok(createPauseMenu().view().items.includes("Save Game"));
 });

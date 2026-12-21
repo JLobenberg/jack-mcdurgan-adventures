@@ -31,6 +31,11 @@ Field hints allow movement and dodging. K, a held A or the Skip button
 dismisses a hint. The journal keeps discovered pages. Healing waits for a
 safe victory after injury. The optional pack and hints never gate the route.
 
+For a temporary test run choose **Development → Wild Labyrinth**.
+This starts at the grove with movement enabled, skipping the pub and wake-up.
+Travel keeps a separate tab checkpoint, including beyond the gate. Saving is
+disabled. Exit to Main Menu discards this run. Relaunching starts at the grove.
+
 The hood and amber glow are temporary canvas effects. The vessel carving,
 traveler’s cart and pack, brass handle, threshold and Guardian reuse existing
 art. A stranger portrait and bespoke art for these props can follow. The

@@ -6,7 +6,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
-export function createPauseMenu({ panel = null, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
+export function createPauseMenu({ sessionOnly = false, panel = null, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "";
@@ -14,7 +14,7 @@ export function createPauseMenu({ panel = null, getOptions = () => ({ music: tru
   const items = () => ({
     main: (() => {
       const o = getOptions();
-      return [{ id: "resume", label: "Resume" }, ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, { id: "save", label: "Save Game" },
+      return [{ id: "resume", label: "Resume" }, ...(panel ? [{id:"panel",label:"Developer panel"}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
@@ -24,7 +24,9 @@ export function createPauseMenu({ panel = null, getOptions = () => ({ music: tru
     flags: [{id:"back",label:"Back"}],
     wipe: [{id:"back",label:"Cancel"},{id:"erase-lab",label:"Reset sandbox"}],
     controls: [{ id: "back", label: "Back" }],
-    "confirm-exit": [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
+    "confirm-exit": sessionOnly
+      ? [{ id: "exit-now", label: "Exit to Main Menu" }, { id: "back", label: "Cancel" }]
+      : [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
     summary: [{ id: "resume", label: "Keep exploring" }, { id: "exit", label: "Exit to Main Menu" }],
     defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit", label: "Return to Main Menu" }]
   })[screen];
@@ -61,12 +63,14 @@ export function createPauseMenu({ panel = null, getOptions = () => ({ music: tru
       if (screen === "controls" || screen === "confirm-exit") api.pick(items().length - 1); },
     view() {
       const v = {
-        main: { small: "", big: "Paused", heading: notice, lines: [] },
+        main: { small: sessionOnly ? "Temporary session" : "", big: "Paused", heading: notice, lines: [] },
         panel: {small:"",big:"Developer",heading:notice,lines:[]},
         flags: {small:"",big:"Dungeon state",heading:"Flags and counters",lines:screen==="flags" ? panel.flags() : [],scroll:true},
         wipe: {small:"",big:"Start over?",heading:"Erase only the Dungeon Sandbox save?",lines:[]},
         controls: { small: "", big: "Controls", heading: controlsHeading(), lines: controlRows(), scroll: true },
-        "confirm-exit": { small: "", big: "Save before leaving?", heading: notice || (returnScreen === "defeat" ? "Save the last checkpoint before defeat?" : "Leaving without saving discards changes since your last save."), lines: [] },
+        "confirm-exit": sessionOnly
+          ? { small: "", big: "End session?", heading: "Leaving discards this test run.", lines: [] }
+          : { small: "", big: "Save before leaving?", heading: notice || (returnScreen === "defeat" ? "Save the last checkpoint before defeat?" : "Leaving without saving discards changes since your last save."), lines: [] },
         summary: { small: "", big: summaryTitle, heading: "", lines: summary },
         defeat: { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
       }[screen];

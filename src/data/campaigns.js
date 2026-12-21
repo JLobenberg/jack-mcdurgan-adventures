@@ -1,4 +1,5 @@
-// Adventure has three named slots. Each test campaign has its own save.
+// Development shortcuts can opt out of durable saves.
+import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
 
 export const CAMPAIGNS = [
@@ -11,6 +12,8 @@ export const CAMPAIGNS = [
     initial: { mug_tier: 3, drink_stout: true, drink_ipa: true, hops: 3, water: 3 } },
   { id: "sandbox", development: true, label: "Dungeon Sandbox", start: "lab_prep",
     initial: { mug_tier: 3, drink_stout: true, drink_ipa: true, drink_shandy: true } },
+  { id: "labyrinth", development: true, sessionOnly: true, label: "Wild Labyrinth", start: PROLOGUE_START,
+    initial: { mug_tier: 2, co_pint: true, co_wake: true } },
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;

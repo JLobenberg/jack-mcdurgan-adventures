@@ -62,19 +62,22 @@ const campaign = campaignById(params.get("campaign")) || campaignById(lastCampai
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
-const registry = sandbox ? sandboxRooms : ROOMS;
+// The shortcut shares Company rooms and objectives, never its slot store.
+const labyrinth = campaign.id === "labyrinth";
+const storyRun = adventure || labyrinth;
+const registry = sandbox ? sandboxRooms : labyrinth ? companyRooms : ROOMS;
 const newGame = !adventure && params.get("newgame") === "1";
-const saves = adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
+const saves = campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
   params.set("skiptitle", "1");
   history.replaceState(null, "", "?" + params + location.hash);
-  saves.clear();
+  saves?.clear();
 }
-const permanent = newGame ? null : saves.read();
-const session = createSession(campaign.id + "." + (saves.id || 0), permanent?.runId);
+const permanent = newGame ? null : saves?.read();
+const session = createSession(campaign.id + "." + (saves?.id || 0), permanent?.runId);
 const resume = !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.read() : null;
 const rawSave = resume?.save ?? permanent;
 function beginSession() {
@@ -117,7 +120,7 @@ const playlistMode = musicOn && Array.isArray(room.musicPlaylist) && room.musicP
 installTitleArt(); // sharpest title picture available for this screen (see ui/titleArt.js)
 function startGameMusic() {
   if (dungeonAudio?.continuing) music.unlock();
-  else if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags, resume));
+  else if (musicOn) startRegionMusic(music, room, openingMusic(room, loaded?.story.flags ?? campaign.initial, resume));
 }
 // The title screen has its own looping track (TITLE_MUSIC); the room's music takes over, with a crossfade, once play begins.
 if (musicOn && !started) {
@@ -198,12 +201,12 @@ if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.
 Object.assign(conversations, room.conversations);
 const dialogue = createDialogue({ conversations, paginate: paginateText, story });
 const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
-if (adventure || room.dungeon) restoreVictories(state, story);
+if (storyRun || room.dungeon) restoreVictories(state, story);
 const objective = room.cast ? () => companyObjective(story, room.id, padMode) : adventure ? () => dryObjective(story, room.id) : null;
-if (adventure && started) recordVisit(story, room.id);
+if (storyRun && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, adventure ? state : null);
+const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, storyRun ? state : null);
 let practice = null, skipHeld = null;
 function skipLesson() {
   if (!fieldGuide.skip()) return false;
@@ -399,7 +402,7 @@ function goToRoom(to) {
   const nextStory = createStory();
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
-  if (adventure) recordVisit(nextStory, to.room);
+  if (storyRun) recordVisit(nextStory, to.room);
   const enemies = checkpointBattle(state,nextStory,registry[to.room] || companyRooms[to.room]);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
@@ -486,7 +489,7 @@ function titleAction(action) {
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    if (verb !== "erase" && id === campaign.id) {
+    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly) {
       started = true;
       beginSession();
       titleView.hide();
@@ -500,9 +503,10 @@ function titleAction(action) {
   else toggleOption(action);
 }
 
-const pauseMenu = createPauseMenu({ getOptions, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, sessionOnly: campaign.sessionOnly, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
+  if (!saves) return "Temporary session · Saving disabled";
   const save = makeSave(state, story) || session.read()?.save;
   if (!save) return "Can't save while defeated";
   if (!saves.write(save) && !saves.isCurrent(save)) return "Save failed. Check browser storage.";
@@ -848,7 +852,7 @@ function frame(now) {
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   dialogue.update(frameSeconds);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
-  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (adventure || room.dungeon)) {
+  if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);
   }
   if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
@@ -856,7 +860,7 @@ function frame(now) {
   if (!journal.open) syncMug();
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
   if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
-  if (adventure) updateAdventure(frameSeconds);
+  if (storyRun) updateAdventure(frameSeconds);
   if (sandbox && started) {
     chapter.hidden = pausedForUI();
     chapter.classList.toggle("above",state.player.y>12);
