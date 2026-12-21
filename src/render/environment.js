@@ -54,10 +54,8 @@ export function cellarTile(floor, x, y) {
 // Decorative placements only. Blocking props are attached to authored
 // colliders by the renderer instead of adding new obstacles here.
 export function dressRoom(room, add) {
-  if (room.dungeon?.style === "wild") {
-    for (const [x,y] of room.lights || []) add("torch-flicker-a",x,y);
-    return;
-  }
+  for (const [x,y] of room.lights || []) add("torch-flicker-a",x,y);
+  if (room.dungeon?.style === "wild") return;
   if (room.dungeon) {
     for (const { x, y } of Object.values(room.portalZones)) {
       add("torch-flicker-a", x < 2 ? 1.5 : x > room.bounds.maxX - 2 ? x - 1 : x - 2.5, y < 2 ? 2 : y - 2);

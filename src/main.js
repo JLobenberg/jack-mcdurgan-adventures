@@ -255,7 +255,8 @@ let chapterPad = false, chapterVersion = -1, celebrated = story.get("dry_done"),
 const journalChanges = [
   ["nell_trail", "Nell’s ledger · Root Cellar"],
   ["nell_marks", "Deep Vault records"],
-  ["nell_ledger", "Ledger copied"]
+  ["nell_ledger", "Ledger copied · Freight gate east"],
+  ["dock_trail", "Freight tally copied"]
 ].filter(([flag]) => !story.get(flag));
 function updateAdventure(dt) {
   chapter.hidden = pausedForUI() || !!practice;
@@ -265,7 +266,7 @@ function updateAdventure(dt) {
       const change = journalChanges.findIndex(([flag]) => story.get(flag));
       if (change >= 0) {
         const [[flag, message]] = journalChanges.splice(change, 1);
-        if (flag === "nell_ledger" || !story.get("nell_ledger")) {
+        if (flag === "dock_trail" || flag === "nell_ledger" || !story.get("nell_ledger")) {
           hud.say("Journal updated · " + message, 2900);
         }
       }
@@ -1099,7 +1100,8 @@ function frame(now) {
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
-  renderParty?.(state.party, partyVisible);
+  const atFreight = room.clearPartyHud && story.get("root_done") && inZone(state.player,room.clearPartyHud);
+  renderParty?.(state.party, partyVisible && !atFreight);
   if (wallet) {
     wallet.hidden = !partyVisible;
     const amount = String(balance(story));

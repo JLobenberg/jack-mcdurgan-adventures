@@ -210,9 +210,14 @@ const plan = {
   dry_root:[147,80], dry_vats:[244,80], dry_vault:[244,14], dry_survey:[147,111]
 };
 export function cellarMap(story, id) {
-  const nodes = Object.entries(plan).map(([key,[x,y]]) => ({
-    key,x,y,name:places[key],current:key===id,visited:key===id || !!story.get("visited_"+key)
-  })).filter(n => n.visited || story.get("root_survey"));
+  const freight = !!story.get("nell_ledger");
+  // Compress the three existing columns only when the east branch is known.
+  const columns = {50:41,147:115,244:189};
+  const layout = freight ? {...plan,dry_dock:[263,14]} : plan;
+  const nodes = Object.entries(layout).map(([key,[x,y]]) => ({
+    key,x:freight ? columns[x] ?? x : x,y,name:places[key],current:key===id,
+    visited:key===id || !!story.get("visited_"+key) || (freight && key==="dry_vault")
+  })).filter(n => n.visited || story.get("root_survey") || n.key==="dry_dock");
   const routes = [];
   for (const a of nodes) for (const exit of companyRooms[a.key].exits) {
     const b = nodes.find(n => n.key === exit.to?.room);
@@ -226,18 +231,21 @@ export function cellarMap(story, id) {
 
 function cellar(story,state) {
   const {nodes,routes} = cellarMap(story,state.room.id);
+  const half = story.get("nell_ledger") ? 34 : 41;
   return paper + '<text x="11" y="16" font-size="10">Root Cellar</text>' +
     '<text x="11" y="27">'+(story.get("root_survey") ? "Maintenance survey" : "Survey Office south of hall")+'</text>' +
     routes.map(({a,b,locked}) =>
       `<path stroke="${locked ? "#983821" : "#604026"}" stroke-width="2" ${locked ? 'stroke-dasharray="3 2"' : ""} d="M${a.x} ${a.y}L${b.x} ${b.y}"/>`).join("") +
-    nodes.map(n=>at(n.x,n.y,`<rect x="-41" y="-9" width="82" height="18" rx="2"
+    nodes.map(n=>at(n.x,n.y,`<rect x="${-half}" y="-9" width="${half*2}" height="18" rx="2"
       fill="${n.current ? "#254231" : n.visited ? "#f9e9c1" : "#d6b97e"}" stroke="#6c4626"
       ${n.visited ? "" : 'stroke-dasharray="3 2"'}/>
-      <text text-anchor="middle" y="2.5" fill="${n.current ? "#fff0c6" : "#412b19"}">${n.name}</text>
-      ${n.current ? at(-35,0,pin) : ""}`)).join("") +
+      <text text-anchor="middle" font-size="${half===34 ? 6 : 7}" y="2.5" fill="${n.current ? "#fff0c6" : "#412b19"}">${n.name}</text>
+      ${n.current ? at(6-half,0,pin) : ""}`)).join("") +
     at(15,76,pin)+'<text x="23" y="78">Jack</text><text x="10" y="91">Solid · visited</text>'+
     '<text x="10" y="103">Dotted · unexplored</text><text x="10" y="115" fill="#983821">Red · closed</text>'+
-    '<text x="10" y="131">Sluice · '+(story.get("root_drain") ? "drained" : "flooded")+'</text>';
+    (state.room.id === "dry_dock"
+      ? '<text x="10" y="131">Dock · '+(story.get("dock_drained") ? "drained" : "flooded")+'</text>'
+      : '<text x="10" y="131">Sluice · '+(story.get("root_drain") ? "drained" : "flooded")+'</text>');
 }
 
 export function renderMap(tab, story, state) {

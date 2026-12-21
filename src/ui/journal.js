@@ -103,7 +103,8 @@ export function createJournal(
     panel.scrollTop = el.scrollTop = 0;
   }
   function toggleLedger() {
-    if (tab !== "quests" || !objective?.().trackLedger) return;
+    const goal = objective?.();
+    if (tab !== "quests" || !(goal?.trackLedger || goal?.trackDock)) return;
     story.apply({ track_nell: !story.get("track_nell") });
     render();
     el.scrollTop = 0;
@@ -128,7 +129,7 @@ export function createJournal(
     drawn = key();
     const { hops, water } = resources();
     if (objective) {
-      const { number, title, text, task, company, location, sides = [], local, why, trackLedger, clues: trail = [] } = objective();
+      const { number, title, text, task, company, location, sides = [], local, why, trackLedger, trackDock, clues: trail = [] } = objective();
       if (company) {
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
@@ -137,7 +138,7 @@ export function createJournal(
             : "Jack";
         const tracking = !!story.get("track_nell");
         const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
-        const track = trackLedger ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ledger</button>` : "";
+        const track = trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${trackDock ? "dock" : "ledger"}</button>` : "";
         el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>

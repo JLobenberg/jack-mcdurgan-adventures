@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
 import { companyRooms } from "../src/data/company.js";
-import { recordVisit, worldMap, townMap, renderMap } from "../src/ui/maps.js";
+import { cellarMap, recordVisit, worldMap, townMap, renderMap } from "../src/ui/maps.js";
 
 import { firstPassage, ledgerCue } from "../src/story/ledgerCompass.js";
 import { companyObjective } from "../src/story/company.js";
@@ -125,4 +125,30 @@ test("door routing respects the office lock, direction and blocked transitions",
   }
   const woods = { ...companyRooms.dry_forest, exits: companyRooms.dry_forest.exits.map(z => ({ ...z, blocked: true })) };
   assert.equal(firstPassage({ ...companyRooms, dry_forest: woods }, woods, "dry_root", story), null);
+});
+
+test("only the signed ledger reveals the east freight route, and tracking stops at the dock", () => {
+  const story = createStory({co_knocking:true,root_done:true,root_survey:true,track_nell:true});
+  const vault = companyRooms.dry_vault;
+  const map = () => cellarMap(story,vault.id);
+  const gate = vault.exits.find(z=>z.id==="east");
+  assert.equal(gate.to.room,"dry_dock");
+  assert.ok(!story.matches(gate.when));
+  assert.ok(!map().nodes.some(n=>n.key==="dry_dock"));
+  assert.equal(firstPassage(companyRooms,vault,"dry_dock",story),null);
+  story.apply({nell_ledger:true});
+  assert.equal(map().nodes.length,8);
+  const freight = map().routes.find(r=>r.b.key==="dry_dock");
+  assert.ok(!freight.locked && !freight.b.visited);
+  assert.equal(freight.a.key,vault.id);
+  assert.ok(freight.b.x > freight.a.x && freight.b.y === freight.a.y);
+  assert.deepEqual(cueFor(story,vault.id),{x:gate.x,y:gate.y,room:"dry_dock"});
+  assert.equal(cueFor(story,"dry_forest").room,"dry_vault");
+  assert.deepEqual(cueFor(story,"dry_dock"),{search:true});
+  recordVisit(story,"dry_dock");
+  assert.ok(map().nodes.find(n=>n.key==="dry_dock").visited);
+  assert.equal(worldMap(story,"dry_dock").nodes.find(n=>n.current).key,"dry_root");
+  story.apply({dock_trail:true});
+  assert.equal(cueFor(story,"dry_dock"),null);
+  assert.equal(cueFor(story,vault.id),null);
 });

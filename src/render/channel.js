@@ -28,7 +28,7 @@ export function paintChannel(ctx, dry, frame, fitting = false) {
     }
     return;
   }
-  for (let row=0;row<11;row++) {
+  for (let row=0; 9 + row*6 + 5 <= h-6; row++) {
     const y=9+row*6;
     box(0,y,w,5,row%3 ? "#236078" : "#275571");
     for (let j=0;j<5;j++) {

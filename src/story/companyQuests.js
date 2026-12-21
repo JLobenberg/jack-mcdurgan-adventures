@@ -6,7 +6,9 @@ const clues = [
   ["co_knocking", "Two knocks, then one. Something answered under the farms."],
   ["nell_trail", "Timber Road · Six names and a slip diverting Nell’s run to the cellar."],
   ["nell_marks", "Six chalk strokes mark the Deep Vault records."],
-  ["nell_ledger", "Dispatch ledger · The six followed Nell’s marks beneath the old brewery."]
+  ["nell_ledger", "Dispatch ledger · The six followed Nell’s marks beneath the old brewery."],
+  ["visited_dry_dock", "Receiving Dock · Freight passage east of the Deep Vault."],
+  ["dock_trail", "Freight tally · Nell’s mark and six sets of prints lead down to the lower malt store."]
 ];
 
 export function rescueQuest(story, room, inCellar = false) {
@@ -31,8 +33,20 @@ export function rescueQuest(story, room, inCellar = false) {
     dry_orchard: story.get("orchard_gate") ? "North to Bridge Road." : "Return east to the meadow."
   }[room];
   if (knocked) {
-    if (ledger) return { ...main, text: "Next lead · Beneath the old brewery",
-      task: "Nell and the six are still missing. The receiving dock isn’t playable yet." };
+    if (ledger) {
+      if (story.get("dock_trail")) return { ...main,
+        text:room === "dry_dock" ? "West to the vault · Hoist north." : "Explore the valley or revisit the dock.",
+        task:"Nell and the six are still missing. The stairs to the lower malt store have collapsed. That route isn’t playable yet." };
+      const why = "Nell signed for her last delivery at this dock. The six followed her marks below.";
+      if (room === "dry_dock") return { ...main, why, trackDock:true,
+        task:"Compare the freight tally with Nell’s ledger.",
+        text:story.get("dock_drained") ? "Check the casks on the east bank." : "Divert the water at the handle by the north vat." };
+      return { ...main, trackDock:true,
+        task:"Find the receiving dock beneath the old brewery. Take the east freight gate in the Deep Vault.",
+        why:"Nell and the six are still missing. Check the last stop in her ledger for their trail.",
+        text:back || (room === "dry_forest" ? "Return to the Deep Vault via the north hoist." :
+          room === "dry_fields" ? "West to town, then north to the woods." : inCellar ? "Find Nell’s last stop · Receiving Dock." : "North to the woods · Old brewery freight route.") };
+    }
     const text = back || ({
       dry_fields: "West to town, then north to the woods.",
       dry_village: "Take the north gate to Timber Road.",

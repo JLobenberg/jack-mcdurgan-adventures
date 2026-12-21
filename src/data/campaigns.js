@@ -2,6 +2,11 @@
 import { PROLOGUE_START } from "./world/prologue.js";
 import { START_ROOM } from "./rooms.js";
 
+const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
+  co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
+  co_assist: true, co_tap: true, co_publican: true, co_pies: true, co_friends: true,
+  co_business: true, co_fields_clear: true, co_knocking: true };
+
 export const CAMPAIGNS = [
   // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs start in world/prologue.js.
   { id: "adventure", label: "Start the Adventure", start: "dry_meadow" },
@@ -17,10 +22,10 @@ export const CAMPAIGNS = [
   // Match the party at the farm handoff. All cellar progress starts empty.
   { id: "cellar", development: true, sessionOnly: true, label: "Root Cellar", start: "dry_root",
     kit: { pub_pretzel: 2, hops: 3, water: 3, yeast_clump: 1, iron_band: 1 },
-    initial: { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: true, co_first: true,
-      co_gravy: true, co_leaf: true, co_affliction: true, co_walk: true, co_help: true,
-      co_assist: true, co_tap: true, co_publican: true, co_pies: true, co_friends: true,
-      co_business: true, co_fields_clear: true, co_knocking: true } },
+    initial: { ...farmHandoff } },
+  { id: "dock", development: true, sessionOnly: true, label: "Receiving Dock", start: "dry_dock",
+    initial: { ...farmHandoff, root_air:true, root_drain:true, root_waves:true, root_settled:true,
+      root_guardian_key:true, root_done:true, nell_ledger:true } },
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;

@@ -1,3 +1,4 @@
+import { receivingDock } from "./receivingDock.js";
 import { site, join, inspect, battle, gate, link } from "./sites.js";
 import { playlists } from "../music.js";
 import { prop } from "../dryValley.js";
@@ -31,7 +32,7 @@ export function rootCellar(woods) {
   const vat = chamber("dry_vats","Vat Floor",{west:9,north:12},"west");
   const survey = chamber("dry_survey","Survey Office",{north:12},"north");
   const basin = chamber("dry_settling","Settling Chamber",{south:12,north:12,west:9},"south");
-  const vault = chamber("dry_vault","Deep Vault",{south:12,north:12},"south");
+  const vault = chamber("dry_vault","Deep Vault",{south:12,north:12,east:9},"south");
   join(woods,"east",hall,"west");
   join(hall,"south",survey,"north");
   join(hall,"north",pump,"south");
@@ -135,5 +136,5 @@ export function rootCellar(woods) {
   vault.pickups = [{id:"root_ration",kind:"pub_pretzel",x:10,y:15}];
   battle(vault,dungeon.completion,[{id:"keeper",kind:"guardian",x:12,y:7}]);
   vault.clearMessage = "Guardian down · Ledger northwest · Hoist north";
-  return [hall,survey,pump,pantry,vat,basin,vault];
+  return [hall,survey,pump,pantry,vat,basin,vault,receivingDock(vault)];
 }

@@ -48,8 +48,18 @@ export function companyObjective(story, room, padMode = false) {
     })[room];
     if (story.get("root_done") && room === "dry_vault") {
       local = !story.get("nell_ledger") ? (story.get("track_nell") ? "Hoist north." : "Ledger on the barrels northwest · Hoist north.") :
-        story.get("root_apron") ? "Take the north hoist to the woods." : "Hoist north · Apron chest northeast.";
+        story.get("dock_trail") ? "Hoist north · Dock east." : "Freight gate east · Hoist north.";
     }
+  }
+  if (story.get("nell_ledger") && !story.get("dock_trail") && area?.dungeon?.id === "dry_root") {
+    local = ({
+      dry_root:"East to the vats, then north to the vault.",
+      dry_survey:"North to the hall, then east to the vats.",
+      dry_pump:story.get("root_return") ? "East to the tank, then north to the vault." : "South to the hall, then east to the vats.",
+      dry_stores:"East to the pumps, then back to the vault.",
+      dry_settling:"North to the vault, then east.",
+      dry_vats:"North through the tank to the vault."
+    })[room] || local;
   }
   const base = { number: 1, location: places[room], company: true, sides: sideQuests(story), local };
   const main = rescueQuest(story, room, area?.dungeon?.id === "dry_root");
@@ -204,7 +214,7 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
   }
   function roadScene(dt) {
     const p = state.player;
-    if (!story.get("co_affliction") || state.room.indoor || state.enemies.some(e => e.hp > 0 && (!e.ordinary || e.mode !== "idle")) ||
+    if (!story.get("co_affliction") || state.room.indoor || state.room.quiet || state.enemies.some(e => e.hp > 0 && (!e.ordinary || e.mode !== "idle")) ||
         p.attack || p.dodge || p.knockTicks || state.hazards.length || state.projectiles.length) return;
 
     // Resume even a first line (zero) before counting more walking time.

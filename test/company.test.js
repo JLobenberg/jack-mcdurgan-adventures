@@ -718,7 +718,7 @@ test("cellar marks point to the vault without the fingerpost and only the last l
     d.advance();
   }
   assert.ok(story.get("nell_ledger"));
-  assert.match(quest().task, /still missing.*isn’t playable/);
+  assert.match(quest().task, /receiving dock.*east freight gate/i);
   assert.match(quest().clues.at(-1), /beneath the old brewery/);
   const before = story.snapshot();
   converse(companyRooms.dry_forest, story, "forest-fork");
@@ -748,7 +748,7 @@ test("pre-ledger hoist saves recover protected evidence with full bags, optional
     assert.ok(restored.matches(vault.exits.find(z => z.id === "north").when));
     const quest = companyObjective(restored, "dry_village");
     assert.equal(quest.sides.length, 2);
-    assert.match(quest.text, /old brewery/);
+    assert.match(quest.task, /old brewery/);
     assert.equal(quest.clues.filter(c => c.includes("Dispatch ledger")).length, 1);
   }
 });
@@ -874,4 +874,47 @@ test("an unsafe alternate patrol falls back as a group and an occupied lane stay
   const reloaded = visit("dry_crossing",roadStory,makeSave(occupied,roadStory)).state;
   assert.equal(post(reloaded).length,2);
   assert.ok(reloaded.enemies.every(e => e.hp === 0));
+});
+
+test("dock evidence waits for drainage and the final page, respects the party and persists independently of inventory", () => {
+  const dock = companyRooms.dry_dock;
+  const back = dock.exits.find(z=>z.id==="west");
+  assert.equal(back.to.room,"dry_vault");
+  assert.equal(back.when,undefined);
+  for (const melvin of [false,true]) {
+    const story = createStory({root_done:true,nell_ledger:true,co_affliction:melvin,root_key:true,track_nell:true});
+    const state = createState(dock,propDefs);
+    state.player.inventory.backpack.fill({itemId:"water",qty:10});
+    state.player.inventory.keyItems.push("root_stores_key","root_guardian_key");
+    const before = structuredClone(state.player.inventory);
+    const objective = () => companyObjective(story,dock.id);
+    assert.match(objective().text,/Divert/);
+    converse(dock,story,"dock-mark");
+    assert.equal(story.get("dock_trail"),false);
+    converse(dock,story,"dock-drain");
+    assert.match(objective().text,/east bank/);
+    const dialogue = createDialogue({conversations:dock.conversations,story});
+    assert.ok(dialogue.open("dock-mark"));
+    const speakers = new Set();
+    while (dialogue.isOpen) {
+      assert.doesNotMatch(JSON.stringify(objective()),/malt store/i);
+      dialogue.update(60);
+      speakers.add(dialogue.view().speaker);
+      dialogue.advance();
+    }
+    assert.equal(speakers.has("Melvin"),melvin);
+    assert.equal(speakers.has("Mr. Farty Pants"),false);
+    assert.equal(story.get("track_nell"),false);
+    assert.match(objective().task,/still missing.*isn’t playable/);
+    const saved = story.snapshot();
+    converse(dock,story,"dock-mark");
+    converse(dock,story,"dock-drain");
+    assert.deepEqual(story.snapshot(),saved);
+    const restored = createStory();
+    const loaded = visit(dock.id,restored,makeSave(state,story));
+    assert.ok(restored.matches({dock_trail:true,dock_drained:true,root_done:true,nell_ledger:true,root_key:true}));
+    assert.ok(loaded.state.gates.find(g=>g.id==="dock-channel").open);
+    assert.deepEqual(loaded.state.player.inventory,before);
+    assert.match(companyObjective(restored,"dry_forest").clues.at(-1),/lower malt store/);
+  }
 });

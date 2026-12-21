@@ -13,8 +13,8 @@ function passages(room, story) {
     !room.gates?.some(g => g.id === p.id && g.openWhen && !story.get(g.openWhen)));
 }
 
-// Only consider directed doorways between valley rooms. Never enter a
-// dungeon to plan the route, or inspect objects inside the destination.
+// Ledger search ends at the cellar. After reading it, follow unlocked
+// cellar doors to the dock without targeting individual clues.
 export function firstPassage(rooms, start, destination, story) {
   const queue = [{ room: start }];
   const seen = new Set([start.id]);
@@ -23,7 +23,7 @@ export function firstPassage(rooms, start, destination, story) {
       const next = rooms[(passage.door || passage.to).room];
       if (!next || seen.has(next.id)) continue;
       if (next.id === destination) return first || passage;
-      if (next.dungeon) continue;
+      if (next.dungeon && !(destination === "dry_dock" && next.dungeon.id === "dry_root")) continue;
       seen.add(next.id);
       queue.push({ room: next, first: first || passage });
     }
@@ -32,7 +32,13 @@ export function firstPassage(rooms, start, destination, story) {
 }
 
 export function ledgerCue(rooms, room, story, objective) {
-  if (!objective.trackLedger || !story.get("track_nell") || story.get("nell_ledger")) return null;
+  if (!story.get("track_nell")) return null;
+  if (objective.trackDock) {
+    if (room.id === "dry_dock") return {search:true};
+    const exit = firstPassage(rooms, room, "dry_dock", story);
+    return exit ? {x:exit.x, y:exit.y, room:(exit.door || exit.to).room} : null;
+  }
+  if (!objective.trackLedger || story.get("nell_ledger")) return null;
   if (room.dungeon?.id === "dry_root") return { search: true };
   const passage = (story.get("root_done") && firstPassage(rooms, room, "dry_vault", story)) ||
     firstPassage(rooms, room, "dry_root", story);
