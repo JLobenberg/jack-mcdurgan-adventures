@@ -2,6 +2,7 @@
 // built from the same windup / active / recovery phases as Jack's swing, so the windup is
 // a fair, readable telegraph and damage only happens in the active ticks.
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
+import { cardinal } from "./movement.js";
 import { resolveWorld } from "./collision.js";
 import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
@@ -148,6 +149,7 @@ function spar(state, e, def, dist, dx, dy, dt) {
     return;
   }
   if (!defend) { e.mode = "idle"; return; }
+  e.facing = cardinal(-lane.x, -lane.y);
   e.mode = "attack";
   // Keep the yellow cue visible until Jack answers the peck.
   if (e.t < a.windup - 1) { e.t++; return; }
@@ -174,6 +176,47 @@ function castSeal(state, e) {
   }
   e.rootTimer = enraged ? 86 : 118;
   e.rest = 30;
+}
+
+// Keep the existing rounded end of each strike, but limit its sides to
+// the telegraphed lane. Exact diagonals choose vertical (cardinal default).
+function inLane(facing, dx, dy, width) {
+  return Math.abs(facing.x ? dy : dx) <= width;
+}
+
+function approach(state, e, def, dx, dy, dist, dt) {
+  const a = def.attack;
+  const aim = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
+  let direction = aim;
+  if (dist <= def.trigger) {
+    const facing = a.lob ? aim : cardinal(aim.x, aim.y);
+    if (a.lob || inLane(facing, dx, dy, a.radius)) {
+      e.mode = "attack";
+      e.t = 0;
+      e.hitPlayer = false;
+      e.facing = facing;
+      return;
+    }
+    // Close only the lateral gap. Walking straight toward Jack here can
+    // pin a diagonal pursuer against his collision circle indefinitely.
+    direction = facing.x ? { x: 0, y: Math.sign(dy) } : { x: Math.sign(dx), y: 0 };
+  }
+  e.mode = "chase";
+  e.facing = direction;
+  const stride = def.speed * slowFactor(state, e.x, e.y) * dt;
+  e.x += direction.x * stride;
+  e.y += direction.y * stride;
+}
+
+// Stop at contact instead of sliding diagonally around Jack or a corner.
+function lunge(state, e, stride) {
+  const p = state.player;
+  const next = { x: e.x + e.facing.x * stride, y: e.y + e.facing.y * stride, radius: e.radius };
+  if (Math.hypot(next.x - p.x, next.y - p.y) < e.radius + p.radius) return;
+  resolveWorld(next, state.room.bounds, activeColliders(state));
+  if (e.facing.x ? next.y !== e.y : next.x !== e.x) return;
+  e.x = next.x;
+  e.y = next.y;
 }
 
 export function stepEnemies(state, dt) {
@@ -220,11 +263,14 @@ export function stepEnemies(state, dt) {
     } else if (e.mode === "attack") {
       const a = def.attack;
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
-      if (a.lunge && phaseAt(a, e.t) === "active") { e.x += e.facing.x * a.lunge.speed * dt; e.y += e.facing.y * a.lunge.speed * dt; }
+      if (a.lunge && phaseAt(a, e.t) === "active") lunge(state, e, a.lunge.speed * dt);
       if (!a.lob && phaseAt(a, e.t) === "active" && !e.hitPlayer && !p.defeated) {
         const box = hitboxAt(a, e.t, e, e.facing);
-        if (Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
-          hurtPlayer(state, a.damage, e.x, e.y, { guardCost: a.guardCost });
+        const dx = p.x - e.x, dy = p.y - e.y;
+        if (dx * e.facing.x + dy * e.facing.y > 0 && inLane(e.facing, dx, dy, box.r) &&
+            Math.hypot(p.x - box.x, p.y - box.y) <= box.r + p.radius) {
+          // Guard and recoil follow the incoming strike, including glancing hits.
+          hurtPlayer(state, a.damage, p.x - e.facing.x, p.y - e.facing.y, { guardCost: a.guardCost });
           e.hitPlayer = true;
         }
       }
@@ -232,21 +278,20 @@ export function stepEnemies(state, dt) {
       if (e.t >= attackTotal(a)) { e.mode = "chase"; e.t = 0; e.hitPlayer = false; }
     } else if (p.defeated || dist > (e.ordinary ? def.sight : sight ?? def.sight)) {
       e.mode = "idle";
-    } else if (dist <= def.trigger) {
-      e.mode = "attack"; e.t = 0; e.hitPlayer = false;
-      if (dist > 0) e.facing = { x: toX / dist, y: toY / dist }; // latched: Jack can dodge sideways during the windup
     } else {
-      e.mode = "chase";
-      e.facing = { x: toX / dist, y: toY / dist };
-      const speed = def.speed * slowFactor(state, e.x, e.y); // stout puddles slow them
-      e.x += e.facing.x * speed * dt;
-      e.y += e.facing.y * speed * dt;
+      approach(state, e, def, toX, toY, dist, dt);
     }
 
     resolveWorld(e, state.room.bounds, activeColliders(state));
     // Enemies can't stand inside Jack: they yield.
     const ox = e.x - p.x, oy = e.y - p.y, od = Math.hypot(ox, oy), min = e.radius + p.radius;
     if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }
+    else if (od <= 1e-6 && e.mode === "attack" && e.t === 0 && !def.attack.lob) {
+      // Coincident centres have no separation normal. Back off along the tell.
+      e.x = p.x - e.facing.x * min;
+      e.y = p.y - e.facing.y * min;
+      resolveWorld(e, state.room.bounds, activeColliders(state));
+    }
   }
 }
 

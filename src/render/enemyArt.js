@@ -42,6 +42,11 @@ export function enemyPose(e, row, walk, tick) {
   }
   // The Valley attack strips face right. Keep directional walking where available.
   const kind = ({ swarmer: "chicken", rooster: "chicken", guardian: "shambler" })[e.kind] || e.kind;
+  // Side-on strips would point east during vertical strikes. Plant, step,
+  // then settle in the directional sheet. Brewhand has no matching vertical art.
+  if (attack && !e.facing.x && kind !== "brewhand") {
+    return { row, col: attack.phase === "active" ? 2 : 0 };
+  }
   if (actionSheets[kind] && (attack || kind === "brewhand")) {
     const col = attack?.phase === "windup" ? 1 : attack?.phase === "active" ? 2 : 0;
     return { sheet: kind, col, row: 0, flip: e.facing.x < 0 };

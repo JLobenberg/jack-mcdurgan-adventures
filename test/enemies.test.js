@@ -1,4 +1,6 @@
 // Enemies that hit back: all rules live in the sim.
+import { enemyPose, kegPose, kegLayers } from "../src/render/enemyArt.js";
+import { facingToRow } from "../src/render/anim.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -141,4 +143,104 @@ test("starter room: enemies stand in free space and out of sight of the start", 
     }
     assert.ok(Math.hypot(e.x - room.playerStart.x, e.y - room.playerStart.y) > G.sight, `${e.id} would attack at spawn`);
   }
+});
+
+test("each melee kind commits at windup, strikes and recoils on the same cardinal axis", () => {
+  for (const [kind, def] of Object.entries(ENEMIES)) {
+    if (def.attack.lob) continue;
+    for (const [x, y] of [[1,0], [-1,0], [0,1], [0,-1]]) {
+      const d = def.trigger - 0.1;
+      const s = mk([{ kind, id: "a", x: 10 - x*d + y*0.2, y: 10 - y*d + x*0.2 }]);
+      const e = s.enemies[0], a = def.attack;
+      const side = () => x ? e.y : e.x;
+      const start = side();
+      for (let i = 0; i <= a.windup + a.active; i++) {
+        step(s, IDLE, DT);
+        const view = snapshot(s).enemies[0];
+        assert.deepEqual(view.facing, { x, y }, kind);
+        assert.equal(side(), start, kind);
+        const phase = i <= a.windup ? "windup" : "active";
+        assert.equal(view.attack.phase, phase);
+        if (phase === "windup") assert.equal(s.player.hp, PLAYER_MAX_HP);
+        const row = facingToRow(view.facing);
+        const pose = enemyPose(view, row, 0, i);
+        if (x) assert.equal(pose.flip, x < 0);
+        else if (kind !== "brewhand") assert.equal(pose.row, y > 0 ? 0 : 1);
+      }
+      assert.equal(s.player.hp, PLAYER_MAX_HP - a.damage, kind);
+      assert.deepEqual(s.player.knockDir, { x, y });
+    }
+  }
+});
+
+test("diagonal approaches line up before attacking and exact ties consistently choose vertical", () => {
+  for (const kind of ["chicken", "swarmer", "grunt", "shambler", "brewhand", "rooster", "guardian"]) {
+    const s = mk([{ kind, id: "a", x: 12, y: 12 }]);
+    const e = s.enemies[0];
+    e.rootTimer = 999;
+    step(s, IDLE, DT);
+    if (kind !== "rooster") assert.ok(e.x < 12 && e.y < 12);
+    for (let i = 0; i < 180 && e.mode !== "attack"; i++) step(s, IDLE, DT);
+    assert.equal(e.mode, "attack", kind);
+    assert.deepEqual(e.facing, { x: 0, y: -1 }, kind);
+    const a = ENEMIES[kind].attack;
+    run(s, IDLE, a.windup + a.active);
+    assert.equal(s.player.hp, PLAYER_MAX_HP - 1, kind);
+  }
+});
+
+test("stepping just outside a peck or charge lane during windup evades the entire strike", () => {
+  for (const kind of ["chicken", "brewhand", "rooster"]) {
+    const { attack: a, trigger } = ENEMIES[kind];
+    const s = mk([{ kind, id: "a", x: 10 - trigger + 0.05, y: 10 }]);
+    const e = s.enemies[0];
+    step(s, IDLE, DT);
+    const ticks = Math.floor(a.radius * 10) + 1;
+    run(s, { ...IDLE, moveY: 1 }, ticks);
+    run(s, IDLE, a.windup - ticks);
+    const start = e.x;
+    for (let i = 0; i < a.active; i++) {
+      step(s, IDLE, DT);
+      assert.deepEqual(e.facing, { x: 1, y: 0 });
+      assert.equal(e.y, 10);
+    }
+    if (a.lunge) assert.ok(e.x > start);
+    assert.equal(s.player.hp, PLAYER_MAX_HP, kind);
+  }
+});
+
+test("diagonal throws and Guardian marks keep their ground targets", () => {
+  for (const kind of ["lobber", "guardian"]) {
+    const s = mk([{ kind, id: "a", x: 7, y: 6 }]);
+    s.enemies[0].rootTimer = 2;
+    run(s, IDLE, 2);
+    const [h] = s.hazards;
+    assert.deepEqual([h.x, h.y], [10, 10]);
+    if (kind === "lobber") {
+      assert.deepEqual(s.enemies[0].facing, { x: 0.6, y: 0.8 });
+      assert.deepEqual(h.launch, { x: 7, y: 6, release: 25 });
+      assert.equal(enemyPose(snapshot(s).enemies[0], 0, 0, 0).sheet, "throw");
+      assert.ok(kegLayers(snapshot(s).hazards[0]).target >= 0);
+    }
+    run(s, { ...IDLE, moveX: 1 }, h.delay - 1);
+    assert.deepEqual([h.x, h.y], [10, 10]);
+    step(s, IDLE, DT);
+    if (kind === "lobber") {
+      const impact = snapshot(s).hazards[0];
+      assert.equal(kegPose(impact).burst, true);
+      assert.equal(kegLayers(impact).spray, 0);
+    } else assert.equal(h.launch, null);
+    assert.equal(s.player.hp, PLAYER_MAX_HP);
+  }
+});
+
+test("a pecker starting on Jack separates along a valid attack axis", () => {
+  const s = mk([{ kind: "chicken", id: "a", x: 10, y: 10 }]);
+  step(s, IDLE, DT);
+  const e = s.enemies[0];
+  assert.deepEqual(e.facing, { x: 0, y: 1 });
+  assert.equal(e.x, 10);
+  assert.ok(e.y < 10);
+  run(s, IDLE, ENEMIES.chicken.attack.windup + 1);
+  assert.equal(s.player.hp, PLAYER_MAX_HP - 1);
 });
