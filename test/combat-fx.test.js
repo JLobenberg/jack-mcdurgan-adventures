@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
 // Brewmaster's Bonker: swing / hit events for the sounds, impact bursts and beer puddles, and the combat sound group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -87,13 +88,17 @@ function sfxRig(opts = {}) {
 test("combat sounds preload at moderate volume and use the beer files", () => {
   const { made } = sfxRig();
   assert.equal(made.length,12);
-  assert.equal(made[0].url,"./assets/audio/sfx/combat/tankard-swing.wav");
+  for (const [clip, file] of [[made[0], "tankard-swing"], [made[3], "beer-blast-launch"]]) {
+    const path = "./assets/audio/sfx/combat/" + file + ".wav";
+    const revision = createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 8);
+    assert.equal(clip.url, path + "?v=" + revision);
+  }
   assert.equal(made[1].url,"./assets/audio/sfx/combat/tankard-light-hit.wav");
-  for (const clip of made) assert.ok(existsSync(clip.url),clip.url);
+  for (const clip of made) assert.ok(existsSync(clip.url.split("?")[0]),clip.url);
   assert.ok(made.every((a) => a.preload === "auto" && a.volume >= 0.45 && a.volume <= 0.6));
 });
 
-test("the hit sound doesn't cut off the swing whoosh; the same sound restarts instead of stacking", () => {
+test("the hit sound doesn't cut off the swing; the same sound restarts instead of stacking", () => {
   const { made, sfx } = sfxRig();
   sfx.play("swing"); sfx.play("hit");
   assert.equal(made[0].paused, false, "swing keeps playing");
@@ -119,6 +124,13 @@ test("real swings play one light impact on a normal kill and one heavy on an IPA
   assert.deepEqual(strike([]), ["swing","hit"]);
   assert.deepEqual(strike(["cursed"]), ["swing","heavy"]);
   assert.deepEqual(strike(["gas"]), ["swing","heavy"]);
+});
+
+test("only one cue for a duel strike, a successful launch or its contact", () => {
+  assert.deepEqual(combatCues([{type:"duelStrike"}]), ["swing"]);
+  assert.deepEqual(combatCues([{type:"swing",ranged:true}, {type:"dry"}]), []);
+  assert.deepEqual(combatCues([{type:"spill"}]), ["launch"]);
+  assert.deepEqual(combatCues([{type:"hit",ranged:true}, {type:"impact"}]), ["impact"]);
 });
 
 test("multiple targets share a melee cue without silencing a simultaneous projectile or guard break", () => {

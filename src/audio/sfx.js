@@ -11,7 +11,7 @@
 export const DIALOGUE_SFX = {
   open: "dialogue-open.wav",
   close: "dialogue-close.wav",
-  advance: { file: "dialogue-advance.wav", group: "tick" },
+  advance: { file: "dialogue-advance.wav", group: "tick", gain: 2 },
   move: { file: "dialogue-move.wav", group: "move" },
   select: { file: "dialogue-select.wav", group: "tick" },
   // title / pause menus: a light tick when the highlight moves, a fuller click when a button is pressed
@@ -20,13 +20,15 @@ export const DIALOGUE_SFX = {
   write: { file: "dialogue-write.wav", group: "tick" },
   campaignstart: { file: "campaign-start.wav", group: "campaignstart" } // Continue / Test Campaign: the "off we go" whoosh
 };
-// Combat sounds: the swing whoosh and the hit splash sit in separate voice groups, so a hit landing
-// 0.1 s into a swing does not cut the whoosh off.
+// Swing, launch and contact use separate voices. Version the replacement files so
+// returning players bypass cached copies of the old cues.
 // Slightly lift the quiet launch and light strike and leave room for layered splash/impact sounds.
 const combat = (name, group = name, gain = 1) => ({ file: "combat/" + name + ".wav", group, gain });
 export const COMBAT_SFX = {
-  swing: combat("tankard-swing"), hit: combat("tankard-light-hit", "melee", 1.1),
-  heavy: combat("tankard-heavy-hit", "melee"), launch: combat("beer-blast-launch", "launch", 1.2),
+  swing: { ...combat("tankard-swing"), revision: "63befd50" },
+  hit: combat("tankard-light-hit", "melee", 1.1),
+  heavy: combat("tankard-heavy-hit", "melee"),
+  launch: { ...combat("beer-blast-launch", "launch", 1.2), revision: "9963174a" },
   impact: combat("beer-blast-impact", "impact", 0.9), splash: combat("foam-splash", "splash", 0.9),
   dodge: combat("dodge"), block: combat("block", "guard"), broke: combat("guard-break", "guard"),
   hurt: combat("player-hurt", "health"), defeat: combat("player-defeat", "health"), heal: combat("player-heal")
@@ -101,7 +103,8 @@ export function createSfx({
   for (const [name, def] of Object.entries(sounds)) {
     const file = typeof def === "string" ? def : def.file;
     groups.set(name, typeof def === "string" ? "default" : def.group || "default");
-    const a = audioFactory(`${baseUrl}/${file}`);
+    const revision = def.revision ? "?v=" + def.revision : "";
+    const a = audioFactory(`${baseUrl}/${file}${revision}`);
     a.preload = "auto";
     a.volume = level(name);
     if (typeof a.load === "function") a.load();

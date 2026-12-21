@@ -14,10 +14,10 @@ function setup(opts = {}) {
   return { made, sfx: createSfx({ audioFactory, ...opts }) };
 }
 
-test("all dialogue sounds are created and preloaded up front at 40% volume", () => {
+test("dialogue sounds preload at 40% volume with only page advance boosted by 6 dB", () => {
   const { made } = setup();
   assert.deepEqual(made.map((a) => a.url.split("/").pop()), ["dialogue-open.wav", "dialogue-close.wav", "dialogue-advance.wav", "dialogue-move.wav", "dialogue-select.wav", "menu-move.wav", "menu-select.wav", "dialogue-write.wav", "campaign-start.wav"]);
-  for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, 0.4); assert.equal(a.plays, 0); }
+  for (const a of made) { assert.equal(a.preload, "auto"); assert.equal(a.loads, 1); assert.equal(a.volume, a.url.endsWith("dialogue-advance.wav") ? 0.8 : 0.4); assert.equal(a.plays, 0); }
 });
 
 test("the sound files named in the code exist and are nonempty", () => {
@@ -38,8 +38,11 @@ test("muted (the music mute) and a hidden tab silence it", () => {
   let muted = true, hidden = false;
   const { made, sfx } = setup({ isMuted: () => muted, isHidden: () => hidden });
   assert.equal(sfx.play("open"), false);
+  assert.equal(sfx.play("advance"), false);
   muted = false; hidden = true;
   assert.equal(sfx.play("open"), false);
+  assert.equal(sfx.play("advance"), false);
+  assert.equal(made[2].plays, 0);
   hidden = false;
   assert.equal(sfx.play("open"), true);
   assert.equal(made[0].plays, 1);
@@ -67,7 +70,10 @@ test("a blocked play() (no gesture yet) is swallowed", async () => {
 test("setVolume clamps and applies to every clip", () => {
   const { made, sfx } = setup();
   sfx.setVolume(2); assert.equal(sfx.volume, 1);
-  sfx.setVolume(0.25); assert.ok(made.every((a) => a.volume === 0.25));
+  assert.ok(made.every(a => a.volume === 1));
+  sfx.setVolume(0.25);
+  sfx.play("advance");
+  for (const a of made) assert.equal(a.volume, a.url.endsWith("dialogue-advance.wav") ? 0.5 : 0.25);
 });
 
 test("dialogueSound fires only on the frame the box appears or disappears", () => {
