@@ -74,19 +74,40 @@ test("4-Axis Combat stick snaps deliberate changes immediately and ignores octan
   }
   assert.deepEqual(sample(0,.32),[[0,0],[0,0]]);
   assert.deepEqual(sample(0,.36),[[0,0],[1,0]]);
-  assert.deepEqual(sample(23),[[1,1],[1,0]]);
-  assert.deepEqual(sample(27),[[1,1],[1,0]]);
-  assert.deepEqual(sample(29),[[1,1],[1,1]]);
-  assert.deepEqual(sample(21),[[1,0],[1,1]]);
-  assert.deepEqual(sample(16),[[1,0],[1,0]]);
+  assert.deepEqual(sample(19),[[1,0],[1,0]]);
+  assert.deepEqual(sample(20),[[1,0],[1,1]]);
+  assert.deepEqual(sample(16),[[1,0],[1,1]]);
+  assert.deepEqual(sample(14),[[1,0],[1,0]]);
   assert.deepEqual(sample(180),[[-1,0],[-1,0]]);
-  assert.deepEqual(sample(-158),[[-1,0],[-1,0]]);
+  assert.deepEqual(sample(-161),[[-1,0],[-1,0]]);
+  assert.deepEqual(sample(-160),[[-1,0],[-1,-1]]);
   assert.deepEqual(sample(-151),[[-1,-1],[-1,-1]]);
   assert.deepEqual(sample(0,.23),[[0,0],[0,0]]);
   pad.buttons[14]=1;
   const press=tuned.poll(1/60,true);
   assert.deepEqual([press.intent.moveX,press.intent.moveY,press.dpadStep],[-1,0,-1]);
   assert.equal(tuned.poll(.5,true).dpadStep,0);
+});
+test("the earlier diagonal threshold is symmetrical at all four cardinals and tilt strengths",()=>{
+  const axes=[[1,0],[0,1],[-1,0],[0,-1]];
+  for (const r of [.34,.7,1]) for (const side of [-1,1]) for (let i=0;i<4;i++) {
+    const pad={axes:[0,0],buttons:Array(16).fill(0)};
+    const gp=createGamepad({getPads:()=>[pad]});
+    function point(offset){
+      const a=(i*90+side*offset)*Math.PI/180;
+      pad.axes=[r*Math.cos(a),r*Math.sin(a)];
+      const {intent}=gp.poll(1/60,true);
+      return [intent.moveX,intent.moveY];
+    }
+    const current=axes[i], neighbor=axes[(i+side+4)%4], diagonal=current.map((v,j)=>v+neighbor[j]);
+    assert.deepEqual(point(17),current,"acquire cardinal from idle");
+    assert.deepEqual(point(19),current,"hold cardinal before entry threshold");
+    assert.deepEqual(point(20),diagonal,"instant diagonal at 20 degrees");
+    assert.deepEqual(point(16),diagonal,"retain diagonal during small jitter");
+    assert.deepEqual(point(14),current,"return inside 15 degree edge");
+    pad.axes=[0,0]; gp.poll(1/60,true);
+    assert.deepEqual(point(18.5),diagonal,"acquire diagonal from idle");
+  }
 });
 test("nonattacking ring survives; buffered release starts exactly one nonhoming shot on next tick",()=>{
   const room=rangedAimRooms[RANGED_AIM_TEST];

@@ -37,21 +37,20 @@ export function readPad(pad, moving = false) {
   return { dpadLeft, dpadRight, stickActive: active && !dpad, moveX: (right ? 1 : 0) - (left ? 1 : 0), moveY: (down ? 1 : 0) - (up ? 1 : 0), held };
 }
 
-// 4-Axis Combat only: a modestly smaller radial dead zone plus a 5° angular
-// margin retains the current octant through small boundary jitter. Large turns
-// still take effect on the very first sample; no delay or temporal averaging.
-const STICK_STEP = Math.PI / 4;
-const STICK_MARGIN = 5 * Math.PI / 180;
+// 4-Axis Combat only. From a cardinal, enter the neighboring diagonal
+// at 20°; if already diagonal, keep it until within 15° of a cardinal.
+// Neutral chooses at 18°. No time filter, and radial dead zones stay the same.
 const STICK_OCTANTS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
 function tunedStickSector(pad, prior) {
   const x = pad.axes?.[0] || 0, y = pad.axes?.[1] || 0;
   if (Math.hypot(x,y) <= (prior == null ? 0.33 : 0.25)) return null;
   const angle = Math.atan2(y,x);
-  if (prior != null) {
-    const diff = angle-prior*STICK_STEP;
-    if (Math.abs(Math.atan2(Math.sin(diff),Math.cos(diff))) <= STICK_STEP/2 + STICK_MARGIN) return prior;
-  }
-  return (Math.round(angle/STICK_STEP)+8)%8;
+  const quarter = Math.round(angle/(Math.PI/2));
+  const cardinal = (quarter*2+8)%8;
+  const offset = angle-quarter*Math.PI/2;
+  const diagonal = (cardinal+Math.sign(offset)+8)%8;
+  const threshold = prior === cardinal ? 20 : prior === diagonal ? 15 : 18;
+  return Math.abs(offset) + 1e-9 >= threshold*Math.PI/180 ? diagonal : cardinal;
 }
 
 export function createGamepad({ getPads = () => (typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : []) } = {}) {
