@@ -201,7 +201,7 @@ test("each attack has a distinct release, mirrors left, and settles back to the 
   }
 });
 
-import { pubGrip, handle } from "../src/render/tankard.js";
+import { pubGrip, handle, swingJoints } from "../src/render/tankard.js";
 
 test("the pint stays within reach and settles before the trapdoor opens", () => {
   assert.deepEqual([handle.x * 50, handle.y * 48], [41, 23]);
@@ -310,5 +310,50 @@ test("Jack occludes the entire grip only when his back is visible", () => {
   for (const row of [ROW.south, ROW.west, ROW.east, facingToRow(diagonal, ROW.east)]) {
     const { outline, arm, mug, fist } = gripLayers(body, row);
     assert.ok(body < outline && outline < arm && arm < mug && mug < fist);
+  }
+});
+
+import { ATTACKS, attackTotal, phaseAt, phaseProgress } from "../src/sim/attacks.js";
+import { MUGS, DECANTER } from "../src/data/items.js";
+
+test("Smack bends below the beard and keeps the wrist at the projected handle for every tier and row", () => {
+  const def = ATTACKS.tankard;
+  for (const { reach } of [...MUGS, DECANTER]) {
+    for (const [row, facing] of [
+      [ROW.south, { x: 0, y: 1 }], [ROW.north, { x: 0, y: -1 }],
+      [ROW.east, { x: 1, y: 0 }], [ROW.west, { x: -1, y: 0 }]
+    ]) {
+      for (let t = 0; t < attackTotal(def); t++) {
+        const phase = phaseAt(def, t), progress = phaseProgress(def, t);
+        const attack = { facing, kind: "tankard", reach: def.reach * reach, phase, progress };
+        const g = gripPose({ facing, attack }, 0, row);
+        const height = phase === "windup" ? 1 - 0.06 * progress : 1;
+        const x = g.x * PIXELS_PER_UNIT, y = (g.height - g.y) * PIXELS_PER_UNIT;
+        const { shoulder, elbow, wrist } = swingJoints(row, height, x, y);
+        assert.deepEqual(wrist, [x, y]);
+        assert.ok(shoulder[1] + 2.5 <= 17 * height && elbow[1] < shoulder[1]);
+        assert.equal(Math.sign(shoulder[0]), g.side);
+        // North is occluded by the body. The exposed fist must stay
+        // either below the chin or wholly outside the cheek.
+        assert.ok(row === ROW.north || y + 3.6 < 16 * height || Math.abs(x) > 10);
+        if (phase === "windup" && progress > 0.8) {
+          assert.ok(wrist[1] > elbow[1] && Math.abs(x) > 10);
+        }
+      }
+    }
+  }
+});
+
+test("a diagonal approach uses the displayed shoulder throughout the swing", () => {
+  for (const x of [-1, 1]) for (const y of [-1, 1]) {
+    const facing = { x, y };
+    for (const previous of [ROW.east, ROW.west, ROW.north, ROW.south]) {
+      const row = facingToRow(facing, previous);
+      const axis = row === ROW.east || row === ROW.west ? { x, y: 0 } : { x: 0, y };
+      for (const phase of ["windup", "active", "recovery"]) {
+        const pose = f => gripPose({ facing: f, attack: { facing: f, kind: "tankard", phase, reach: 1, progress: 0.6 } }, 0, row);
+        assert.deepEqual(pose(facing), pose(axis));
+      }
+    }
   }
 });

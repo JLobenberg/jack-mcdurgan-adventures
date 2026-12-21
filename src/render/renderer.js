@@ -1,7 +1,7 @@
 import { paintChannel, steamStrip } from "./channel.js";
 import { treasureArt, crateArt } from "./treasure.js";
 import { NPC_FOOTPRINT } from "../sim/npcs.js";
-import { drawFist, handle } from "./tankard.js";
+import { drawFist, handle, drawSwingArm } from "./tankard.js";
 // The only module (with camera.js / meshes.js / ground.js / ambient.js) that imports Three.js.
 // Receives snapshots from the sim; never mutates sim state.
 //
@@ -239,6 +239,17 @@ export function createRenderer(canvas, room, opts = {}) {
       new THREE.MeshBasicMaterial({ color, depthTest: false })));
   }
   scene.add(arm);
+  const limb = document.createElement("canvas");
+  limb.width = 40;
+  limb.height = 32;
+  const limbCtx = limb.getContext("2d");
+  const pixels = new THREE.CanvasTexture(limb);
+  pixels.colorSpace = THREE.SRGBColorSpace;
+  pixels.magFilter = pixels.minFilter = THREE.NearestFilter;
+  const swingArm = new THREE.Mesh(new THREE.PlaneGeometry(limb.width / PIXELS_PER_UNIT, spriteWorldHeight(limb.height)),
+    new THREE.MeshBasicMaterial({ map: pixels, alphaTest: 0.5, depthTest: false }));
+  swingArm.visible = false;
+  scene.add(swingArm);
   tankard.visible = false;
   scene.add(tankard);
   const setGroupOrder = (g, n) => g.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
@@ -619,7 +630,11 @@ export function createRenderer(canvas, room, opts = {}) {
       const walking = pose.walking || !atk && !p.dodge && !p.knockTicks && !p.defeated && Math.hypot(p.x - p.prevX, p.y - p.prevY) > 1e-4;
       const stride = playerStride(x, y, walking);
       const carried = !p.defeated; // the one tankard, same look and spot in every state (idle, walk, swing, spill, splash, block, dodge)
-      arm.visible = tankard.visible = carried && tilted && sprite.loaded && tankStrip.loaded;
+      row = facingToRow(p.facing, row);
+      tankard.visible = carried && tilted && sprite.loaded && tankStrip.loaded;
+      swingArm.visible = tankard.visible && atk?.kind === "tankard";
+      arm.visible = tankard.visible && !swingArm.visible;
+      fist.scale.setScalar(swingArm.visible ? 5 / 6 : 1);
       const showGuardBar = !p.defeated && (gd.up || gd.raising || gd.broken > 0 || gd.value < gd.max);
       guardBar.group.visible = showGuardBar;
       if (showGuardBar) {
@@ -632,7 +647,7 @@ export function createRenderer(canvas, room, opts = {}) {
         guardBar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(y, true) + 5; });
       }
       if (carried) {
-        const grip = gripPose(p, stride);
+        const grip = gripPose(p, stride, row);
         tankard.position.set(x + grip.x, grip.height + (pose.mug || 0), y + grip.y);
         tankard.rotation.z = grip.angle + (pose.mug || 0) * 0.5;
         tankard.scale.x = -grip.side;
@@ -709,7 +724,6 @@ export function createRenderer(canvas, room, opts = {}) {
 
       if (sprite) {
         // Animation state is derived from the snapshot; the sim knows nothing of it.
-        row = facingToRow(p.facing, row);
         sprite.setFrame(p.dodge ? 1 : stride, row);
         const dash = p.dodge ? Math.sin(Math.PI * p.dodge.t) : 0;
         const brace = atk?.phase === "windup" ? atk.progress : 0;
@@ -718,21 +732,28 @@ export function createRenderer(canvas, room, opts = {}) {
         sprite.mesh.position.set(x, spriteH * height / 2, y);
         sprite.mesh.rotation.z = p.dodge ? -0.18 * p.dodge.dx * dash : 0;
         sprite.mesh.renderOrder = order;
-        if (arm.visible) {
+        if (tankard.visible) {
           // Project the moving grip into Jack's upright plane (45° camera).
-          // Transform the sleeve with the sprite, including dodge lean and squash.
-          const side = -tankard.scale.x;
-          sleeve.set(side * 6 / PIXELS_PER_UNIT, -1 / PIXELS_PER_UNIT, 0);
-          sprite.mesh.updateMatrix();
-          sleeve.applyMatrix4(sprite.mesh.matrix);
-          const dx = tankard.position.x - sleeve.x;
-          const dy = tankard.position.y - (tankard.position.z - y) - sleeve.y;
-          arm.position.set(sleeve.x + dx / 2, sleeve.y + dy / 2, y);
-          arm.rotation.z = Math.atan2(dy, dx);
-          arm.scale.x = Math.hypot(dx, dy);
+          const gripY = tankard.position.y - (tankard.position.z - y);
           const layers = gripLayers(order, row);
-          arm.children[0].renderOrder = layers.outline;
-          arm.children[1].renderOrder = layers.arm;
+          if (swingArm.visible) {
+            drawSwingArm(limbCtx, row, height, (tankard.position.x - x) * PIXELS_PER_UNIT,
+              gripY * PIXELS_PER_UNIT);
+            pixels.needsUpdate = true;
+            swingArm.position.set(x, spriteWorldHeight(limb.height / 2), y);
+            swingArm.renderOrder = layers.arm;
+          } else {
+            // Keep the original idle grip, including dodge lean and squash.
+            sleeve.set(-tankard.scale.x * 6 / PIXELS_PER_UNIT, -1 / PIXELS_PER_UNIT, 0);
+            sprite.mesh.updateMatrix();
+            sleeve.applyMatrix4(sprite.mesh.matrix);
+            const dx = tankard.position.x - sleeve.x, dy = gripY - sleeve.y;
+            arm.position.set(sleeve.x + dx / 2, sleeve.y + dy / 2, y);
+            arm.rotation.z = Math.atan2(dy, dx);
+            arm.scale.x = Math.hypot(dx, dy);
+            arm.children[0].renderOrder = layers.outline;
+            arm.children[1].renderOrder = layers.arm;
+          }
           setGroupOrder(tankard, layers.mug);
           fist.renderOrder = layers.fist;
         }

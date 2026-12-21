@@ -58,8 +58,8 @@ const mix = (a, b, u) => a + (b - a) * u;
 
 // Grip offsets from Jack's feet, in world units. Phase changes come from the
 // simulation. The weapon meets its target immediately on the first damage tick.
-export function gripPose(p, stride) {
-  const side = p.facing.x < -0.5 ? -1 : 1;
+export function gripPose(p, stride, row = facingToRow(p.facing)) {
+  const side = p.attack?.kind === "tankard" ? (row === ROW.west ? -1 : 1) : (p.facing.x < -0.5 ? -1 : 1);
   const rest = { x: side * 0.42, y: 0.12, height: 0.62, angle: 0, side };
   const a = p.attack;
   if (!a) {
@@ -83,9 +83,18 @@ export function gripPose(p, stride) {
   const u = ease(a.progress);
   let target;
   if (a.kind === "tankard") {
-    const reach = a.reach;
-    target = a.phase === "windup" ? pose(-0.18, -0.32 * side, 1.18, 1.05)
-      : pose(reach * 0.82, mix(-0.22, 0.34, a.phase === "active" ? u : 1) * side, 0.72, -0.95);
+    // The old backward pull crossed the face. Cock the wrist outside
+    // the cheek, then sweep from the shoulder on the displayed sprite row.
+    const sweep = a.phase === "active" ? u : 1;
+    if (a.phase === "windup") {
+      target = { x: side * 0.72, y: 0, height: 0.8, angle: side * 0.6 };
+    } else if (row === ROW.south) {
+      target = { x: mix(0.37, 0.08, sweep), y: a.reach * 0.75, height: 1, angle: -1.1 };
+    } else if (row === ROW.north) {
+      target = { x: mix(0.48, 0.12, sweep), y: -a.reach * 0.72, height: 0.62, angle: 0.65 };
+    } else {
+      target = { x: side * a.reach * 0.82, y: mix(0.02, 0.26, sweep), height: 0.7, angle: -side * 0.52 };
+    }
   } else if (a.kind === "spill") {
     target = a.phase === "windup" ? pose(-0.1, 0, 1.08, 0.7) : pose(0.6, 0, 0.67, -1.12);
   } else {
