@@ -21,12 +21,14 @@ export function floorMap(story,{room,player,gates}) {
   }).join("");
   const stairs=plan.fixtures.filter(o=>o.kind==="stairs" && o.label &&
     visible.some(c=>insideRect(o,c.rect))).map(o=>
-      `<text x="${o.x}" y="${o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label}</text>`).join("");
-  const locks=gates.filter(g=>g.art==="bars" && g.id!=="sump" && (known.some(p=>p.parts.some(b=>insideRect(g,b))) ||
+      `<text x="${o.x}" y="${o.y}" text-anchor="middle" font-size="4" fill="#fff2c7" stroke="#382613" stroke-width="1" paint-order="stroke">${o.label==="Down" && plan.wild && !(story.get("wl_stone")&&story.get("wl_flame"))?"Locked":o.label}</text>`).join("");
+  const arch=plan.wild && story.get("wl_echo") && room.interactables.find(i=>i.id==="wl_arch");
+  const shortcut=arch?rect([arch.x-1.5,arch.y-1.5,arch.x+1.5,arch.y+1.5],"#73e8a2"):"";
+  const locks=gates.filter(g=>g.art==="bars" && g.id!=="stoneGrille" && g.id!=="sump" && (known.some(p=>p.parts.some(b=>insideRect(g,b))) ||
     visible.some(c=>insideRect(g,c.rect)))).map(g=>`<rect x="${g.x-2}" y="${g.y-2}" width="4" height="4" stroke="#382613" fill="${g.open?"#73e8a2":"#b52b24"}"/>`).join("");
   return `<svg viewBox="0 0 300 138" role="img" aria-label="${room.name} floor map" style="display:block;width:100%;font-size:7px">
     <g transform="translate(11 6) scale(${scale*1.28} ${scale})"><defs><clipPath id="walkable"><path d="${floor}"/></clipPath></defs>
-    <g clip-path="url(#walkable)">${roads}${rooms}${water}</g>${names}${locks}${stairs}
+    <g clip-path="url(#walkable)">${roads}${rooms}${water}</g>${names}${locks}${stairs}${shortcut}
     ${player?`<circle cx="${player.x}" cy="${player.y}" r="2.6" fill="#ffe463" stroke="#312116"/>`:""}</g>
     <g transform="translate(204 28)" fill="#ffe3a5"><text>${room.name}</text>
     <text y="15">${surveyed?"Dungeon Survey":"Jack’s sketch"}</text>

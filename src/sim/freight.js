@@ -1,3 +1,4 @@
+import {changeFlame} from "./wild.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { hurtPlayer } from "./damage.js";
@@ -52,6 +53,15 @@ export function moveCargo(state,story,b) {
 
 export function freightAction(state,story,a) {
   const {circuit,scale,sequence}=state.room.plan;
+  if(a.control==="torch" || a.control==="resetFire") return changeFlame(state.room.plan,story,a);
+  if(a.control==="resetRail") {
+    const b=state.blocks[0];
+    if(b.n===b.steps) return "The pressure plate is latched.";
+    const start=state.room.blocks[0];
+    if(Math.hypot(state.player.x-start.x,state.player.y-start.y)<1.2) return "Stand clear of the rail.";
+    placeCargo(state,story,b,0);
+    return "The cask rolls back.";
+  }
   if (a.bundle) {
     // Grant the whole cache atomically, even when the last stack won't fit.
     const inv=state.player.inventory;
@@ -82,7 +92,7 @@ export function freightAction(state,story,a) {
     return weigh(state,story)+" of "+scale.goal+" measures";
   }
   if(a.control==="sequence") {
-    if(story.get(sequence.flag)) return "The oath is sealed.";
+    if(story.get(sequence.flag)) return sequence.sealed || "The oath is sealed.";
     const key=sequence.flag+"_step", n=Number(story.get(key));
     if(sequence.order[n]!==a.symbol) {
       story.apply({[key]:0,[sequence.flag+"_misses"]:{add:1},...Object.fromEntries(sequence.order.map(id=>[sequence.prefix+id,false]))});
@@ -90,7 +100,7 @@ export function freightAction(state,story,a) {
     }
     const done=n+1===sequence.order.length;
     story.apply({[key]:n+1,[a.flag]:true,[sequence.flag]:done});
-    return done?"The vault unseals.":"A bronze bell rings.";
+    return done?"The vault unseals.":sequence.response || "A bronze bell rings.";
   }
 }
 
@@ -111,6 +121,7 @@ export function tickFreight(state,story) {
       story.apply({[check.flag]:true,[check.flag+"_alt"]:true});
     if(story.get(check.flag)) state.retryPoint=story.get(check.flag+"_alt")?check.alternate:check;
   }
+  if(r.plan.wild && story.get("wl_bound") && r.id==="wild_halls") state.retryPoint={x:52,y:36};
   if(r.plan.scale) weigh(state,story);
   for(const cart of r.plan.carts) {
     const at=cartPose(cart,state.tick,story.get(cart.off));
@@ -125,5 +136,9 @@ export function tickFreight(state,story) {
     story.apply({[reward.flag]:true});
     state.events.push({type:"mechanism",message:!reward.item?reward.name+" defeated · Open the gateway.":reward.name+" defeated · "+itemDef(reward.item).name+" secured"});
   }
-  if(boss && story.get(reward.flag)) {boss.hp=0;boss.dropped=true;}
+  if(boss && story.get(reward.flag)) {
+    boss.hp=0;boss.dropped=true;
+    if(state.hazards.some(h=>h.source?.guardian===boss.id))
+      state.hazards=state.hazards.filter(h=>h.source?.guardian!==boss.id);
+  }
 }

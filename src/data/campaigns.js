@@ -38,6 +38,8 @@ export const CAMPAIGNS = [
     start:"wild_fork", initial:{ mug_tier:2 } },
   ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit})=>({id,label,start,development:true,dungeon:true,
     sessionOnly:true,template:true,initial:initial || {mug_tier:2},...(kit && {kit})})),
+  {id:"labyrinth-legacy",development:true,dungeon:true,sessionOnly:true,label:"Original Labyrinth",start:"wild_grove",
+    initial:{mug_tier:2,co_pint:true,co_wake:true}},
 ];
 export const DEFAULT_CAMPAIGN = "adventure";
 export const campaignById = (id) => CAMPAIGNS.find((c) => c.id === id) || null;

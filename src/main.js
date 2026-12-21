@@ -399,6 +399,7 @@ function moveChoice(delta) {
   sfx.play("move");
 }
 function interact(choice, space = false) {
+  if(daybreak || leaving) return;
   if (dialogue.isOpen) {
     if (!dialogueInput.confirm(dialogue.choosing, choice !== undefined)) return;
     const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
@@ -424,7 +425,15 @@ function interact(choice, space = false) {
       return;
     }
     if (device.panel && sandbox) { openPause(); pauseMenu.openPanel(); return; }
-    if (device.to && story.matches(device.when)) return goToRoom(device.to);
+    if (device.to && story.matches(device.when)) {
+      if(room.plan?.wild && device.to.set?.wild_crossed) {
+        daybreak={time:0,to:device.to};
+        clearActions();stage.sound("slide");renderer.shake(.25);
+        stageEl.append(daylight);
+        return;
+      }
+      return goToRoom(device.to);
+    }
     const previous = story.version;
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
@@ -432,7 +441,9 @@ function interact(choice, space = false) {
     if (machinerySfx && previous !== story.version) {
       const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
       const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
-      if(room.plan.wild && !rejected && (device.control==="sequence" || device.flag==="wl_echo")) stage.sound("echo");
+      if(room.plan.wild && device.control==="sequence" && !rejected)
+        stage.sound(device.symbol==="echo"?"resonance":device.symbol);
+      else if(room.plan.wild && ["wl_handle","wl_bound"].includes(device.flag)) stage.sound("slide");
       else machinerySfx.play(rejected || heavy ? "clunk" : "chain");
       if(device.flag===room.dungeon.completion && story.get(device.flag)) renderer.shake(.5);
     }
@@ -486,7 +497,14 @@ function syncMug() {
       continue;
     }
     if (ev.type === "duelCounter") { hud.journalNotice("Counter!", 900); continue; }
-    if (ev.type === "mechanism") { hud.say(ev.message,2200); sfx.play("select"); continue; }
+    if(ev.type==="spring") {combatSfx.play("heal");continue;}
+    if (ev.type === "mechanism") {
+      hud.say(ev.message,2200);
+      if(room.plan?.wild && ev.message.startsWith("Echo Custodian")) stage.sound("echo");
+      else if(room.plan?.wild && ev.message==="Plate latched") stage.sound("slide");
+      else sfx.play("select");
+      continue;
+    }
     fieldGuide.event(ev);
     if (ev.type === "swing") { rumble.play(ev.splash ? "splash" : ev.ranged ? "spill" : "swing"); continue; }
     if (ev.type === "hit") { // several targets in one tick: one splash, one freeze
@@ -549,7 +567,9 @@ function syncInventory() {
 // ---- Leaving: fade to black, then reload (a room is built once per page load) -----------------------------
 // Both room changes and "exit to main menu" go through here. While `leaving` nothing is saved by the
 // page-hide hooks, so "exit without saving" really discards.
-let leaving = false;
+let leaving = false, daybreak=null;
+const daylight=document.createElement("div");
+daylight.style.cssText="position:absolute;inset:0;pointer-events:all;z-index:200;background:#100d1a;opacity:0";
 const fadeEl = document.createElement("div");
 fadeEl.id = "fade";
 stageEl.append(fadeEl);
@@ -721,6 +741,7 @@ function exitToTitle() {
   leave(location.pathname + "?returnToTitle=1", false);
 }
 function openPause() {
+  if(daybreak) return;
   clearActions();
   if (!started || pauseOpen || leaving || dialogue.isOpen) return;
   if (journal.open) journal.toggle();
@@ -990,7 +1011,7 @@ function releaseShot(source, direction) {
     }
   });
 }
-const pausedForUI = () => company?.revealing || document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
+const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || journal.open || dialogue.isOpen || !started || pauseOpen || leaving || invOpen;
 function clearActions() {
   shoot.cancel();
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
@@ -1019,6 +1040,7 @@ const keyboard = createKeyboard(window, (action, direction) => {
 window.addEventListener("blur", clearActions);
 
 window.addEventListener("keydown", (e) => {
+  if(daybreak) {e.preventDefault(); e.titleHandled=true; return;}
   if (e.repeat && !e.code.startsWith("Arrow")) { if (e.code === "Tab") e.preventDefault(); return; }
   // Fullscreen is available before gameplay starts. Name entry consumes its own text keys.
   if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
@@ -1206,6 +1228,17 @@ function frame(now) {
   const frameSeconds = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
 
+  if(daybreak) {
+    if(!document.hidden && !leaving) daybreak.time+=frameSeconds;
+    const t=daybreak.time;
+    daylight.style.background=t<1.35?"#100d1a":"#fffae3";
+    daylight.style.opacity=t<1.35?Math.min(.52,t,1.35-t):Math.min(1,(t-1.35)*.88);
+    if(t>=2.9 && !leaving) {
+      const {to}=daybreak;
+      goToRoom(to);
+      if(!leaving) {daylight.remove();daybreak=null;}
+    }
+  }
   const pad = gamepad.poll(frameSeconds, !pausedForUI(), shoot.active);
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) {
@@ -1228,7 +1261,7 @@ function frame(now) {
   if (selectingLesson) {
     pad.intent.moveX = pad.intent.moveY = 0;
   }
-  for (const b of pad.presses) padPress(b);
+  if(!daybreak) for (const b of pad.presses) padPress(b);
   const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
   const paused = pausedForUI();
   if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
@@ -1271,7 +1304,7 @@ function frame(now) {
   if (started && !journal.open && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);
   }
-  if (started && company) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
+  if (started && company && !daybreak) company.update(frameSeconds, pauseOpen || invOpen || journal.open || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!journal.open) syncMug();
   if (started && wallet && !room.plan && story.version !== paidVersion) {
@@ -1280,7 +1313,7 @@ function frame(now) {
     if (earned) flash("+" + earned + " Schnitzel Coin");
   }
   for (const g of room.gates || []) if (g.openWhen) setGateOpen(state, g.id, !!story.get(g.openWhen));
-  if (started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
+  if (!daybreak && started && !practice && !pauseOpen && !invOpen && !leaving && !company?.active && !journal.open) checkZones();
   if (storyRun) updateAdventure(frameSeconds);
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
@@ -1298,7 +1331,7 @@ function frame(now) {
   updateJournalProgress();
   journal.update();
   if (started) {
-    const blocked = !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
+    const blocked = !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const lesson = fieldGuide.tick({ blocked, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });
@@ -1322,7 +1355,7 @@ function frame(now) {
     if (["main", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   }
-  const near = journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
+  const near = daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
   dialogueInput.rendered(page.choices);
@@ -1330,9 +1363,10 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   collisionLegend.hidden = !snap.showCombatOutlines;
-  if (room.plan) snap.mechanisms = story.snapshot();
+  if (room.plan) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;

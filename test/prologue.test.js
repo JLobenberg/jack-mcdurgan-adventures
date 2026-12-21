@@ -1,3 +1,5 @@
+import {spawnProjectile,stepProjectiles} from "../src/sim/projectiles.js";
+import {changeFlame,barrelPrize,barrelDrop} from "../src/sim/wild.js";
 import {walkable} from "./walkable.js";
 import {floorMap} from "../src/ui/floorMap.js";
 import {resolveCircleAabb} from "../src/sim/collision.js";
@@ -13,7 +15,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { companyRooms, START } from "../src/data/company.js";
 import { PROLOGUE_START } from "../src/data/world/prologue.js";
-import { createCompany, nextScene } from "../src/story/company.js";
+import { createCompany, nextScene, companyObjective } from "../src/story/company.js";
 import { createStory } from "../src/story/story.js";
 import { createFieldGuide } from "../src/story/tutorials.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
@@ -421,17 +423,17 @@ test("Halls and Depths have walkable approaches, no vault bypass and no spawns i
   for(const [x,y] of [[52,46],[65,53],[10.5,55],[14,33],[76,50],[86,28],[76,34],[86,45]]) assert.ok(can(x,y),[x,y].join(","));
   for(const [x,y] of [[16,10],[87,10],[52,18],[23,74],[87,76],[7,74]]) assert.ok(!can(x,y));
   const below=enter("wild_depths",story), depths=walkable(below);
-  assert.ok(depths(13,21)&&depths(63,21)&&depths(38,28)&&depths(38,56));
-  assert.ok(!depths(38,10));
+  for(const [x,y] of [[29,20],[43,20],[29,28],[43,28],[36,52],[59,26],[31,50]]) assert.ok(depths(x,y),[x,y].join(","));
+  assert.ok(!depths(36,9));
   assert.doesNotMatch(floorMap(story,s),/Gallery/);
   story.apply({wl_survey:true});
   assert.match(floorMap(story,s),/Gallery/);
-  assert.match(floorMap(story,below),/Belfry/);
+  assert.match(floorMap(story,below),/Archive/);
   assert.doesNotMatch(floorMap(story,s),/Treasury|Reliquary/);
 });
 
-test("all six seal orders survive reload and stairs with a full backpack, then require the Guardian",()=>{
-  for(const order of ["sfe","sef","fse","fes","esf","efs"]) {
+test("both wing orders require the Custodian, pedestal and Guardian even with a full pack",()=>{
+  for(const order of ["sf","fs"]) {
     const story=createStory({co_pint:true,co_wake:true,wild_broken:true});
     let s=enter(PROLOGUE_START,story);
     s.player.inventory.backpack.fill({itemId:"pub_pretzel",qty:5});
@@ -442,28 +444,62 @@ test("all six seal orders survive reload and stairs with a full backpack, then r
     function use(id){
       const target=s.interactables.find(t=>t.id===id);
       assert.ok(target,id);
-      useDevice(s,story,target);tick();
+      useDevice(s,story,target);
+      tick();
     }
+    const stairs=s.room.exits[0];
     for(const which of order){
-      assert.ok(!story.get("wl_bound"));
-      if(which==="s") {
-        use("wl_hide_10");use("wl_handle");
+      assert.ok(!story.matches(stairs.when));
+      if(which==="s"){
+        assert.ok(!s.interactables.some(t=>t.id==="wl_handle"));
+        if(order==="sf"){use("wl_hide_10");use("wl_handle");}
+        use("wl_rail");use("wl_reset_rail");
+        assert.equal(s.blocks[0].n,0);
         for(let i=0;i<5;i++){use("wl_rail");s=reload(s,story);}
+        if(order==="fs"){
+          assert.ok(!story.get("wl_divided"));
+          use("wl_hide_10");use("wl_handle");
+        }
+        assert.ok(story.get("wl_divided"));
         use("wl_stone");
-      } else if(which==="f"){
-        for(const n of [3,0,2,1]) use("wl_fire"+n);
+      }else{
+        use("wl_fire_north");use("wl_fire_east");
+        assert.ok(!story.get("wl_lit"));
+        use("wl_reset_fire");
+        for(const key of order==="sf"?["east","south"]:["west","north"]){
+          use("wl_fire_"+key);s=reload(s,story);
+        }
+        assert.ok(story.get("wl_lit"));
         use("wl_flame");
-      } else {
-        s=travel(s,story,s.room.exits[0].to);
-        use("wl_bell_noon");assert.equal(story.get("wl_song_misses"),1);
-        for(const key of ["dusk","dawn","noon"]) use("wl_bell_"+key);
-        use("wl_echo");
-        s=travel(s,story,s.room.exits[0].to);
       }
       s=reload(s,story);tick();
     }
+    assert.ok(story.matches(stairs.when));
+    use("wl_bound");
+    assert.ok(!walkable(s)(52,18));
+    const arch=()=>s.interactables.find(t=>t.id==="wl_arch").device;
+    assert.ok(!story.matches(arch().when));
+    s=travel(s,story,stairs.to);
+    for(let i=0;i<2;i++){use("wl_chime_vessel");use("wl_chime_echo");}
+    assert.equal(story.get("wl_song_step"),0);
+    assert.ok(companyObjective(story,s.room.id).clues.some(c=>c.includes("Archive")));
+    for(const key of ["vessel","flame","stone","echo"]){
+      assert.ok(!walkable(s)(36,9));
+      use("wl_chime_"+key);s=reload(s,story);tick();
+    }
+    assert.ok(walkable(s)(36,9));
+    assert.ok(!story.get("wl_echo"));
+    s.enemies.find(e=>e.id==="wl_custodian").hp=0;tick();tick();
+    assert.ok(story.matches(arch().when));
+    s=travel(s,story,s.room.exits[0].to);
+    s=travel(s,story,arch().to);
+    s=travel(s,story,arch().to);
     assert.deepEqual(s.player.inventory.keyItems.sort(),["wl_echo","wl_flame","wl_stone"]);
+    assert.ok(!story.get("wl_bound"));
+    use("wl_bound");s=reload(s,story);tick();
     assert.ok(story.get("wl_bound"));
+    respawn(s);
+    assert.deepEqual([s.player.x,s.player.y],[52,36]);
     const exit=s.interactables.find(i=>i.id==="wild_threshold").device;
     assert.ok(!story.matches(exit.when));
     s.enemies.find(e=>e.id==="wild_keeper").hp=0;tick();
@@ -471,4 +507,94 @@ test("all six seal orders survive reload and stairs with a full backpack, then r
     assert.equal(travel(s,story,exit.to).room.id,"dry_arrival");
     assert.equal(story.get("wild_crossed"),true);
   }
+});
+
+
+test("every reachable torch configuration can reset and solve, with a permanent latch",()=>{
+  const story=createStory(), s=enter(PROLOGUE_START,story),plan=s.room.plan;
+  const actions=s.interactables.map(i=>i.device).filter(a=>a?.control==="torch");
+  const signature=t=>actions.map(a=>Number(t.get(a.flag))).join("");
+  const seen=new Set(),queue=[story.snapshot()];
+  for(const flags of queue){
+    const t=createStory(flags),key=signature(t);
+    if(seen.has(key)) continue;
+    seen.add(key);
+    for(const action of actions){
+      const branch=createStory(flags);
+      changeFlame(plan,branch,action);
+      queue.push(branch.snapshot());
+    }
+    changeFlame(plan,t,{control:"resetFire"});
+    assert.equal(signature(t),key==="1111"?key:"1010");
+    for(const a of actions.slice(1,3)) changeFlame(plan,t,a);
+    assert.equal(signature(t),"1111");
+    assert.ok(t.get("wl_lit"));
+  }
+  assert.equal(seen.size,8);
+});
+
+test("barrels have the specified distribution and cannot reroll or pay twice",()=>{
+  const counts={};
+  for(let i=0;i<100;i++){
+    const prize=barrelPrize(i);
+    counts[prize]=(counts[prize]||0)+1;
+  }
+  assert.deepEqual(counts,{null:55,coin:25,hops:6,water:6,pub_pretzel:6,iron_band:2});
+  const story=createStory(),s=enter(PROLOGUE_START,story);
+  for(let i=0;i<100;i++){
+    const t={id:"sample"+i,x:i,y:3};
+    s.tick=i;
+    const reward=barrelDrop(s,story,t),saved=story.snapshot();
+    s.tick+=300;
+    assert.equal(barrelDrop(s,story,t),reward);
+    assert.deepEqual(story.snapshot(),saved);
+  }
+  assert.ok(story.get("schnitzel_coin")>0);
+});
+
+test("prototype saves outside the new Depths reach the landing with their seals intact",()=>{
+  const story=createStory({wl_flame:true,wl_song_step:2});
+  const s=enter("wild_depths",story);
+  addItem(s.player.inventory,"wl_flame");
+  const raw=JSON.parse(JSON.stringify(makeSave(s,story)));
+  delete raw.story.flags.wl_revision;
+  raw.story.flags.wl_song_step=2;
+  Object.assign(raw.player,{x:38,y:57,hp:3});
+  const loaded=enter("wild_depths",story,raw);
+  assert.deepEqual([loaded.player.x,loaded.player.y,loaded.player.hp],[36,49,3]);
+  assert.deepEqual(loaded.player.inventory.keyItems,["wl_flame"]);
+  assert.equal(story.get("wl_song_step"),0);
+  assert.ok(story.get("wl_flame"));
+  raw.player.y=63;
+  assert.equal(sanitizeSave(raw,s.room,5),null);
+});
+
+test("stone handle cannot be pulled through the concealing barrel or the back wall",()=>{
+  const story=createStory({wl_exposed:true}),s=enter(PROLOGUE_START,story);
+  Object.assign(s.player,{x:10.5,y:54.5,facing:{x:0,y:-1}});
+  const target=()=>findInteractable(s,{reach:3})?.target.id;
+  assert.equal(target(),"wl_hide_10");
+  s.interactables=s.interactables.filter(i=>i.id==="wl_handle");
+  assert.equal(target(),undefined);
+  s.gates.find(g=>g.id==="wl_hide_10").open=true;
+  assert.equal(target(),"wl_handle");
+  Object.assign(s.player,{x:10.5,y:49.5,facing:{x:0,y:1}});
+  assert.equal(target(),undefined);
+});
+
+test("a point-blank Beer Blast stops at cover and can still strike the barrel itself",()=>{
+  const s=enter(PROLOGUE_START,createStory());
+  Object.assign(s.player,{x:52,y:72.5});
+  const shoot=()=>{
+    spawnProjectile(s,{facing:{x:0,y:-1},damage:1});
+    stepProjectiles(s,1/60);
+  };
+  const barrel=s.targets.find(t=>t.id==="wild_broken");
+  s.colliders.push({x:52,y:72.05,w:1,h:.1});
+  shoot();
+  assert.equal(barrel.hp,1);
+  assert.equal(s.projectiles.length,0);
+  s.colliders.pop();
+  shoot();
+  assert.equal(barrel.hp,0);
 });

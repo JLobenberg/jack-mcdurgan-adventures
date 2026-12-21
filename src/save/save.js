@@ -85,8 +85,17 @@ export function sanitizeSave(raw, room, maxHp) {
     for (const [k, v] of Object.entries((raw.story && raw.story.visits) || {})) {
       if (ID_RE.test(k) && Number.isInteger(v) && v >= 0 && v < 1e6) visits[k] = v;
     }
-    const pl = raw.player || {};
+    let pl = raw.player || {};
     const b = room.bounds;
+    // Validate against the old 76 × 60 footprint before placing Jack on
+    // the new landing. A valid old position can be outside today's bounds.
+    if (room.id === "wild_depths" && !flags.wl_revision &&
+        isNum(pl.x) && isNum(pl.y) && pl.x >= 0 && pl.x <= 76 && pl.y >= 0 && pl.y <= 60)
+      pl = { ...pl, ...room.playerStart };
+    // Prototype slots could be inside an unlatched return corridor.
+    if (room.id === "wild_halls" && !flags.wl_revision && isNum(pl.x) && isNum(pl.y) && pl.y >= 18 && pl.y < 35 &&
+        ((!flags.wl_stone && pl.x >= 30 && pl.x < 33) || (!flags.wl_flame && pl.x >= 71 && pl.x < 74)))
+      pl = { ...pl, x: 52, y: 46 };
     if (!isNum(pl.x) || !isNum(pl.y) || pl.x < b.minX || pl.x > b.maxX || pl.y < b.minY || pl.y > b.maxY) return null;
     const hp = Number.isInteger(pl.hp) ? Math.min(maxHp, Math.max(1, pl.hp)) : maxHp;
     // Tankard and splash damage can leave enemies and dummies with fractional HP.

@@ -128,13 +128,34 @@ Underworks. Seal items live in the key pocket. The corresponding story
 flags drive the sockets and north gate. Check both floors in the journal
 after reading the survey. Hidden rooms appear only after a visit.
 
-### Prototype route (spoilers)
+### Validation route (spoilers)
 
-- Smash the cask north of the starting point. Break into the west survey
-  passage if desired. All three wings are accessible from the Rotunda.
-- West, uncover the lever behind three casks and push the rail cask east
-  five times. Either mechanism can be operated first.
-- East, light the four braziers. Below, ring dusk, dawn and noon in order.
-  These two trials are provisional pending the rest of the design brief.
-- Take each vault seal. Return to the Rotunda, defeat the Guardian to
-  the north and interact with the arch. Jack meets Melvin after the reveal.
+- Break or pry the starting barrel. The survey is in a side passage west
+  of the first encounter. Explore the two upper wings in either order.
+- In the west, reveal the lever behind the middle cask. Push the rail
+  cask east five times. Either mechanism can be completed first. Use
+  the nearby lever to return an unseated cask. Take Stone.
+- Each torch flips itself and its clockwise neighbour. Starting with
+  North and South lit, use East then South, or West then North. The
+  reset lever works until the gate opens. Take Flame.
+- Both seals unlock the southeast stair. Explore the Catacombs and Archive.
+  In Resonance, sound Vessel, Flame, Stone and Echo. Defeat the Custodian
+  for Echoes. Return via the arch or the stairs.
+- Activate the centre pedestal in the Rotunda. Defeat the Guardian,
+  then open the daylight gateway to continue into the Valley.
+
+### Compatibility and assets
+
+The 104 × 88 upper plan retains the prototype anchors. The Depths are
+72 × 56. Old Depths saves resume at the new landing. Incomplete legacy
+torch and bell sequences restart. Completed locks and seals carry over.
+Development → Test Dungeons → Original Labyrinth runs the earlier layout
+in a temporary session. Neither development route uses named slots.
+
+The two floors use the existing Underworks masonry, doors, plinths,
+bookshelves and props, Underkeep flames, and the monumental gateway.
+The Custodian shares Guardian art. The existing component and wheel
+icons stand in for Flame and Echoes. Links, indicators, spring markings
+and the barred window are drawn in the floor overlay. Puzzle flags and
+per-barrel rolls are stored in the normal story save. See
+`test/prologue.test.js` for the two orders, circuit and migration checks.

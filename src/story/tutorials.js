@@ -149,7 +149,7 @@ export function createFieldGuide(state, story) {
         !p.knockTicks &&
         !p.attack &&
         !p.dodge &&
-        !state.hazards.length &&
+        !state.hazards.some(h=>!state.room.plan?.wild || Math.hypot(h.x-p.x,h.y-p.y)<8) &&
         !state.enemies.some((e) => e.hp > 0 && (e.mode !== "idle" || Math.hypot(e.x - p.x, e.y - p.y) < 8));
       const meadow = state.room.id === "dry_arrival";
       const has = (id) => countOf(p.inventory, id) > 0;

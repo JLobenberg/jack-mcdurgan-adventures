@@ -130,10 +130,10 @@ export function tickAttack(player, targets, walls = []) {
     for (const tg of targets) {
       if (tg.hp <= 0 || a.hit.includes(tg.id)) continue;
       if (overlapsReceiver(player,a,box,tg)) {
-        if (a.kind === "splash") {
+        if (walls.length) {
           // A wider ring still stops at closed gates and solid scenery.
           const dx = tg.x - player.x, dy = tg.y - player.y, distance = Math.hypot(dx, dy);
-          if (distance && walls.some(w => w.kind !== "target" &&
+          if (distance && walls.some(w => w.kind !== "target" && w.id!=="gate:"+tg.id &&
               rayHitsBox(player.x, player.y, dx/distance, dy/distance, w, 0, 0, distance))) continue;
         }
         a.hit.push(tg.id);

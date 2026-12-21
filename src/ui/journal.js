@@ -104,6 +104,8 @@ export function createJournal(
     panel.querySelector("[data-index][aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
   }
   function show(next = "quests", subset = null) {
+    if(otherFloor && (next==="floor" || next==="otherFloor") && story.get("wl_survey") && !story.get("wl_map_read"))
+      story.apply({wl_map_read:true});
     tab = next;
     filter = subset;
     selected = 0;

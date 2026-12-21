@@ -93,6 +93,20 @@ const fieldLessons = [
 export const tutorials = [
   ...fieldLessons,
   {
+    id:"wl_map",category:"movement",title:"Survey maps",field:true,
+    trigger:c=>c.flags?.wl_survey,available:c=>c.flags?.wl_survey && !c.pack,
+    steps:[{keys:"Tab opens the journal. Use ← and → to compare floor maps. Gold marks your position.",
+      pad:"Press View for the journal. D-pad left and right switch floor maps. Gold marks your position.",
+      done:c=>c.flags?.wl_map_read}]
+  },
+  {
+    id:"wl_puzzles",category:"movement",title:"Ancient mechanisms",field:true,
+    trigger:c=>c.flags?.wl_seen_hub,available:c=>c.flags?.wl_seen_hub && !c.pack,
+    steps:[{keys:"Face a mechanism and press E. Follow engraved lines and check the lights above locked doors.",
+      pad:"Face a mechanism and press A. Follow engraved lines and check the lights above locked doors.",
+      done:c=>c.flags?.wl_handle || c.flags?.wl_weight || c.flags?.wl_tried_fire || c.flags?.wl_echo}]
+  },
+  {
     id: "sluice", category: "movement", title: "Cellar mechanisms",
     // The physical plan and panel lived in the same screen space. Keep a
     // reviewable reference for both new slots and legacy pending lessons.

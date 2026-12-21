@@ -1,6 +1,8 @@
 // Who can the player talk to right now? Pure geometry on sim state; no UI.
 // An NPC is interactable when the player's circle is within `reach` of its footprint box
 // AND the player is facing it (so you can't talk through someone's back or across a wall).
+import { rayHitsBox } from "./collision.js";
+import { activeColliders } from "./gates.js";
 import { npcBox } from "./npcs.js";
 
 // Closest point on an axis-aligned box (centre + size) to (px, py).
@@ -36,6 +38,11 @@ export function findInteractable(state, { reach = 0.6, minDot = 0.5 } = {}) {
     // Direction to it; if the circle already overlaps the box edge, any facing counts.
     const facingOk = dist < 1e-6 || (dx * p.facing.x + dy * p.facing.y) / dist >= minDot;
     if (!facingOk) continue;
+    // A barrel, cask or fitted device can be its own solid collider.
+    if (state.room?.plan?.wild && dist > 0 && activeColliders(state).some(w =>
+      w !== t.device?.block && w.id !== "gate:" + t.id &&
+      !(w.x === box.x && w.y === box.y) &&
+      rayHitsBox(p.x, p.y, dx/dist, dy/dist, w, 0, 0, dist - 1e-6))) continue;
     if (!best || gap < best.distance) best = { target: t, kind, npc: kind === "npc" ? t : undefined, distance: gap };
   }
   return best;

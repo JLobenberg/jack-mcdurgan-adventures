@@ -1,6 +1,7 @@
 // BEER BLAST projectiles. Pure sim: they move, collide and hurt here; the renderer only draws them.
 // A projectile flies in the direction Jack faced, hurts the first target it touches (once), splashes, and
 // disappears; it also disappears at its maximum range or when it hits a wall or prop.
+import { rayHitsBox } from "./collision.js";
 import { ATTACKS } from "./attacks.js";
 import { hurtEnemy } from "./enemies.js";
 import { activeColliders } from "./gates.js";
@@ -38,6 +39,19 @@ export function stepProjectiles(state, dt) {
     // a little trail of foam behind it
     addFx(state, "foam", pr.x - pr.dx * 0.25 + jitter(state.tick, pr.id) * 0.1, pr.y - pr.dy * 0.25 + jitter(pr.id, state.tick) * 0.1, -pr.dx * 0.012, -pr.dy * 0.012);
     const tg = targets.find((t) => t.hp > 0 && !pr.hit.includes(t.id) && Math.hypot(t.x - pr.x, t.y - pr.y) <= pr.radius + t.radius);
+    // At point-blank range the muzzle may already be inside the cover.
+    // Test the whole approach, allowing a shot to strike the barrel itself.
+    if (tg && state.room.plan?.wild) {
+      const back = pr.travelled + ATTACKS.spill.projectile.muzzle;
+      const x = pr.x - pr.dx * back, y = pr.y - pr.dy * back;
+      const d = Math.hypot(tg.x - x, tg.y - y);
+      if (d && walls.some(w => w.id !== "gate:" + tg.id &&
+          rayHitsBox(x,y,(tg.x-x)/d,(tg.y-y)/d,w,0,0,d))) {
+        state.events.push({type:"impact"});
+        splashAt(state,pr.prevX,pr.prevY,5);
+        return false;
+      }
+    }
     if (tg) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
       if (!tg.drill && !tg.practiceTarget) {

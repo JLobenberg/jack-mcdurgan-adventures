@@ -105,7 +105,7 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
   assert.equal(menu.view().screen,"dungeons");
   assert.deepEqual(menu.view().items,["Combat Test","Dungeon Sandbox","Wild Labyrinth","Root Cellar",
     "Receiving Dock","Combat Test · Labyrinth Fork","Type 1 · Shortcut Loop","Type 2 · Pumpworks",
-    "Type 3 · Guardian Route","Dungeon Crawl","Dungeon Crawl V2 · Forgotten Underworks","Back"]);
+    "Type 3 · Guardian Route","Dungeon Crawl","Dungeon Crawl V2 · Forgotten Underworks","Original Labyrinth","Back"]);
   menu.pick(1);
   assert.equal(menu.pick(0),"continue:sandbox");
   menu.pick(1);
@@ -118,7 +118,8 @@ test("Development groups only dungeons and keeps nested Continue, erase and Back
     assert.equal(menu.pick(i),"new:"+id);
     assert.ok(CAMPAIGNS.find(c=>c.id===id).sessionOnly);
   }
-  menu.pick(11);
+  assert.equal(menu.pick(11),"new:labyrinth-legacy");
+  menu.pick(12);
   assert.equal(menu.view().screen,"development");
   assert.equal(menu.view().items[menu.view().selected],"Test Dungeons");
   menu.back();

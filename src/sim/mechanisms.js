@@ -3,11 +3,12 @@ import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { activeColliders } from "./gates.js";
 import { enterPatrolArea } from "./patrols.js";
-import {jitter} from "./fx.js";
+import {barrelDrop,initWild} from "./wild.js";
 import { addHazard } from "./hazards.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
+  if(state.room.plan?.wild) initWild(state,story);
   state.opened = new Set(state.room.props.filter(p=>p.chest && story.get(p.chest)).map(p=>p.chest));
   state.plates = (state.room.plates || []).map(p=>({...p, lit:!!story.get(p.flag)}));
   state.blocks = (state.room.blocks || []).map(spec=>{
@@ -25,6 +26,12 @@ export function useDevice(state, story, target) {
   if (!story.matches(a.when)) {
     if(a.inspect) story.apply({[a.inspect]:true});
     return a.lockedMessage || "Still locked";
+  }
+  if(a.control==="rest") {
+    if(state.player.hp>=state.player.maxHp) return "Already at full health.";
+    state.player.hp=state.player.maxHp;
+    state.events.push({type:"spring"});
+    return "The spring restores your hearts.";
   }
   if(a.control) return freightAction(state,story,a);
   if (a.flag && story.get(a.flag)) return a.item ? "Already collected" : "Already activated";
@@ -60,14 +67,15 @@ export function tickMechanisms(state, story) {
     if (story.get(t.breakFlag)) t.hp = 0;
     else if (t.hp <= 0) {
       story.apply({[t.breakFlag]:true});
-      state.events.push({type:"mechanism",message:t.breakMessage || "Passage cleared"});
+      state.events.push({type:"mechanism",message:t.loot==="roll" ? "Barrel smashed" : t.breakMessage || "Passage cleared"});
     }
   }
   for(const t of state.targets) if(t.loot && story.get(t.breakFlag)) {
     const id=t.id+"_loot";
-    if(!story.get("got_"+id) && !state.collected.has(id) && !state.pickups.some(k=>k.id===id))
-      state.pickups.push({id,kind:Array.isArray(t.loot)
-        ? t.loot[Math.floor((jitter(t.x,t.y)+1)*t.loot.length/2)] : t.loot,x:t.x,y:t.y});
+    if(!story.get("got_"+id) && !state.collected.has(id) && !state.pickups.some(k=>k.id===id)) {
+      const kind=t.loot==="roll"?barrelDrop(state,story,t):t.loot;
+      if(kind) state.pickups.push({id,kind,x:t.x,y:t.y});
+    }
   }
   if (state.interactables.some(i => i.hideWhen && story.get(i.hideWhen)))
     state.interactables = state.interactables.filter(i => !i.hideWhen || !story.get(i.hideWhen));

@@ -30,13 +30,24 @@ const flag = (id) => (id.startsWith("wild_") || id.startsWith("co_") ? id : "co_
 export function companyObjective(story, room, padMode = false) {
   const area = companyRooms[room];
   if (area?.plan?.wild) {
-    const missing=["stone","flame","echo"].filter(k=>!story.get("wl_"+k)).map(k=>({stone:"Stone",flame:"Flame",echo:"Echoes"})[k]);
-    const text=story.get("wild_guard")?"Open the ancient gateway.":
-      !story.get("wl_seen_hub")?"Find a way out. Follow the passage north.":
-      missing.length?"Recover the missing seals · "+missing.join(" · "):"Return to the gateway and face the Guardian.";
-    const task=area.plan.sequence && story.get("wl_song_misses")>=2 && !story.get("wl_song")?area.plan.sequence.hint:
-      story.get("wl_seen_hub")?"Return all three seals to the Rotunda.":"Search the ruins.";
-    return {number:0,title:"Escape the Labyrinth",location:area.name,task,text,company:true};
+    const has=k=>story.get("wl_"+k);
+    const found=["stone","flame","echo"].filter(has).map(k=>({stone:"Stone",flame:"Flame",echo:"Echoes"})[k]);
+    const text=story.get("wild_guard")?"Open the daylight gateway beyond the Guardian.":
+      has("bound")?"Face the Guardian north of the Rotunda.":
+      found.length===3?"Awaken the centre pedestal in the Rotunda.":
+      room==="wild_depths"?(has("song")?"Face the Echo Custodian.":"Explore the branches and sound the four pillars."):
+      !has("seen_hub")?"Find a way out. Follow the passage north.":
+      has("stone") && has("flame")?"Take the stairs in the southeast of the Rotunda.":"Recover Stone and Flame to open the descent.";
+    const clues=[];
+    if(has("seen_west")) clues.push(has("divided")?"The divided stone has opened.":"Two locks on the Stone Vault.");
+    if(has("handle")) clues.push("A switch behind the barrels. Something heavy moved on the other side of the wall.");
+    if(has("weight")) clues.push("The cask has settled on the plate.");
+    if(has("seen_east")) clues.push(has("lit")?"All four flames burn.":"The arrows link the gallery torches.");
+    if(has("song")) clues.push("The four notes opened the Sentinel Chamber.");
+    else if(has("song_misses")>=2) clues.push("Hint · The Archive tablet describes what the vessel received.");
+    if(has("echo")) clues.push("The Echo arch links the Sentinel Chamber to the Rotunda.");
+    const task=found.length?"Seals recovered · "+found.join(" · "):"Search the ruins.";
+    return {number:0,title:"Escape the Labyrinth",location:area.name,task,text,clues,company:true};
   }
   if (area?.objectives) {
     const [, text] = area.objectives.find(([flag]) => !flag || !story.get(flag));

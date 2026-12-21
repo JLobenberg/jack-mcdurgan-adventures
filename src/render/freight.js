@@ -129,7 +129,19 @@ export function freightLayer(room,ctx,kit) {
     draw(on?"torch-loop":"torch-unlit",x,y,tick);
   }
   const symbols={wl_stone:"warden-seal-world",wl_flame:"ancient-brass-component-world",wl_echo:"wheel-emblem-world"};
-  let last=-1;
+  const glyph={vessel:"barrel-small-intact",stone:"warden-seal-world",echo:"wheel-emblem-world"};
+  let last=-1,lastSignals="",activation;
+  function engraved(points) {
+    for(let i=1;i<points.length;i++) {
+      const [x,y]=points[i-1].map(v=>v*16),[X,Y]=points[i].map(v=>v*16);
+      const dx=Math.sign(X-x),dy=Math.sign(Y-y);
+      line(x,y,X,Y,ink,5);line(x,y,X,Y,"#ae8450",2);
+      for(let j=24;j<Math.hypot(X-x,Y-y)-8;j+=40) for(const s of [-1,1]) {
+        const a=x+j*dx,b=y+j*dy;
+        line(a,b,a-5*dx+4*s*dy,b-5*dy+4*s*dx,shine,2);
+      }
+    }
+  }
   return (snap,mesh)=>{
     const frame=Math.floor(snap.tick/4);
     const crossing=plan.carts.some(c=>Math.abs(snap.player.y-c.y)<10 && Math.abs(snap.player.x-c.x)<27);
@@ -144,7 +156,10 @@ export function freightLayer(room,ctx,kit) {
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
     const sample=crossing||running||bursting?snap.tick:frame*4;
-    if(last===sample) return;
+    const signals=plan.wild?snap.mechanismVersion:"";
+    if(last===sample && signals===lastSignals && !snap.daylight) return;
+    if(plan.wild && snap.mechanisms.wl_bound && activation===undefined) activation=last<0?-100:snap.tick;
+    lastSignals=signals;
     last=sample;
     const f=snap.mechanisms, W=ctx.canvas.width,H=ctx.canvas.height;
     const cx=Math.round(snap.player.x),cy=Math.round(snap.player.y);
@@ -152,6 +167,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.setTransform(1,0,0,1,W/2-cx*16,H/2-cy*16);
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
+    for(const path of plan.links || []) engraved(path);
     for(const [path,points] of plan.pipes) {
       const active=path.every((n,i)=>Number(f[plan.circuit.nodes[i]]||0)===n);
       for(let i=1;i<points.length;i++){
@@ -180,10 +196,21 @@ export function freightLayer(room,ctx,kit) {
           box(left,y-9,8,2,"#697884");
         }
         draw(name,x,y+8);
+        if(g.id==="stoneVault") for(const dir of [-1,1]) {
+          const lit=dir<0?f.wl_handle:f.wl_weight;
+          box(x+dir*15-6,y-54,12,12,ink);box(x+dir*15-4,y-52,8,8,lit?shine:wood);
+          if(lit) box(x+dir*15-2,y-50,4,4,"#fffada");
+        }
         overlaySockets?.forEach(([sx,sy],i)=>{
           const key=i?"wheel":"hook";
           draw("emblem-"+key+(f["uw_"+key]?"-active":"-inactive"),x-w/2+sx+8,y+8-h+sy+16);
         });
+      } else if(g.id==="stoneGrille") {
+        for(let dx=-22;dx<=22;dx+=7) {
+          box(x+dx,y-30,4,38,ink);
+          box(x+dx+1,y-30,2,37,"#78808b");
+        }
+        for(const dy of [-30,3]) box(x-24,y+dy,48,4,ink);
       } else if(g.id==="library") {
         draw("secret-bookshelf-"+(g.open?"open":"closed"),x,y+8);
       } else if(g.art==="bars" && g.w>g.h && !g.open) {
@@ -207,9 +234,36 @@ export function freightLayer(room,ctx,kit) {
       else if(k==="fallen") draw("broken-wall-end",x,y+20);
       else if(k==="brokenPillar") draw("broken-wall-end",x,y);
       else if(k==="alcove") draw("recessed-alcove",x,y);
-      else if(k==="portal") draw("monumental-gateway-"+(f.wild_guard?"open":f.wl_bound?"activated":"closed"),x,y+8);
+      else if(k==="portal") {
+        draw("monumental-gateway-"+(f.wild_guard?"activated":"closed"),x,y+8);
+        if(snap.daylight) {
+          const t=snap.daylight;
+          kit.draw(ctx,"monumental-gateway-open",x,y+8,0,t);
+          const light=ctx.createRadialGradient(x,y-10,1,x,y-10,100*t+1);
+          light.addColorStop(0,"#fffbe0");light.addColorStop(1,"#ffd78300");
+          ctx.fillStyle=light;ctx.fillRect(x-100,y-110,200,200);
+        }
+      } else if(k==="shortcut") {
+        draw("recessed-alcove",x,y+8);
+        if(f.wl_echo) draw("wheel-emblem-world",x,y-4);
+        else draw("chain-vertical",x-8,y-18);
+      } else if(k==="rest") {
+        ring(x,y,13,ink,5);ring(x,y,12,brass);ring(x,y,8,live,3);
+        box(x-2,y-6,4,13,shine);box(x-6,y-2,13,4,shine);
+      } else if(k==="chime") {
+        const key=o.flag.slice("wl_chime_".length);
+        draw("warden-seal-plinth-"+(on?"activated":"empty"),x,y+8);
+        if(key==="flame") torch(x,y-19,true,snap.tick);
+        else draw(glyph[key],x,y-21);
+        label(key.toUpperCase(),x,y-50);
+      } else if(k==="books") draw(on?"secret-bookshelf-open":"secret-bookshelf-closed",x,y+8);
+      else if(k==="resonant") draw("load-bearing-pillar",x,y+8);
+      else if(k==="tablet") draw("warden-seal-plinth-empty",x,y+8);
+      else if(k==="bowl") {ring(x,y,8,ink,4);ring(x,y,6,wood);}
+
       else if(k==="sack") draw(on?"satchel-open":"satchel-closed",x-12,y-12);
       else if(k==="hint") {
+        draw("concealed-chain-trace",x-14,y-29);
         if(!on) draw("protruding-lever-tip",x-8,y-20);
         draw("hook-emblem-world",x,y-42);
         draw("scratched-mark",x-8,y+21);
@@ -219,7 +273,11 @@ export function freightLayer(room,ctx,kit) {
       } else if(k==="socketWild" || k==="relic") {
         const lit=k==="relic"?!on:on;
         if(k==="socketWild" && o.flag==="wl_stone" && lit) draw("warden-guardian-statue",x,y-16);
-        if(o.flag==="wl_flame") for(const dx of [-26,26]) torch(x+dx,y,lit,snap.tick);
+        if(k==="socketWild") {
+          const index=["wl_stone","wl_flame","wl_echo"].indexOf(o.flag);
+          torch(x-23,y,!!f.wl_bound && snap.tick-activation>=index*13,snap.tick);
+          label(["STONE","FLAME","ECHOES"][index],x,y+22);
+        }
         draw("warden-seal-plinth-"+(lit?"activated":"empty"),x,y+8);
         if(k==="socketWild" || lit) {
           ctx.globalAlpha=lit?1:.52;draw(symbols[o.flag],x,y-21);ctx.globalAlpha=1;
@@ -236,10 +294,13 @@ export function freightLayer(room,ctx,kit) {
       } else if(k==="sockets") {
         for(let i=0;i<plan.sequence.order.length;i++) {
           const dx=x-24+16*i;
-          box(dx-5,y-72,11,10,ink);box(dx-3,y-70,7,6,i<on?live:wood);
+          box(dx-5,y-72,11,10,ink);box(dx-3,y-70,7,6,i<on?(plan.wild?shine:live):wood);
         }
       } else if(k==="stairs") {
         if(o.flag && !on) continue;
+        if(plan.wild && o.label==="Down" && !(f.wl_stone && f.wl_flame)) {
+          draw("door-seal-closed",x,y+12);label("SEALED",x,y-44);continue;
+        }
         draw(o.label==="Down"?"stone-stair-down":"stone-stair-up",x-16,y-24);
         if(o.label) label(o.label,x,y-26);
       } else if(k==="chain") {
@@ -265,7 +326,7 @@ export function freightLayer(room,ctx,kit) {
         stamp("brewery-"+(k==="hook"?"lever":"wheel")+(on?"-open":""),x,y+8);
         draw(k+"-emblem-world",x,y-17);
       } else if(o.deviceId==="uw_drain") stamp(on?"brewery-crank-open":"brewery-crank",x,y+8);
-      else if(k==="lever") stamp(on?"trap-shutoff-off":"trap-shutoff-on",x,y+8);
+      else if(k==="lever") stamp((on || (o.hideWhen && f[o.hideWhen]))?"trap-shutoff-off":"trap-shutoff-on",x,y+8);
       else if(k==="key") {
         if(!on) draw("ordinary-dungeon-key-world",x,y+8);
       } else if(k==="wheel" && o.size) {

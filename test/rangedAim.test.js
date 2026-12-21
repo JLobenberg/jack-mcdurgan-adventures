@@ -396,7 +396,7 @@ test("Adventure and Development share battle rules on entry, restore and retry w
     let brewhands=0;
     for(const typed of Object.values(source)){
       const r=make(typed);
-      assert.equal(r.eightWayTankard,true);
+      assert.equal(r.eightWayTankard,!typed.plan?.wild);
       assert.equal(r.foamSplashRadiusScale,1.2);
       assert.equal(stretch(typed),10.5);
       for (const group of [r,...r.waves||[]]) for(const e of buildEnemies(group)) {

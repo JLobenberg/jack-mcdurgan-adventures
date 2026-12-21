@@ -273,7 +273,7 @@ export function stepEnemies(state, dt) {
     if (p.defeated) e.provoked = false;
     // An adjacent floor section may be within hearing range but unreachable.
     if(e.zone && (e.disabled || !insideRect(p,e.zone) || (e.mode==="idle" && Math.abs(toY)>6.5) || (e.mode==="idle" && !e.provoked && dist>(e.sight ?? def.sight)) ||
-      (dist && (e.mode==="idle" || e.kind==="lobber") &&
+      (dist && (e.mode==="idle" || e.kind==="lobber" || state.room.plan?.wild) &&
         activeColliders(state).some(b=>rayHitsBox(e.x,e.y,toX/dist,toY/dist,b,0,0,dist))))) {
       e.provoked=false; e.mode="idle"; e.duelCommit=false; e.t=0;
       continue;
@@ -285,6 +285,10 @@ export function stepEnemies(state, dt) {
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
         if (e.boss==="warden" || (["wild_halls","wild_gate"].includes(state.room.id) && e.id === "wild_keeper")) {
           castSeal(state, e);
+        } else if(e.id==="wl_custodian") {
+          addHazard(state,p.x,p.y,{delay:54,life:22,r:1.15,damage:1});
+          state.hazards.at(-1).source={kind:"seal",guardian:e.id};
+          e.rest=40;
         } else if (state.room.pressure) {
           // At half health, adjacent pipes join the warning. Alternate rows
           // and columns, always leaving a perpendicular escape route.

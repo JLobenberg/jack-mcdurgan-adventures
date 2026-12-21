@@ -13,6 +13,7 @@ export function roomForCombatProfile(room) {
   return {
     ...room,
     ...mechanics,
+    eightWayTankard:!room.plan?.wild && mechanics.eightWayTankard,
     enemies:(room.enemies || []).map(enemy),
     ...(room.waves && {waves:room.waves.map(w=>({...w,enemies:w.enemies.map(enemy)}))}),
     ...(room.ordinary && {ordinary:{...room.ordinary,members:room.ordinary.members.map(enemy)}})

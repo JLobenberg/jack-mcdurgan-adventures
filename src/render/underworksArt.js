@@ -24,14 +24,23 @@ export async function loadUnderworksArt(floor,wild=false) {
     }
     return def.image;
   }
-  await Promise.all(Object.keys(defs).filter(n=>(wild && floor===2 && /^(pit-|stone-bridge-|stone-parapet)/.test(n)) || n==="barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
+  await Promise.all(Object.keys(defs).filter(n=>(wild && floor===2 && /^(pit-|stone-bridge-|stone-parapet)/.test(n)) || (wild && n.startsWith("monumental-gateway")) || n==="barrel-break-fx" || /^wall-(cap|inner)/.test(n) ||
     (!wild && floor===2 && n.startsWith("reservoir-"))).map(n=>bitmap(n).decode()));
-  function draw(ctx,name,x,y,ticks=0) {
+  function draw(ctx,name,x,y,ticks=0,opening=0) {
     const img=bitmap(name);
     if(!img.naturalWidth) return;
     const def=defs[name], [w,h]=def.frameSize||def.size, [ax,ay]=def.frameAnchor||def.anchor;
     const frame=artFrame(def,ticks);
+    if(opening>0) {
+      // Reveal the open arch from its centre without stretching the masonry.
+      const gap=Math.round(opening*w/2);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x-gap,y-ay,2*gap,h);
+      ctx.clip();
+    }
     if(frame!==null) ctx.drawImage(img,w*frame,0,w,h,x-ax,y-ay,w,h);
+    if(opening>0) ctx.restore();
   }
   return {defs,draw};
 }

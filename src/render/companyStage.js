@@ -156,6 +156,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     if (music.muted || !audio) return;
     const tones = {
       echo: [110, 165, 220],
+      vessel:[196,392], flame:[247,494], stone:[294,588], resonance:[392,784],
+      slide:[95,78,59,47,44],
       join: [392, 494, 587],
       thought: [523, 659, 784],
       clink: [1175],
@@ -170,7 +172,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       const osc = audio.createOscillator(),
         amp = audio.createGain(),
         start = audio.currentTime + (id === "knock" || id === "answer" ? knocks[i] : i * 0.085);
-      const sustain=id==="echo"?1.1:.26;
+      const sustain = id === "echo" ? 1.1 : ["slide","vessel","flame","stone","resonance"].includes(id) ? .9 : .26;
       osc.type = id === "join" || id === "echo" ? "sine" : "triangle";
       osc.frequency.setValueAtTime(hz, start);
       if (id !== "join" && id !== "echo") osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.14);
