@@ -119,7 +119,7 @@ export function tickMechanisms(state, story) {
 
 // Rooms opt in to retaining unfinished battles across a retreat. The normal
 // enemy HP map remains authoritative for save/load inside the current room.
-const hpFlag = (r,e) => "hp_"+r.id+"_"+e.id.replaceAll("-","_");
+export const hpFlag = (r,e) => "hp_"+r.id+"_"+e.id.replaceAll("-","_");
 export function checkpointBattle(state, story, destination) {
   enterPatrolArea(state.room, destination, story);
   if (state.room.keepEncounter && state.room.id !== destination.id) {

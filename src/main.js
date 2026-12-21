@@ -248,6 +248,7 @@ const story = createStory();
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
+if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
 // Starter kits replace the default glass. Restore saved equipment separately
 // from the highest story tier before clamping the shared drink reservoir.
 if (!loaded) state.player.loadout = createLoadout(story.get("mug_tier"));

@@ -105,7 +105,7 @@ test("the steward commits, signals both ways and yields real guard and dodge cou
   for(const block of [true,false]){
     const {s,tick,story}=floor({tc3_bitter_calibrated:true});
     const p=s.player,e=s.enemies.at(-1);
-    assert.equal(e.hp,6);assert.ok(e.duel&&e.dropped);
+    assert.equal(e.hp,12);assert.ok(e.duel&&e.dropped);
     Object.assign(p,{x:73.5,y:75,facing:{x:-1,y:0}});
     syncParty(s,story);
     for(let i=0;i<100;i++){

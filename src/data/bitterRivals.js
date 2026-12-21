@@ -1,4 +1,6 @@
 // Imported only after resolving the Test Campaign 3 ID.
+import { tuneTest3Rooms } from "./test3Health.js";
+export { upgradeTest3Health } from "./test3Health.js";
 import * as round from "./lastRound.js";
 import { openVault, tendVault } from "./tastingVault.js";
 export { roundDialogue } from "./lastRound.js";
@@ -55,16 +57,20 @@ function table(){
 
 export function buildWorld(save,characters,portraits){
   const rooms=round.buildLastRound(),flags=save?.story?.flags;
-  if(!flags?.co_friends) return rooms;
-  const tap=rooms.dry_tap;
+  if(flags?.co_friends){
+    installBrewers(rooms.dry_tap,characters,portraits);
+    if(flags.tc3_bitter_accepted) openVault(rooms.uw_1);
+  }
+  return tuneTest3Rooms(rooms);
+}
+
+function installBrewers(tap,characters,portraits){
   for(const [id,name,x] of rivals){
     characters[id]="./assets/sprites/"+id+".png";
     portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/"+id+".png"});
     tap.npcs.push({id,name,x,y:11.95,facing:"south",character:id,dialogue:"tc3_bitter_table"});
   }
   tap.conversations.tc3_bitter_table=table();
-  if(flags.tc3_bitter_accepted) openVault(rooms.uw_1);
-  return rooms;
 }
 
 const exchange="tc3_bitter_exchange";
