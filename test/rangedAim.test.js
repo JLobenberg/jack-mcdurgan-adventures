@@ -64,6 +64,30 @@ test("pad D-pad emits one physical edge, not movement stick or held menu repeat"
   pad.buttons[14]=1;
   assert.equal(gp.poll().dpadStep,-1);
 });
+test("Shoot Test stick snaps deliberate changes immediately and ignores octant boundary jitter",()=>{
+  const pad={axes:[0,0],buttons:Array(16).fill(0)};
+  const stock=createGamepad({getPads:()=>[pad]}), tuned=createGamepad({getPads:()=>[pad]});
+  function sample(angle,r=.7){
+    const a=angle*Math.PI/180;
+    pad.axes=[Math.cos(a)*r,Math.sin(a)*r];
+    return [stock.poll(),tuned.poll(1/60,true)].map(({intent:i})=>[i.moveX,i.moveY]);
+  }
+  assert.deepEqual(sample(0,.32),[[0,0],[0,0]]);
+  assert.deepEqual(sample(0,.36),[[0,0],[1,0]]);
+  assert.deepEqual(sample(23),[[1,1],[1,0]]);
+  assert.deepEqual(sample(27),[[1,1],[1,0]]);
+  assert.deepEqual(sample(29),[[1,1],[1,1]]);
+  assert.deepEqual(sample(21),[[1,0],[1,1]]);
+  assert.deepEqual(sample(16),[[1,0],[1,0]]);
+  assert.deepEqual(sample(180),[[-1,0],[-1,0]]);
+  assert.deepEqual(sample(-158),[[-1,0],[-1,0]]);
+  assert.deepEqual(sample(-151),[[-1,-1],[-1,-1]]);
+  assert.deepEqual(sample(0,.23),[[0,0],[0,0]]);
+  pad.buttons[14]=1;
+  const press=tuned.poll(1/60,true);
+  assert.deepEqual([press.intent.moveX,press.intent.moveY,press.dpadStep],[-1,0,-1]);
+  assert.equal(tuned.poll(.5,true).dpadStep,0);
+});
 test("nonattacking ring survives; buffered release starts exactly one nonhoming shot on next tick",()=>{
   const room=rangedAimRooms[RANGED_AIM_TEST];
   const s=createState(room,indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props"));

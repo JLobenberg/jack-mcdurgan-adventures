@@ -1163,7 +1163,7 @@ function frame(now) {
   const frameSeconds = Math.max(0, Math.min(0.25, (now - last) / 1000));
   last = now;
 
-  const pad = gamepad.poll(frameSeconds);
+  const pad = gamepad.poll(frameSeconds, shootTest && !pausedForUI());
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) {
     document.activeElement?.closest("#party button")?.blur();
