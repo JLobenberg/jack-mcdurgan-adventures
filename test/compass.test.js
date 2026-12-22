@@ -190,3 +190,47 @@ test("the label stays under the same active cue until its objective changes or d
   assert.equal(label.textContent, "");
   assert.equal(root.getAttribute("aria-label"), undefined);
 });
+
+import { smashRegistry } from "../src/data/world/smashRun.js";
+import { smashTarget, createSmashRoute } from "../src/story/smashCompass.js";
+
+test("Smash compass follows each job, gate, boss and exit without marking discoveries",()=>{
+  const jobs=new Set();
+  for(let seed=1;seed<=32;seed++){
+    const story=createStory();
+    for(const room of Object.values(smashRegistry(seed))){
+      const {job,goals}=room.plan, start=room.playerStart;
+      jobs.add(job.id);
+      const route=createSmashRoute(room,story);
+      function check(label){
+        const before=story.version;
+        const goal=smashTarget(room,story,start);
+        assert.ok(goal?.label,seed+" "+room.id+" "+job.id+" "+label);
+        if(label)assert.equal(goal.label,label);
+        let p=start;
+        for(let n=0;n<100;n++){
+          p=route(p);
+          assert.equal(p.label,goal.label);
+          if(p.x===goal.x && p.y===goal.y)break;
+          assert.equal(room.plan.rows[Math.floor(p.y)][Math.floor(p.x)],".");
+        }
+        assert.equal(p.x,goal.x);
+        assert.equal(p.y,goal.y);
+        assert.equal(story.version,before);
+      }
+      if(!job.index){check(room.npcs[0].name);story.apply({smash_round:true});}
+      if(job.gate){check();story.apply({[job.gate]:true});}
+      if(job.index<2){check();story.apply({[job.flag]:true});}
+      for(const g of goals || [{flag:"uw_hook",label:"Hook"},{flag:"uw_wheel",label:"Wheel"}]){
+        check(g.label);story.apply({[g.flag]:true});
+      }
+      check(room.bossReward.name||"Warden");
+      story.apply({[room.bossReward.flag]:true});
+      check(job.index===2?"Finish the job":"North chest");
+      story.apply({[room.dungeon.completion]:true});
+      if(job.index<2)check("Stairs down");
+      else assert.ok(!route(start));
+    }
+  }
+  assert.equal(jobs.size,4);
+});

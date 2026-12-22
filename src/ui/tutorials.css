@@ -224,15 +224,11 @@
   width:39em; padding:1.3em 1.6em; background:linear-gradient(#244b3c,#102a24);
   border:.16em solid #dfb56b; box-shadow:0 0 0 .26em #2b1713,inset 0 0 0 .18em #10221b,0 1em 3em #0009;
 }
-#smash-intro header, #smash-intro footer, #smash-intro nav, #smash-intro .steps {
+#smash-intro header, #smash-intro footer, #smash-intro nav {
   display:flex; justify-content:space-between; align-items:center; gap:.55em;
 }
 #smash-intro header {color:#ffd481; letter-spacing:.12em; font-size:.9em; text-transform:uppercase}
-#smash-intro .steps {margin-top:.7em; gap:.3em}
-#smash-intro .steps i {height:.3em; flex:1; background:#0d211c}
-#smash-intro .steps .seen {background:#69b997}
-#smash-intro .steps .current {background:#ffcc69}
-#smash-intro .lesson-body {display:flex; align-items:center; gap:1.35em; min-height:10em}
+#smash-intro .lesson-body {display:flex; align-items:center; gap:1.35em; min-height:10em; margin:1em 0}
 #smash-intro .emblem {display:grid; place-items:center; width:6em; height:6em; flex:none;
   background:#11271e; border:.14em solid #98723d; box-shadow:inset 0 0 0 .2em #091511}
 #smash-intro .ic {--cs:4.7em}
@@ -244,12 +240,14 @@
 #smash-intro nav button {flex:auto}
 #smash-intro button:disabled {opacity:.42; cursor:default}
 #smash-intro button:enabled:hover, #smash-intro button:focus-visible {outline:.14em solid #fff6cd; outline-offset:.1em}
-#smash-intro [data-action=next] {background:#ffce78; color:#31200f; border-color:#ffe3a8}
+#smash-intro .chosen {background:#ffce78; color:#31200f; border-color:#ffe3a8}
 #smash-intro footer {margin-top:1em; border-top:.1em solid #688168; padding-top:1em; color:#cce2cf}
 #smash-intro [data-action=all] {background:#78332b; border-color:#efa46c; font-weight:900}
 #smash-intro kbd {font:inherit; font-size:.86em; border:1px solid currentColor; padding:0 .28em; margin-left:.3em; border-radius:.2em}
+#smash-intro p {white-space:pre-line}
 
-#smash-intro.briefing .steps, #smash-intro.briefing [data-action=back],
-#smash-intro.briefing [data-action=skip] {display:none}
-#smash-intro.briefing .lesson-body {margin:1.3em 0}
-#smash-intro.briefing p {white-space:pre-line}
+/* Keep the host visible and leave room for the two Smash options. */
+#ledger-compass.smash-route {left:33%}
+#stage.skinned:has(.smash-route) #pause .menu:has(.opt:nth-child(13)) .opt {
+  height:calc(11 * var(--u));
+}

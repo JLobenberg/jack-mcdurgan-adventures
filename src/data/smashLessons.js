@@ -15,7 +15,7 @@ export function smashLessons(fighter, job, device) {
     "Your first round lasts the whole run. Cider makes you faster. Stout gives you extra guard. Talk to other regulars along the way.");
   add("job", "movement", job.title, "mason_ledger",
     job.goal,
-    "Press " + journal + " for your Journal. Check Quests for your next task and Floor map for explored rooms. A yellow dot marks a job you’ve discovered.");
+    "Follow the compass to your next task. Press " + journal + " for the Journal. Floor map shows only explored rooms. Yellow dots mark unfinished jobs.");
   add("gates", "movement", "Gates and traps", "uw_regulator_key",
     "Release the Hook in the west and the Wheel in the east. Cross the Twin Gate, beat the Warden and finish your job here to unlock the north chest.",
     "Step clear when a pipe starts to hiss. Boiler levers cut the steam. Downstairs, look for Dispatch to stop the carts and the Cistern to drain the poison.");
@@ -50,24 +50,4 @@ export function smashLessons(fighter, job, device) {
     fighter.name + " · " + fighter.detail,
     "Press " + key("C", "RT") + " for " + fighter.skill + " when enemies close in. It costs two charges. Wait for the ability to recharge before using it again.");
   return pages;
-}
-
-export function lessonCursor(pages) {
-  let index = 0, step = 0;
-  return {
-    get open() { return index < pages.length; },
-    get index() { return index; },
-    get step() { return step; },
-    act(action) {
-      if (!this.open) return;
-      if (action === "all") index = pages.length;
-      else if (action === "back") {
-        if (step) step--;
-        else if (index) step = pages[--index].lines.length - 1;
-      } else if (action === "skip" || (action === "next" && step + 1 === pages[index].lines.length)) {
-        index++;
-        step = 0;
-      } else if (action === "next") step++;
-    }
-  };
 }

@@ -373,37 +373,10 @@ test("the cellar mechanism reference remains in the journal without covering the
   }
 });
 
-import { lessonCursor, smashLessons } from "../src/data/smashLessons.js";
+import { smashLessons } from "../src/data/smashLessons.js";
 import { smashRegistry } from "../src/data/world/smashRun.js";
 import { fighters } from "../src/data/smashFighters.js";
 import { equipFighter } from "../src/sim/smashCombat.js";
-
-test("Smash can skip one whole topic, go back, finish normally or skip all from either part", () => {
-  const pages = smashLessons(fighters[0], smashRegistry(13).smash.plan.job, "keys");
-  const c = lessonCursor(pages);
-  c.act("back");
-  assert.deepEqual([c.index,c.step],[0,0]);
-  c.act("skip");
-  assert.deepEqual([c.index,c.step],[1,0]);
-  c.act("back");
-  assert.deepEqual([c.index,c.step],[0,1]);
-  c.act("skip");
-  assert.deepEqual([c.index,c.step],[1,0]);
-  for (const step of [0,1]) {
-    const fresh = lessonCursor(pages);
-    if (step) fresh.act("next");
-    fresh.act("all");
-    fresh.act("back");
-    assert.equal(fresh.open,false);
-  }
-  for (let i=1; i<pages.length; i++) {
-    for (const step of [0,1]) {
-      assert.deepEqual([c.index,c.step],[i,step]);
-      c.act("next");
-    }
-  }
-  assert.equal(c.open,false);
-});
 
 test("Every Smash floor lists the full guide for each fighter without touching campaign progress", () => {
   for (const f of fighters) {
@@ -441,4 +414,54 @@ test("Combat lessons identify both the Tankard and the correct button for the ac
     ];
     for(const text of examples)assert.ok(text.includes(expected),text);
   }
+});
+
+import { nextSmashTip, tipFlag, tutorialPreference } from "../src/story/smashTips.js";
+import { createLoadout } from "../src/sim/loadout.js";
+
+test("Smash remembers No across tabs and runs until explicitly changed",()=>{
+  const store=()=>{const data=new Map();return {getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};};
+  const localStorage=store(), fresh=()=>tutorialPreference({localStorage,sessionStorage:store()});
+  assert.equal(fresh().enabled,null);
+  fresh().set(false);
+  assert.equal(fresh().enabled,false);
+  fresh().set(true);
+  assert.equal(fresh().enabled,true);
+  const blocked={get localStorage(){throw Error("blocked");},sessionStorage:store()};
+  tutorialPreference(blocked).set(false);
+  assert.equal(tutorialPreference(blocked).enabled,false);
+});
+
+test("each Smash lesson waits for its situation and fires once per run",()=>{
+  const rooms=smashRegistry(320,fighters[0]), s=createState(rooms.smash),p=s.player,story=createStory();
+  p.loadout=createLoadout(3);
+  s.enemies=[];
+  const take=(id,inventory=false)=>{
+    assert.equal(nextSmashTip(s,story,inventory),id);
+    story.apply({[tipFlag(id)]:true});
+    assert.notEqual(nextSmashTip(s,story,inventory),id);
+  };
+  take("move");
+  assert.ok(!nextSmashTip(s,story));
+  take("pack",true);
+  s.enemies=[{x:p.x+4,y:p.y,hp:1}];
+  take("attack");
+  s.enemies[0].mode="attack";
+  take("defense");
+  s.enemies.push({...s.enemies[0]});
+  take("special");
+  s.enemies=[];
+  p.hp--;take("heal");
+  p.loadout.fill--;take("craft");
+  p.loadout.drink="ipa";take("modes");
+  story.apply({smash_deaths:1});take("retry");
+  story.apply({tab:true});take("puzzles");
+  function enter(label){
+    const [a,b,c,d]=s.room.plan.chambers.find(t=>t.label===label).rect;
+    p.x=(a+c)/2;p.y=(b+d)/2;
+  }
+  enter("Boiler");take("gates");take("job");
+  s.room=rooms.smash_rail;
+  enter("Canteen");take("upgrade");
+  assert.ok(!nextSmashTip(s,story));
 });

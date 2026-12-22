@@ -20,6 +20,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
         ...(o.compass !== undefined ? [{ id: "compass", label: `Compass: ${onOff(o.compass)}` }] : []),
+        ...(smash && o.tips !== undefined ? [{id:"tips",label:`In-game tutorials: ${onOff(o.tips)}`}] : []),
         { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }];
     })(),
     party: [{id:"back", label:"Back"}],

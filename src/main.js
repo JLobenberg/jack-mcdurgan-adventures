@@ -1,3 +1,5 @@
+import { tutorialPreference, nextSmashTip, tipFlag } from "./story/smashTips.js";
+import { createSmashRoute } from "./story/smashCompass.js";
 import {createSmashIntro} from "./ui/smashIntro.js";
 import {jobStep} from "./data/world/smashJobs.js";
 import { returnDirection, suppressReturn } from "./input/landing.js";
@@ -373,7 +375,9 @@ const guide = originalStory && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
-const compass = storyRun && objective ? createObjectiveCompass(stageEl, world, room, story, objective) : null;
+const tips = smash ? tutorialPreference(window) : null;
+const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,createSmashRoute(room,story)) :
+  storyRun && objective ? createObjectiveCompass(stageEl, world, room, story, objective) : null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let celebrated = story.get("dry_done"), rumbleTime = 0;
@@ -409,7 +413,7 @@ function updateJournalProgress() {
       if(smash){
         const job=room.plan.job;
         if(job.index===0 && !story.get("smash_round")){
-          hud.journalNotice("Walk up to "+room.npcs[0].name+" with "+(padMode?"the left stick":"the arrows")+". Press "+talkKey()+" to hear the job and choose a free drink.",12000);
+          hud.journalNotice("Meet "+room.npcs[0].name+" for a free drink and a note from Nell.",6500);
         }else hud.journalNotice(job.title+" · "+jobStep(room,story)+" · Journal "+shortcut,6500);
       }else hud.journalNotice("Journal for the next step · " + shortcut,2600);
     }
@@ -493,7 +497,7 @@ function interact(choice, space = false) {
         clearActions();
         saveNow();
         testJournalIntro = true;
-        smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode);
+        showSmashCard("story");
       }
     }
     return;
@@ -817,10 +821,11 @@ function flash(text, ms = 2500) {
 }
 
 function getOptions() {
-  return { compass: compass?.enabled, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
+  return { tips:!!tips?.enabled, compass: compass?.enabled, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
 }
 function toggleOption(action) {
-  if (action === "compass") compass?.toggle();
+  if (action === "tips") tips.set(!tips.enabled);
+  else if (action === "compass") compass?.toggle();
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
   else if (action === "display") renderer.toggleDisplayMode();
@@ -1191,7 +1196,26 @@ if(smash && newGame){
   gamepad.poll(0);
   setInputMode(gamepad.connected);
 }
-let smashIntro = null;
+let smashIntro = null, nextTipAt = 0;
+function showSmashCard(topic){
+  smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode,topic,tips);
+  if(topic!=="ask" && topic!=="story"){
+    story.apply({[tipFlag(topic)]:true});
+    nextTipAt = state.tick + 240;
+    saveNow();
+  }
+}
+if(smash && newGame && tips.enabled===null)showSmashCard("ask");
+function checkSmashTips(){
+  if(!tips?.enabled || smashIntro?.open || !started || pauseOpen || dialogue.isOpen ||
+    journal.open || leaving || document.hidden || state.player.defeated)return;
+  if(!invOpen && state.tick<nextTipAt)return;
+  const topic=nextSmashTip(state,story,invOpen);
+  if(topic){
+    clearActions();
+    showSmashCard(topic);
+  }
+}
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
 const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {
@@ -1549,6 +1573,7 @@ function frame(now) {
     }
     aimMark.hidden = !aiming;
   }
+  if(smash)checkSmashTips();
   updateJournalProgress();
   journal.update();
   if (started) {
@@ -1584,7 +1609,7 @@ function frame(now) {
   dialogueInput.rendered(page.choices);
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
-  music.update(frameSeconds);
+  music.update(frameSeconds, pauseOpen ? 0.5 : 1);
   const snap = snapshot(state);
   if (room.returnToSender) {
     snap.letterStations = state.interactables;

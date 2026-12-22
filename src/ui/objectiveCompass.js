@@ -3,11 +3,12 @@ import { objectiveCue } from "../story/ledgerCompass.js";
 const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
-export function createObjectiveCompass(stage, rooms, room, story, objective) {
+export function createObjectiveCompass(stage, rooms, room, story, objective, route) {
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
   root.id = "ledger-compass";
   root.hidden = true;
+  if (route) root.classList.add("smash-route");
   root.setAttribute("role", "img");
   const needle = doc.createElement("i");
   const label = doc.createElement("span");
@@ -26,11 +27,14 @@ export function createObjectiveCompass(stage, rooms, room, story, objective) {
       try { storage?.setItem(preference, enabled ? "on" : "off"); } catch { /* optional */ }
     },
     draw(player, obscured) {
-      if (version !== story.version) {
+      if (route || version !== story.version) {
         version = story.version;
-        cue = objectiveCue(rooms, room, story, objective(false));
-        if (!cue) root.removeAttribute("aria-label");
-        label.textContent = cue?.label || "";
+        const updated = route ? route(player) : objectiveCue(rooms, room, story, objective(false));
+        if (updated !== cue) {
+          cue = updated;
+          if (!cue) root.removeAttribute("aria-label");
+          label.textContent = cue?.label || "";
+        }
       }
       root.hidden = !enabled || !cue || obscured || player.defeated;
       if (root.hidden) return;
