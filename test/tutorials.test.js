@@ -373,7 +373,7 @@ test("the cellar mechanism reference remains in the journal without covering the
   }
 });
 
-import { smashLessons } from "../src/data/smashLessons.js";
+import { smashLessons, landingLines, smashHint } from "../src/data/smashLessons.js";
 import { smashRegistry } from "../src/data/world/smashRun.js";
 import { fighters } from "../src/data/smashFighters.js";
 import { equipFighter } from "../src/sim/smashCombat.js";
@@ -416,7 +416,7 @@ test("Combat lessons identify both the Tankard and the correct button for the ac
   }
 });
 
-import { nextSmashTip, tipFlag, tutorialPreference } from "../src/story/smashTips.js";
+import { landingGuide, nextSmashTip, tipFlag, tutorialPreference } from "../src/story/smashTips.js";
 import { createLoadout } from "../src/sim/loadout.js";
 
 test("Smash remembers No across tabs and runs until explicitly changed",()=>{
@@ -432,28 +432,50 @@ test("Smash remembers No across tabs and runs until explicitly changed",()=>{
   assert.equal(tutorialPreference(blocked).enabled,false);
 });
 
-test("each Smash lesson waits for its situation and fires once per run",()=>{
+test("Landing guide groups only unseen controls and the current fighter’s special",()=>{
+  const story=createStory(), learned=new Set(), profile={has:id=>learned.has(id)};
+  const pages=f=>landingGuide(story,profile,f);
+  const [combat,kit]=pages(fighters[0]);
+  assert.deepEqual(combat.ids,["move","attack","defense"]);
+  assert.deepEqual(kit.ids,["modes","pack","craft","special"]);
+  for(const pad of [true,false]){
+    const [move,attack,defense,modes,pack,craft,special]=landingLines([...combat.ids,...kit.ids],fighters[0],pad);
+    assert.match(move,pad?/D-pad.*A/:/Arrows.*E/);
+    assert.match(attack,pad?/X .*RB.*hold.*D-pad/:/Z .*X.*hold.*arrows/);
+    assert.match(defense,pad?/LB .*B dodges/:/Shift .*Space dodges/);
+    assert.match(modes,pad?/Y cycles/:/Q cycles/);
+    assert.match(pack,pad?/RS.*Weapons.*RB swaps.*A twice/s:/I.*Weapons.*V swaps.*Enter twice/s);
+    assert.match(craft,pad?/LT .*Hops.*Water/:/R .*Hops.*Water/);
+    assert.match(special,pad?/RT .*Foam.*two charges/:/C .*Foam.*two charges/);
+  }
+  learned.add("attack");
+  assert.deepEqual(pages(fighters[0])[0].ids,["move","defense"]);
+  for(const id of [...combat.ids,...kit.ids])learned.add(lessonKey(id,fighters[0]));
+  assert.deepEqual(pages(fighters[0]),[]);
+  assert.deepEqual(pages(fighters[1]).map(page=>page.ids),[["special"]]);
+});
+
+test("Smash hints wait for safety, recheck context and fire once per run",()=>{
   const rooms=smashRegistry(320,fighters[0]), s=createState(rooms.smash),p=s.player,story=createStory();
-  p.loadout=createLoadout(3);
   s.enemies=[];
-  const take=(id,inventory=false)=>{
-    assert.equal(nextSmashTip(s,story,inventory),id);
+  const take=id=>{
+    assert.equal(nextSmashTip(s,story),id);
+    assert.ok(smashHint(id,true) && smashHint(id,false));
     story.apply({[tipFlag(id)]:true});
-    assert.notEqual(nextSmashTip(s,story,inventory),id);
+    assert.notEqual(nextSmashTip(s,story),id);
   };
-  take("move");
   assert.ok(!nextSmashTip(s,story));
-  take("pack",true);
+  p.hp--;
   s.enemies=[{x:p.x+4,y:p.y,hp:1}];
-  take("attack");
-  s.enemies[0].mode="attack";
-  take("defense");
-  s.enemies.push({...s.enemies[0]});
-  take("special");
+  assert.ok(!nextSmashTip(s,story));
   s.enemies=[];
+  s.projectiles.push({});
+  assert.ok(!nextSmashTip(s,story));
+  s.projectiles=[];
+  assert.ok(!nextSmashTip(s,story,{has:id=>id==="heal"}));
+  p.hp++;
+  assert.ok(!nextSmashTip(s,story));
   p.hp--;take("heal");
-  p.loadout.fill--;take("craft");
-  p.loadout.drink="ipa";take("modes");
   story.apply({smash_deaths:1});take("retry");
   story.apply({tab:true});take("puzzles");
   function enter(label){
@@ -486,7 +508,7 @@ test("named profiles retain learned tips independently of seed, run and fighter"
   const tip=seed=>{
     const state=createState(smashRegistry(seed,fighters[1]).smash);
     state.player.loadout=createLoadout(3);
-    return nextSmashTip(state,createStory(),false,open(),fighters[1]);
+    return landingGuide(createStory(state.room.initial),open(),fighters[1])[0].ids[0];
   };
   assert.notEqual(tip(320),"move");
   open().select("Seán");

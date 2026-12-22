@@ -1,5 +1,4 @@
 import { insideRect } from "../sim/freight.js";
-import { capacity } from "../sim/loadout.js";
 
 const activeKey="jack.smash.player";
 export const playerName=value=>Array.from(String(value||"").normalize("NFC").replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,"").trim().replace(/\s+/g," ")).slice(0,20).join("");
@@ -52,22 +51,27 @@ export const lessonKey=(id,fighter)=>id==="special"?id+"-"+fighter.id:id;
 
 export const tipFlag=id=>"smash_tip_"+id;
 
-// Check current conditions again after dismissing a card. Never queue a stale
-// combat lesson behind a menu or carry it into the next encounter.
-export function nextSmashTip(state,story,inventory=false,profile,fighter){
+const opening = [
+  {title:"Combat basics", item:"oak_stave", ids:["move","attack","defense"]},
+  {title:"Brew kit & weapons", item:"hops", ids:["modes","pack","craft","special"]}
+];
+
+export function landingGuide(story,profile,fighter){
+  return opening.map(page=>({...page, ids:page.ids.filter(id=>
+    !story.get(tipFlag(id)) && !profile.has(lessonKey(id,fighter))
+  )})).filter(page=>page.ids.length);
+}
+
+// Re-evaluate after combat or a menu rather than queuing stale hints.
+export function nextSmashTip(state,story,profile){
   const p=state.player, room=state.room;
-  const needs=id=>!story.get(tipFlag(id)) && !profile?.has(lessonKey(id,fighter));
-  if(p.defeated)return;
-  if(inventory)return needs("pack")?"pack":null;
+  if(p.defeated || p.attack || p.dodge || state.projectiles.length ||
+    state.hazards.some(h=>Math.hypot(p.x-h.x,p.y-h.y)<6) ||
+    state.enemies.some(e=>e.hp>0 && !e.disabled &&
+      (e.mode==="attack" || Math.hypot(p.x-e.x,p.y-e.y)<(e.mode==="chase"?10:6))))return;
+  const needs=id=>!story.get(tipFlag(id)) && !profile?.has(id);
   if(needs("retry") && story.get("smash_deaths"))return "retry";
-  if(needs("move") && room.id==="smash" && !story.get("smash_round") && state.tick<60)return "move";
   if(needs("heal") && p.hp<p.maxHp)return "heal";
-  const near=state.enemies.filter(e=>e.hp>0 && !e.disabled && Math.hypot(p.x-e.x,p.y-e.y)<6);
-  if(near.length && needs("attack"))return "attack";
-  if(needs("defense") && near.some(e=>e.mode==="attack" || Math.hypot(p.x-e.x,p.y-e.y)<2.5))return "defense";
-  if(needs("special") && p.loadout.fill>=2 && (near.length>=2 || near.some(e=>e.boss)))return "special";
-  if(needs("craft") && p.loadout.fill<capacity(p.loadout))return "craft";
-  if(needs("modes") && (p.loadout.drink!=="lager" || near.some(e=>e.kind==="shambler")))return "modes";
   const here=room.plan.chambers.find(c=>insideRect(p,c.rect))?.label;
   if(needs("gates") && ["Boiler","Hook","Wheel","Twin Gate","Tramway","Bog","Railyard"].includes(here))return "gates";
   if(needs("puzzles") && (story.get("smash_crack") || story.get("tab") || ["Reserve","Fairy Ring","Siding"].includes(here)))return "puzzles";

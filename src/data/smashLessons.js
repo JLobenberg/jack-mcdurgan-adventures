@@ -27,7 +27,7 @@ export function smashLessons(fighter, job, device) {
     "Press " + key("M", "Start") + " for the menu. New Dungeon starts a fresh run. Review any of these lessons under Tutorials in your Journal.");
   add("attack", "combat", "Smack and Blast", "oak_stave",
     tankardTip(pad) + " Let the swing finish before attacking again.",
-    "Press " + key("X", "RB") + " to fire a Beer Blast from a distance. Shots cost no beer. Watch the Blast bar for your next shot.");
+    "Press " + key("X", "RB") + " to fire a Beer Blast from a distance. Hold to aim, pick a target with the " + key("arrows","D-pad") + " and release. Shots cost no beer. Watch the Blast bar for your next shot.");
   add("defense", "combat", "Block and dodge", "iron_band",
     "Face the attacker and hold " + key("Shift", "LB") + " to block. Release it between blows to recover guard before it breaks.",
     "Press " + key("Space", "B") + " to dodge. When the Warden marks the floor, move off the seal before the impact.");
@@ -36,7 +36,7 @@ export function smashLessons(fighter, job, device) {
     "Look for a spring in the Canteen to restore your hearts. Check the lunchbox for a pretzel and a refill.");
   add("pack", "pack", "Using the backpack", "hops",
     "In the backpack, press " + confirm + " to pick an item. Confirm it again to use it. Press " + back + " to clear your pick or back out.",
-    "To combine items, pick an ingredient, then select a blue partner. Choose a recipe if more than one matches.");
+    "To combine items, pick an ingredient, then select a blue partner. Choose a recipe if more than one matches. Move up to Weapons and press " + confirm + " to open it. Select a vessel and press " + confirm + " to equip it. " + key("V","RB") + " swaps the Stein and Decanter.");
   add("craft", "craft", "Recipes and refills", "fresh_foam_refill",
     "Combine Hops and Water for a Fresh Foam Refill. Use it to restore two mug charges. If you find a Yeast Clump, combine it with Water to bake two pretzels.",
     "For a quick top-up, press " + key("R", "LT") + " with Hops and Water. It costs one of each and restores two charges directly.");
@@ -50,4 +50,29 @@ export function smashLessons(fighter, job, device) {
     fighter.name + " · " + fighter.detail,
     "Press " + key("C", "RT") + " for " + fighter.skill + " when enemies close in. It costs two charges. Wait for the ability to recharge before using it again.");
   return pages;
+}
+
+export function landingLines(ids,fighter,pad){
+  const key=(keys,button)=>pad?button:keys;
+  const lines={
+    move:key("Arrows","Left stick or D-pad")+" to move. Face someone and press "+key("E","A")+" to talk.",
+    attack:key("Z","X")+" swings your Tankard. Tap "+key("X","RB")+" for a free Beer Blast or hold to aim, choose with "+key("arrows","the D-pad")+" and release.",
+    defense:"Face danger and hold "+key("Shift","LB")+" to block. "+key("Space","B")+" dodges.",
+    modes:key("Q","Y")+" cycles drinks. Your toast bonus lasts all run.",
+    pack:"Backpack ("+key("I","RS")+") · Go up to Weapons to equip a vessel. "+key("V","RB")+" swaps Stein and Decanter.\n"+key("Enter","A")+" twice uses an item. Pick an ingredient and a blue partner to craft.",
+    craft:"Low on beer? "+key("R","LT")+" refills two charges with 1 Hops + 1 Water.",
+    special:key("C","RT")+" · "+fighter.skill+" costs two charges."
+  };
+  return ids.map(id=>lines[id]);
+}
+
+export function smashHint(id,pad){
+  return {
+    job:"Follow the compass to your job. "+(pad?"View":"Tab")+" opens the Journal and floor map.",
+    heal:"Low on hearts? Open the Backpack ("+(pad?"RS":"I")+") and press "+(pad?"A":"Enter")+" twice on a Pub Pretzel.",
+    gates:"Watch for hissing pipes and check nearby levers.",
+    puzzles:"Look for clues nearby. Try reading the signs and notes.",
+    upgrade:"Spend eight coins at the Canteen for a Blast or guard upgrade.",
+    retry:"You kept your job and discoveries. New Dungeon starts over."
+  }[id];
 }

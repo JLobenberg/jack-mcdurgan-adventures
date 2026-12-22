@@ -116,6 +116,7 @@ export function createHud(stage) {
       clearTimeout(sayTimer);
       sayTimer = setTimeout(() => say.classList.remove("show"), ms);
     },
+    get showingNotice() { return journalNotice.classList.contains("show"); },
     journalNotice(text, ms) {
       journalNotice.textContent = text;
       journalNotice.classList.add("show");

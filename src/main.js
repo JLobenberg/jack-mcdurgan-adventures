@@ -1,4 +1,5 @@
-import { tutorialPreference, nextSmashTip, tipFlag, lessonKey } from "./story/smashTips.js";
+import { smashHint } from "./data/smashLessons.js";
+import { tutorialPreference, landingGuide, nextSmashTip, tipFlag, lessonKey } from "./story/smashTips.js";
 import { createSmashRoute } from "./story/smashCompass.js";
 import {createSmashIntro} from "./ui/smashIntro.js";
 import {jobStep} from "./data/world/smashJobs.js";
@@ -856,7 +857,10 @@ function getOptions() {
   return { tips:!!tips?.enabled, compass: compass?.enabled, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
 }
 function toggleOption(action) {
-  if (action === "tips") tips.set(!tips.enabled);
+  if (action === "tips") {
+    tips.set(!tips.enabled);
+    if(tips.enabled && story.get("smash_skip_tips"))story.apply({smash_skip_tips:false});
+  }
   else if (action === "compass") compass?.toggle();
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
@@ -1239,23 +1243,33 @@ if(smash && newGame){
   setInputMode(gamepad.connected);
 }
 let smashIntro = null, nextTipAt = 0;
+let openingPending = smash && newGame;
 function showSmashCard(topic){
-  smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode,topic,tips,()=>tips.learn(lessonKey(topic,fighter)));
-  if(topic!=="ask" && topic!=="story"){
-    story.apply({[tipFlag(topic)]:true});
-    nextTipAt = state.tick + 240;
+  smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode,topic,tips,ids=>{
+    for(const id of ids)tips.learn(lessonKey(id,fighter));
+  },()=>{
+    story.apply({smash_skip_tips:true});
     saveNow();
-  }
+  });
 }
 if(smash && newGame && tips.enabled===null)showSmashCard("ask");
 function checkSmashTips(){
-  if(!tips?.enabled || smashIntro?.open || !started || pauseOpen || dialogue.isOpen ||
-    journal.open || leaving || document.hidden || state.player.defeated)return;
-  if(!invOpen && state.tick<nextTipAt)return;
-  const topic=nextSmashTip(state,story,invOpen,tips,fighter);
-  if(topic){
-    clearActions();
-    showSmashCard(topic);
+  if(pausedForUI() || state.player.defeated)return;
+  // Only at spawn, before the host. No lessons interrupt a resumed run.
+  if(openingPending){
+    openingPending=false;
+    if(tips.enabled){
+      const guide=landingGuide(story,tips,fighter);
+      if(guide.length){clearActions();showSmashCard(guide);return;}
+    }
+  }
+  if(!tips.enabled || story.get("smash_skip_tips") || state.tick<nextTipAt || shoot.active || hud.speaking || hud.showingNotice)return;
+  const id=nextSmashTip(state,story,tips);
+  if(id){
+    hud.journalNotice(smashHint(id,padMode),5000);
+    story.apply({[tipFlag(id)]:true});
+    nextTipAt=state.tick+720;
+    saveNow();
   }
 }
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
@@ -1630,8 +1644,8 @@ function frame(now) {
     }
     setHidden(aimMark, !aiming);
   }
-  if(smash)checkSmashTips();
   updateJournalProgress();
+  if(smash)checkSmashTips();
   journal.update();
   if (started) {
     const blocked = smashIntro?.open || !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;

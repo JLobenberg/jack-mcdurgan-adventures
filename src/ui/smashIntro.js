@@ -1,11 +1,12 @@
 import { smashBackstory } from "../data/smashTalk.js";
-import { smashLessons } from "../data/smashLessons.js";
+import { landingLines } from "../data/smashLessons.js";
 import { portrait } from "../data/smashFighters.js";
 import { lessonIcon } from "./tutorialView.js";
 
 // Only one card at a time. The story card is independent of the tip preference.
-export function createSmashIntro(stage, fighter, job, pad, topic, preference, learned) {
+export function createSmashIntro(stage, fighter, job, pad, topic, preference, learned, skipRun) {
   const asking=topic==="ask", note=topic==="story";
+  let page=0;
   const panel=document.createElement("section");
   panel.id="smash-intro";
   panel.setAttribute("role","dialog");
@@ -30,24 +31,25 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference, le
     return button;
   }
   const primary=add("nav",asking?"yes":"next",asking?"Yes":note?"Continue":"Got it");
-  const secondary=asking?add("nav","no","No"):note?null:add("nav","skip","Skip this tutorial");
+  const secondary=asking?add("nav","no","No"):note?null:add("nav","skip","Skip this run");
   const disable=!asking && !note && add("footer","all","Skip all tutorials");
   let selected=primary, open=true;
   function draw(){
     let title, lines, item;
     if(asking){
       title="Would you like in-game tutorials?";
-      lines=["Choose Got it to learn a tip for good or skip it for this run. We’ll remember your choice for future runs. Change it anytime in Pause."];
+      lines=["Start with a short guide, then get quiet hints as you explore. Choose Got it to remember a page. Change tutorials anytime in Pause."];
     }else if(note){
       title=job.title;
       lines=smashBackstory(job,fighter);
     }else{
-      ({title,lines,item}=smashLessons(fighter,job,pad?"pad":"keys").find(t=>t.id===topic));
+      ({title,item}=topic[page]);
+      lines=landingLines(topic[page].ids,fighter,pad);
     }
-    find("header span").textContent=asking?"Before you start":note?"A note from Nell":"Field guide";
+    find("header span").textContent=asking?"Before you start":note?"A note from Nell":"Field guide · "+(page+1)+" / "+topic.length;
     find("h2").textContent=title;
-    find("p").textContent=lines.join("\n\n");
-    find(".emblem").innerHTML=!item || topic==="special"?'<img alt="" src="'+portrait(fighter)+'">':lessonIcon(item);
+    find("p").textContent=lines.join(asking || note?"\n\n":"\n");
+    find(".emblem").innerHTML=!item?'<img alt="" src="'+portrait(fighter)+'">':lessonIcon(item);
     for(const button of [primary,secondary].filter(Boolean)){
       button.classList.toggle("chosen",button===selected);
       const k=button.querySelector("kbd");
@@ -67,7 +69,11 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference, le
     if(action==="confirm")action=selected.dataset.action;
     if(asking && !["yes","no"].includes(action))return;
     if(asking || action==="all")preference.set(action==="yes");
-    if(action==="next" && !note)learned();
+    if(action==="next" && !note){
+      learned(topic[page].ids);
+      if(++page<topic.length){draw();return;}
+    }
+    if(action==="skip" && !note)skipRun();
     open=false;
     window.removeEventListener("keydown",key,true);
     panel.remove();
