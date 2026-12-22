@@ -1,3 +1,4 @@
+import {greetRegular} from "../smashTalk.js";
 import {installSmashJob} from "./smashJobs.js";
 import {addSidePuzzle,addCanteen} from "./smashExtras.js";
 import { dungeonSmash } from "./dungeonSmash.js";
@@ -210,7 +211,7 @@ function lowerFloor(seed,depth,guests) {
 export function smashRegistry(seed,fighter) {
   const roll=random(seed^0xcebaddad);
   const guests=shuffle(regulars,roll);
-  const first=dungeonSmash(seed);
+  const first=dungeonSmash(seed,fighter?.name);
   first.interactables.find(i=>i.id==="smash_done").device.message="Tab settled! Take the stairs on the right to the Foundry.";
   first.name="I · Twin Cellars";
   // The Smash kit already owns every mug. Exchange redundant parts for provisions.
@@ -239,19 +240,13 @@ export function smashRegistry(seed,fighter) {
     }
     for(const d of r.interactables)if(d.id===plan.survey || d.id==="uw_survey"){
       d.prompt="read the survey notes";
-      d.device.message=r===first?"Map as you go. Find Nell’s apron past the cracked wall. Read your tab.":"Gold marks loot. Clear Stores for 8 coins. Spend them on a fitting in the Canteen.";
+      d.device.message=r===first?"Map as you go. Find your apron past the cracked wall. Read your tab.":"Gold marks loot. Clear Stores for 8 coins. Spend them on a fitting in the Canteen.";
     }
     for(const rule of r.rules)if(rule.flag==="uw_twin")rule.message="Twin Gate open · Head north from the central hall";
   }
   if(fighter) for(const r of floors){
     r.fighter=fighter;
-    for(const npc of r.npcs){
-      const variants=r.conversations[npc.id].variants;
-      const reply={speaker:fighter.name,text:fighter.replies[npc.id.slice(7)]};
-      // The opening exchange includes the round. Leave repeat visits short.
-      if(variants[0].lines)variants[0].lines.splice(1,0,reply);
-      else variants[0].cycle[0].push(reply);
-    }
+    for(const npc of r.npcs) greetRegular(r,npc,fighter,r===first && npc===first.npcs[0]);
   }
   return Object.fromEntries(floors.map(r=>[r.id,r]));
 }

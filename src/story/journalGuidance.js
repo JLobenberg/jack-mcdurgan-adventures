@@ -1,3 +1,4 @@
+import { tankardTip } from "../data/tutorials.js";
 import {jobStep} from "../data/world/smashJobs.js";
 // Derive the displayed next step without adding quest flags or changing
 // saves. Notices compare actual content rather than arbitrary story edits.
@@ -14,7 +15,7 @@ export function testJournalGoal({room,story,kind,complete=false,padMode=false}) 
     const ranged = padMode ? "RB" : "X";
     return {test:true,title:"4-Axis Combat",
       text:`Every vessel can aim. Tap ${ranged} to shoot toward the target you face; hold ${ranged} to aim, use ${padMode ? "the D-pad" : "the arrow keys"} to change target, then release.`,
-      task:`Move in eight directions. ${padMode ? "X smacks · LB blocks · B dodges · RT uses Foam Splash." : "Z smacks · Shift blocks · Space dodges · C uses Foam Splash."}`};
+      task:`Move in eight directions. ${tankardTip(padMode)} ${padMode ? "LB blocks · B dodges · RT uses Foam Splash." : "Shift blocks · Space dodges · C uses Foam Splash."}`};
   }
   if (kind === "pilot") {
     const fork=room.id==="wild_fork";
@@ -22,7 +23,7 @@ export function testJournalGoal({room,story,kind,complete=false,padMode=false}) 
       text:complete ? "Test clear. Retry from the pause menu to start another bout." :
         fork ? "Clear the eastern ruins. Read the Brewhand’s windup, then block or dodge and counter." :
           "Fight the Brewhand. A planted windup carries through a hit; block or dodge and counter.",
-      task:padMode ? "X smacks · LB blocks · B dodges." : "Z smacks · Shift blocks · Space dodges.",complete};
+      task:tankardTip(padMode)+(padMode ? " LB blocks · B dodges." : " Shift blocks · Space dodges."),complete};
   }
   if (kind === "brewery") return {test:true,title:"Brewery Combat Test",
     text:story.get("brewery_test_cleared") ? "The north gate is open. Walk through it for the debrief." : "Clear the brewery and its reinforcement waves to open the north gate."};

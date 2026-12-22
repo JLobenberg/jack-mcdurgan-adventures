@@ -19,7 +19,7 @@ export function eligibleExchanges(room, story) {
 
 const route = [
   ["chicken", "dry_arrival", "Find civilization."],
-  ["co_first", "dry_arrival", "Defend yourself! Smack or dodge the chicken."],
+  ["co_first", "dry_arrival", "Smash the chicken with your Tankard or dodge its peck."],
   ["affliction", "dry_arrival", "Meet the stranger by the bushes east of the bend."],
   ["walk", "dry_crossing", "Follow the north road to Schnitzelfritz."],
   ["assist", "dry_crossing", "Clear the road with Melvin."],

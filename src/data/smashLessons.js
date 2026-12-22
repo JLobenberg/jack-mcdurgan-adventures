@@ -1,3 +1,4 @@
+import { tankardTip } from "./tutorials.js";
 // Each pair is a short lesson. The journal reads the same text and bindings.
 export function smashLessons(fighter, job, device) {
   const pad = device === "pad";
@@ -11,9 +12,9 @@ export function smashLessons(fighter, job, device) {
 
   add("move", "movement", "Getting around", "master_tap_key",
     "Move with the " + key("arrow keys", "left stick or D-pad") + ". Face a person, chest or lever and press " + use + " when the prompt appears.",
-    "Talk to the regular on the first landing for a free round. Choose cider for speed or stout for extra guard. The bonus lasts all run.");
+    "Your first round lasts the whole run. Cider makes you faster. Stout gives you extra guard. Talk to other regulars along the way.");
   add("job", "movement", job.title, "mason_ledger",
-    job.brief + " " + job.goal,
+    job.goal,
     "Press " + journal + " for your Journal. Check Quests for your next task and Floor map for explored rooms. A yellow dot marks a job you’ve discovered.");
   add("gates", "movement", "Gates and traps", "uw_regulator_key",
     "Release the Hook in the west and the Wheel in the east. Cross the Twin Gate, beat the Warden and finish your job here to unlock the north chest.",
@@ -25,7 +26,7 @@ export function smashLessons(fighter, job, device) {
     "If you fall, choose Return to go back one room with full hearts. Your job, dungeon layout and discoveries stay the same.",
     "Press " + key("M", "Start") + " for the menu. New Dungeon starts a fresh run. Review any of these lessons under Tutorials in your Journal.");
   add("attack", "combat", "Smack and Blast", "oak_stave",
-    "Face a nearby enemy and press " + key("Z", "X") + " for a Tankard Smack. Let the swing finish before attacking again.",
+    tankardTip(pad) + " Let the swing finish before attacking again.",
     "Press " + key("X", "RB") + " to fire a Beer Blast from a distance. Shots cost no beer. Watch the Blast bar for your next shot.");
   add("defense", "combat", "Block and dodge", "iron_band",
     "Face the attacker and hold " + key("Shift", "LB") + " to block. Release it between blows to recover guard before it breaks.",

@@ -248,3 +248,8 @@
 #smash-intro footer {margin-top:1em; border-top:.1em solid #688168; padding-top:1em; color:#cce2cf}
 #smash-intro [data-action=all] {background:#78332b; border-color:#efa46c; font-weight:900}
 #smash-intro kbd {font:inherit; font-size:.86em; border:1px solid currentColor; padding:0 .28em; margin-left:.3em; border-radius:.2em}
+
+#smash-intro.briefing .steps, #smash-intro.briefing [data-action=back],
+#smash-intro.briefing [data-action=skip] {display:none}
+#smash-intro.briefing .lesson-body {margin:1.3em 0}
+#smash-intro.briefing p {white-space:pre-line}

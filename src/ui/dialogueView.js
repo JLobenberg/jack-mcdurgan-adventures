@@ -7,7 +7,7 @@ import { setPortrait } from "./portraits.js";
 // options.measure(string) -> width in picture px (only when the art skin is on). It lets long
 // speaker names shrink to fit the nameplate instead of being clipped. options.nameWidth is
 // the room inside the nameplate in picture px.
-export function createDialogueView(stage, { onAdvance, portraitFor, measure = null, nameWidth = 0, optionPad = 0 } = {}) {
+export function createDialogueView(stage, { onAdvance, portraitFor, hero, measure = null, nameWidth = 0, optionPad = 0 } = {}) {
   const box = document.createElement("div");
   box.id = "dialogue";
   box.innerHTML = '<div class="portrait" aria-hidden="true"><img alt=""></div><div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
@@ -43,7 +43,7 @@ export function createDialogueView(stage, { onAdvance, portraitFor, measure = nu
         else image.removeAttribute("src");
       }
       if (view.open) {
-        box.dataset.voice = view.speaker === "Jack" || view.speaker === "Jack McDurgan" ? "jack" : "other";
+        box.dataset.voice = (hero ? view.speaker === hero : view.speaker === "Jack" || view.speaker === "Jack McDurgan") ? "jack" : "other";
         nameText.textContent = view.speaker || "";
         const w = measure && view.speaker ? measure(view.speaker) : 0;
         nameText.style.transform = w > nameWidth && nameWidth > 0 ? `scale(${(nameWidth / w).toFixed(3)})` : "";

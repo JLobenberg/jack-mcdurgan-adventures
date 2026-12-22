@@ -1,3 +1,4 @@
+import { smashBackstory } from "../data/smashTalk.js";
 import { lessonCursor, smashLessons } from "../data/smashLessons.js";
 import { portrait } from "../data/smashFighters.js";
 import { lessonIcon } from "./tutorialView.js";
@@ -6,6 +7,7 @@ const keys = { Enter:"next", Space:"next", KeyE:"next", ArrowRight:"next", Arrow
 const buttons = { a:"next", lb:"back", b:"skip", start:"all" };
 
 export function createSmashIntro(stage, fighter, job, pad) {
+  let story = true;
   const pages = smashLessons(fighter, job, "keys");
   const controller = smashLessons(fighter, job, "pad");
   const cursor = lessonCursor(pages);
@@ -44,11 +46,24 @@ export function createSmashIntro(stage, fighter, job, pad) {
     back.disabled = !index && !step;
     const last = step+1===page.lines.length;
     next.querySelector("strong").textContent = last ? index+1===pages.length?"Play":"Next tutorial" : "Next";
+    panel.classList.toggle("briefing",story);
+    find("[data-action=skip]").disabled=story;
+    if(story){
+      find("header span").textContent="A note from Nell";
+      find("h2").textContent=job.title;
+      find("p").textContent=smashBackstory(job,fighter).join("\n\n");
+      find(".emblem").innerHTML='<img alt="" src="'+portrait(fighter)+'">';
+      next.querySelector("strong").textContent="Start tutorials";
+    }
     const labels = pad ? ["LB","B","A","Start"] : ["←","K","Enter","Esc"];
     panel.querySelectorAll("kbd").forEach((k,i)=>k.textContent=labels[i]);
   }
   function act(action){
     if(!cursor.open || !action)return;
+    if(story && action!=="all"){
+      if(action==="next"){story=false;draw();}
+      return;
+    }
     cursor.act(action);
     if(cursor.open)draw();
     else {

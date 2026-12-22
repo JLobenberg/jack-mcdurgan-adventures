@@ -8,17 +8,18 @@ export const categories = {
   drinks: "Drink modes and special abilities"
 };
 export const textFor = (step, device) => step[device] || step.keys;
+export const tankardTip = pad => "Press " + (pad ? "X" : "Z") + " to smash the enemy with your Tankard.";
 export const defense = {
-  keys: "Defend yourself! Z · Smack    Space · Dodge",
-  pad: "Defend yourself! X · Smack    B · Dodge"
+  keys: tankardTip(false) + " Press Space to dodge.",
+  pad: tankardTip(true) + " Press B to dodge."
 };
 
 // Each demonstration needs a confirmed contact or evasion in the opening encounter.
 export const drills = [
   {
     move: "attack", title: "Tankard Smack", target: "#abilities",
-    keys: "Jack stays put. Aim in eight directions with the arrows. Press Z when the chicken comes close.",
-    pad: "Jack stays put. Aim in eight directions with the left stick. Press X when the chicken comes close."
+    keys: "Face the chicken with the arrows. " + tankardTip(false),
+    pad: "Face the chicken with the left stick. " + tankardTip(true)
   },
   {
     move: "ranged", title: "Beer Blast", target: "#abilities",
@@ -57,7 +58,7 @@ function fieldLesson(id, category, title, room, steps) {
 const fieldLessons = [
   fieldLesson("wl_arrival","movement","Awakening","wild_halls",[
     ["wild_moved","Arrows to walk. Face an object and press E to inspect.","Move with LS. Face an object and press A to inspect."],
-    ["wild_broken","Face the middle barrel. Z swings your tankard. Walk over loot to collect it.","Face the middle barrel. X swings your tankard. Walk over loot to collect it."],
+    ["wild_broken","Face the middle barrel. Press Z to smash it with your Tankard. Walk over loot to collect it.","Face the middle barrel. Press X to smash it with your Tankard. Walk over loot to collect it."],
     ["wild_raised","Face the blow and hold Shift to guard.","Face the blow and hold LB to guard."],
     ["wild_dodged","Move and press Space to dodge. X fires Beer Blast.","Move and press B to dodge. RB fires Beer Blast."]
   ]),
@@ -67,10 +68,10 @@ const fieldLessons = [
     ["wild_stone", "Face the glowing stone and press E.", "Face the glowing stone and press A."]
   ]),
   fieldLesson("wild_swing", "combat", "Open a breach", "wild_pass", [
-    ["wild_broken", "Stand close, face the cask and press Z to swing your tankard.",
-      "Stand close, face the cask and press X to swing your tankard."],
-    ["wild_clear", "Face the sentry. X fires Beer Blast at range for free. Z hits up close.",
-      "Face the sentry. RB fires Beer Blast for free. X hits up close."]
+    ["wild_broken", "Stand close, face the cask and press Z to smash it with your Tankard.",
+      "Stand close, face the cask and press X to smash it with your Tankard."],
+    ["wild_clear", "Face the sentry. X fires Beer Blast at range for free. " + tankardTip(false),
+      "Face the sentry. RB fires Beer Blast for free. " + tankardTip(true)]
   ]),
   fieldLesson("wild_guarding", "combat", "Meet a blow", "wild_fork", [
     ["wild_raised", "Hold Shift to raise your mug. Face the blow. Release to recover guard.",

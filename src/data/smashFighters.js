@@ -26,7 +26,7 @@ export const fighters = [
     detail:"Poot scatters the crowd. Swing or dodge while the gas follows you.",
     quote:"They’ve issued a yellow wind warning for the whole of Clare.",
     replies:{
-      pickle:"That’s the last time I have the cabbage before Mass.",
+      pickle:"It was the cabbage. That’s the last time I have it before Mass.",
       crumbs:"Fly upwind, wee lad. Trust me on this.",
       cap:"If that fairy ring starts bubbling, I owe you an apology.",
       clank:"I can do the pipes. You’ll want the windows open.",
@@ -48,12 +48,12 @@ export const fighters = [
     detail:"Fast but fragile. Mix rolls a fiery blast, a wide stun or a healing brew.",
     quote:"It’s a small batch. The rest went through the roof in Sligo.",
     replies:{
-      pickle:"I’ve brewed a lovely red ale. It was green when I poured it.",
+      pickle:"Give it a minute. The rest of it was green when I poured it.",
       crumbs:"Fancy a job delivering samples? You’re quicker than the bus to Cork.",
       cap:"A pinch of that mushroom and I could see the Aran Islands from Athlone.",
       clank:"My last bottle whistled The Kesh Jig before the cork went.",
       moth:"Can you taste the heather? No? Try the other sleeve.",
-      goat:"I’ve a brew fit for a king. I’ve yet to find a willing king."
+      goat:"He’s gone home. Would Your Majesty care to try the first sip?"
     }}
 ];
 export const fighterById = id => fighters.find(f=>f.id===id) || fighters[0];

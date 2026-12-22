@@ -448,3 +448,42 @@ test("Layouts choose four repeatable jobs with reachable first tasks and sealed 
   }
   assert.deepEqual([...jobs].sort(),["bell","ransom","well","yeast"]);
 });
+
+import { fighters } from "../src/data/smashFighters.js";
+import { smashBackstory } from "../src/data/smashTalk.js";
+
+test("Each Smash fighter gets a matching first exchange, personal messages and four signed jobs",()=>{
+  for(const f of fighters){
+    const notes=new Set(),pairs=new Set();
+    for(const seed of [320,41,13,725]){
+      const world=smashRegistry(seed,f), first=world.smash, job=first.plan.job;
+      const text=smashBackstory(job,f).join(" ");
+      notes.add(job.id);
+      assert.ok(text.includes(f.name) && text.includes(job.goal) && text.includes("Nell"));
+      for(const id of ["tab","smash_apron","smash_done"]){
+        const obj=first.interactables.find(t=>t.id===id);
+        assert.ok(obj.prompt.includes(f.name));
+      }
+      for(const room of Object.values(world)){
+        if(f.id!=="jack"){
+          assert.doesNotMatch(JSON.stringify([room.interactables,room.conversations,room.exits,room.hints,room.bossReward]),/\bJack\b/);
+        }
+        for(const npc of room.npcs){
+          const story=createStory(), conversation=room.conversations[npc.id];
+          const {lines}=resolveConversation(conversation,story,0);
+          assert.ok(lines[0].startsWith(f.name+"! "));
+          assert.doesNotMatch(lines[0],/undefined/);
+          assert.equal(lines[1].speaker,f.name);
+          assert.equal(lines[1].text,f.replies[npc.id.slice(7)]);
+          pairs.add(npc.id);
+          story.apply({[npc.id]:true,smash_round:true});
+          const again=resolveConversation(conversation,story,1).lines;
+          assert.equal(again.length,1);
+          assert.equal(typeof again[0],"string");
+        }
+      }
+    }
+    assert.equal(notes.size,4);
+    assert.equal(pairs.size,6);
+  }
+});

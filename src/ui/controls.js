@@ -8,7 +8,7 @@ const bindings = [
   ["Leave optional dialogue", null, "B"],
   ["Dialogue choices", "Up / Down then Enter, or 1–4", "Up / Down then A"],
   ["Tankard check", "T", "Click left stick (LS)"],
-  ["Tankard Smack · eight directions", "Z", "X", "Combat"],
+  ["Tankard Smack · Smash the enemy with your Tankard", "Z", "X", "Combat"],
   ["Beer Blast (free shot)", "X", "RB"],
   ["Beer Blast · aim", "Hold X · arrows select · release to fire", "Hold RB · D-pad selects · release to fire"],
   ["Brewhand counter", "Block or dodge, then Z", "Block or dodge, then X"],

@@ -7,7 +7,7 @@ export const smashCampaign = {
 };
 
 // Keep the layout reproducible across reloads without storing a second copy of the floor.
-export function dungeonSmash(seed) {
+export function dungeonSmash(seed, hero="Jack") {
   let n=seed>>>0;
   function roll(limit) {
     n=(Math.imul(n,1664525)+1013904223)>>>0;
@@ -78,8 +78,8 @@ export function dungeonSmash(seed) {
   r.completeHint="The tab is settled. Explore the cellars or choose New Dungeon from Pause.";
   device("uw_survey",38,65,"desk","read the cellar survey",{message:"Floor map added to the Journal. Find the Hook west and the Wheel east."});
   const location={west0:"southwest room",entry:"landing",east0:"southeast room"}[entrance];
-  device("tab",46,65,"note","read Jack’s bar tab",{message:
-    "Jack, you owe me eleven pints. I hid your apron past the cracked south wall of the "+location+". — Nell"});
+  device("tab",46,65,"note","read " + hero + "’s bar tab",{message:
+    hero+", you owe me eleven pints. I hid your apron past the cracked south wall of the "+location+". — Nell"});
   gate("seam",sx+.5,78,3,1,"smash_crack","crack");
   r.targets.push({id:"seam",x:sx+.5,y:78,hp:1,radius:.85,breakFlag:"smash_crack",breakMessage:"A hidden cellar!"});
   r.interactables.push({id:"seam",x:sx+.5,y:78.5,w:3,d:1,hideWhen:"smash_crack",
@@ -87,9 +87,9 @@ export function dungeonSmash(seed) {
   const dir=seed%2?1:-1;
   r.blocks=[{id:"smash_cask",x:sx-dir*2,y:88,dx:dir,dy:0,steps:4}];
   r.plates=[{x:sx+dir*2,y:88,requires:"block",flag:"smash_plate"}];
-  device("smash_apron",sx+5*dir,85,"chest","recover Jack’s apron",{item:"cellar_apron",
+  device("smash_apron",sx+5*dir,85,"chest","recover " + hero + "’s apron",{item:"cellar_apron",
     when:{smash_plate:true},lockedMessage:"Push the cask along its rail onto the plate.",
-    message:"Jack’s apron · Maximum guard +1. Still smells of stout."});
+    message:hero + "’s apron · Maximum guard +1. Still smells of stout."});
   gate("twin",42,27,6,1,"uw_twin");
   r.rules.push({flag:"uw_twin",when:{uw_hook:true,uw_wheel:true},message:"Twin Gate open · Checkpoint at the north end of the central hall"});
   group("hall",["grunt",39,40],["brewhand",45,39],[pick(["swarmer","lobber","shambler"]),42,36]);
@@ -120,6 +120,6 @@ export function dungeonSmash(seed) {
   }
   group("vault",["guardian",42,13,{id:"smash_warden",boss:"warden",hp:20,sight:16,requires:"uw_twin"}]);
   r.bossReward={id:"smash_warden",flag:"smash_win",message:"Warden down · Claim the chest against the north wall."};
-  device("smash_done",42,6,"chest","settle Jack’s tab",{when:{smash_win:true},lockedMessage:"The Warden still holds the key.",message:"Paid in full. Keep the change!"});
+  device("smash_done",42,6,"chest","settle " + hero + "’s tab",{when:{smash_win:true},lockedMessage:"The Warden still holds the key.",message:"Paid in full. Keep the change!"});
   return finish();
 }

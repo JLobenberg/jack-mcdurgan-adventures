@@ -408,8 +408,9 @@ function updateJournalProgress() {
       testJournalIntro = false;
       if(smash){
         const job=room.plan.job;
-        const brief=job.index===0 ? job.brief+" " : "";
-        hud.journalNotice(job.title+" · "+brief+jobStep(room,story)+" · Journal "+shortcut,job.index===0?9500:6500);
+        if(job.index===0 && !story.get("smash_round")){
+          hud.journalNotice("Walk up to "+room.npcs[0].name+" with "+(padMode?"the left stick":"the arrows")+". Press "+talkKey()+" to hear the job and choose a free drink.",12000);
+        }else hud.journalNotice(job.title+" · "+jobStep(room,story)+" · Journal "+shortcut,6500);
       }else hud.journalNotice("Journal for the next step · " + shortcut,2600);
     }
   }
@@ -433,7 +434,7 @@ function updateAdventure(dt) {
 }
 const dialogueInput = createDialogueInput();
 const dialogueView = createDialogueView(stageEl, {
-  portraitFor, measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
+  hero:fighter?.name, portraitFor, measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
   onAdvance(index) {
     if (started && !pauseOpen && !journal.open && !invOpen && dialogue.isOpen &&
         (!dialogue.choosing || index !== undefined)) interact(index);
@@ -482,9 +483,19 @@ function interact(choice, space = false) {
   if(daybreak || leaving) return;
   if (dialogue.isOpen) {
     if (!dialogueInput.confirm(dialogue.choosing, choice !== undefined)) return;
+    const firstRound = smash && !story.get("smash_round");
     const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
-    if (r === "closed") { dialogueInput.closed(space); releaseNpcFacing(); }
+    if (r === "closed") {
+      dialogueInput.closed(space);
+      releaseNpcFacing();
+      if (firstRound && story.get("smash_round")) {
+        clearActions();
+        saveNow();
+        testJournalIntro = true;
+        smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode);
+      }
+    }
     return;
   }
   if (!dialogueInput.allowWorldPress() || state.player.defeated) return;
@@ -772,7 +783,7 @@ function updatePassageLine() {
       (e.mode === "chase" && Math.hypot(e.x-p.x,e.y-p.y) < 10)));
   const line = passageLine(state,story,busy || hud.speaking);
   if (busy || !passageLine.active()) hud.dismissRemark();
-  if (line) hud.say("Jack · " + line, Math.max(2800, line.length * 55), true);
+  if (line) hud.say((fighter?.name || "Jack")+" · " + line, Math.max(2800, line.length * 55), true);
 }
 let pendingExit = null; // a zone whose dialogue is playing; its `to` / `summary` happens when it ends
 function finishExit(z) {
@@ -1175,14 +1186,12 @@ function releaseShot(source, direction) {
     }
   });
 }
-window.addEventListener("keydown", () => setInputMode(false), true);
-// Read held buttons once so confirming a fighter cannot advance a lesson.
-const showSmashIntro = smash && newGame && room.id==="smash";
-if(showSmashIntro){
+// Don't carry the fighter confirmation into the host conversation.
+if(smash && newGame){
   gamepad.poll(0);
   setInputMode(gamepad.connected);
 }
-const smashIntro = showSmashIntro ? createSmashIntro(stageEl,fighter,room.plan.job,padMode) : null;
+let smashIntro = null;
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
 const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {

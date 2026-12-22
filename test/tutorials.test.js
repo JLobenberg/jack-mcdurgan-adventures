@@ -418,9 +418,27 @@ test("Every Smash floor lists the full guide for each fighter without touching c
       assert.equal(pages.at(-1).title,f.skill);
       assert.ok(pages.at(-1).lines[0].includes(f.name));
       assert.match(pad.at(-1).lines[1],/RT/);
-      assert.ok(pages.some(p=>p.lines.includes(floor.plan.job.brief+" "+floor.plan.job.goal)));
+      assert.ok(pages.some(p=>p.lines.includes(floor.plan.job.goal)));
       assert.deepEqual(guide.pages("keys",["health","pack"]).map(p=>p.id),["heal","pack"]);
       assert.deepEqual(story.snapshot(),before);
     }
+  }
+});
+
+import { defense, drills, tutorials } from "../src/data/tutorials.js";
+import { testJournalGoal } from "../src/story/journalGuidance.js";
+
+test("Combat lessons identify both the Tankard and the correct button for the active device",()=>{
+  const f=fighters[0],job=smashRegistry(41).smash.plan.job;
+  for(const [device,button] of [["pad","X"],["keys","Z"]]){
+    const padMode=device==="pad";
+    const expected="Press "+button+" to smash the enemy with your Tankard.";
+    const examples=[
+      defense[device], drills[0][device],
+      tutorials.find(t=>t.id==="wild_swing").steps.at(-1)[device],
+      smashLessons(f,job,device).find(p=>p.id==="attack").lines[0],
+      ...["pilot","aim"].map(kind=>testJournalGoal({room:{id:"test"},kind,padMode}).task)
+    ];
+    for(const text of examples)assert.ok(text.includes(expected),text);
   }
 });
