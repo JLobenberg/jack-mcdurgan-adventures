@@ -84,8 +84,9 @@ const params = new URLSearchParams(location.search);
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
-const rivals = campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
-const tasting = !!rivals && params.get("slice") === "taste";
+const rivals = campaign.id === "test4" ? await import("./data/test4.js") :
+  campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
+const tasting = campaign.id === "test3" && params.get("slice") === "taste";
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
@@ -99,7 +100,7 @@ const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
-const devStory = campaign.id === "test2" || campaign.id === "test3";
+const devStory = campaign.id === "test2" || !!rivals;
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !adventure && params.get("newgame") === "1";
@@ -115,7 +116,7 @@ if (newGame) {
 const permanent = newGame ? null : saves?.read();
 const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const route = adventure ? saves.route : campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
+const route = adventure ? saves.route : rivals ? LAST_ROUND : ORIGINAL;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
 const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
@@ -662,7 +663,7 @@ function goToRoom(to) {
   const enemies = checkpointBattle(state,nextStory,destination);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
-  // Only the two Dev stories save room arrivals to durable storage.
+  // Only the Dev stories save room arrivals to durable storage.
   if (devStory && saves && !saves.write(save) && !saves.isCurrent(save)) {
     flash(campaign.label + " checkpoint failed. Check browser storage.");
     return;

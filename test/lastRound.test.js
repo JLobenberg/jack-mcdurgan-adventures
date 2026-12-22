@@ -21,6 +21,8 @@ import {walkable} from "./walkable.js";
 import {findInteractable} from "../src/sim/interact.js";
 import {createMusic,startRegionMusic} from "../src/audio/music.js";
 import {PUB_MUSIC} from "../src/data/music.js";
+import * as test4 from "../src/data/test4.js";
+
 
 const campaign=campaignById("test3");
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
@@ -68,24 +70,44 @@ test("draft save, Continue and confirmed reset leave paused Adventure and legacy
 
 // Scenario test. Resolve fights by marking the authored enemies defeated,
 // then use the actual triggers, dialogue, puzzle controls and travel saves.
-test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint reloads",()=>{
-  const rooms=buildLastRound(), story=createStory(campaign.initial);
+test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint reloads",()=>playRound());
+test("Test 4 preserves the full route, supper and the optional table after Continue",()=>playRound(test4));
+
+function playRound(profile){
+  const campaignId=profile ? "test4" : "test3";
+  const routeCampaign=campaignById(campaignId);
+  const story=createStory(routeCampaign.initial);
+  const data=new Map();
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const saves=createSaveStore({campaign:campaignId,storage,remember:false});
+  const session=createSession(campaignId+".0",undefined,storage);
+  const goal=profile?.roundGoal ?? roundGoal;
+  let rooms=profile ? null : buildLastRound();
   let s,dialogue,company;
   function enter(id,raw){
+    if(profile){
+      if(raw){
+        assert.ok(saves.write(raw) && session.write(raw,null));
+        assert.deepEqual({...session.read().save,campaign:campaignId},saves.read());
+        raw=saves.read();
+      }
+      rooms=profile.buildWorld(raw,{},new Map());
+    }
     const room=rooms[id];
     s=createState(room,defs);
     if(raw) story.load(raw.story);
+    profile?.upgradeTest3Health(story,rooms,room,raw);
     setMugTier(s.player.loadout,story.get("mug_tier"));
     if(room.dungeon || room.mechanisms) installMechanisms(s,story);
     if(raw) restoreState(s,sanitizeSave(raw,room,5));
     restoreVictories(s,story);
     const conversations={...room.conversations};
     dialogue=createDialogue({story,conversations});
-    company=createCompany({state:s,story,conversations,dialogue,director,notify(){},
+    company=createCompany({state:s,story,conversations,dialogue,director:profile?.director ?? director,notify(){},
       stage:{cue(){},end(){},sound(){},pose(){},memory(){return true;},reveal(){}}});
     company.skipReveal();
     tick();
-    assert.ok(roundGoal(story,room).text);
+    assert.ok(goal(story,room).text);
     assert.ok(!s.player.loadout.ownedWeapons.includes("hopglass_decanter"));
   }
   function tick(){
@@ -123,7 +145,7 @@ test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint 
   function talk(id,flag){
     assert.ok(dialogue.open(id,interact(id).name));finish(flag);
   }
-  enter(campaign.start);
+  enter(routeCampaign.start);
   finish("co_wake");use("wild_broken");at(52,43);finish("wild_inscription");
   use("wl_hide_10","wl_handle",...Array(5).fill("wl_rail"),"wl_stone","wl_fire_east","wl_fire_south","wl_flame");
   travel("Down");use(...["vessel","flame","stone","echo"].map(k=>"wl_chime_"+k));
@@ -156,12 +178,17 @@ test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint 
   assert.ok(story.get("round_vessel"));travel("freight");travel("south");
   at(37,27);finish("co_brew");travel("north");talk("forest-shrine","round_offering");
   travel("south");travel("dry_tap");at(12,8);finish("co_supper");reload();
-  assert.match(roundGoal(story,s.room).title,/Complete/);
-  for(const q of roundGoal(story,s.room).sides) assert.equal(q.done,false);
+  if(profile){
+    assert.ok(rooms.dry_tap.conversations.tc3_bitter_table);
+    assert.ok(saves.read().story.flags.co_supper);
+    assert.deepEqual([...data.keys()].sort(),[saveKey("test4"),"jack.play.test4.0"]);
+  }
+  assert.match(goal(story,s.room).title,/Complete/);
+  for(const q of goal(story,s.room).sides) assert.equal(q.done,false);
   assert.ok(!story.get("round_tasting") && !story.get("round_missing"));
   assert.equal(s.party.length,2);
   assert.doesNotMatch(JSON.stringify(story.snapshot()),/nell_|track_nell|root_done|dock_trail/);
-});
+}
 
 test("draft village, woodland and lift landmarks have connected approaches",()=>{
   const rooms=buildLastRound();
@@ -290,4 +317,33 @@ test("Spring first gives a camp lead, then points east when both ingredients are
   assert.match(readTalk(d,"forest-shrine"),/logging cart/);
   assert.match(readTalk(d,"forest-load"),/East/);
   assert.ok(passageOpen(room.exits.find(e=>e.id==="east"),story));
+});
+
+test("Test 4 Continue and confirmed reset only touch their own durable and tab keys",()=>{
+  const data=new Map([[LAST_CAMPAIGN_KEY,"adventure"],["jack.play.test3.taste","practice"]]);
+  for(const id of ["adventure","adventure.2","adventure.3","test","test2","test3","smash"]){
+    data.set(saveKey(id),JSON.stringify({v:2,campaign:id,room:"dry_tap"}));
+    data.set("jack.play."+id+".0","other run");
+  }
+  const before=new Map(data);
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+  const saves=createSaveStore({campaign:"test4",storage,remember:false});
+  const session=createSession("test4.0",undefined,storage);
+  const menu=createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
+  const pick=(m,label)=>m.pick(m.view().items.indexOf(label));
+  function launch(m){
+    pick(m,"Development");pick(m,"Test Campaigns");
+    return pick(m,"Test Campaign 4");
+  }
+  assert.equal(launch(menu),"new:test4");
+  const save={v:2,room:"uw_2",story:{flags:{uw_seal:true}}};
+  assert.ok(saves.write(save) && session.write(save,null));
+  const again=createTitleMenu({campaigns:listSaves(CAMPAIGNS,storage),slotCampaign:"adventure"});
+  launch(again);
+  assert.equal(pick(again,"Continue"),"continue:test4");
+  pick(again,"New Game");
+  assert.equal(again.view().items[again.view().selected],"Keep my progress");
+  assert.equal(pick(again,"Erase and start over"),"erase:test4");
+  session.clear();saves.clear();
+  assert.deepEqual(data,before);
 });

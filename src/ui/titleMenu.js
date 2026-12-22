@@ -7,7 +7,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 // Explicit launch IDs keep menu placement independent of gameplay flags like
 // dungeon and sessionOnly. Register each Development launch here once.
 const DEV_GROUPS = [
-  { id: "test-campaigns", label: "Test Campaigns", launches: ["test", "test2", "test3"] },
+  { id: "test-campaigns", label: "Test Campaigns", launches: ["test", "test2", "test3", "test4"] },
   { id: "dungeons", label: "Dungeons", launches: [
     "labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"

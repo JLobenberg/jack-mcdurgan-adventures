@@ -97,7 +97,7 @@ function pickLabel(menu, label) {
 }
 
 const groups = {
-  "Test Campaigns": ["test", "test2", "test3"],
+  "Test Campaigns": ["test", "test2", "test3", "test4"],
   Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
