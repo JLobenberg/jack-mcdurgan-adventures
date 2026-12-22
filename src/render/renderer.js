@@ -32,6 +32,7 @@ import { PICKUP_ITEMS } from "../data/inventory_items.js";
 const DEFAULT_SHEET = { frameW: 24, frameH: 32 }; // used only if the sprites manifest is missing
 
 export function createRenderer(canvas, room, opts = {}) {
+  const reducedMotion = room.test5 && globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   const { view = "tilted", propDefs = {}, scenery = {}, environment, terrainDef = null, atlasUrl = null, debug = false, sheet = null, characters = {}, jackEightWay = null } = opts;
   if (room.dungeon?.style === "wild") canvas.style.filter = "brightness(.84) saturate(.82) hue-rotate(24deg)";
   const frame = sheet || DEFAULT_SHEET;
@@ -632,7 +633,7 @@ export function createRenderer(canvas, room, opts = {}) {
       e.spr.setFrame(0, row);
     },
     // Presentation only: shake the camera for ~0.25 s (magnitude in world units; 0.12 = about 2 px).
-    shake(mag = 0.12) { shakeMag = Math.max(shakeMag * (shakeLeft > 0 ? 1 : 0), mag); shakeLeft = 0.25; },
+    shake(mag = 0.12) { if (reducedMotion?.matches) return; shakeMag = Math.max(shakeMag * (shakeLeft > 0 ? 1 : 0), mag); shakeLeft = 0.25; },
     // alpha in [0,1] interpolates between the previous and current tick.
     // frameDt is real elapsed seconds, used only for camera smoothing and animation.
     draw(snap, alpha, frameDt) {

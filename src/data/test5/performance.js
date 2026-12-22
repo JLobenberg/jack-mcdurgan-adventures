@@ -26,6 +26,14 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   let reveal=room.id==="dry_arrival"&&g("wild_crossed")&&!g("wild_reveal")?0:null;
   const waiting=room.id==="dry_arrival"?"co_chicken":room.id==="dry_crossing"?"co_walk":null;
   if(waiting&&!g(waiting))state.enemies=[];
+  // Saves restore position but normally default to facing south. Keep the
+  // next prompt in reach after a cold load on the freight platform.
+  const socket=room.interactables.find(i=>i.id==="uw_complete");
+  if(socket&&g("uw_complete")){
+    const dx=socket.x-state.player.x,dy=socket.y-socket.d/2-state.player.y;
+    if(Math.hypot(dx,dy)<2)state.player.facing=Math.abs(dx)>Math.abs(dy)?
+      {x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)||-1};
+  }
   syncParty(state,story);
   function persist(required=false){
     let ok=false;
@@ -34,8 +42,11 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     return ok;
   }
   function renderBeat(resuming){
-    age=0;confirmed=false;
+    confirmed=false;
     row=scene.rows[index];
+    // Restore the held pose without starting a chain, bell or memory twice.
+    age=resuming?(row[0]==="memory"?Number(g("t5_memory_ms"))/1000:row.length===1 ? 0.85 : 0):0;
+    if(resuming&&row[0]==="memory")stage.resumeMemory?.(age);
     const [name,text]=row;
     state.t5Burping=text==="burp"||text==="BRAAAAAAP";
     const last=index===scene.rows.length-1;
@@ -52,13 +63,13 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       if(name==="chain")stage.sound("slide");
       if(text==="BRAAAAAAP"||text==="burp")stage.sound(text==="burp"?"burp":"belch");
     }
-    stage.pose(action,frame,0,{framePair:key==="meeting"});
+    stage.pose(action,frame,age,{framePair:key==="meeting"});
   }
   function move(next,beat=0,set={},registration=false){
     const old=key;
     const before=registration&&story.toJSON();
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
-      ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0});
+      ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
       story.load(before);
       story.apply({[sceneFlag(old)]:false,t5_beat:0,t5_page:0});
@@ -79,6 +90,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       if(old==="walk"||old==="chicken"){
         state.player.attack=null;state.projectiles=[];state.enemies=buildEnemies(room);
       }
+      if(old==="offer"||old==="signature")state.t5Release=true;
       if(old==="supper")notify("The Last Round • Complete",1900);
     }
     key=next;index=beat;
@@ -137,6 +149,11 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       age+=dt;
       const [action,frame]=pose(key,index);
       if(row[0]==="memory"){
+        const prior=Number(g("t5_memory_ms")), ms=Math.floor(age*1000);
+        // Save at sound boundaries as well as every second of the walk.
+        if(Math.floor(ms/1000)>Math.floor(prior/1000)||stage.memoryCue?.(age)){
+          story.apply({t5_memory_ms:ms});persist();
+        }
         if(stage.memory(age)){stage.visual.memory=null;finishBeat();}
         return;
       }

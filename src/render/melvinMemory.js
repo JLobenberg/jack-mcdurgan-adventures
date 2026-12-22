@@ -21,7 +21,7 @@ export function memoryBeat(t, last, fifth=false) {
     const finish = i ? impact - 0.18 : 4.15;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
   }).join("\n").trim() : !fifth && t >= owStart && t < owEnd ? "Oww." : "";
-  const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
+  const cues = [[0.58, "thought"], [impact, "thump"], ...fifth?[]:[[landing, "clink"]]];
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
     fall: clamp(1 + (t - impact) / dropDuration),
@@ -157,10 +157,14 @@ export function createMemory(canvas, sound) {
     ctx.fillRect(0, 0, 384, 14);
     ctx.fillRect(0, 202, 384, 14);
   }
-  return (t, beat) => {
+  return (t, beat, fifth=false) => {
     for (const cue of beat.sounds) sound(cue);
     ctx.clearRect(0, 0, 384, 216);
-    if (t >= memoryEnd) return null;
+    if (t >= (fifth ? impact+1.3 : memoryEnd)) return null;
+    if (fifth && t >= impact) {
+      ctx.fillStyle="#080711";ctx.fillRect(0,0,384,216);
+      return 1;
+    }
     const zoom = ease(t / 0.65) * ease((memoryEnd - t) / 0.75);
     const iris = ease((t - 1) / 0.48) * ease((memoryEnd - 0.75 - t) / 0.46);
     ctx.globalAlpha = zoom;

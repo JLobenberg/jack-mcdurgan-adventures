@@ -307,3 +307,237 @@ for(const early of [true,false])test("Test 5 • seam cancellation and recovery,
   a.begin("laundry");a.advance();a.c.cancel();a.reload();assert.ok(!a.has("round_mended"));
   a.talk("laundry");a.reload();assert.ok(a.has("round_mended"));
 });
+
+import { stepActions } from "../src/sim/actions.js";
+import { stepEnemies,hurtEnemy,enemyPhase } from "../src/sim/enemies.js";
+import { stepHazards } from "../src/sim/hazards.js";
+import { stepParty,syncParty } from "../src/sim/party.js";
+import { test5Pattern } from "../src/sim/test5Bosses.js";
+import { memoryBeat } from "../src/render/melvinMemory.js";
+import { buildWorld as buildFour } from "../src/data/test4.js";
+import { createFieldGuide } from "../src/story/tutorials.js";
+import { step } from "../src/sim/step.js";
+
+function arena(room,id,extra={}){
+  const s=createState(roomForCombatProfile(game.buildWorld()[room]),defs);
+  const g=createStory({...chapters.receiving.save.story.flags,wl_song:true,wl_bound:true,wl_echo:false,wild_guard:false,uw_oath:true,uw_pressure:true,...extra});
+  const e=s.enemies.find(e=>e.id===id),p=s.player;
+  Object.assign(p,{x:e.x,y:e.y+2.6,facing:{x:0,y:-1},loadout:createLoadout(2)});
+  s.enemies=[e];
+  installMechanisms(s,g);tickMechanisms(s,g);
+  s.events=[];s.hazards=[];
+  e.rootTimer=1;
+  return {s,g,e,p};
+}
+
+test("Test 5 • trial weapon coefficients, costs and timings stay local",()=>{
+  for(const fifth of [true,false])for(const tier of [2,3])for(const kind of ["attack","ranged","splash"]){
+    const {s,p}=arena("uw_2","uw_foreman");
+    if(!fifth)s.room=roomForCombatProfile(buildFour().uw_2);
+    p.loadout=createLoadout(tier);
+    const fill=tier===2?8:10, power=tier===2?1.5:2;
+    stepActions(s,{moveX:0,moveY:-1,press:{action:kind}});
+    assert.equal(p.attack.damage,power*({attack:1,ranged:fifth?.9:.75,splash:fifth?.8:.5})[kind]);
+    assert.equal(p.loadout.fill,fill-(kind==="splash"?2:0));
+    assert.equal(p.cooldowns[p.attack.kind],{attack:0,ranged:105,splash:150}[kind]);
+    if(kind==="splash")assert.equal(p.attack.radius,fifth?2.7:2.4);
+    assert.equal(p.hp,5);assert.equal(p.guard,5);
+  }
+  for(const [name,id,hp,old] of [["uw_2","uw_foreman",24,36],["uw_3","uw_warden",30,44]]){
+    assert.equal(arena(name,id).e.hp,hp);
+    assert.equal(buildFour()[name].enemies.find(e=>e.id===id).hp,old);
+  }
+});
+
+test("Test 5 • custodian remembers the previous position, warns twice and rests",()=>{
+  const {s,p,e}=arena("wild_depths","wl_custodian");
+  assert.equal(e.hp,10);
+  const x=p.x;
+  test5Pattern(s,e);
+  for(let i=0;i<76;i++)stepHazards(s);
+  assert.equal(e.rest,116);
+  p.x+=3;e.hp=4;e.rest=0;e.rootTimer=1;
+  test5Pattern(s,e);
+  assert.equal(s.hazards[0].x,x+3);
+  e.rest=0;
+  for(let i=0;i<76;i++){
+    test5Pattern(s,e);assert.equal(s.hazards.length,1);
+    stepHazards(s);
+  }
+  assert.equal(s.hazards.length,0);test5Pattern(s,e);
+  assert.equal(s.hazards.length,1);
+  assert.deepEqual([s.hazards[0].x,s.hazards[0].delay,s.hazards[0].t,e.rest],[x,54,0,116]);
+});
+
+test("Test 5 • alternating Gatekeeper lines leave a flank, no melee during warning, impact or recovery",()=>{
+  const {s,e,p}=arena("wild_halls","wild_keeper");
+  assert.equal(e.hp,16);e.hp=6;p.y=e.y+1.6;
+  for(let i=0;i<111;i++){
+    stepEnemies(s,1/60);
+    if(!i){
+      assert.equal(s.hazards.length,3);
+      assert.ok(s.hazards.every(h=>h.y===p.y&&h.delay===45));
+    }
+    stepHazards(s);
+    assert.notEqual(e.mode,"attack");
+  }
+  assert.equal(e.rest,0);assert.equal(s.hazards.length,0);
+  e.rootTimer=1;test5Pattern(s,e);
+  assert.ok(s.hazards.length>=2&&s.hazards.every(h=>h.x===p.x));
+});
+
+test("Test 5 • Foreman plants, spends two guard, leaves 46 ticks for Jack alone",()=>{
+  const {s,e,p,g}=arena("uw_2","uw_foreman");
+  syncParty(s,g);
+  assert.equal(s.party.length,2);
+  stepEnemies(s,1/60);assert.ok(e.duelCommit);
+  assert.equal(s.events.filter(v=>v.type==="t5Charge").length,1);
+  assert.equal(hurtEnemy(e,p.x,p.y),"planted");
+  for(let i=0;i<38;i++)stepEnemies(s,1/60);
+  assert.equal(p.hp,5);assert.equal(e.t,38);
+  p.blocking=true;p.guardT=10;
+  for(let i=0;i<10&&!e.duelOpening;i++)stepEnemies(s,1/60);
+  assert.ok(e.duelOpening);assert.equal(p.guard,3);
+  assert.equal(e.t,48); // Next tick is recovery. enemyPhase renders the previous tick.
+  for(const c of s.party)Object.assign(c,{x:e.x,y:e.y+.6});
+  stepParty(s,1/60);assert.equal(e.hp,24);
+  for(let i=0;i<45;i++)stepEnemies(s,1/60);
+  assert.ok(e.duelOpening);assert.equal(enemyPhase(e).phase,"recovery");
+  assert.equal(hurtEnemy(e,p.x,p.y),"counter");
+  stepParty(s,1/60);assert.ok(e.hp<24);
+});
+
+for(let mask=0;mask<4;mask++)test("Test 5 • Warden banks "+mask+" respect isolation and recovery across all phases",()=>{
+  for(const hp of [30,18,9]){
+    const {s,e,p}=arena("uw_3","uw_warden",{uw_west:!!(mask&1),uw_east:!!(mask&2)});
+    e.hp=hp;
+    test5Pattern(s,e);
+    assert.equal(e.rest,118);
+    assert.equal(s.events.filter(v=>v.type==="wardenWarning").length,1);
+    const steam=s.hazards.filter(h=>h.source.kind==="steam");
+    const strike=hp===9||mask===3;
+    assert.equal(!!steam.length,mask!==3);
+    assert.equal(s.hazards.some(h=>h.bolt),strike);
+    assert.ok(steam.every(h=>!(mask&(h.source.off==="uw_west"?1:2))));
+    assert.ok(steam.every(h=>Math.abs(h.x-40)>=5));
+    if(hp===9&&mask===0)assert.equal(new Set(steam.map(h=>h.source.off)).size,2);
+    for(let i=0;i<54;i++)stepHazards(s);
+    assert.equal(p.hp,5);assert.equal(s.events.length,1);
+    for(let i=0;i<24;i++)stepHazards(s);
+    assert.equal(p.hp,strike?4:5);
+    assert.equal(s.events.filter(v=>v.type==="wardenSteam").length,mask===3?0:1);
+    assert.equal(s.events.filter(v=>v.type==="wardenImpact").length,strike?1:0);
+    assert.equal(s.hazards.length,0);
+    e.rest=0;e.rootTimer=1;test5Pattern(s,e);
+    assert.ok(s.hazards.some(h=>h.bolt));
+  }
+});
+
+test("Test 5 • release of a disabled bank is cancelled even after telegraph",()=>{
+  const {s,g,e}=arena("uw_3","uw_warden");
+  test5Pattern(s,e);assert.ok(s.hazards.some(h=>h.source.off==="uw_west"));
+  g.apply({uw_west:true});tickMechanisms(s,g);
+  for(let i=0;i<60;i++)stepHazards(s);
+  assert.ok(!s.events.some(v=>v.type==="wardenSteam"));
+});
+test("Test 5 • no forced scene or gate in danger, no memory thump on resume",()=>{
+  const {s,e,p}=arena("uw_2","uw_foreman");
+  for(const k of ["attack","defeated","knockTicks","dodge"]){
+    const old=p[k];p[k]=1;assert.ok(!game.safe(s));p[k]=old;
+  }
+  e.mode="attack";assert.ok(!game.safe(s));
+  Object.assign(e,{mode:"idle",engaged:true,provoked:true,rest:30});
+  assert.ok(!game.safe(s));
+  e.engaged=false;
+  assert.ok(game.safe(s));
+  assert.deepEqual(memoryBeat(9.6,9.4,true).sounds,["thump"]);
+  assert.deepEqual(memoryBeat(10.6,9.6,true).sounds,[]);
+});
+test("Test 5 • opening field prompts change by device and do not stack",()=>{
+  const a=run();a.auto("wild_pint");a.auto("wild_wake");
+  const guide=createFieldGuide(a.s,a.g,{quietAdventure:true});
+  const tick=device=>guide.tick({device,elapsed:.55});
+  assert.match(tick("keys").text,/Move.*Arrow/);assert.match(tick("pad").text,/Move.*LS/);
+  a.s.player.vy=1;tick("keys");tick("keys");
+  assert.match(tick("pad").text,/Inspect.*A/);
+});
+test("Test 5 • no unavoidable arrival hit at a chapter entry, even empty",()=>{
+  for(const {save} of Object.values(chapters)){
+    const a=run(save);a.s.player.loadout.fill=0;
+    const hp=a.s.player.hp;
+    for(let i=0;i<60;i++){a.tick();step(a.s,{moveX:0,moveY:0},1/60);}
+    assert.equal(a.s.player.hp,hp,a.s.room.id);
+  }
+});
+
+test("Test 5 • post-supper Survey, duel retreat, walking return without bolt, Jake ignored",()=>{
+  const a=run(chapters.letter.save,true);
+  a.talk("mark-mcflurp","I’ll");
+  a.travel("door");a.travel("north");a.travel("east");
+  assert.equal(a.s.enemies.find(e=>e.id==="tc3_bitter_steward").hp,12);
+  a.read("tc3_bitter_cask");a.read("tc3_bitter_docket");
+  a.read("tc3_bitter_cask",2);assert.ok(!a.has("tc3_bitter_calibrated"));
+  a.read("tc3_bitter_cask",1);
+  const guard=a.s.enemies.find(e=>e.id==="tc3_bitter_steward");
+  guard.hp=7;a.at(87,74);game.tendVault(a.s);
+  a.travel("south");a.travel("east");a.reload();
+  assert.equal(a.s.enemies.find(e=>e.id==="tc3_bitter_steward").hp,7);
+  a.defeat("tc3_bitter_steward");a.talk("tc3_bitter_locker");a.auto("later");
+  a.travel("south");a.travel("south");a.travel("dry_tap");
+  a.talk("mark-mcflurp","Mike’s");a.talk("mark-mcflurp");a.reload();
+  assert.equal(a.has("schnitzel_coin"),7);
+  assert.ok(!a.has("t5_jake_met")&&!a.has("tc3_bitter_bolt")&&!a.has("tc4_rts_started"));
+  a.isolated();
+});
+test("Test 5 • reloading on the socket retains focus and needs a deliberate ride",()=>{
+  const seed=structuredClone(chapters.supper.save);
+  Object.assign(seed,{room:"uw_1",player:{x:48,y:50.4,hp:5}});
+  const a=run(seed);
+  for(let i=0;i<3;i++){
+    a.reload();a.c.update(1,false);
+    assert.ok(!a.c.active);
+    const hit=findInteractable(a.s);
+    assert.equal(game.stationScene(hit.target,a.g),"ride");
+    assert.equal(a.s.room.id,"uw_1");
+  }
+});
+test("Test 5 • all leaves can be put down, reviewed or finished without identifying the receiver",()=>{
+  const a=run(chapters.woods.save,true);
+  a.travel("south");a.travel("dry_office");
+  a.g.apply({t5_leaf:0,t5_search:false,co_route:false});
+  a.talk("search","Close");
+  for(const [i,label] of ["Match","Turn","Read","Examine","Compare"].entries()){
+    a.begin("search");a.advance(label);assert.ok(a.c.cancel());a.reload();
+    assert.equal(a.has("t5_leaf"),i);assert.ok(!a.has("co_route"));
+    a.talk("search",label,"Close");a.reload();
+    assert.equal(a.has("t5_leaf"),i+1);
+  }
+  a.talk("search","Review","Match","Back","Close");
+  assert.ok(!a.has("co_route"));assert.doesNotMatch(a.log.join(" "),/Signed… Melvin/);
+  a.talk("search","Finish");a.reload();assert.ok(a.has("co_route"));
+});
+test("Test 5 • authored record of correction, Jake and withheld discoveries",()=>{
+  const a=run(chapters.receiving.save);
+  const book=sceneBook(a.g);
+  assert.deepEqual(book.nest.rows[2],["Jack","There. Twelve again."]);
+  assert.ok(!JSON.stringify(book.nest).includes("timber"));
+  assert.ok(!game.roundGoal(a.g,a.s.room).local.includes("casks"));
+  for(const [key,b] of Object.entries(book)){
+    assert.match(key,/^[a-z][a-z0-9_]*$/);
+    assert.ok(b.rows.length>0&&(!b.choices||b.choices.length<=6));
+    for(const ref of [b.next,...(b.choices||[]).map(o=>o.next)])if(ref)assert.ok(book[ref],ref);
+  }
+  assert.ok(!buildFour(chapters.letter.save,{},new Map()).dry_tap.npcs.some(n=>n.id==="jake-mcburp"));
+});
+
+test("Test 5 • the Echoes journal follows the current floor without volunteering a solution",()=>{
+  const room=game.buildWorld().wild_depths;
+  const g=createStory({...initial,wl_seen_hub:true,wl_song_misses:3});
+  const goal=game.roundGoal(g,room,false);
+  assert.match(goal.text,/four pillars/);
+  assert.ok(!goal.clues.some(c=>c.startsWith("Hint")));
+  g.apply({wl_song:true});
+  assert.match(game.roundGoal(g,room,false).text,/Custodian/);
+  g.apply({wl_echo:true});
+  assert.match(game.roundGoal(g,room,false).text,/Return/);
+});

@@ -14,7 +14,7 @@ export function roomForCombatProfile(room) {
   const {brewhandReceiverPad,...mechanics}=room.test5 ? LAST_ROUND_TRIAL : BATTLE;
   const enemy = e => e.kind === "brewhand" && !e.practiceTarget
     ? {...e,duel:true,...(room.test5 && e.boss==="foreman"?{committed:true}:{}),tankardReceiverPad:brewhandReceiverPad}
-    : {...e};
+    : {...e,...(room.test5 && e.boss==="warden"?{heavyStrike:true}:{})};
   return {
     ...room,
     ...mechanics,

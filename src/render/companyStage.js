@@ -143,7 +143,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   const opening = ["wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voice = fart && createFartySfx({
-    releaseFile: fart.audio.existingDiscreet,
+    releaseFile: state.room.test5 ? "assets/audio/sfx/farty-pants/fart-heavy.wav" : fart.audio.existingDiscreet,
     isMuted: () => music.muted,
     isHidden: () => document.hidden
   });
@@ -209,17 +209,19 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     visual: {},
     sound,
     unlock,
+    resumeMemory(t) { lastMemoryTime=t; },
+    memoryCue(t) { return memoryBeat(t,lastMemoryTime,true).sounds.length>0; },
     memory(t) {
       const melvin = this.visual.actors.find(c => c.id === "melvin");
       if (!melvin || !recall) return true;
       const beat = memoryBeat(t, lastMemoryTime, state.room.test5);
       lastMemoryTime = t;
       this.visual.memory = beat;
-      const amount = recall(t, beat);
+      const amount = recall(t, beat, state.room.test5);
       canvas.hidden = amount === null;
       root.classList.toggle("remembering", !canvas.hidden);
       if (canvas.hidden) return true;
-      this.visual.focus = { x: melvin.x, y: melvin.y - 1.25, amount };
+      if(!state.room.test5 || !matchMedia("(prefers-reduced-motion: reduce)").matches) this.visual.focus = { x: melvin.x, y: melvin.y - 1.25, amount };
       melvin.facing = amount > 0.25 ? south : { x: 1, y: 0 };
       return false;
     },

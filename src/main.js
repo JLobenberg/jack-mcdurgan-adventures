@@ -280,6 +280,7 @@ window.addEventListener("keydown", unlockAudio);
 window.addEventListener("pointerdown", unlockAudio);
 // Dialogue: E / Space / Enter talks to the NPC you are facing, then skips / advances.
 const stageEl = document.getElementById("stage");
+if (fifth) stageEl.classList.add("t5");
 const collisionLegend = document.getElementById("combat-collision-legend");
 if (canShowCombatOutlines) collisionLegend.dataset.mode = shootTest ? "shoot" : "hit";
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
@@ -569,7 +570,7 @@ function interact(choice, space = false) {
       company.begin(scene);
       return;
     }
-    if (hit.target.id==="uw_complete" && !rivals.safe(state)) return;
+    if ((hit.target.id==="uw_complete"||hit.target.door||hit.target.device?.to) && !rivals.safe(state)) return;
   }
   if (hit?.target.device) {
     const device = hit.target.device;
@@ -869,6 +870,7 @@ function finishExit(z) {
   else if (z.summary) openSummary();
 }
 function checkZones() {
+  if (fifth && state.t5Release) return;
   if (pendingExit && !dialogue.isOpen) { const z = pendingExit; pendingExit = null; finishExit(z); }
   for (const z of room.exits || []) {
     if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
@@ -1626,6 +1628,10 @@ function frame(now) {
   if(smashIntro?.open) smashIntro.input(padMode,pad.presses);
   else if(!daybreak) for (const b of pad.presses) padPress(b);
   const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
+  if (fifth && state.t5Release && !pausedForUI()) {
+    if (!held.moveX && !held.moveY) state.t5Release=false;
+    held.moveX = held.moveY = 0;
+  }
   const paused = pausedForUI();
   if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
   else if (!selectingLesson) {
@@ -1719,7 +1725,7 @@ function frame(now) {
     lessons.draw(lesson, device, invOpen, showShortcuts,
       slot, picked && picked !== lesson?.item && !lesson?.combining, canSwitch);
   }
-  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market);
+  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market || (fifth && !rivals.safe(state)));
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {
     const v = titleMenu.view();

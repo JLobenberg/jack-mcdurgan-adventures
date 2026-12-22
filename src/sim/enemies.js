@@ -87,6 +87,7 @@ export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.heavyStrike && {heavyStrike:true}),
       ...(spec.committed && {committed:true}),
       ...(spec.targetZones && {targetZones:spec.targetZones}),
       ...(spec.zone && { zone:spec.zone, sight:spec.sight, requires:spec.requires, boss:spec.boss }),
@@ -107,6 +108,9 @@ export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
   const def = ENEMIES[e.kind];
+  // Once the Warden has signalled a heavy strike, contact still damages
+  // him but cannot loop the windup and its sound with every party hit.
+  if(e.heavyStrike && e.mode==="attack" && phaseAt(def.attack,e.t)!=="recovery")return;
   if (e.duel && e.mode === "attack") {
     const phase = phaseAt(attackFor(e), e.t);
     if (e.duelCommit && (phase === "windup" || phase === "active")) return "planted";
@@ -304,6 +308,8 @@ export function stepEnemies(state, dt) {
     if (p.defeated || e.disabled) e.provoked = false;
     const range = e.ordinary ? def.sight : e.sight ?? sight ?? Math.max(NOTICE_RANGE, def.sight);
     const engaged = !e.drill && !e.disabled && !p.defeated && seesPlayer(state,e,range,toX,toY,dist);
+    // An enemy at rest is still fighting until Jack breaks line of sight.
+    if (state.room.test5) e.engaged = engaged;
     if (engaged) e.provoked = true;
     else if (!e.drill && e.mode !== "stun") {
       e.mode = "idle";

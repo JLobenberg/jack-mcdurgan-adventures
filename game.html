@@ -377,9 +377,11 @@
     #stage.skinned #dialogue .choices .opt { height: max(24px, calc(var(--u) * var(--line-px))); }
     /* Keep long deduction menus above the nameplate and clear of fullscreen
        even at the native 384 × 216 stage size. */
+    #stage.skinned.t5 #dialogue .choices,
     #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) {
       bottom: calc(100% + 20 * var(--u)); right: calc(42 * var(--unit));
     }
+    #stage.skinned.t5 #dialogue .choices .opt,
     #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) .opt {
       height: min(calc(14 * var(--unit)), max(24px, calc(var(--u) * var(--line-px))));
     }

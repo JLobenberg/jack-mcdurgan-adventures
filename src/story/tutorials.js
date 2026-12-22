@@ -108,7 +108,7 @@ const trainingRooms = {
 export function createFieldGuide(state, story, { quietAdventure = false } = {}) {
   const training = state.room.training ?? trainingRooms[state.room.id];
   const job = state.room.plan?.job;
-  const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id))) : tutorials;
+  const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id)), state.room.test5) : tutorials;
   const lessons = createTutorials(story, job ? [] : definitions);
   let quietSeconds = 0, cooldown = 0;
   if (job) {
@@ -148,6 +148,7 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
       if (["wild_fork","wild_halls"].includes(state.room.id)) {
+        if (state.room.test5 && ev.type==="spill") story.apply({t5_fired:true});
         if (ev.type === "dodge") story.apply({wild_dodged:true});
         if (ev.type === "splash") story.apply({wild_splash:true});
       }
@@ -222,6 +223,10 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
         const dt = ui.elapsed ?? 0;
         quietSeconds = quiet ? quietSeconds + dt : 0;
         if (quiet) cooldown = Math.max(0, cooldown - dt);
+        if(state.room.test5 && state.room.id==="wild_halls"){
+          context.firstThreat=state.enemies.some(e=>e.id==="wl_first"&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<13);
+          if(context.firstThreat&&!story.get("lesson_t5_threat"))cooldown=0;
+        }
         context.cancelBrief = !quiet;
         context.canEquip = p.loadout.ownedWeapons.length > 1;
         context.hintsReady = quietSeconds >= 0.5 && !cooldown &&
@@ -229,7 +234,7 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
         if (danger && !bird) context.blocked = true;
       }
       const lesson = lessons.update(context);
-      if (quietAdventure && lesson?.brief) cooldown = lesson.id === "wl_arrival" ? 1 : 6;
+      if (quietAdventure && lesson?.brief) cooldown = lesson.id === "wl_arrival" || lesson.id==="t5_inspect" ? 1 : 6;
       // A hit registers before the swing ends. Show the next input only once it can fire.
       if (lesson?.move === "ranged" && (p.attack || p.cooldowns.spill > 0)) {
         lesson.text = p.cooldowns.spill > 0 ? "Wait for the Blast bar to refill." : "Good hit! Let Jack finish his swing.";

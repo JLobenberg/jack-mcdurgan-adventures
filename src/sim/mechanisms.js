@@ -27,6 +27,10 @@ export function installMechanisms(state, story) {
 export function useDevice(state, story, target) {
   const a = target.device;
   if (!story.matches(a.when)) {
+    if(state.room.test5 && a.flag==="wl_bound"){
+      const missing=["Stone","Flame","Echoes"].filter((_,i)=>!story.get(["wl_stone","wl_flame","wl_echo"][i]));
+      return "Empty recesses: "+missing.join(", ")+".";
+    }
     if(a.inspect) story.apply({[a.inspect]:true});
     return a.lockedMessage || "Still locked";
   }
@@ -34,9 +38,13 @@ export function useDevice(state, story, target) {
     if(state.player.hp>=state.player.maxHp) return "Already at full health.";
     state.player.hp=state.player.maxHp;
     state.events.push({type:"spring"});
-    return "The spring restores your hearts.";
+    return state.room.test5?"Caught your breath.":"The spring restores your hearts.";
   }
   if(a.control) return freightAction(state,story,a);
+  if(state.room.test5 && (a.flag==="uw_west"||a.flag==="uw_east")&&story.get(a.flag))return "No pressure on this side.";
+  if(state.room.test5 && (a.flag==="uw_hook"||a.flag==="uw_wheel")&&story.get(a.flag))return "Catch already clear.";
+  if(state.room.test5 && a.flag==="wl_survey" && story.get(a.flag))return "Same plans. Different coffee stain.";
+  if(state.room.test5 && a.item && story.get(a.flag))return "Empty.";
   if (a.flag && story.get(a.flag)) return a.item ? "Already collected" : "Already activated";
   if (a.bundle) return freightAction(state,story,a);
   if (a.block) {

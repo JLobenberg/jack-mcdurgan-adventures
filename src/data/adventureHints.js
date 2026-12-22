@@ -39,10 +39,20 @@ const hints = {
     !c.flags.wl_tried_fire && !c.flags.wl_echo }
 };
 
-export function adventureHints(tutorials, status) {
+const firstSteps = {
+  wl_arrival:{when:c=>opening(c)&&!c.flags.wild_moved,keys:"Move • Arrow keys",pad:"Move • LS or D-pad"},
+  t5_inspect:{when:c=>opening(c)&&c.flags.wild_moved&&!c.flags.wild_broken,keys:"Inspect • E",pad:"Inspect • A"},
+  t5_threat:{when:c=>c.firstThreat,keys:"Tankard • Z   Dodge • Space",pad:"Tankard • X   Dodge • B"},
+  wild_aim:{...hints.wild_aim,when:c=>c.flags?.t5_fired&&c.blastReady}
+};
+export function adventureHints(tutorials, status, fifth=false) {
   const equip = { id: "equip", category: "pack", title: "Equipping a vessel", steps: [hints.equip] };
-  return [...tutorials, equip].map(t => {
-    const hint = hints[t.id];
+  const lessons = [...tutorials,equip];
+  if(fifth)lessons.splice(1,0,
+    {id:"t5_threat",category:"combat",title:"First defence",steps:[firstSteps.t5_threat]},
+    {id:"t5_inspect",category:"movement",title:"Look closer",steps:[firstSteps.t5_inspect]});
+  return lessons.map(t => {
+    const hint = fifth && firstSteps[t.id] || hints[t.id];
     if (!hint || status(t.id) > 0) return t;
     const summary = hint.keys ? hint : t.steps[0];
     return {

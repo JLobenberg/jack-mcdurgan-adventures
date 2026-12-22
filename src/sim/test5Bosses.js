@@ -30,15 +30,19 @@ function threshold(state,e,p){
 function command(state,e,p){
   const fraction=e.hp/e.maxHp, phase=fraction>.65?1:fraction>.35?2:3;
   const turn=e.orders=(e.orders??0)+1;
-  const live=state.room.emitters.filter(s=>s.guardian===e.id&&!s.isolated&&(!s.half||fraction<=.5));
+  const live=(state.room.emitters||[]).filter(s=>s.guardian===e.id&&!s.isolated&&(!s.half||fraction<=.5));
   const west=live.filter(s=>s.off==="uw_west"),east=live.filter(s=>s.off==="uw_east");
   let bank=turn%2?west:east;
   if(!bank.length)bank=live;
   // Nozzles stay out on the walls. A travelling front only claims
   // its own half, leaving the middle of the vault open on every order.
   const strike=!live.length || phase===3 || !(turn%2);
+  // Avoid trapping a player against a wall between three adjacent rows.
+  // A seal on the outer lanes gets the row nearest Jack to itself.
+  const gap=phase===3 && (p.x<36.5||p.x>43.5);
   if(live.length&&(phase===3||!strike)){
     for(const s of phase===3?live:bank){
+      if(gap && Math.abs(p.y-s.y)<1.8 && (s.x<40)===(p.x<40))continue;
       addHazard(state,s.x,s.y,{delay:54,life:24,r:s.r,damage:1});
       state.hazards.at(-1).source=s;
       for(const x of s.off==="uw_west"?[31,35]:[45,49]){

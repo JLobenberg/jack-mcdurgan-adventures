@@ -19,12 +19,23 @@ export function buildWorld(save,characters={},portraits=new Map()){
     characters[id]="./assets/sprites/"+id+".png";
     portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp.png"});
     portraits.set("Jake McBurp · burp",{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp-burp.png"});
-    tap.npcs.push({id,name,character:id,x:19,y:13.45,facing:"north",dialogue:id});
+    tap.npcs.push({id,name,character:id,x:19,y:8.65,facing:"south",dialogue:id});
   }
   tap.npcs.find(n=>n.id==="publican").dialogue="round_guild";
   office.npcs.find(n=>n.id==="mayor").dialogue="mayor";
   station(world.dry_arrival,"wake",19,11.25,"Ask about the wake");
   station(bridge,"lane",12,8,"Look along the lane");
+  for(const r of [world.wild_halls,world.wild_depths]){
+    for(const t of r.interactables){
+      const message=({wl_survey:"Survey taken. Both floors charted.",wl_bound:"Three seals seated. The northern barrier sinks.",
+        wl_crack:"A draught through the stone.",wl_book:"One book sits proud of the shelf.",wl_crypt:"The mortar’s loose."})[t.id];
+      if(message)t.device.message=message;
+      if(t.id==="wild_threshold")t.device.lockedMessage="Something still guards the passage.";
+    }
+  }
+  world.wild_halls.conversations.wl_fire_hint.variants[0].lines[0].text="Turn a torch and its clockwise neighbour changes too. Let all four burn.";
+  world.wild_depths.conversations.wl_tablet.variants[0].lines[0].text="The vessel received the flame. The flame warmed the stone. The stone returned an echo.";
+  world.wild_halls.rules.find(r=>r.flag==="wl_exposed").message="A brass handle behind the staves.";
   const crate="Crate open. The cart is clear.";
   bridge.targets.find(t=>t.id==="cargo").breakMessage=crate;
   bridge.interactables.find(i=>i.id==="cargo").device.message=crate;
@@ -44,6 +55,7 @@ export function buildWorld(save,characters={},portraits=new Map()){
   east.lockedMessage="The freight road is closed.";
   station(hall,"desk",82,64,"Look at desk");
   station(vault,"reliefs",40,48,"Read dispatch reliefs",3);
+  for(const rule of hall.rules)if(rule.flag==="uw_hook_access")rule.message="Brass glints behind the staves.";
   hall.freightRide=hall.exits.find(e=>e.id==="freight").to;
   hall.exits=hall.exits.filter(e=>e.id!=="freight");
   hall.hints=[["uw_twin","The Twin Gate is open. Take the northeast stairs."]];
@@ -51,6 +63,7 @@ export function buildWorld(save,characters={},portraits=new Map()){
   for(const [id,text] of Object.entries({
     uw_hook:"The western weight drops. Hook catch clear.",uw_wheel:"The eastern weight drops. Wheel catch clear.",
     uw_complete:"Lift online.",uw_memo:"Replacement Wardens must present the previous Warden’s seal.",
+    uw_survey:"Dungeon Survey • floor plans added to journal.",uw_drain:"The vault and reservoir drain. A passage opens.",
     uw_keeper:"Keeper’s Key. Supply gate open.",uw_note:"Stocktake, Thursday. One missing wall. Nobody charged.",
     uw_diagram:"Blue runs under pressure. Brass returns to tank. Supply the northwest wheel.",
     uw_invoice:"Five measures to the lift. Anything heavier is to be entered in the accident book.",
@@ -62,6 +75,9 @@ export function buildWorld(save,characters={},portraits=new Map()){
   }
   hall.interactables.find(i=>i.id==="uw_complete").device.lockedMessage="Socket empty. Freight Warden’s Seal required.";
   works.rules.find(r=>r.flag==="uw_pressure").message="The regulator gate slides open. Return flowing to tank.";
+  vault.bossReward.message="Freight Warden’s Seal recovered.";
+  world.wild_depths.bossReward.message="Seal of Echoes recovered. The Echo passage opens.";
+  world.wild_halls.bossReward.message="The gate is quiet.";
   works.enemies.find(e=>e.id==="uw_foreman").hp=24;
   vault.enemies.find(e=>e.id==="uw_warden").hp=30;
   const gauge=hall.conversations.tc3_bitter_cask;
@@ -104,7 +120,10 @@ export function syncReturnToSenderStations(state,story){
     tc4_rts_mayor:g("tc4_rts_started"),tc4_rts_records:g("tc4_rts_requested")};
   state.interactables=state.interactables.filter(i=>!i.t5).concat(state.room.interactables.filter(i=>i.t5&&(!(i.id in visible)||visible[i.id])));
   const east=state.room.id==="dry_forest"&&state.room.exits.find(e=>e.id==="east");
-  if(east)east.lockedMessage="Still needed: "+[!g("round_hops")&&"wild hops",!g("round_water")&&"spring water"].filter(Boolean).join(", ");
+  if(east){
+    const missing=[!g("round_hops")&&"wild hops",!g("round_water")&&"spring water"].filter(Boolean);
+    east.lockedMessage=missing.length?"Still needed: "+missing.join(", "):"The representative is waiting by the freight road.";
+  }
 }
 
 export function talkPrompt(t,s){
@@ -122,9 +141,17 @@ export function roundGoal(story,room,pad){
   const g=story.get;
   const goal=mergeReturnToSenderGoal(campaignGoal(story,room,pad),story,null);
   if(room.plan?.wild){
+    goal.clues=goal.clues.filter(c=>!c.startsWith("Hint"));
+    if(room.id==="wild_depths")return goal;
     if(!g("wl_seen_hub"))goal.text="A stranger bought me a pint in Ireland. I woke up here. Find a way out.";
+    else if(!g("wl_bound")&&!g("wild_guard")){
+      const missing=["Stone","Flame","Echoes"].filter((_,i)=>!g(["wl_stone","wl_flame","wl_echo"][i]));
+      goal.text=missing.length?"Fit the seals to the Rotunda altar. Still needed: "+missing.join(", ")+".":"Place the three seals at the Rotunda altar.";
+    }
     return goal;
   }
+  if(goal.roundStep==="co_friends")goal.text="The roads won’t take me home. Ask the Hare family at the eastern cottage.";
+  if(goal.roundStep==="co_brew")goal.text="Bring the jug back to Farty’s cottage on Eastern Lane.";
   if(goal.roundStep==="co_recipe"&&g("co_fields_clear"))goal.text="Search the nest in the Common Fields.";
   if(goal.roundStep==="co_route"&&g("t5_search"))goal.text="Resume the freight search at the Village Office.";
   if(goal.roundStep==="round_hops"&&!g("round_water"))goal.text="Gather hops and spring water in the Rotten Woods.";
@@ -142,7 +169,11 @@ export function roundGoal(story,room,pad){
       const {notes,lead}=evidence(g);q.text=notes.join(" ")+" "+lead;
     }
     if(q.id==="linen"&&g("round_missing")&&!g("co_route")&&!g("round_linen"))q.text="The blue thread leads beyond the north road. It’s closed until the mayor clears the route.";
-    if(q.id==="taste"&&g("tc3_bitter_accepted")&&!g("round_water")&&!g("tc3_bitter_book"))q.text="Look beyond Survey when the freight road opens.";
+    if(q.id==="taste"&&g("tc3_bitter_accepted")&&!g("tc3_bitter_book")){
+      if(!g("round_water")||!g("round_hops"))q.text="Look beyond Survey when the freight road opens.";
+      else if(g("tc3_bitter_calibrated")&&!g("tc3_bitter_fight"))q.text="Get past the tasting steward.";
+      else if(!g("tc3_bitter_seen_gauge"))q.text="Receiving Halls • inspect the tasting sign on Survey’s south wall.";
+    }
   }
   return goal;
 }

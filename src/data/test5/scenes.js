@@ -45,10 +45,11 @@ export function sceneBook(story) {
   const read=leaves.slice(0,index).map((id,i)=>option(actions[i],"read_"+id));
   talk("desk_menu",say("Freight records"),null,null,[
     ...(!g("co_route")?[option(actions[index]??"Finish the search",leaves[index]??"route")]:[]),
-    option("Close"),...read]);
+    option("Close"),...(read.length?[option("Review records","review_leaves")]:[])]);
+  talk("review_leaves",say("Freight records"),null,null,[option("Back","desk_menu"),...read]);
   leaves.forEach((id,i)=>{
     talk(id,lines[id],{t5_leaf:i+1},"desk_menu");
-    talk("read_"+id,lines[id],null,"desk_menu");
+    talk("read_"+id,lines[id],null,"review_leaves");
   });
   talk("route",lines.route,{co_route:true});
   talk("fitting",lines.fitting,{t5_fitting:true});
@@ -88,7 +89,7 @@ export function safe(state) {
   return !p.defeated && !p.knockTicks && !p.dodge && !p.attack &&
     !state.projectiles.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<8) &&
     !state.hazards.some(e=>Math.hypot(e.x-p.x,e.y-p.y)<5) &&
-    !state.enemies.some(e=>e.hp>0&&!e.disabled&&e.mode!=="idle"&&Math.hypot(e.x-p.x,e.y-p.y)<10);
+    !state.enemies.some(e=>e.hp>0&&!e.disabled&&(e.mode!=="idle" || e.engaged)&&Math.hypot(e.x-p.x,e.y-p.y)<10);
 }
 export function nextScene(state,story) {
   const {room,player:p}=state,g=story.get;

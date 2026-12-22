@@ -47,9 +47,9 @@ export function optionalScenes({g,story,add,talk,note}) {
   const visit=Number(g("t5_visit")),ack=g("tc3_bitter_paid")&&!g("t5_jake_ack");
   const reply=ack?social[g("tc3_bitter_verdict")-1]:"topics";
   talk("jake_intro",l.jake_intro,{t5_jake_met:true},reply);
-  for(const key of social)talk(key,l[key],{t5_jake_ack:true,t5_ack_visit:visit},"topics");
+  for(const key of social)add(key,l[key],{t5_jake_ack:true,t5_ack_visit:visit},"topics");
   const topic=(label,id)=>o(label,id,{["t5_"+id+"_asked"]:true});
-  talk("topics",say("Jake McBurp"),null,null,[
+  talk("topics",say("Jake McBurp","Jake McBurp"),null,null,[
     ...(g("t5_opinion_visit")!==visit?[o("Give us your professional opinion.",opinion(g))]:[]),
     topic("Who appointed you?","jake_credentials"),topic("What's the worst you've tasted?","jake_carrot"),
     topic("Known these two long?","jake_friendship"),o("I'll leave you to it.",g("t5_departed")?null:"jake_leave")]);

@@ -93,7 +93,7 @@ export function createInserts(root,state,story){
     const {key,index:i,age=0,row=[]}=beat||{};
     const cue=row.length===1?row[0]:"";
     const stinger=key==="register"&&i>0;
-    root.classList.toggle("t5-cut",stinger||key==="supper");
+    root.classList.toggle("t5-cut",stinger||key==="supper"||key==="register");
     const u=reduced?1:Math.min(1,age*1.4);
     layer.hidden=false;ctx.clearRect(0,0,384,216);
     if(!key){
@@ -132,16 +132,16 @@ export function createInserts(root,state,story){
       frame(x,63,7,51,oak);rect(x,81,9,2,paper);text("12",x+15,79,cream);
       rect(235,107,40,5,oak);frame(241,98,24,9,wax);
       cast(4,252,100-(i<3?0:i===3?u:1)*18);
-      if(i>=5)page(193,84,"№  ✤");
+      if(i>=5)page(193,84,"№  27");
     }else if(["inward","outward","warrant","finding","appointment","route"].includes(key?.replace("read_",""))){
       inset(196);const k=key.replace("read_","");
-      if(k==="inward"){page(151,82,"№  ✤");page(232,91,"№  ✤");}
+      if(k==="inward"){page(151,82,"№  27");page(232,91,"№  27");}
       else if(k==="appointment"||k==="route"){page(151,82,"Inoperable");page(232,91,"Tomorrow");}
       else page(192,87,({warrant:"GOODS ONLY",finding:"Inoperable",outward:"OUTWARD"})[k]);
     }else if(key==="offer"){
       inset(216);
-      for(let j=0;j<3;j++){
-        const back=i>=[16,12,13][j];const x=124+68*j,y=back?64:101;
+      for(let j=0;j<(i>=6?3:i>=4?1:0);j++){
+        const back=i>=[16,13,14][j];const x=124+68*j,y=back?64:101;
         frame(x-24,y-11,48,22,paper);seal(x,y);
       }
       if(i>=2&&i<7){
@@ -171,7 +171,7 @@ export function createInserts(root,state,story){
       }
     }else if(["examine","signature","deposit","letter","shelf"].includes(key)){
       inset();const signed=key==="deposit"||key==="signature";
-      page(181,84,key==="deposit"?"Counterfoil":key==="signature"?"Returning Hare":"Ireland",signed);
+      page(181,84,key==="deposit"?"Counterfoil":key==="signature"?"Returning Hare":key==="examine"?"Folded slip":"Ireland",signed);
       if(key==="signature"||key==="examine")jug(233+(i===4?u*23:0),104);
       else initials(155,94);
     }else if(key==="brew"||key==="pour"){
@@ -180,7 +180,10 @@ export function createInserts(root,state,story){
       else{frame(172,93,23,6,gold);cast(2,240,92,2);}
     }else if(key==="present"||key==="challenge"){
       inset(202);frame(135,70,107,38,paper);jug(118,105);
-      if(i>=2||key==="challenge"){page(189,84,"Received today");initials(159,94);}
+      if(key==="challenge"&&i<9){
+        page(154,84,"Returning Hare",true);
+        if(i>=1){page(233,84,"Received today");initials(203,94);}
+      }else if(i>=2){page(189,84,"Received today");initials(159,94);}
       if(key==="challenge"&&i>=9){seat(256,108);bread(238,102);}
     }else if(key==="supper"||key==="register"&&!i){
       room("tap");
@@ -192,7 +195,7 @@ export function createInserts(root,state,story){
       if(sprites[8].naturalWidth)ctx.drawImage(sprites[8],178,88-(cue==="drink"?Math.sin(u*Math.PI)*19:0),18,19);
     }else if(stinger){
       room("office");rect(0,0,384,216,"#100c2099");
-      counter(120,99);page(160,91,"Jack McDurgan");
+      counter(120,99);page(160,91,"Jack McDurgan");initials(134,103);
       if(i>=2){page(238,88,"Ireland");initials(215,98);}
       if(i>=3){seal(204,99);seal(198+(i===4&&!reduced?Math.sin(age*34):0),83);}
       if(i>=5){seat(297,114);cast(3,327,120,0,2);}
@@ -206,7 +209,7 @@ export function createInserts(root,state,story){
       if(sprites[8].naturalWidth)ctx.drawImage(sprites[8],190,low?84:75,11,12);
       if(key==="verdict")page(155,88,"Notebook");
       if(key.startsWith("award_"))frame([242,134,184][+key.at(-1)],90,14,5,gold);
-    }else if(row[0]===""||["paired","address","dockets","pair","outgoing"].includes(key)){
+    }else if(["desk_menu","review_leaves","paired","address","dockets","pair","outgoing"].includes(key)){
       inset();page(192,86,"Freight");
     }else layer.hidden=true;
   };
