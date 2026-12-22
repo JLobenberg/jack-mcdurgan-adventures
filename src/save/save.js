@@ -124,13 +124,15 @@ export function hasSaveHeader(raw) {
 export function listSaves(campaigns, storage = browserStorage()) {
   return campaigns.map((c) => {
     if (c.sessionOnly) return { id: c.id, label: c.label, development: c.development, ...(c.dungeon && {dungeon:true}), hasSave: false, savedAt: null, room: null };
-    let raw;
+    // Keep New Game confirmation even when a development save cannot parse.
+    let raw, occupied = false;
     try {
-      const text = storage && (storage.getItem(saveKey(c.id)) || (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
+      const text = storage && (storage.getItem(saveKey(c.id)) ?? (c.id === LEGACY_CAMPAIGN ? storage.getItem(SAVE_KEY) : null));
+      occupied = text != null;
       raw = text ? JSON.parse(text) : null;
     } catch { raw = null; }
     const ok = hasSaveHeader(raw);
-    return { id: c.id, label: c.label, ...(c.development && { development: true }), ...(c.dungeon && {dungeon:true}), hasSave: ok, savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
+    return { id: c.id, label: c.label, ...(c.development && { development: true }), ...(c.dungeon && {dungeon:true}), hasSave: ok || (!!c.development && occupied), savedAt: ok && isNum(raw.savedAt) ? raw.savedAt : null, room: ok ? raw.room : null };
   });
 }
 

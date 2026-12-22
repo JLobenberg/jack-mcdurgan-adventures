@@ -420,3 +420,16 @@ test("both Dev stories save and reset independently while Adventure is paused",(
     assert.deepEqual(keep(),snapshot);
   }
 });
+
+test("unreadable development slots still require New Game confirmation", () => {
+  const storage = fakeStorage();
+  const campaigns = [{ id: "test4", development: true }];
+  assert.equal(listSaves(campaigns, storage)[0].hasSave, false);
+  for (const text of ["", "{", "null", '{"v":999}']) {
+    storage.setItem(saveKey("test4"), text);
+    const [slot] = listSaves(campaigns, storage);
+    assert.equal(slot.hasSave, true);
+    assert.equal(slot.room, null);
+    assert.equal(storage.getItem(saveKey("test4")), text);
+  }
+});

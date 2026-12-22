@@ -142,15 +142,29 @@ const rivals = route === EXPANDED_ROUND ? await import("./data/test4.js") :
   campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
-const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
+let resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
 const rawSave = playback?.replaced ? null : resume?.save ?? chapterRun?.seed ?? permanent;
 const round = rivals ?? (route === LAST_ROUND ? lastRound : null);
 const originalStory = routed && !round;
-const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
-const world = adventure ? storyRooms(route, rawSave, characters, portraits) :
-  rivals ? rivals.buildWorld(seed,characters,portraits) :
-  routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+function prepareRun(rawSave) {
+  const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
+  const world = adventure ? storyRooms(route, rawSave, characters, portraits) :
+    rivals ? rivals.buildWorld(seed,characters,portraits) :
+    routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
+  const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+  const debugRoom = !devStory && !round && registry[params.get("room")];
+  const candidate = debugRoom || registry[rawSave?.room];
+  const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
+  return { world, registry, debugRoom, candidate, loaded };
+}
+let initial = prepareRun(rawSave);
+// Rebuild from durable flags if a tab names a retired room or invalid position.
+// A replaced run has no eligible checkpoint.
+if (routed && saves && resume && !initial.loaded && !initial.debugRoom && permanent) {
+  initial = prepareRun(permanent);
+  resume = null;
+}
+const { world, registry, debugRoom, candidate, loaded } = initial;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
@@ -168,11 +182,10 @@ function beginSession() {
   // current tab checkpoint even when the run started through the menu.
   syncShell(url.search);
 }
-const debugRoom = !devStory && !round && registry[params.get("room")];
-const candidate = debugRoom || registry[rawSave?.room];
-const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
 if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectChapter();
-let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
+const blockedContinue = devStory && saves && !newGame && !loaded &&
+  (playback?.replaced || rawSave != null || saves.readRaw() != null);
+let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
 if (fighter) {
@@ -857,6 +870,14 @@ const mainMenu = createTitleMenu({
 });
 let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
+function warnUnreadable() {
+  hint.style.zIndex = "50";
+  flash("Cannot resume this save. Progress left untouched.", 4200);
+}
+if (blockedContinue && params.has("skiptitle")) {
+  syncShell("");
+  warnUnreadable();
+}
 function titleAction(action) {
   if (leaving) return;
   if (action?.startsWith("chapter:test4:")) {
@@ -889,6 +910,7 @@ function titleAction(action) {
     return;
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {
+    if (blockedContinue && id === campaign.id && verb !== "erase") return warnUnreadable();
     sfx.play("campaignstart");
     if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
       started = true;
