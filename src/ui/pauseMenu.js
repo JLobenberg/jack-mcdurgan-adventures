@@ -100,14 +100,16 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
       if (["party", "controls", "settings", "confirm-exit"].includes(screen)) api.pick(items().length - 1); },
     view() {
       const v = {
-        main: { small: sessionOnly ? "Temporary session" : "", big: "Paused", heading: notice, lines: [] },
+        main: { small: smash ? "Dungeon Smash" : sessionOnly ? "Temporary session" : "", big: "Paused", heading: notice, lines: [] },
         settings: { small: "", big: "Settings", heading: "", lines: [] },
         party: { small:"", big:"Party", lines:screen === "party" ? party() : [] },
         panel: {small:"",big:"Developer",heading:notice,lines:[]},
         flags: {small:"",big:"Dungeon state",heading:"Flags and counters",lines:screen==="flags" ? panel.flags() : [],scroll:true},
         wipe: {small:"",big:"Start over?",heading:"Erase only the Dungeon Sandbox save?",lines:[]},
         controls: { small: "", big: "Controls", heading: controlsHeading(), lines: controlRows(), scroll: true },
-        "confirm-exit": sessionOnly
+        "confirm-exit": smash
+          ? { small: "", big: "Return to main menu?", heading: "Your current dungeon run will end.", lines: [] }
+          : sessionOnly
           ? { small: "", big: "End session?", heading: "Leaving discards this test run.", lines: [] }
           : { small: "", big: "Save before leaving?", heading: notice || (returnScreen === "defeat" ? "Save the last checkpoint before defeat?" : "Leaving without saving discards changes since your last save."), lines: [] },
         summary: { small: "", big: summaryTitle, heading: "", lines: summary },
