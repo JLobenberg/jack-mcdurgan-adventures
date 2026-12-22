@@ -1,6 +1,8 @@
+import {smashMap} from "./smashMap.js";
 import {insideRect} from "../sim/freight.js";
 
 export function floorMap(story,{room,player,gates}) {
+  if(room.plan.discoveryOnly)return smashMap(story,{room,player,gates});
   const {plan}=room, surveyed=story.get(plan.survey || "uw_survey");
   const visible=plan.chambers.filter(c=>story.get(c.visit) || surveyed && !c.secret);
   const known=plan.passages.filter(p=>story.get(p.visit) ||

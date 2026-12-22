@@ -10,6 +10,7 @@ import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
+import {trackChamber,retreat,resumeTrail,deathLine} from "./sim/smashTrail.js";
 import { fighterById, portrait } from "./data/smashFighters.js";
 import { equipFighter } from "./sim/smashCombat.js";
 import { smashRegistry, smashScenery, smashResults } from "./data/world/smashRun.js";
@@ -181,10 +182,12 @@ music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
-const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-pants/fart-heavy.wav",gain:1.9}} : COMBAT_SFX;
+const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-pants/fart-heavy.wav",gain:1.9,group:"poot"},
+  poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
+let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const gamepad = createGamepad({ filterSnapback: adventure || !!campaign.development });
+const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
 let dialogueWasOpen = false;
@@ -526,7 +529,12 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 function syncMug() {
   let hitHeard = false;
   const events = state.events.splice(0);
-  if (events.length) for (const cue of combatCues(events)) combatSfx.play(cue);
+  if (events.length) for (const cue of combatCues(events)) {
+    if(fighter?.id==="farty" && cue==="splash"){
+      lastPoot=!lastPoot && Math.random()<.65;
+      combatSfx.play(lastPoot?"poot":"splash");
+    }else combatSfx.play(cue);
+  }
   for (const ev of events) {
     if (ev.type === "duelBrace") { hud.journalNotice("Planted · Read the lane", 800); continue; }
     if (ev.type === "duelOpening") {
@@ -959,6 +967,17 @@ function pauseAction(action) {
     else exitToTitle();
   }
   else if ((dungeonTemplate || shootTest) && action === "retry" && !(room.localDefeatRetry && state.player.defeated)) { leave(campaignUrl("newgame=1"),true); }
+  else if (action==="retry" && smash) {
+    const to=retreat(state,registry,story);
+    resumeTrail(story,to);
+    state.retryPoint=to;
+    respawn(state);
+    state.player.invuln=120;
+    state.events.length=0;
+    closePause();
+    if(to.room!==room.id)goToRoom(to);
+    else {saveNow();hud.say("Back in "+to.label,1500);}
+  }
   else if (action === "retry") { respawn(state); closePause(); state.events.length = 0; hud.say("Round two!", 1500); } // the room resets: enemies, waves, hazards
   else if (action === "exit") exitToTitle();
   else toggleOption(action);
@@ -1306,7 +1325,25 @@ function roomFeedback(dt) {
   }
   if (room.retryOnDefeat && state.player.defeated && !pauseOpen && !leaving) {
     defeatSince += dt;
-    if (defeatSince > 1.2) { pauseMenu.openDefeat(); pauseOpen = true; }
+    if (defeatSince > 1.2) {
+      if(smash){
+        const to=retreat(state,registry,story);
+        pauseMenu.openDefeat(deathLine(story,smashSeed),to.label);
+        // Reloading the death screen must honour the same retreat as Retry.
+        const next=createStory();
+        next.load(story.toJSON());
+        resumeTrail(next,to);
+        const p=state.player;
+        const revived={...state,player:{...p,x:to.x,y:to.y,hp:p.maxHp,defeated:false,
+          loadout:{...p.loadout,fill:capacity(p.loadout)}}};
+        if(to.room===room.id)session.write(makeSave(revived,next),music.introTime);
+        else {
+          const enemies=checkpointBattle(state,next,registry[to.room]);
+          session.write({...makeTransitionSave(revived,next,to),enemies},null);
+        }
+      }else pauseMenu.openDefeat();
+      pauseOpen=true;
+    }
   } else if (!state.player.defeated) defeatSince = 0;
 }
 
@@ -1385,7 +1422,9 @@ function frame(now) {
       state.player.speed=baseWalkSpeed*(story.get("smash_speed") ? 1.25 : 1);
       state.player.smashGuard=story.get("smash_guard") ? 2 : 0;
     }
+    if(smash && !story.get("smash_here"))trackChamber(state,story);
     step(state, actions.consume(held), dt);
+    if(smash)trackChamber(state,story);
   });
 
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }

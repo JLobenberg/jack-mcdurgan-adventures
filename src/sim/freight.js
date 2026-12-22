@@ -101,7 +101,7 @@ export function freightAction(state,story,a) {
     }
     const done=n+1===sequence.order.length;
     story.apply({[key]:n+1,[a.flag]:true,[sequence.flag]:done});
-    return done?"The vault unseals.":sequence.response || "A bronze bell rings.";
+    return done?(state.room.plan.discoveryOnly ? sequence.sealed : "The vault unseals."):sequence.response || "A bronze bell rings.";
   }
 }
 
@@ -112,8 +112,8 @@ export function tickFreight(state,story) {
       story.apply({[c.visit]:true});
       state.events.push({type:"mechanism",message:r.name+" · "+c.label});
     }
-  for(const road of r.plan.passages)
-    if(!story.get(road.visit) && road.parts.some(rect=>insideRect(p,rect))) story.apply({[road.visit]:true});
+  if(!r.plan.discoveryOnly || !r.plan.chambers.some(c=>insideRect(p,c.rect)))
+    for(const road of r.plan.passages)if(!story.get(road.visit) && road.parts.some(rect=>insideRect(p,rect))) story.apply({[road.visit]:true});
   for(const wave of state.waves.list) if(wave.complete) {
     const ids=[...wave.after,...wave.enemies.map(e=>e.id)];
     const crew=state.enemies.filter(e=>ids.includes(e.id));
@@ -124,6 +124,11 @@ export function tickFreight(state,story) {
       story.apply({[wave.complete]:true});
       state.events.push({type:"mechanism",message:wave.clearMessage || "Area clear."});
     }
+  }
+  const arena=r.plan.arena;
+  if(arena && !story.get(arena.flag) && arena.guards.every(id=>state.enemies.some(e=>e.id===id && e.hp<=0))){
+    story.apply({[arena.flag]:true});
+    state.events.push({type:"mechanism",message:"Stores cleared · Prize pot unlocked!"});
   }
   const check=r.plan.checkpoint;
   const last=r.plan.finalCheckpoint;

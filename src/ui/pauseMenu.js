@@ -9,7 +9,7 @@ const onOff = (v) => (v ? "On" : "Off");
 export function createPauseMenu({ smash = false, sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
-  let notice = "";
+  let notice = "", epitaph="", retreatLabel="";
   let summary = [], summaryTitle = "Pilot Complete";
   const items = () => ({
     main: (() => {
@@ -31,7 +31,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
       ? [{ id: "exit-now", label: "Exit to Main Menu" }, { id: "back", label: "Cancel" }]
       : [{ id: "save-exit", label: "Save and exit" }, { id: "exit-now", label: "Exit without saving" }, { id: "back", label: "Cancel" }],
     summary: [{ id: "resume", label: "Keep exploring" }, ...(smash ? [{id:"retry",label:"New Dungeon"}] : []), { id: "exit", label: "Exit to Main Menu" }],
-    defeat: [{ id: "retry", label: "Retry Room" }, { id: "exit", label: "Return to Main Menu" }]
+    defeat: [{ id: "retry", label: smash ? "Return to "+retreatLabel : "Retry Room" }, { id: "exit", label: "Return to Main Menu" }]
   })[screen];
   const go = (s, sel = 0) => { screen = s; selected = sel; notice = ""; };
   const api = {
@@ -39,7 +39,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
     openParty() { if (party) go("party"); },
     openPanel() { if (panel) go("panel"); },
     openSummary(lines, title = "Pilot Complete") { summary = lines; summaryTitle = title; go("summary"); },
-    openDefeat() { go("defeat"); }, // 0 hp in a room that waits for a choice: Retry Room / Return to Main Menu
+    openDefeat(line,label) { epitaph=line; retreatLabel=label; go("defeat"); }, // 0 hp in a room that waits for a choice: Retry Room / Return to Main Menu
     // Shows a one-line message ("Game saved") until the next move.
     setNotice(text) { notice = text; },
     move(delta) { const n = items().length; selected = (selected + delta + n) % n; },
@@ -79,7 +79,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
           ? { small: "", big: "End session?", heading: "Leaving discards this test run.", lines: [] }
           : { small: "", big: "Save before leaving?", heading: notice || (returnScreen === "defeat" ? "Save the last checkpoint before defeat?" : "Leaving without saving discards changes since your last save."), lines: [] },
         summary: { small: "", big: summaryTitle, heading: "", lines: summary },
-        defeat: { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
+        defeat: smash ? {small:"",big:"You died",heading:epitaph,lines:[]} : { small: "", big: "Defeated", heading: "The cellar wins this round.", lines: [] }
       }[screen];
       return { screen, ...v, items: items().map((x) => x.label), selected };
     }

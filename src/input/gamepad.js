@@ -84,7 +84,7 @@ export function createGamepad({ filterSnapback = false, getPads = () => (typeof 
           const radius = Math.hypot(x,y);
           // Compare raw directions even if we skipped the center sample.
           // Suppressed samples never extend the window for a held reversal.
-          if (lastStick && radius < .6 && x*lastStick.x + y*lastStick.y < -.8*radius) {
+          if (lastStick && radius < .78 && x*lastStick.x + y*lastStick.y < -.8*radius) {
             s.moveX = s.moveY = 0;
           } else {
             lastStick = { x:x/radius, y:y/radius, time:clock, pad:pad.index };

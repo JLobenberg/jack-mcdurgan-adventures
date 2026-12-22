@@ -241,10 +241,10 @@ test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in e
       const goals=r.plan.goals.slice();
       if(seed%2)goals.reverse();
       for(const g of goals){
-        assert.ok(!story.get(r.plan.checkpoint.flag));
+        assert.ok(!story.get(r.gates.find(g=>g.id==="oath").openWhen));
         use(g.flag);
       }
-      assert.ok(story.get(r.plan.checkpoint.flag));
+      assert.ok(story.get(r.gates.find(g=>g.id==="oath").openWhen));
       const unlocked=walkable(s);
       assert.ok(unlocked(63,8));
       if(r.id==="smash_rail")assert.ok(unlocked(70,8));
@@ -281,4 +281,98 @@ test("Dispatch disables all six animated outlets and Spore King casts seal bolts
   assert.equal(snapshot(grotto).enemies.find(e=>e.id===boss.id).sealCast,"windup");
   for(let i=0;i<14;i++)stepEnemies(grotto,1/60);
   assert.equal(snapshot(grotto).hazards.filter(h=>h.bolt).length,2);
+});
+
+import {trackChamber,retreat,resumeTrail,deathLine} from "../src/sim/smashTrail.js";
+import {floorMap} from "../src/ui/floorMap.js";
+import {makeSave,sanitizeSave} from "../src/save/save.js";
+import {createGamepad} from "../src/input/gamepad.js";
+
+test("Smash tracks the previous chamber across passages, backtracking, stairs and reload",()=>{
+  const registry=smashRegistry(320),s=createState(registry.smash),story=createStory();
+  const visit=(x,y)=>{Object.assign(s.player,{x,y});trackChamber(s,story)};
+  const target=()=>retreat(s,registry,story);
+  visit(42,69);
+  assert.equal(target().label,"Landing");
+  visit(42,54);
+  assert.equal(target().label,"Landing");
+  visit(42,40);
+  assert.equal(target().label,"Landing");
+  visit(42,54);
+  assert.equal(target().label,"Twin Gate");
+  visit(42,69);
+  assert.equal(target().label,"Twin Gate");
+  visit(42,40);
+  visit(42,13);
+  assert.equal(target().label,"Twin Gate");
+  const below=createState(registry.smash_rail);
+  trackChamber(below,story);
+  const save=sanitizeSave(makeSave(below,story),below.room,5);
+  const restored=createStory();
+  restored.load(save.story);
+  const to=retreat(below,registry,restored);
+  assert.equal(to.room,"smash");
+  assert.equal(to.label,"Warden");
+  resumeTrail(restored,to);
+  assert.equal(retreat(s,registry,restored).label,"Twin Gate");
+  assert.equal(new Set(Array.from({length:12},()=>deathLine(restored,320))).size,12);
+  assert.deepEqual(registry,smashRegistry(320));
+});
+
+test("Survey hides untouched rooms and their tiles, even on a discovered connecting road",()=>{
+  const s=createState(smashRegistry(320).smash),story=createStory({uw_survey:true});
+  installMechanisms(s,story);
+  tickMechanisms(s,story);
+  const render=()=>floorMap(story,s);
+  assert.match(render(),/>Landing</);
+  assert.doesNotMatch(render(),/Twin Gate|Warden|Reserve|Stores|M32 31h20/);
+  s.player.y=54;tickMechanisms(s,story);
+  assert.match(render(),/#967859/);
+  assert.doesNotMatch(render(),/Twin Gate|M32 31h20/);
+  s.player.y=40;tickMechanisms(s,story);
+  assert.match(render(),/Twin Gate/);
+  assert.match(render(),/M32 31h20/);
+  assert.doesNotMatch(render(),/Warden|Reserve/);
+});
+
+test("Five guards secure each pot, spikes retract on cutoff, all return points clear masonry",()=>{
+  for(let seed=0;seed<60;seed++){
+    const registry=smashRegistry(seed);
+    for(const room of Object.values(registry)){
+      const s=createState(room),story=createStory();
+      installMechanisms(s,story);
+      for(const g of s.gates)g.open=true;
+      const reach=walkable(s);
+      for(const c of room.plan.chambers){
+        story.apply({smash_from:c.code});
+        const to=retreat(s,registry,story);
+        assert.ok(reach(to.x,to.y),seed+" "+c.id);
+      }
+      if(room.id==="smash")continue;
+      const {arena}=room.plan;
+      assert.equal(arena.guards.length,5);
+      const pot=s.interactables.find(o=>o.device.coins===8);
+      for(const id of arena.guards){
+        useDevice(s,story,pot);
+        assert.ok(!story.get(pot.id));
+        s.enemies.find(e=>e.id===id).hp=0;
+        tickMechanisms(s,story);
+      }
+      useDevice(s,story,pot);useDevice(s,story,pot);
+      assert.equal(story.get("schnitzel_coin"),8);
+      const spikes=room.emitters.filter(e=>e.kind==="spike");
+      assert.equal(spikes.length,5);
+      assert.ok(s.hazards.some(h=>h.source?.kind==="spike"));
+      story.apply({[spikes[0].off]:true});
+      tickMechanisms(s,story);
+      assert.ok(!s.hazards.some(h=>h.source?.kind==="spike"));
+    }
+  }
+});
+
+test("A sharp stick rebound stops movement without flipping facing, full reversal still turns",()=>{
+  const pad={axes:[1,0],buttons:[]},g=createGamepad({filterSnapback:true,getPads:()=>[pad]});
+  const move=x=>{pad.axes[0]=x;return g.poll(.016,true).intent.moveX};
+  assert.deepEqual([1,0,-.72,-.48,0].map(move),[1,0,0,0,0]);
+  assert.deepEqual([1,-.95].map(move),[1,-1]);
 });

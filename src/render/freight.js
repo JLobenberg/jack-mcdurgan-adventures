@@ -67,6 +67,7 @@ export async function paintMasonry(ctx,plan,kit) {
   if(decor) for(const {rect:[l,t,r,b]} of plan.chambers) {
     // Room corners stay outside approach lanes and the cart tracks.
     for(const [x,y] of [[l+1,b-3],[r-3,t+1],[l+1,t+1]]){
+      if(rows[y][x]!=="." )continue;
       const glow=ctx.createRadialGradient(x*16+16,y*16+16,2,x*16+16,y*16+16,48);
       glow.addColorStop(0,plan.smashTheme==="grove"?"#68ffe98a":"#ff99008a");
       glow.addColorStop(1,"#00000000");
@@ -127,6 +128,11 @@ export function freightLayer(room,ctx,kit) {
   for(const control of ["lever","wheel","crank"]) for(const state of ["","-open"]) {
     const id="brewery-"+control+state;
     art[id]=image("./assets/art-staging/environmental-batch-5/props/"+id+".png");
+  }
+  if(plan.discoveryOnly)for(const id of ["prize","teeth","chime"])
+    art[id]=image("./assets/sprites/smash/"+id+".png");
+  function strip(id,index,w,h,x,y){
+    if(art[id]?.naturalWidth)ctx.drawImage(art[id],index*w,0,w,h,x,y,w,h);
   }
   const ink="#1b191e",brass="#d78a38",shine="#ffe09a",live="#71ffe1",wood="#734228";
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);};
@@ -272,6 +278,15 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(k==="desk" || k==="bridge") continue;
+      if(k==="pot"){
+        const idx=on?5:f[plan.arena.flag]?1+Math.floor(frame/2)%4:0;
+        strip("prize",idx,32,32,x-16,y-24);
+        continue;
+      }
+      if(k==="spike"){
+        strip("teeth",on?5:0,32,40,x-16,y-26);
+        continue;
+      }
       if(k==="pipeSocket") {
         if(!on) draw("pressure-outlet-closed",x,y+8);
       } else if(k==="keySlot") {
@@ -352,6 +367,7 @@ export function freightLayer(room,ctx,kit) {
       } else if(k==="sockets") {
         for(let i=0;i<plan.sequence.order.length;i++) {
           const dx=x-24+16*i;
+          if(plan.discoveryOnly){strip("chime",i<on?1+frame%4:0,16,16,dx-8,y-75);continue;}
           box(dx-5,y-72,11,10,ink);box(dx-3,y-70,7,6,i<on?(plan.wild?shine:live):wood);
         }
       } else if(k==="stairs") {

@@ -372,6 +372,20 @@ export function createRenderer(canvas, room, opts = {}) {
     g.add(g.edge, g.disc, g.ring, g.close); g.traverse((o) => { if (o.isMesh) o.renderOrder = LAYER.SHADOW - 30; });
     return g;
   });
+  // Fixed outline is the damage radius. The inner ring is a countdown.
+  const sealMark = room.enemies?.some(e=>e.boss==="warden") &&
+    createEffectStrip("./assets/sprites/smash/seal.png",10,48/22,48/22,{flat:true,key:false});
+  const spikeMark = room.emitters?.some(e=>e.kind==="spike") &&
+    createEffectStrip("./assets/sprites/smash/teeth.png",6,2,2.5,{flat:true,key:false});
+  function marks(strip){
+    return strip && hazardMeshes.map(()=>{
+      const q=strip.make();
+      q.mesh.renderOrder=LAYER.SHADOW-24;
+      scene.add(q.mesh);
+      return q;
+    });
+  }
+  const seals=marks(sealMark), spikes=marks(spikeMark);
   const boltStrip = tilted && (room.plan?.wild || room.id === "wild_gate" || room.enemies?.some(e=>e.boss==="warden")) && createEffectStrip(
     vesselBolt.file, vesselBolt.cols, 1, spriteWorldHeight(16), { key: false });
   const bolts = boltStrip && hazardMeshes.map(() => {
@@ -936,6 +950,23 @@ export function createRenderer(canvas, room, opts = {}) {
             puff.mesh.position.set(h.x,spriteWorldHeight(16),h.y);
             puff.mesh.renderOrder = sortOrder(h.y)-1;
           }
+        }
+        if(seals)seals[i].mesh.visible=false;
+        if(spikes)spikes[i].mesh.visible=false;
+        if(h?.bolt?.warden && sealMark.loaded){
+          const q=seals[i];
+          q.mesh.visible=true;
+          q.setFrame(h.active?6+Math.min(3,Math.floor(h.t*4)):Math.min(5,Math.floor(h.t*6)));
+          q.mesh.scale.set(h.r,1,h.r);
+          q.mesh.position.set(h.x,.06,h.y);
+          g.visible=false;
+        }
+        if(h?.kind==="spike" && spikeMark.loaded){
+          const q=spikes[i];
+          q.mesh.visible=true;
+          q.setFrame(h.active?(h.t<.8?3:4):(h.t<.65?1:2));
+          q.mesh.position.set(h.x,.06,h.y-.375);
+          g.visible=false;
         }
         const layers = h && kegLayers(h);
         if (layers) {

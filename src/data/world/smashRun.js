@@ -98,7 +98,8 @@ function lowerFloor(seed,depth,guests) {
   const name=i=>prefix+i;
   const chambers=pos.map(([x,y],i)=>{
     const w=i===2?11:9+roll(2),h=i===2?10:9+roll(2);
-    return [name(i),labels[i],x-w,y-h,x+w,y+h];
+    return labels[i]==="Stores" ? [name(i),labels[i],x-11,y-11,x+11,y+11] :
+      [name(i),labels[i],x-w,y-h,x+w,y+h];
   });
   const paths=edges.map(([a,b])=>{
     const [x,y]=pos[a],[u,v]=pos[b], width=a===2?3:2+roll(2);
@@ -115,7 +116,7 @@ function lowerFloor(seed,depth,guests) {
   plan.compactLabels=true;
   plan.survey=prefix+"survey";
   plan.finishes={};
-  plan.checkpoint={flag:open,x:63,y:35};
+  const cutouts=[];
   const boss=labels[2];
   stairs("Up",38,74,iron?{room:"smash",x:49,y:10}:{room:"smash_rail",x:70,y:12});
   if(iron) stairs("Down",70,8,{room:"smash_cap",x:38,y:68},{[done]:true},"Open the Foreman’s chest first.");
@@ -129,7 +130,7 @@ function lowerFloor(seed,depth,guests) {
   r.hints=[[won,"Open the chest at the north wall of the "+boss+" room."],
     [open,"The Gate is open. Head north from the Gate and defeat the "+boss+"."]];
   r.completeHint=iron?"Take the stairs beside the Foreman’s chest to Glowcap Grotto.":"Three floors cleared! Explore or roll a new dungeon from Pause.";
-  r.rules.push({flag:open,when:required,message:"Gate open · Checkpoint at the north gate"});
+  r.rules.push({flag:open,when:required,message:"Gate open · Head north from the Gate room"});
   gate("oath",63,28,6,1,open);
   const order=shuffle(["bell","hook","wheel","cask"],roll);
   plan.sequence={flag:prefix+"song",prefix:prefix+"note_",order,hint:"Read the ledger in Bells for the order.",
@@ -139,6 +140,14 @@ function lowerFloor(seed,depth,guests) {
     const zone=name(i),role=labels[i],key=goals.indexOf(role);
     plan.finishes[zone]=iron?pick([0,1,3]):pick([2,3]);
     if(i===9 || i===2) continue;
+    if(role==="Depot" || role==="Nursery"){
+      // Carve a four-way gallery. Only generated passages lead out.
+      const [l,t,r,b]=plan.chambers[i].rect;
+      for(const [u,v] of [[l,x-3],[x+3,r]])for(const [a,bottom] of [[t,y-3],[y+3,b]])
+        cutouts.push([u,a,v,bottom]);
+      group(zone,["swarmer",x,y-5],["swarmer",x+4,y]);
+      continue;
+    }
     if(role==="Canteen"){
       patron(r,guests[1],x-4,y,roll);
       device(prefix+"well",x+4,y,"rest","take a breather",{control:"rest"});
@@ -156,7 +165,20 @@ function lowerFloor(seed,depth,guests) {
       {message:role+(iron?" released.":" recovered.")});
     if(role==="Dispatch" || role==="Cistern")
       device(off,x,y-5,"crank",iron?"stop carts and steam":"drain the poison",{message:iron?"Carts stopped and boilers cold.":"Poison drained, even in the throne room."});
-    if(role==="Stores")device(prefix+"stash",x,y-5,"chest","open the stores",{bundle:["pub_pretzel","hops","water"]});
+    if(role==="Stores"){
+      const flag=prefix+"clear";
+      group(zone,["brewhand",x+4,y+4],["lobber",x-4,y+3],["grunt",x,y-3]);
+      plan.arena={zone,flag};
+      device(prefix+"stash",x,y-5,"pot","claim the prize pot",{when:{[flag]:true},
+        lockedMessage:"Clear the five guards to unlock the prize pot.",coins:8,bundle:["pub_pretzel","fresh_foam_refill"]});
+    }
+    if(role==="Railyard" || role==="Bog"){
+      for(let j=-2;j<=2;j++){
+        const spike={kind:"spike",x:x+j*2,y:y-4,r:1,period:145,delay:54,life:35,damage:1,offset:(j+2)*18,off};
+        r.emitters.push(spike);
+        fixture("spike",spike.x,spike.y,off);
+      }
+    }
     if(i!==6 && role!=="Stores") {
       if(iron)plan.carts.push({x:x-6,end:x+6,y:y+2,period:175+roll(40),offset:roll(140),off});
       else for(const dx of [-4,4])r.emitters.push({kind:"pool",x:x+dx,y:y+2,r:1.5,damage:1,off});
@@ -166,6 +188,8 @@ function lowerFloor(seed,depth,guests) {
     group(zone,[pick(["shambler","grunt","brewhand"]),x-3,y-2],[pick(["swarmer","grunt","lobber"]),x+3,y-2]);
     if(key>=0 || i===6)group(zone,[pick(["lobber","swarmer"]),x+2,y+5]);
   }
+  const arenaRect=plan.chambers.find(c=>c.id===plan.arena.zone).rect;
+  plan.arena.guards=r.enemies.filter(e=>e.zone===arenaRect).map(e=>e.id);
   const bossId=prefix+"boss";
   group(name(2),[iron?"brewhand":"guardian",63,14,{id:bossId,boss:iron?"foreman":"warden",hp:iron?18:26,sight:16,requires:open}]);
   if(iron){
@@ -182,7 +206,7 @@ function lowerFloor(seed,depth,guests) {
   r.bossReward={id:bossId,flag:won,name:boss,message:boss+" down · Claim the north chest!"};
   device(done,63,7,"chest",iron?"claim the Foreman’s pay":"take the bottomless pint",
     {when:{[won]:true},lockedMessage:"Defeat the "+boss+" first.",message:iron?"Downstairs to the east!":"It’s bottomless. Somebody stole the bottom."});
-  return finish();
+  return finish(...cutouts);
 }
 
 export function smashRegistry(seed,fighter) {
@@ -198,6 +222,25 @@ export function smashRegistry(seed,fighter) {
   const stores=first.plan.chambers.filter(c=>c.label==="Stores")[roll(2)];
   patron(first,guests[1],(stores.rect[0]+stores.rect[2])/2+5,(stores.rect[1]+stores.rect[3])/2-4,roll);
   const floors=[first,lowerFloor(seed,2,guests.slice(2,4)),lowerFloor(seed,3,guests.slice(4))];
+  let code=0;
+  for(const r of floors){
+    const {plan}=r;
+    plan.discoveryOnly=true;
+    r.hint=r.hint.replace("Read the landing desk for a map.","Explore to chart the floor.");
+    delete plan.checkpoint;
+    for(const c of plan.chambers){
+      c.code=++code;
+      c.type=["Depot","Nursery"].includes(c.label)?"Gallery":
+        ["Boiler","Tramway","Railyard","Bog"].includes(c.label)?"Traps":
+        ["Bells","Reserve","Dispatch","Cistern"].includes(c.label)?"Puzzle":
+        ["Landing","Canteen"].includes(c.label)?"Rest":"Battle";
+    }
+    for(const d of r.interactables)if(d.id===plan.survey || d.id==="uw_survey"){
+      d.prompt="read the survey notes";
+      d.device.message="Journal maps only places you enter. Gold marks loot, red marks traps.";
+    }
+    for(const rule of r.rules)if(rule.flag==="uw_twin")rule.message="Twin Gate open · Head north from the central hall";
+  }
   if(fighter) for(const r of floors){
     r.fighter=fighter;
     for(const npc of r.npcs){
