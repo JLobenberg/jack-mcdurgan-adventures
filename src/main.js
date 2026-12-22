@@ -52,7 +52,7 @@ import { TITLE_MUSIC, openingMusic } from "./data/music.js";
 import { createMusic, startRegionMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
-import { createSfx, createWritingCue, dialogueSound, COMBAT_SFX, combatCues } from "./audio/sfx.js";
+import { createSfx, createWritingCue, dialogueSound, COMBAT_SFX, combatCues, WARDEN_SFX, wardenCue } from "./audio/sfx.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -229,6 +229,9 @@ const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-
   poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
 let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
+const wardenSfx = smash && room.enemies.some(e=>e.boss==="warden")
+  ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
+  : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
@@ -641,6 +644,10 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 function syncMug() {
   let hitHeard = false;
   const events = state.events.splice(0);
+  if (wardenSfx && events.length) {
+    const cue = wardenCue(events);
+    if (cue) wardenSfx.play(cue);
+  }
   if (events.length) for (const cue of combatCues(events)) {
     if(fighter?.id==="farty" && cue==="splash"){
       lastPoot=!lastPoot && Math.random()<.65;
@@ -1370,7 +1377,10 @@ window.addEventListener("keydown", (e) => {
 // An outgoing frame becomes hidden on every doorway. Only the shell's
 // visibility should pause a shared dungeon track.
 const musicDoc = dungeonAudio?.music ? fsDoc : document;
-const onVisibility = () => music.setHidden(musicDoc.hidden);
+const onVisibility = () => {
+  if (musicDoc.hidden) wardenSfx?.stop();
+  music.setHidden(musicDoc.hidden);
+};
 musicDoc.addEventListener("visibilitychange", onVisibility);
 window.addEventListener("pagehide", () => musicDoc.removeEventListener("visibilitychange", onVisibility));
 
@@ -1685,6 +1695,7 @@ function frame(now) {
   dialogueInput.rendered(page.choices);
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
+  if (music.muted) wardenSfx?.stop();
   music.update(frameSeconds, pauseOpen ? 0.5 : 1);
   // Only the world behind these menus is frozen. Keep input, menu labels
   // and audio at full speed. Refresh occasionally for late-loading art.

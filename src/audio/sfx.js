@@ -34,6 +34,22 @@ export const COMBAT_SFX = {
   hurt: combat("player-hurt", "health"), defeat: combat("player-defeat", "health"), heal: combat("player-heal")
 };
 
+// One shared boss voice. Preserve the player's own contact feedback when
+// the same blow lands or is blocked. An avoided strike still has weight.
+export const WARDEN_SFX = {
+  wardenWarning: combat("warden-warning","warden",0.8),
+  wardenImpact: combat("tankard-heavy-hit","warden",0.75),
+  wardenSteam: {...combat("warden-steam-release","warden",0.65), skipIfBusy:true}
+};
+
+export function wardenCue(events) {
+  if (events.some(e=>e.type==="wardenWarning")) return "wardenWarning";
+  if (events.some(e=>["hurt","block","hit","impact"].includes(e.type))) return null;
+  if (events.some(e=>e.type==="wardenImpact")) return "wardenImpact";
+  if (events.some(e=>e.type==="wardenSteam")) return "wardenSteam";
+  return null;
+}
+
 // Sounds follow successful simulation events. An interrupted windup never launches a projectile.
 export function combatSound(ev) {
   switch (ev.type) {
@@ -117,6 +133,7 @@ export function createSfx({
       const a = clips.get(name);
       if (!a || isMuted() || isHidden()) return false;
       const g = groups.get(name), prev = playingIn.get(g);
+      if (sounds[name].skipIfBusy && prev && !prev.paused) return false;
       if (prev && prev !== a) { prev.pause(); prev.currentTime = 0; }
       a.pause(); a.currentTime = 0; a.volume = level(name);
       playingIn.set(g, a);

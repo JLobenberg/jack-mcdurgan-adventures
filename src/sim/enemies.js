@@ -8,7 +8,7 @@ import { resolveWorld, rayHitsBox } from "./collision.js";
 import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
-import { addHazard } from "./hazards.js";
+import { addHazard, smashWarden } from "./hazards.js";
 
 export const ENEMIES = {
   rooster: {
@@ -200,6 +200,7 @@ function spar(state, e, def, dist, dx, dy, dt) {
 function castSeal(state, e) {
   const p = state.player;
   const enraged = e.hp <= e.maxHp / 2;
+  const before = state.hazards.length;
   e.horizontal = !e.horizontal;
   for (const offset of enraged ? [0, -2.6, 2.6] : [0, e.horizontal ? 2.6 : -2.6]) {
     const x = p.x + (e.horizontal ? offset : 0), y = p.y + (e.horizontal ? 0 : offset);
@@ -212,6 +213,9 @@ function castSeal(state, e) {
     const mark = state.hazards.at(-1);
     mark.source = { guardian: e.id, kind: "seal" };
     mark.bolt = { x: e.x, y: e.y };
+  }
+  if (state.hazards.length > before && smashWarden(state, e)) {
+    state.events.push({type:"wardenWarning", attack:"seal"});
   }
   e.rootTimer = enraged ? 86 : 118;
   e.rest = 30;
@@ -234,6 +238,7 @@ function approach(state, e, def, dx, dy, dist, dt) {
       e.t = 0;
       e.hitPlayer = false;
       e.facing = facing;
+      if (smashWarden(state, e)) state.events.push({type:"wardenWarning", attack:"melee"});
       if (e.duel) {
         e.duelOpening = false;
         e.duelEvade = false;
@@ -349,6 +354,7 @@ export function stepEnemies(state, dt) {
         e.duelEvade = beforeX * e.facing.x + beforeY * e.facing.y > 0 &&
           inLane(e.facing, beforeX, beforeY, a.radius) && Math.hypot(beforeX, beforeY) <= 2.2;
       }
+      if (e.t === a.windup && smashWarden(state, e)) state.events.push({type:"wardenImpact", attack:"melee"});
       if (e.duel && e.duelCommit && e.t === a.windup) state.events.push({type:"duelStrike",id:e.id});
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
       if (a.lunge && phase === "active") {

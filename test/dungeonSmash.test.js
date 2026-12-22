@@ -487,3 +487,146 @@ test("Each Smash fighter gets a matching first exchange, personal messages and f
     assert.equal(pairs.size,6);
   }
 });
+
+import { ENEMIES, hurtEnemy } from "../src/sim/enemies.js";
+import { WARDEN_SFX, wardenCue, combatCues, createSfx } from "../src/audio/sfx.js";
+
+function wardenFight(id, distance=1.6) {
+  const s=createState(roomForCombatProfile(smashRegistry(320)[id]));
+  const boss=s.enemies.find(e=>e.boss);
+  const story=createStory({[boss.requires]:true});
+  installMechanisms(s,story);
+  tickMechanisms(s,story);
+  s.hazards.length=0;
+  s.events.length=0;
+  Object.assign(s.player,{x:boss.x,y:boss.y+distance,facing:{x:0,y:-1}});
+  boss.rootTimer=999;
+  const advance=(n=1)=>{for(let i=0;i<n;i++)stepEnemies(s,1/60);};
+  const cues=()=>s.events.filter(e=>e.type.startsWith("warden"));
+  return {s,boss,story,cues,advance};
+}
+
+for(const room of ["smash","smash_cap"]){
+  test(room+" Warden warns once, impacts on first active melee tick even on a miss and cancels interrupted hits",()=>{
+    for(const outcome of ["miss","stun","hurt","guard","break"]){
+      const {s,boss,cues,advance}=wardenFight(room);
+      const {windup,active}=ENEMIES[boss.kind].attack;
+      advance();
+      assert.deepEqual(cues(),[{type:"wardenWarning",attack:"melee"}]);
+      s.events.length=0;
+      advance(windup);
+      assert.equal(cues().length,0);
+      if(outcome==="miss")s.player.x+=4;
+      if(outcome==="stun")hurtEnemy(boss,s.player.x,s.player.y);
+      if(["guard","break"].includes(outcome))Object.assign(s.player,{guard:outcome==="guard"?6:1,guardT:20,blocking:true});
+      advance();
+      if(outcome==="stun"){
+        assert.equal(cues().length,0);
+        continue;
+      }
+      assert.deepEqual(cues(),[{type:"wardenImpact",attack:"melee"}]);
+      if(outcome==="miss"){
+        assert.equal(wardenCue(s.events),"wardenImpact");
+        assert.equal(s.player.hp,s.player.maxHp);
+      }else{
+        assert.equal(wardenCue(s.events),null);
+        assert.deepEqual(combatCues(s.events),[{guard:"block",break:"broke",hurt:"hurt"}[outcome]]);
+      }
+      advance(active+5);
+      assert.equal(cues().length,1);
+    }
+  });
+
+  test(room+" seal bolts share one warning and one activation, with no tails or post-death impact",()=>{
+    for(const count of [2,3,0]){
+      const {s,boss,cues,advance}=wardenFight(room,5);
+      if(count===3)boss.hp=boss.maxHp/2;
+      boss.rootTimer=1;
+      advance();
+      assert.equal(s.hazards.length,count||2);
+      assert.deepEqual(cues(),[{type:"wardenWarning",attack:"seal"}]);
+      s.events.length=0;
+      s.player.y+=2.5;
+      for(let i=0;i<45;i++)stepHazards(s);
+      assert.equal(cues().length,0);
+      if(!count)boss.hp=0;
+      stepHazards(s);
+      assert.deepEqual(cues(),count?[{type:"wardenImpact",attack:"seal"}]:[]);
+      for(let i=0;i<40;i++)stepHazards(s);
+      assert.equal(cues().length,count?1:0);
+      assert.equal(s.player.hp,s.player.maxHp);
+    }
+  });
+}
+
+test("only an active, linked, occupied Warden vent can hiss",()=>{
+  for(const mode of ["active","half","cold","empty","dead","remote","unlinked","fake","closed"]){
+    const {s,boss,story,cues}=wardenFight("smash",4);
+    const vent=s.room.emitters.find(e=>e.guardian===boss.id && !!e.half===(mode==="half"));
+    s.tick=vent.period-vent.offset;
+    tickMechanisms(s,story);
+    if(mode==="half"){
+      assert.ok(!s.hazards.some(h=>h.source===vent));
+      boss.hp=boss.maxHp/2;
+      tickMechanisms(s,story);
+    }
+    const h=s.hazards.find(h=>h.source===vent);
+    assert.ok(h);
+    s.hazards=[h];
+    if(mode==="cold"){
+      story.apply({[vent.off]:true});
+      tickMechanisms(s,story);
+      assert.ok(!s.hazards.includes(h));
+      s.hazards.length=0;
+    }
+    if(mode==="empty")Object.assign(s.player,s.room.playerStart);
+    if(mode==="dead")boss.hp=0;
+    if(mode==="closed")boss.disabled=true;
+    if(mode==="remote")s.room.dungeon.id="underworks";
+    if(mode==="fake")h.source={...vent};
+    if(mode==="unlinked")h.source=s.room.emitters.find(e=>!e.guardian);
+    for(let i=0;i<vent.delay;i++)stepHazards(s);
+    assert.equal(cues().length,0);
+    stepHazards(s);
+    const expected=["active","half"].includes(mode)?1:0;
+    assert.equal(cues().length,expected,mode);
+    if(expected)assert.equal(wardenCue(s.events),"wardenSteam");
+    for(let i=0;i<vent.life;i++)stepHazards(s);
+    assert.equal(cues().length,expected);
+  }
+});
+
+test("the Foreman's ground strikes and non-Smash guardians never use the Warden voice",()=>{
+  for(const id of ["smash_rail","smash"]){
+    const {s,boss,cues,advance}=wardenFight(id);
+    if(id==="smash")s.room.dungeon.id="underworks";
+    advance(42);
+    boss.rootTimer=1;
+    advance();
+    for(let i=0;i<90;i++)stepHazards(s);
+    assert.deepEqual(cues(),[]);
+  }
+});
+
+test("Warden mixer keeps one boss voice, gives contact priority and respects mute and hidden tabs",()=>{
+  const clips=[];
+  let muted=false,hidden=false;
+  const sfx=createSfx({sounds:WARDEN_SFX,volume:.5,isMuted:()=>muted,isHidden:()=>hidden,
+    audioFactory:url=>{
+      const a={url,paused:true,play(){this.paused=false;},pause(){this.paused=true;}};
+      clips.push(a);return a;
+    }});
+  assert.deepEqual(clips.map(c=>c.volume),[.4,.375,.325]);
+  assert.ok(clips[1].url.endsWith("/combat/tankard-heavy-hit.wav"));
+  assert.ok(sfx.play("wardenSteam"));
+  assert.ok(!sfx.play("wardenSteam"));
+  sfx.play("wardenWarning");
+  assert.ok(!sfx.play("wardenSteam"));
+  sfx.play("wardenImpact");
+  assert.deepEqual(clips.map(c=>c.paused),[true,false,true]);
+  for(const type of ["hurt","hit","block","impact"])assert.equal(wardenCue([{type:"wardenImpact"},{type}]),null);
+  assert.equal(wardenCue([{type:"wardenSteam"},{type:"wardenWarning"}]),"wardenWarning");
+  sfx.stop();
+  muted=true;assert.ok(!sfx.play("wardenWarning"));
+  muted=false;hidden=true;assert.ok(!sfx.play("wardenImpact"));
+});
