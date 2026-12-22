@@ -7,7 +7,7 @@ import { controlsHeading, controlRows } from "./controls.js";
 // Explicit launch IDs keep menu placement independent of gameplay flags like
 // dungeon and sessionOnly. Register each Development launch here once.
 const DEV_GROUPS = [
-  { id: "test-campaigns", label: "Test Campaigns", launches: ["test", "test2", "test3"] },
+  { id: "test-campaigns", label: "Test Campaigns", launches: ["test", "test2", "test3", "test4"] },
   { id: "dungeons", label: "Dungeons", launches: [
     "labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"
@@ -22,7 +22,7 @@ const FOOTER = "Up / Down  Navigate   \u2022   Enter  Select";
 // campaigns: [{ id, label, hasSave }] (each campaign has its own save file); lastId: the campaign played last, which
 // the top "Continue" resumes. pick() returns "continue:<id>" | "new:<id>" (no save to lose) | "erase:<id>" (start over, save wiped)
 // | "music" / "fullscreen" | null.
-export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campaign", hasSave: false }], lastId = null, slotCampaign = null, getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
+export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campaign", hasSave: false }], lastId = null, slotCampaign = null, test4Chapters = [], getOptions = () => ({ music: true, fullscreen: false }) } = {}) {
   let screen = "main";
   let selected = 0;
   let target = null; // the campaign a confirm / campaign screen is about
@@ -30,6 +30,8 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   const byId = (id) => campaigns.find((c) => c.id === id);
   const campaignItem = c => ({ id: "campaign", label: c.label, campaign: c.id });
   const tools = new Map(campaigns.filter(c => c.development).map(c => [c.id, campaignItem(c)]));
+  if (tools.has("test4")) tools.set("test4", { id: "test4-chapters", label: "Test Campaign 4" });
+  const chapterRows = test4Chapters.filter(c => /^[a-z0-9][a-z0-9_-]*$/.test(c.id) && typeof c.label === "string" && c.label.trim()).map(c => ({id:"test4-chapter", chapter:c.id,label:c.label}));
   if (tools.has("test3")) tools.set("taste", { id: "taste", label: "Tasting Vault · Practice" });
   const folders = DEV_GROUPS.map(({ id, label, launches }) => ({
     id, label, rows: launches.map(key => tools.get(key)).filter(Boolean)
@@ -38,6 +40,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
   const items = () => {
     if (screen === "development") return [...folders, BACK];
+    if (screen === "test4-chapters") return [{id:"campaign",label:"Play Full Campaign",campaign:"test4"},...chapterRows,BACK];
     const folder = folderFor(screen);
     if (folder) return [...folder.rows, BACK];
     if (screen === "confirm") return [{ id: "back", label: "Keep my progress" }, { id: "erase", label: "Erase and start over" }];
@@ -72,11 +75,13 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
         if (c.id === slotCampaign) return "slots";
         if (!c.hasSave) return `new:${c.id}`;
         target = c.id;
-        const next = resume?.id === c.id ? "confirm" : "campaign";
+        const next = c.id !== "test4" && resume?.id === c.id ? "confirm" : "campaign";
         if (c.development) enter(next);
         else go(next, 0);
         return null;
       }
+      if (id === "test4-chapters") { enter(id); return null; }
+      if (id === "test4-chapter") return "chapter:test4:" + item.chapter;
       if (id === "continue") return `continue:${item.campaign || target}`;
       if (id === "ask-erase") { go("confirm", 0); return null; } // safe choice is pre-selected
       if (id === "erase") return `erase:${target}`;
@@ -97,6 +102,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const base = screen === "main" ? { layout: "left", small: SMALL, big: "Jack\nMcDurgan", heading: "", lines: [], footer: FOOTER }
         : screen === "controls" ? { layout: "center", small: "", big: "How to Play", heading: controlsHeading(), lines: controlRows(), scroll: true }
         : screen === "development" ? { layout: "center", small: SMALL, big: "Development", heading: "", lines: [], scrollItems: true }
+        : screen === "test4-chapters" ? { layout:"center",small:"Test Campaigns",big:"Test Campaign 4",heading:"",lines:[],scrollItems:true }
         : folder ? { layout: "center", small: "Development", big: folder.label, heading: "", lines: [], scrollItems: true }
         : screen === "options" ? { layout: "center", small: "", big: "Options", heading: "", lines: [] }
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }

@@ -42,6 +42,7 @@ export function createRenderer(canvas, room, opts = {}) {
   renderer.setSize(INTERNAL_W, INTERNAL_H, false); // low internal resolution
 
   const scene = new THREE.Scene();
+  const drawLetterProps = opts.createLetterProps?.({ THREE, scene, sortOrder, room, document });
   scene.background = new THREE.Color(0x1c2b1c);
 
   // Simple fixed lighting so the greybox box faces (fallbacks, raw obstacles) read as 3D.
@@ -636,6 +637,7 @@ export function createRenderer(canvas, room, opts = {}) {
     draw(snap, alpha, frameDt) {
       if (ambient) ambient.update(frameDt);
       drawFreight?.(snap);
+      drawLetterProps?.(snap);
       drawCombatOutlines(snap);
       const pose = snap.company || {};
       const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;

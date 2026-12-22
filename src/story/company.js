@@ -251,9 +251,14 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         y = melvin.y - 1.15;
       Object.assign(state.player, { x, y, prevX: x, prevY: y, facing: { x: 0, y: -1 } });
     }
-    syncParty(state, story, old);
-    if (old === "affliction" || old === "friends") {
-      notify((old === "friends" ? "Mr. Farty Pants" : "Melvin") + " has joined your party!", 3100);
+    const staging = director?.staging?.[old];
+    // Saves restore a south-facing player. A scene may keep its final
+    // facing so the same interaction is available after a reload.
+    if (staging?.exitFacing) state.player.facing = { ...staging.exitFacing };
+    const join = staging?.joinAs ?? old;
+    syncParty(state, story, join);
+    if (join === "affliction" || join === "friends") {
+      notify((join === "friends" ? "Mr. Farty Pants" : "Melvin") + " has joined your party!", 3100);
       stage.sound("join");
     }
     if (old === "chicken" || old === "walk") {
@@ -347,18 +352,23 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
       }
       if (scene) {
         const beat = pageMap[dialogue.view().index];
+        const staging = director?.staging?.[scene];
         if (lastBeat !== beat) {
+          // On a restored page, hold the pose without repeating a one-shot cue.
+          const resumed = staging?.resumeSettled && lastBeat === -1 && Number.isInteger(story.get("line_" + scene));
           lastBeat = beat;
-          age = 0;
+          age = resumed ? 2 : 0;
           const progress = { ["line_" + scene]: beat };
           if (scene === "leaf") progress.leaf_banter = 2;
           if (scene === "pies") progress.pie_banter = true;
           if (!director && scene === "publican") progress.nell_intro = true;
           story.apply(progress);
-          stage.cue(scene, beat);
+          if (!resumed) stage.cue(scene, beat);
         }
         age += dt;
-        stage.pose(scene, beat, age);
+        const pose = staging?.pose?.(beat);
+        if (pose) stage.pose(pose[0], pose[1], age, staging);
+        else stage.pose(scene, beat, age);
         if (pintConfirmed && age >= DROP_SECONDS) {
           pintConfirmed = false;
           dialogue.advance();

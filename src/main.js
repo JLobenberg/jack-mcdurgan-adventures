@@ -78,17 +78,30 @@ import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
 import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
 import { PICKUP_ITEMS, COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } from "./data/inventory_items.js";
+import { verifiedChapterList, chapterLaunchUrl, resolveChapter, chapterQuery } from "./data/test4ChapterRouting.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
 const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, portraits, quests } = await loadAssetDefs();
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
+// Reject malformed shortcuts before resolving the last campaign or opening
+// any store. An invalid chapter must never turn into a full New Game.
+function rejectChapter() {
+  syncShell("");
+  location.replace(location.pathname + "?returnToTitle=1");
+  return new Promise(() => {}); // stop boot until the replacement document loads
+}
+const shortcut = params.has("chapter") || params.has("chapterRun");
+const loadChapters = async () => (await import("./data/test4Chapters.js")).chapters;
+const chapterRun = shortcut ? resolveChapter(params, await loadChapters()) : null;
+if (shortcut && !chapterRun?.sessionOnly) await rejectChapter();
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
-const rivals = campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
-const tasting = !!rivals && params.get("slice") === "taste";
+const rivals = campaign.id === "test4" ? await import("./data/test4.js") :
+  campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
+const tasting = campaign.id === "test3" && params.get("slice") === "taste";
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
@@ -103,12 +116,12 @@ const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
-const devStory = campaign.id === "test2" || campaign.id === "test3";
+const devStory = campaign.id === "test2" || !!rivals;
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
-const newGame = !adventure && params.get("newgame") === "1";
-const saves = tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
-const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
+const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
+const saves = chapterRun || tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
@@ -117,13 +130,14 @@ if (newGame) {
   saves?.clear();
 }
 const permanent = newGame ? null : saves?.read();
-const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
+const session = chapterRun ? createSession(chapterRun.sessionId, chapterRun.run) :
+  createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const route = adventure ? saves.route : campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
+const route = adventure ? saves.route : rivals ? LAST_ROUND : ORIGINAL;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
 const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
-const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
+const rawSave = playback?.replaced ? null : resume?.save ?? chapterRun?.seed ?? permanent;
 const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
@@ -136,6 +150,7 @@ function syncShell(search) {
 function beginSession() {
   if (!resume) session.clear();
   const url = new URL(location.href);
+  if (chapterRun) url.searchParams.delete("newgame");
   url.searchParams.set("campaign", campaign.id);
   url.searchParams.set("skiptitle", "1");
   url.searchParams.set("playing", "1");
@@ -148,6 +163,7 @@ function beginSession() {
 const debugRoom = !devStory && !round && registry[params.get("room")];
 const candidate = debugRoom || registry[rawSave?.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
+if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectChapter();
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
@@ -166,6 +182,7 @@ const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
 const renderer = createRenderer(canvas, room, {
+  createLetterProps: room.returnToSender ? (await import("./render/returnToSenderVisual.js")).createLetterProps : null,
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard && (!fighter || fighter.id==="jack") ? "./assets/sprites/jack-eight-way.png" : null
 });
@@ -299,8 +316,30 @@ if (fighter) {
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
-const dialogue = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
-const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
+const spoken = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
+let stationVersion;
+function refreshStations() {
+  if (!room.returnToSender || stationVersion === story.version) return;
+  rivals.syncReturnToSenderStations(state, story);
+  stationVersion = story.version;
+}
+refreshStations();
+const dialogue = room.returnToSender ? rivals.wrapReturnToSenderDialogue(spoken, story, {
+  commit() {
+    const save = makeSave(state, story);
+    if (!save) return false;
+    if (saves && !saves.write(save) && !saves.isCurrent(save)) return false;
+    if (!session.write(save, music.introTime)) {
+      if (!saves) return false;
+      session.clear(); // Reload the accepted durable checkpoint instead of a stale mirror.
+    }
+    lastStoryVersion = story.version;
+    sinceSave = 0;
+    return true;
+  },
+  onFailure: () => flash("Letter still unsent. Check browser storage and try again.")
+}) : spoken;
+const resources = () => ({ supplyLabel: rivals?.supplyLabel, hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
@@ -506,7 +545,16 @@ function interact(choice, space = false) {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => hit?.target.device?.item && story.get(hit.target.device.flag) ? (hit.target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened") : (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
+function promptFor(hit) {
+  const target = hit?.target;
+  if (target?.device?.item && story.get(target.device.flag))
+    return target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened";
+  if (!target?.dialogue && !target?.device) return null;
+  const action = hit.kind === "npc"
+    ? rivals?.talkPrompt?.(target, story) ?? "talk to " + target.name
+    : target.prompt || "inspect";
+  return `${talkKey()}: ${action}`;
+}
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 function chooseDrink(n) {
@@ -680,7 +728,7 @@ function goToRoom(to) {
   const enemies = checkpointBattle(state,nextStory,destination);
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
-  // Only the two Dev stories save room arrivals to durable storage.
+  // Only the Dev stories save room arrivals to durable storage.
   if (devStory && saves && !saves.write(save) && !saves.isCurrent(save)) {
     flash(campaign.label + " checkpoint failed. Check browser storage.");
     return;
@@ -757,11 +805,21 @@ function toggleOption(action) {
   else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
 }
-const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions });
+const chapterFixtures = started ? {} : await loadChapters();
+const mainMenu = createTitleMenu({
+  campaigns: chapterRun ? [] : listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions,
+  test4Chapters: verifiedChapterList(chapterFixtures)
+});
 let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (leaving) return;
+  if (action?.startsWith("chapter:test4:")) {
+    const run = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    const url = chapterLaunchUrl(location.pathname, chapterFixtures, action.split(":")[2], run);
+    if (url) { sfx.play("campaignstart"); leave(url, true); }
+    return;
+  }
   if (action === "taste") {
     leave(location.pathname + "?campaign=test3&slice=taste&skiptitle=1",true);
     return;
@@ -787,7 +845,7 @@ function titleAction(action) {
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting) {
+    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
       started = true;
       beginSession();
       titleView.hide();
@@ -806,7 +864,7 @@ const partyRoster = () => [
   `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -820,7 +878,7 @@ function manualSave() {
 function exitToTitle() {
   session.clear();
   syncShell("");
-  leave(devStory && !tasting ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
+  leave(devStory && !tasting && !chapterRun ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
 }
 function openPause() {
   if(daybreak) return;
@@ -834,6 +892,7 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
 let market = null, discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
+  supplyTips: rivals?.supplyTips,
   release: (stack, action) => releaseStack(state, stack, action),
   heal: amount => {
     const p = state.player;
@@ -1272,6 +1331,10 @@ function padPress(b) {
   if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
   if (b === "check") { checkTankard(); return; }
   if (dialogue.choosing) {
+    if (b === "b" && dialogue.isReturnToSenderSendChoice?.()) {
+      dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
+      return;
+    }
     if (b === "up") { moveChoice(-1); }
     else if (b === "down") { moveChoice(1); }
     else if (b === "a") interact();
@@ -1486,6 +1549,7 @@ function frame(now) {
     if (["main", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   }
+  refreshStations();
   const near = daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
@@ -1494,6 +1558,10 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  if (room.returnToSender) {
+    snap.letterStations = state.interactables;
+    snap.returnToSenderLetterVisible = rivals.returnToSenderLetterVisible(story);
+  }
   if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   collisionLegend.hidden = !snap.showCombatOutlines;

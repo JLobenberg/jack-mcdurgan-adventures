@@ -32,6 +32,7 @@ export function createJournal(
   const dockSurvey=mapState?.room.id==="dry_dock" && story.get("root_v2");
   if (mapState?.room.dungeon?.id === "dry_root" && !mapState.room.plan) tabs.splice(2,0,"cellar");
   if (mapState?.room.plan?.rootV2) tabs.push("town","world");
+  if (mapState?.room.worldSite?.floors.includes(mapState.room.id)) tabs.push("world");
   const labels = { otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let tab = "quests",
     filter = null,
@@ -122,10 +123,14 @@ export function createJournal(
     render();
     panel.scrollTop = el.scrollTop = 0;
   }
+  const trackable = sides => sides?.find(q => q.trackingId && !q.done);
   function toggleLedger() {
     const goal = objective?.();
-    if (tab !== "quests" || !(goal?.trackLedger || goal?.trackDock)) return;
-    story.apply({ track_nell: !story.get("track_nell") });
+    if (tab !== "quests") return;
+    const side = trackable(goal?.sides);
+    if (side) story.apply({ tracked_side: story.get("tracked_side") === side.trackingId ? 0 : side.trackingId });
+    else if (goal?.trackLedger || goal?.trackDock) story.apply({ track_nell: !story.get("track_nell") });
+    else return;
     render();
     el.scrollTop = 0;
   }
@@ -147,9 +152,9 @@ export function createJournal(
 
   function draw() {
     drawn = key();
-    const { hops, water } = resources();
+    const { hops, water, supplyLabel } = resources();
     if (objective) {
-      const { number, title, text, task, test, company, location, sides = [], local, why, returnText, trackLedger, trackDock, clues: trail = [] } = objective();
+      const { number, title, text, task, test, company, location, sides = [], local, why, returnText, trackLedger, trackDock, protectedIngredients, clues: trail = [] } = objective();
       if (test) {
         el.innerHTML = `<h3>${title}</h3><div class="q"><b>Next step</b><span>${text}</span>
           ${task ? `<span>${task}</span>` : ""}</div><div class="meta">Hops ${hops} · Water ${water}</div>`;
@@ -161,17 +166,19 @@ export function createJournal(
           : story.get("co_affliction")
             ? "Jack · Melvin"
             : "Jack";
-        const tracking = !!story.get("track_nell");
+        const side = trackable(sides);
+        const tracking = side ? story.get("tracked_side") === side.trackingId : !!story.get("track_nell");
         const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
-        const track = trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${trackDock ? "dock" : "ledger"}</button>` : "";
+        const track = side || trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${side ? side.title : trackDock ? "dock" : "ledger"}</button>` : "";
         el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
           ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
           ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
+          ${protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
           ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
           ${sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>SIDE · ${q.title}${q.done ? " · Done" : ""}</b><span>${q.text}</span></div>`).join("")}
-          <div class="meta">${local || why ? "" : location + " · "}${party}<br>Hops ${hops} · Water ${water}</div>`;
+          <div class="meta">${local || why ? "" : location + " · "}${party}<br>${supplyLabel ? supplyLabel + " · " : ""}Hops ${hops} · Water ${water}</div>`;
         return;
       }
       const clues = [

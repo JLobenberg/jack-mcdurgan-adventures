@@ -75,9 +75,10 @@ export function recordVisit(story, id) {
   if (Object.keys(flags).length) story.apply(flags);
 }
 
-export function worldMap(story, id) {
-  const here = outdoors(id),
-    modern = !!(company[here] || wild[here]);
+export function worldMap(story, id, site) {
+  const inside = site?.floors.includes(id);
+  const here = inside ? site.key : outdoors(id),
+    modern = !!(inside || company[here] || wild[here]);
   const rooms = modern ? companyRooms : ROOMS;
   const nodes = Object.entries(wild[here] ? wild : modern ? company : legacy)
     .filter(([key]) => key === here || story.get("visited_" + key))
@@ -95,6 +96,15 @@ export function worldMap(story, id) {
       const dest = nodes.find((n) => n.key === exit.to?.room);
       if (dest && node.key < dest.key) roads.push([node, dest]);
     }
+  // Interior surveys stay on their own tab. Only the public entrance
+  // appears on the regional map, regardless of the number of floors.
+  if (site && story.get(site.visited)) {
+    const { key, name, x, y } = site;
+    const marker = { key, name, x, y, current: inside };
+    const approach = nodes.find(n => n.key === site.from);
+    nodes.push(marker);
+    if (approach) roads.push([approach, marker]);
+  }
   return { nodes, roads };
 }
 
@@ -131,7 +141,7 @@ const paper = `<defs><pattern id="grain" width="37" height="27" patternUnits="us
 <rect width="37" height="27" fill="#efd598"/><path d="M1 4h3m11 14h2m5 -10h4m-1 14h1" stroke="#c59a5d" opacity=".35"/></pattern></defs>
 <rect width="300" height="138" fill="url(#grain)"/><rect x="2" y="2" width="296" height="134" fill="none" stroke="#856039"/> `;
 function world(story, state) {
-  const { nodes, roads } = worldMap(story, state.room.id);
+  const { nodes, roads } = worldMap(story, state.room.id, state.room.worldSite);
   const path = roads.map(([a, b]) => `M${a.x} ${a.y}L${b.x} ${b.y}`).join(" ");
   const groves = [
     [19, 110],
@@ -252,7 +262,9 @@ function cellar(story,state) {
 }
 
 export function renderMap(tab, story, state) {
-  const region = places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
+  const site = state.room.worldSite;
+  const region = site?.floors.includes(state.room.id) ? site.name :
+    places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
   return `<svg viewBox="0 0 300 138" role="img" aria-label="${tab} map. Jack is in ${region}." fill="#452d19" style="display:block;width:100%;font-size:7px">
     ${tab === "cellar" ? cellar(story,state) : tab === "town" ? town(story, state) : world(story, state)}</svg>`;
 }

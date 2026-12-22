@@ -374,6 +374,14 @@
       bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: var(--reading-weight) calc(var(--u) * var(--font-px)) / 1 var(--game-font);
       font-synthesis: none; color: var(--text-color); }
     #stage.skinned #dialogue .choices .opt { height: max(24px, calc(var(--u) * var(--line-px))); }
+    /* Keep long deduction menus above the nameplate and clear of fullscreen
+       even at the native 384 × 216 stage size. */
+    #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) {
+      bottom: calc(100% + 20 * var(--u)); right: calc(42 * var(--unit));
+    }
+    #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) .opt {
+      height: min(calc(14 * var(--unit)), max(24px, calc(var(--u) * var(--line-px))));
+    }
     #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
     #stage.skinned #dialogue .choices .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
     #stage.skinned #dialogue .choices .opt.sel i::before { content: none; }

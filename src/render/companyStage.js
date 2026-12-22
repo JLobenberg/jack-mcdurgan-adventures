@@ -267,7 +267,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       }
       canvas.hidden = true;
     },
-    pose(key, i, t) {
+    pose(key, i, t, staging) {
       if (voice && music.muted) voice.stop();
       const { player: p, room, party } = state;
       const first = room.id === "dry_arrival",
@@ -325,7 +325,8 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         if (c.hidden || !(mel ? meeting : meal)) continue;
         v.facing = toward(p, c);
         v.panX = v.facing.x * 0.43;
-        v.panY = v.facing.y * 0.43;
+        // Keep the lower speaker above the nameplate from either approach.
+        v.panY = staging?.framePair ? Math.max(0, c.y - p.y) + 1 : v.facing.y * 0.43;
         if (key === "leaf") {
           // Anchor the search and pub cues to the end of the exchange.
           const search = i - (5 + wakeBanter.length);
