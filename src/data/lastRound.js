@@ -7,6 +7,8 @@ import {lines} from "./companyLines.js";
 import {installRoundSides,roundSides} from "./lastRoundSides.js";
 export {roundDialogue} from "./lastRoundSides.js";
 
+export const freightAccess = Object.freeze({co_route:true,round_hops:true,round_water:true});
+
 export function buildLastRound() {
   const ids=["wild_halls","wild_depths","dry_arrival","dry_crossing","dry_village",
     "dry_tap","dry_fields","dry_office","dry_forest"];
@@ -103,7 +105,7 @@ export function buildLastRound() {
   station("forest-shrine","Otherworld Custodian","visit the spring");
   station("forest-hatch","Old shaft","read the freight sign");
   close(woods,"north","Shaft closed. The freight entrance is east.");
-  lock(woods,"east",{co_route:true,round_hops:true,round_water:true},"Gather camp hops and ask at the spring northwest.");
+  lock(woods,"east",{...freightAccess},"Gather camp hops and ask at the spring northwest.");
   exit(woods,"east").to={room:hall.id,...hall.playerStart};
   const back={room:woods.id,...woods.spawns.east};
   hall.exits.push({id:"south",x:48,y:77,w:5,h:1.5,to:back});

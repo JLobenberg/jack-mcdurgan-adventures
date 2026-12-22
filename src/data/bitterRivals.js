@@ -1,4 +1,4 @@
-// Imported only after resolving the Test Campaign 3 ID.
+// Shared by the Test 3 campaign and its private Test 4 derivative.
 import { tuneTest3Rooms } from "./test3Health.js";
 export { upgradeTest3Health } from "./test3Health.js";
 import * as round from "./lastRound.js";
@@ -20,29 +20,36 @@ const decisions=[
   ["Mark’s right.",line(mark,"Five! Mike, you’ll measure it, won’t you? I never could."),line(mike,"We weighed his potato together. The scales have requested a transfer.")],
   ["Brew it together.",line(mike,"The old man used to sit right there. Said he liked the light."),line(mark,"His chair still gets the best light. Come and try what we made.")]
 ];
-function table(){
+export function tastingChoices(directions){
   const why={text:"Why does it matter?",again:true,lines:[
     line(mark,"We used to brew here on Thursdays. All three of us."),
     line(mike,"We haven’t brewed together since he died.")
   ]};
-  const offer={speaker:jack,text:"Shall I fetch the book?",choices:[
-    {text:"I’ll get it.",set:{tc3_bitter_accepted:true},lines:[
-      line(mike,"Take the freight road east in the Rotten Woods. The Survey Office is northeast of the lift entrance."),
-      line(mark,"South wall of the office. Follow the tasting sign. Mind the steward.")
-    ]},why,{text:"Another time.",lines:[line(mark,"Right. Best order a seventh opinion.")]}
+  return [{text:"I’ll get it.",set:{tc3_bitter_accepted:true},lines:directions},
+    why,{text:"Another time.",lines:[line(mark,"Right. Best order a seventh opinion.")]}];
+}
+
+export function tastingVerdict(){
+  return {when:{tc3_bitter_book:true,tc3_bitter_paid:false},lines:[
+    line(jack,"Forty pages, lads. And one line on the cover worth the lot."),
+    line(mark,"“Must get those two back around the same table.”"),
+    line(mike,"Well, Jack?"),{speaker:jack,text:"My verdict?",choices:decisions.map(([text,reply],i)=>({
+      text,set:{tc3_bitter_verdict:i+1,tc3_bitter_paid:true,schnitzel_coin:{add:7}},
+      lines:[reply,line(mark,"Thursday, then?"),line(mike,"Thursday. Seven Schnitzelcoins for you, Jack."),
+        line(jack,"And the recipe?"),line(mike,"We’ve compromised."),line(mark,"Half a potato.")]
+    }))}
   ]};
+}
+
+function table(){
+  const offer={speaker:jack,text:"Shall I fetch the book?",choices:tastingChoices([
+    line(mike,"Take the freight road east in the Rotten Woods. The Survey Office is northeast of the lift entrance."),
+    line(mark,"South wall of the office. Follow the tasting sign. Mind the steward.")
+  ])};
   return {variants:[
     ...decisions.map(([, ,bark],i)=>({when:{tc3_bitter_verdict:i+1},lines:[bark,
       line(mike,"Our first batch together in years."),line(jack,"How much potato?"),line(mark,"Half a potato.")]})),
-    {when:{tc3_bitter_book:true,tc3_bitter_paid:false},lines:[
-      line(jack,"Forty pages, lads. And one line on the cover worth the lot."),
-      line(mark,"“Must get those two back around the same table.”"),
-      line(mike,"Well, Jack?"),{speaker:jack,text:"My verdict?",choices:decisions.map(([text,reply],i)=>({
-        text,set:{tc3_bitter_verdict:i+1,tc3_bitter_paid:true,schnitzel_coin:{add:7}},
-        lines:[reply,line(mark,"Thursday, then?"),line(mike,"Thursday. Seven Schnitzelcoins for you, Jack."),
-          line(jack,"And the recipe?"),line(mike,"We’ve compromised."),line(mark,"Half a potato.")]
-      }))}
-    ]},
+    tastingVerdict(),
     {when:{tc3_bitter_accepted:true},lines:[line(mike,"The tasting locker’s beyond the south wall of the Survey Office. First floor of the Underworks.")]},
     {when:{tc3_bitter_met:true},lines:[line(mark,"Still willing to settle this?"),offer]},
     {lines:[
@@ -55,22 +62,22 @@ function table(){
   ]};
 }
 
-export function buildWorld(save,characters,portraits){
+export function buildWorld(save,characters,portraits,makeTable=table){
   const rooms=round.buildLastRound(),flags=save?.story?.flags;
   if(flags?.co_friends){
-    installBrewers(rooms.dry_tap,characters,portraits);
+    installBrewers(rooms.dry_tap,characters,portraits,makeTable);
     if(flags.tc3_bitter_accepted) openVault(rooms.uw_1);
   }
   return tuneTest3Rooms(rooms);
 }
 
-function installBrewers(tap,characters,portraits){
+function installBrewers(tap,characters,portraits,makeTable){
   for(const [id,name,x] of rivals){
     characters[id]="./assets/sprites/"+id+".png";
     portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/"+id+".png"});
     tap.npcs.push({id,name,x,y:11.95,facing:"south",character:id,dialogue:"tc3_bitter_table"});
   }
-  tap.conversations.tc3_bitter_table=table();
+  tap.conversations.tc3_bitter_table=makeTable();
 }
 
 const exchange="tc3_bitter_exchange";
@@ -109,10 +116,10 @@ function lead(get,id){
   if(get("tc3_bitter_seen_gauge")) return "Check the docket and set the cask by the brass line.";
   return "From the entrance go northeast to Survey. Look along its south wall.";
 }
-export function roundGoal(story,room,pad){
+export function roundGoal(story,room,pad,tasteHint){
   const goal=round.roundGoal(story,room,pad);
   if(story.get("co_friends") && goal.sides)
-    goal.sides.unshift({title:"A Matter of Taste",text:lead(story.get,room.id),done:!!story.get("tc3_bitter_paid")});
+    goal.sides.unshift({title:"A Matter of Taste",text:tasteHint ?? lead(story.get,room.id),done:!!story.get("tc3_bitter_paid")});
   return goal;
 }
 

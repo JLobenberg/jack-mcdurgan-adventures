@@ -494,7 +494,16 @@ function interact(choice, space = false) {
   }
 }
 // "E: ..." label for whatever is in reach.
-const promptFor = (hit) => hit?.target.device?.item && story.get(hit.target.device.flag) ? (hit.target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened") : (hit && (hit.target.dialogue || hit.target.device) ? (hit.kind === "npc" ? `${talkKey()}: talk to ${hit.target.name}` : `${talkKey()}: ${hit.target.prompt || "inspect"}`) : null);
+function promptFor(hit) {
+  const target = hit?.target;
+  if (target?.device?.item && story.get(target.device.flag))
+    return target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened";
+  if (!target?.dialogue && !target?.device) return null;
+  const action = hit.kind === "npc"
+    ? rivals?.talkPrompt?.(target, story) ?? "talk to " + target.name
+    : target.prompt || "inspect";
+  return `${talkKey()}: ${action}`;
+}
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
 function chooseDrink(n) {

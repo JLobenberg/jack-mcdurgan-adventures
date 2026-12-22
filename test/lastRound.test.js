@@ -77,7 +77,12 @@ test("Test 4 preserves the full route, supper and the optional table after Conti
 
 test("Test 4 carries the seal up both stairways and completes supper without the hoist",()=>playRound(test4,true));
 
-function playRound(profile,stairs=false){
+for(const bolt of [false,true]){
+  test("Test 4 early dispute through the freight gate, full pack and all verdicts "+(bolt?"with bolt":"via Survey"),
+    ()=>playRound(test4,false,{bolt}));
+}
+
+function playRound(profile,stairs=false,taste=null){
   const campaignId=profile ? "test4" : "test3";
   const routeCampaign=campaignById(campaignId);
   const story=createStory(routeCampaign.initial);
@@ -160,6 +165,31 @@ function playRound(profile,stairs=false){
   assert.ok(!passageOpen(edge("east"),story) && !passageOpen(edge("north"),story));
   travel("dry_tap");at(12,8);finish("co_publican");travel("door");at(37,27);finish("co_friends");
   assert.equal(s.party.length,2);
+  const table="tc3_bitter_table";
+  const lead=()=>goal(story,s.room).sides.find(q=>q.title==="A Matter of Taste");
+  if(taste){
+    travel("dry_tap");
+    const brewers=s.npcs.filter(n=>n.dialogue===table);
+    assert.deepEqual(brewers.map(n=>n.facing),["east","west"]);
+    const main=()=>[goal(story,s.room).text,objectiveCue(rooms,s.room,story,goal(story,s.room))];
+    const prior=main();
+    for(const npc of brewers){
+      at(npc.x,12.6);
+      s.player.facing={x:0,y:-1};
+      company.update(.1,false);
+      assert.ok(!dialogue.isOpen);
+      assert.equal(profile.talkPrompt(findInteractable(s).target,story),"Settle a brewing dispute");
+    }
+    assert.match(readTalk(dialogue,table,2),/seventh opinion/);
+    assert.ok(!story.get("tc3_bitter_accepted"));
+    travel("door");travel("dry_tap");
+    const accepted=readTalk(dialogue,table,0);
+    assert.match(accepted,/reconsidered.*potato has.*No hurry.*peeling/);
+    assert.doesNotMatch(accepted,/Take the eastern/);
+    assert.deepEqual(main(),prior);
+    assert.match(lead().text,/when the freight road opens/);
+    travel("door");
+  }
   travel("east");defeat("hen","pullet","speckle","bantam");
   assert.ok(!story.get("co_fields_clear"));
   for(let i=0;i<=WAVE_DELAY;i++) stepWaves(s);
@@ -167,11 +197,52 @@ function playRound(profile,stairs=false){
   travel("dry_office");at(12,8);finish("co_route");travel("door");travel("north");
   defeat("camp0","camp1");talk("forest-load","round_hops");
   assert.ok(!passageOpen(edge("east"),story));
+  if(taste) assert.match(lead().text,/when the freight road opens/);
   talk("forest-shrine","round_water");
+  if(taste){
+    assert.ok(passageOpen(edge("east"),story));
+    assert.match(lead().text,/Floor I.*northeast.*Survey Office.*south wall/);
+    travel("south");travel("dry_tap");
+    assert.match(readTalk(dialogue,table),/eastern freight road.*northeast.*south wall/);
+    travel("door");travel("north");
+  }
   if(profile) assert.ok(!story.get("visited_underworks"));
   travel("east");
   if(profile) assert.equal(saves.read().story.flags.visited_underworks,true);
   assert.equal(s.room.id,"uw_1");assert.ok(walkable(s)(48,77));
+  if(taste){
+    assert.ok(walkable(s)(84.5,73.5));
+    at(84.5,73.5);
+    assert.match(readTalk(dialogue,"tc3_bitter_docket"),/brass line/);
+    readTalk(dialogue,"tc3_bitter_cask",1);reload();
+    assert.ok(walkable(s)(67,75));
+    assert.equal(s.enemies.find(e=>e.id==="tc3_bitter_steward").kind,"brewhand");
+    defeat("tc3_bitter_steward");
+    at(67,75);
+    const pack=s.player.inventory.backpack;
+    for(let i=0;i<pack.length;i++) pack[i]={itemId:"water",qty:1};
+    const before=structuredClone(pack);
+    assert.match(readTalk(dialogue,"tc3_bitter_locker"),/same table/);
+    finish("tc3_bitter_spoken");reload();
+    assert.deepEqual(s.player.inventory.backpack,before);
+    assert.ok(story.get("tc3_bitter_book") && !company.active);
+    if(taste.bolt){readTalk(dialogue,"tc3_bitter_release");tick();}
+    assert.equal(story.get("tc3_bitter_bolt"),taste.bolt);
+    assert.ok(walkable(s)(48,77));
+    travel("south");travel("south");travel("dry_tap");
+    const saved=makeSave(s,story);
+    const coins=Number(story.get("schnitzel_coin"));
+    for(const [i,callback] of [/whole bloody potato/,/own potato/,/lunch together/].entries()){
+      if(i>0) enter("dry_tap",saved);
+      assert.match(readTalk(dialogue,table,i),/Thursday.*Seven Schnitzelcoins.*Half a potato/);
+      reload();
+      assert.match(readTalk(dialogue,table),callback);
+      assert.equal(story.get("tc3_bitter_verdict"),i+1);
+      assert.equal(story.get("schnitzel_coin"),coins+7);
+      assert.ok(lead().done);
+    }
+    return;
+  }
   travel("south");travel("east");
   use("uw_hook_26","uw_hook",...Array(4).fill("uw_cask"));
   if(profile){

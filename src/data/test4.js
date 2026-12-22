@@ -1,5 +1,7 @@
 // Only loaded for the full Test 4 run. Extend the comparison director
 // without changing its encounters, save format or checkpoint rules.
+import { brewerTable, tasteLead } from "./test4Taste.js";
+export { talkPrompt } from "./test4Taste.js";
 import * as base from "./bitterRivals.js";
 export * from "./bitterRivals.js";
 
@@ -85,7 +87,11 @@ const underworks = {
 };
 
 export function buildWorld(save, characters, portraits) {
-  const rooms = base.buildWorld(save, characters, portraits);
+  const rooms = base.buildWorld(save, characters, portraits, brewerTable);
+  for (const npc of rooms.dry_tap.npcs) {
+    if (npc.id === "mike-mcgurk") npc.facing = "east";
+    if (npc.id === "mark-mcflurp") npc.facing = "west";
+  }
   // Extend the existing bar prompt to where the first conversation stops
   // Jack. Its north edge, the counter collision and the choices stay put.
   const bar = rooms.dry_tap.interactables.find(i => i.id === "round_guild");
@@ -105,7 +111,7 @@ export function buildWorld(save, characters, portraits) {
 }
 
 export function roundGoal(story, room, pad) {
-  const goal = base.roundGoal(story, room, pad);
+  const goal = base.roundGoal(story, room, pad, tasteLead(story, room.id));
   if (story.get("co_seal") && !story.get("co_publican") && goal.clues?.length) {
     goal.clues[0] = "A lead seal bearing the Returning Hare was caught beneath my tankard handle. " +
       "Melvin reckons the publican at the Dry Tap might recognize it. Follow Bridge Road north.";

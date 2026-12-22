@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {buildWorld,practiceStart,roundGoal,director,tendVault,watchRoundCheckpoints} from "../src/data/bitterRivals.js";
 import {storyRooms} from "../src/data/storyRooms.js";
+import * as test4 from "../src/data/test4.js";
+import {passageOpen} from "../src/story/ledgerCompass.js";
 import {LAST_ROUND,ORIGINAL} from "../src/save/slots.js";
 import {createDialogue} from "../src/dialogue/dialogue.js";
 import {createStory} from "../src/story/story.js";
@@ -255,4 +257,35 @@ test("retreat through the grille protects the steward from companions and Beer B
   assert.ok(s.gates.find(g=>g.id==="tc3_bitter_bars").open);
   checkpointBattle(s,story,woods);
   assert.equal(checkpointBattle(createState(woods,defs),story,room)[g.id],0);
+});
+
+test("Test 4 tasting directions follow the actual freight lock on both initial and repeat visits",()=>{
+  const id="tc3_bitter_table";
+  const flags={co_friends:true,co_publican:true,co_first:true,co_seal:true,co_assist:true};
+  const rooms=test4.buildWorld({story:{flags}},{},new Map());
+  const pub=rooms.dry_tap,gate=rooms.dry_forest.exits.find(e=>e.id==="east");
+  assert.equal(rooms.uw_1.bossReward,undefined);
+  assert.deepEqual(test4.director.scripts.tc3_bitter_exchange,director.scripts.tc3_bitter_exchange);
+  for(let mask=0;mask<8;mask++){
+    const story=createStory({...flags,co_route:!!(mask&1),round_hops:!!(mask&2),round_water:!!(mask&4)});
+    const open=passageOpen(gate,story);
+    const initial=talk(pub,story,id,1,0);
+    assert.match(initial,/Four ingredients.*Thursdays.*haven’t brewed together/);
+    assert.equal(story.get("tc3_bitter_accepted"),true);
+    const journal=()=>test4.roundGoal(story,pub).sides[0].text;
+    for(const text of [initial,talk(pub,story,id),journal()]){
+      assert.equal(text.includes("northeast"),open);
+      assert.match(text,open?/south wall/:/No hurry|when the freight road opens/);
+    }
+    story.apply({co_route:true,round_hops:true,round_water:true});
+    assert.match(talk(pub,story,id),/eastern freight road.*south wall/);
+    assert.match(journal(),/Receiving Halls.*Survey Office.*south wall/);
+  }
+  const old=createStory({...flags,tc3_bitter_paid:true,tc3_bitter_verdict:2,schnitzel_coin:17});
+  assert.match(talk(pub,old,id),/agreed to supervise.*own potato/);
+  assert.equal(old.get("schnitzel_coin"),17);
+  assert.equal(test4.talkPrompt(pub.npcs.at(-1),old),undefined);
+  const baseline=world(flags).dry_tap;
+  assert.ok(baseline.npcs.slice(-2).every(n=>n.facing==="south"));
+  assert.match(talk(baseline,createStory(flags),id,2),/Four ingredients, Mark/);
 });
