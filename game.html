@@ -460,12 +460,20 @@
     #stage #pause .keys:not(:empty) { display: block; left: calc(var(--s) * 6px); white-space: pre;
       background: #101810cf; padding: calc(var(--s) * 4px); color: #f1d38a; text-align: left;
       font: var(--reading-weight) calc(var(--s) * 6px) / 1.6 var(--game-font); }
-    #stage #title.left .title-tip {
+    #stage #title .title-tip {
       position:absolute; left:calc(100% + 8 * var(--unit)); top:50%; transform:translateY(-50%);
       width:calc(117 * var(--unit)); padding:calc(5 * var(--unit)); pointer-events:none;
       background:#211712f5; color:#ffe6ad; border:var(--unit) solid #d8a155;
       box-shadow:0 calc(2 * var(--unit)) #130e0a90; text-align:left; white-space:normal;
       font:700 calc(6 * var(--unit))/1.35 var(--game-font); z-index:2;
+    }
+    /* Keep the five Development rows and their side popups outside a scroll clip. */
+    #stage.tavern-ui #title.development-menu:not(.left) { padding-right: 50vw; }
+    #stage #title.development-menu .menu { overflow: visible; max-height: none; }
+    #stage #title.development-menu .opt { min-height: min(36px, 13dvh); }
+    #stage #title.development-menu .title-tip {
+      box-sizing: border-box; width: min(44vw, max(180px, calc(136 * var(--unit))));
+      font-size: max(13px, calc(6 * var(--unit))); text-wrap: balance;
     }
     #stage .menu-overlay.left .keys { display: block; }
     #stage .menu-overlay .big { font-weight: 900; }

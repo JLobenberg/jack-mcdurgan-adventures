@@ -114,6 +114,7 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
       note.scrollTop = scroll;
       const menuTop = view.scrollItems && el.classList.contains("dungeon-menu") ? menu.scrollTop : 0;
       el.classList.toggle("dungeon-menu",!!view.scrollItems);
+      el.classList.toggle("development-menu", view.screen === "development");
       menu.replaceChildren(...view.items.map((text, i) => {
         const row = document.createElement("div");
         row.className = "opt" + (i === view.selected ? " sel" : "");
@@ -127,7 +128,7 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
           row.classList.add("campaign-revision");
           row.append(summary);
         }
-        if(id==="title" && view.screen==="main" && view.tip && i===view.selected){
+        if (id === "title" && view.tip && i === view.selected) {
           const tip=document.createElement("aside");
           tip.className="title-tip";
           tip.setAttribute("role","tooltip");
@@ -136,7 +137,7 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         }
         row.addEventListener("click", () => onPick(i));
         // The mouse moves the highlight too, but only on real mouse movement (a redraw under a resting pointer must not steal the keyboard's selection).
-        row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY || (id==="title" && view.screen==="main" && !pointerSeen)) onHover(i); });
+        row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY || (id==="title" && (view.screen==="main" || view.screen==="development") && !pointerSeen)) onHover(i); });
         return row;
       }));
       if (view.scrollItems) {

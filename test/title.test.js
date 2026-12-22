@@ -295,10 +295,31 @@ test("Only the Smash and Development root selections describe their destinations
     else if(label==="Development"){
       assert.match(tip,/test campaigns/);
       m.pick();
-      assert.equal(m.view().tip,undefined);
+      assert.match(m.view().tip, /oldest to newest/);
       m.pick();
       assert.equal(m.view().tip,undefined);
       m.back();m.back();
     }else assert.equal(tip,undefined);
+  }
+});
+
+test("Development popups follow the selected category and clear on Back and inside folders", async () => {
+  const { CAMPAIGNS } = await import("../src/data/campaigns.js");
+  const menu = createTitleMenu({ campaigns: CAMPAIGNS });
+  pickLabel(menu, "Development");
+  const tips = {
+    "Test Campaigns": "Try different campaign revisions from oldest to newest.",
+    Dungeons: "Test various dungeon concepts and layouts.",
+    Combat: "Test combat systems.",
+    "Quest & Systems": "Test various game systems."
+  };
+  for (const label of menu.view().items) {
+    assert.equal(menu.view().tip, tips[label], label);
+    if (label === "Back") break;
+    menu.pick();
+    assert.equal(menu.view().tip, undefined);
+    menu.back();
+    assert.equal(menu.view().tip, tips[label]);
+    menu.move(1);
   }
 });

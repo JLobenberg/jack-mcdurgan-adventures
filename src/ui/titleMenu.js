@@ -7,13 +7,13 @@ import { controlsHeading, controlRows } from "./controls.js";
 // Explicit launch IDs keep menu placement independent of gameplay flags like
 // dungeon and sessionOnly. Register each Development launch here once.
 const DEV_GROUPS = [
-  { id: "test-campaigns", label: "Test Campaigns", launches: ["test", "test2", "test3", "test4"] },
-  { id: "dungeons", label: "Dungeons", launches: [
+  { id: "test-campaigns", label: "Test Campaigns", tip: "Try different campaign revisions from oldest to newest.", launches: ["test", "test2", "test3", "test4"] },
+  { id: "dungeons", label: "Dungeons", tip: "Test various dungeon concepts and layouts.", launches: [
     "labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"
   ] },
-  { id: "combat", label: "Combat", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
-  { id: "systems", label: "Quest & Systems", launches: ["taste"] }
+  { id: "combat", label: "Combat", tip: "Test combat systems.", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
+  { id: "systems", label: "Quest & Systems", tip: "Test various game systems.", launches: ["taste"] }
 ];
 const REVISION_NOTES = {
   test: "Rotten Woods · Brewery of Doom",
@@ -39,8 +39,8 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   if (tools.has("test4")) tools.set("test4", { ...tools.get("test4"), id: "test4-chapters" });
   const chapterRows = test4Chapters.filter(c => /^[a-z0-9][a-z0-9_-]*$/.test(c.id) && typeof c.label === "string" && c.label.trim()).map(c => ({id:"test4-chapter", chapter:c.id,label:c.label}));
   if (tools.has("test3")) tools.set("taste", { id: "taste", label: "Tasting Vault · Practice" });
-  const folders = DEV_GROUPS.map(({ id, label, launches }) => ({
-    id, label, rows: launches.map(key => tools.get(key)).filter(Boolean)
+  const folders = DEV_GROUPS.map(({ launches, ...group }) => ({
+    ...group, rows: launches.map(key => tools.get(key)).filter(Boolean)
   })).filter(folder => folder.rows.length);
   const folderFor = id => folders.find(folder => folder.id === id);
   const resume = slotCampaign ? null : byId(lastId) && byId(lastId).hasSave ? byId(lastId) : campaigns.find((c) => c.hasSave) || null; // what Continue resumes
@@ -115,7 +115,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };
       const rows=items(), current=rows[selected];
       if (screen === "test-campaigns") base.summaries = rows.map(row => REVISION_NOTES[row.campaign] || "");
-      const tip=screen!=="main" ? null :
+      const tip = screen !== "main" ? current.tip :
         current.id==="campaign" && current.campaign==="smash" ? "Choose a fighter and brave a randomly generated dungeon to rescue brewers or recover lost treasures." :
         current.id==="development" ? "Try test campaigns, explore dungeons and experiment with game mechanics." : null;
       return { screen, ...base, ...(tip && {tip}), items: rows.map((x) => x.label), selected };
