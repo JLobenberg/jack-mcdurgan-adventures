@@ -7,6 +7,7 @@ import { buildLastRound, roundGoal } from "../src/data/lastRound.js";
 import { companyRooms } from "../src/data/company.js";
 import { ROOMS } from "../src/data/rooms.js";
 import { objectiveCue } from "../src/story/ledgerCompass.js";
+import { roundGoal as test4Goal } from "../src/data/test4.js";
 import { createObjectiveCompass } from "../src/ui/objectiveCompass.js";
 
 const round = buildLastRound();
@@ -140,12 +141,14 @@ test("only a real destination or authored local search can produce a compass cue
   assert.equal(objectiveCue(round, broken, story, { navigation: { room: "dry_tap" } }), null);
 });
 
-test("the label stays under the same active cue until its objective changes or disappears", t => {
+function compassStage() {
   const ownerDocument = {
     createElement() {
       const attributes = new Map();
       return {
-        style: {}, classList: { toggle() {} },
+        style: {}, classList: {
+          toggle(name, on) { this[name] = on; }
+        },
         append(...children) { this.children = children; },
         setAttribute: (name, value) => attributes.set(name, value),
         getAttribute: name => attributes.get(name),
@@ -153,7 +156,15 @@ test("the label stays under the same active cue until its objective changes or d
       };
     }
   };
-  const stage = { ...ownerDocument.createElement(), ownerDocument };
+  const wallet = { before(icon) { icon.parentElement = this.parentElement; }, parentElement: {} };
+  return { ...ownerDocument.createElement(), ownerDocument, wallet,
+    querySelector(selector) { return selector === ".wallet" ? wallet : null; },
+    append(child) { this.children = [child]; child.parentElement = this; }
+  };
+}
+
+test("Adventure keeps its full compass label between objective updates", () => {
+  const stage = compassStage();
   const story = createStory(bridge);
   const room = round.dry_village;
   const compass = createObjectiveCompass(stage, round, room, story, () => roundGoal(story, room));
@@ -161,15 +172,14 @@ test("the label stays under the same active cue until its objective changes or d
   const [arrow, label] = root.children;
   const player = { x: 24, y: 20 };
   let now = 1;
-  t.mock.method(Date, "now", () => now);
-  const draw = (obscured = false) => compass.draw(player, obscured);
+  const draw = (obscured = false) => compass.draw(player, obscured, now);
   draw();
   assert.match(root.getAttribute("aria-label"), /The Dry Tap.*northwest/);
   assert.equal(label.textContent, "The Dry Tap");
   const direction = arrow.style.transform;
   now += 60000;
   draw();
-  assert.ok(!root.hidden && !label.hidden);
+  assert.ok(!root.hidden && !root.classList.compact && !root.classList.collapsible);
   assert.equal(label.textContent, "The Dry Tap");
   player.x = 8;
   draw();
@@ -179,7 +189,7 @@ test("the label stays under the same active cue until its objective changes or d
   assert.ok(root.hidden);
   story.apply({ co_publican: true });
   draw();
-  assert.ok(!root.hidden && !label.hidden);
+  assert.ok(!root.hidden && !label.hidden && !root.classList.compact);
   assert.equal(label.textContent, "Schnitzelfritz Village");
   assert.equal(arrow.style.transform, "");
   assert.match(root.getAttribute("aria-label"), /Schnitzelfritz Village.*Search/);
@@ -189,4 +199,52 @@ test("the label stays under the same active cue until its objective changes or d
   assert.ok(root.hidden);
   assert.equal(label.textContent, "");
   assert.equal(root.getAttribute("aria-label"), undefined);
+});
+
+test("Test 4 shows four visible seconds per update and keeps steering while compact", () => {
+  const stage = compassStage(), room = round.dry_village;
+  const story = createStory({...bridge, co_publican:true, co_friends:true, round_tasting:true});
+  const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room));
+  const [root] = stage.children;
+  const [needle] = root.children;
+  const player = {x:24, y:20};
+  const draw = (now, obscured=false) => compass.draw(player, obscured, now);
+  draw(0);
+  assert.ok(root.classList.collapsible);
+  draw(3999);
+  assert.ok(!root.classList.compact);
+  draw(4000);
+  assert.equal(root.classList.compact, true);
+  assert.equal(root.parentElement, stage.wallet.parentElement);
+  const before = needle.style.transform;
+  player.y = 5;
+  story.apply({schnitzel_coin:3});
+  draw(5000);
+  assert.notEqual(needle.style.transform, before);
+  assert.equal(root.classList.compact, true);
+  story.apply({tracked_side:3});
+  draw(5100,true);
+  draw(20000);
+  assert.match(root.getAttribute("aria-label"), /West cask/);
+  assert.equal(root.parentElement, stage);
+  assert.ok(!root.classList.compact);
+  draw(22000);
+  draw(22001,true);
+  draw(30000);
+  draw(31999);
+  assert.ok(!root.classList.compact);
+  draw(32000);
+  assert.equal(root.classList.compact, true);
+  story.apply({round_barrel:true});
+  draw(32100);
+  assert.match(root.getAttribute("aria-label"), /Porter’s flask/);
+  assert.ok(!root.classList.compact);
+  draw(36100);
+  assert.equal(root.classList.compact, true);
+  compass.toggle();
+  draw(36500);
+  assert.ok(root.hidden);
+  compass.toggle();
+  draw(37000);
+  assert.ok(!root.hidden && !root.classList.compact);
 });

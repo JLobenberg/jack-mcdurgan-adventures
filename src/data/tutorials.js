@@ -93,6 +93,15 @@ const fieldLessons = [
 export const tutorials = [
   ...fieldLessons,
   {
+    id:"wild_aim", category:"combat", title:"Aim Beer Blast", field:true, reference:true, seconds:8,
+    trigger:c=>c.flags?.co_wake && !c.flags.wild_crossed && !c.pack && c.blastReady && c.hasAimTarget?.(),
+    steps:[{
+      keys:"Hold X to aim. Use ← → to cycle targets. Release X to fire. Tap X for the nearest foe in line.",
+      pad:"Hold RB to aim. D-pad ← → cycles targets. Release RB to fire. Tap RB for the nearest foe in line.",
+      done:c=>c.fired || c.defeated
+    }]
+  },
+  {
     id:"wl_map",category:"movement",title:"Survey maps",field:true,
     trigger:c=>c.flags?.wl_survey,available:c=>c.flags?.wl_survey && !c.pack,
     steps:[{keys:"Tab opens the journal. Use ← and → to compare floor maps. Gold marks your position.",

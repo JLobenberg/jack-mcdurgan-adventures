@@ -372,3 +372,54 @@ test("the cellar mechanism reference remains in the journal without covering the
     assert.ok(guide.pages("keys").some(page => page.id === "sluice"));
   }
 });
+
+test("the opening aim reference needs a ready vessel and a real target, even in combat", () => {
+  const halls = {...room,id:"wild_halls",plan:{wild:true}};
+  const s = createState(halls);
+  const story = createStory({co_wake:true,lesson_wl_arrival:-1});
+  const guide = createFieldGuide(s, story);
+  s.enemies.push({hp:1,x:7,y:5,mode:"chase"});
+  const ready = {device:"keys",hasAimTarget:()=>true};
+  assert.equal(guide.tick({...ready,blocked:true}),null);
+  assert.equal(guide.tick({...ready,pack:true}),null);
+  assert.equal(guide.tick({hasAimTarget:()=>false}),null);
+  s.player.cooldowns.spill = 10;
+  assert.equal(guide.tick(ready),null);
+  s.player.cooldowns.spill = 0;
+  assert.equal(story.get("lesson_wild_aim"),false);
+  const aim = guide.tick(ready);
+  assert.ok(aim.field && aim.brief && !aim.move);
+  assert.match(aim.text,/Hold X.*← →.*Release X.*Tap X/);
+  assert.match(guide.tick({...ready,device:"pad"}).text,/Hold RB.*D-pad.*Release RB.*Tap RB/);
+  assert.equal(guide.tick({...ready,blocked:true,elapsed:20}),null);
+  assert.equal(guide.tick({...ready,elapsed:7}).id,"wild_aim");
+  assert.equal(guide.tick({...ready,elapsed:1}),null);
+  assert.equal(guide.tick(ready),null);
+  const restored = createStory();
+  restored.load(JSON.parse(JSON.stringify(story.toJSON())));
+  const reloaded = createFieldGuide(s,restored);
+  assert.equal(reloaded.tick(ready),null);
+  assert.equal(reloaded.pages("pad").find(q=>q.id==="wild_aim").lines[0],guide.pages("pad").find(q=>q.id==="wild_aim").lines[0]);
+});
+
+test("aiming can be dismissed or fired through and stays out of other campaigns’ combat", () => {
+  for (const skip of [true,false]) {
+    const s = createState({...room,id:"wild_pass",dungeon:{style:"wild"}}, {});
+    const story = createStory({co_wake:true,lesson_wild_swing:-1});
+    const guide = createFieldGuide(s,story);
+    const ready = {hasAimTarget:()=>true};
+    assert.equal(guide.tick(ready).id,"wild_aim");
+    if (skip) assert.ok(guide.skip());
+    else s.player.cooldowns.spill = 105;
+    assert.equal(guide.tick(ready),null);
+    s.player.cooldowns.spill = 0;
+    assert.equal(guide.tick(ready),null);
+    assert.equal(story.get("lesson_wild_aim"),skip ? -2 : -1);
+  }
+  for (const [id,flags] of [["wild_pass",{co_wake:true,wild_crossed:true}],["wild_pass",{}],["dry_arrival",{co_wake:true}]]) {
+    const s = createState({...room,id,...(id==="wild_pass" && {dungeon:{style:"wild"}})}, {});
+    const story = createStory(flags);
+    createFieldGuide(s,story).tick({hasAimTarget:()=>true});
+    assert.equal(story.get("lesson_wild_aim"),false);
+  }
+});

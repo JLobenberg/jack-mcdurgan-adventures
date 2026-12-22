@@ -92,6 +92,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
       stepKey = step;
       if (!lesson) return;
       card.classList.toggle("field", !!lesson.field);
+      card.classList.toggle("brief", !!lesson.brief);
       card.classList.toggle("beside", inventory);
       const cancel = device === "pad" ? "LB" : device === "mouse" ? "Clear pick" : "Esc";
       const text =
@@ -100,7 +101,8 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
       const button = lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
         ? ""
         : "<button data-pack>Backpack</button>";
-      card.innerHTML = `<strong>${lesson.title} · ${lesson.position + "/" + lesson.total}</strong>
+      const counter = lesson.brief ? "" : " · " + lesson.position + "/" + lesson.total;
+      card.innerHTML = `<strong>${lesson.title}${counter}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
         ${button} <button data-skip>${key}Skip</button>`;
       if (device === "pad" && button) highlight();

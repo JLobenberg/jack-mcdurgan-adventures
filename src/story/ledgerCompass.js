@@ -74,7 +74,7 @@ export function ledgerCue(rooms, room, story, objective) {
 // Only a selected, still active journal entry can override the main route.
 export function objectiveCue(rooms, room, story, goal) {
   if (!goal || goal.complete || goal.test) return null;
-  if (story.get("track_nell") && (goal.trackLedger || goal.trackDock)) {
+  if (!goal.questPicker?.active && story.get("track_nell") && (goal.trackLedger || goal.trackDock)) {
     const cue = ledgerCue(rooms, room, story, goal);
     if (!cue) return null;
     return { ...cue, key: goal.trackDock ? "track:dock" : "track:ledger",
@@ -84,7 +84,13 @@ export function objectiveCue(rooms, room, story, goal) {
   if (!nav || (nav.room ? !rooms[nav.room] : !nav.search)) return null;
   const label = nav.label || places[nav.room] || rooms[nav.room]?.name;
   if (!label) return null;
-  const key = "main:" + nav.id + ":" + (nav.room || "");
+  const prefix = goal.questPicker?.active ? "side:" + goal.questPicker.active : "main";
+  const key = prefix + ":" + nav.id + ":" + (nav.room || "");
+  if (nav.room === room.id && nav.target) {
+    const point = [room.interactables, room.npcs, room.enemies]
+      .map(list => list?.find(p => p.id === nav.target)).find(Boolean);
+    return point ? { key, label, x:point.x, y:point.y } : null;
+  }
   if (nav.room === room.id && Number.isFinite(nav.x) && Number.isFinite(nav.y))
     return { key, label, x:nav.x, y:nav.y };
   if (!nav.room || nav.room === room.id) return { key, label, search: true };

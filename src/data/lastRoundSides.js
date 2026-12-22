@@ -104,7 +104,7 @@ export function installRoundSides(rooms){
 export function roundSides({get}){
   const sides=[];
   if(get("round_missing") || get("co_friends")) sides.push({
-    title:"Lost Unmentionables",done:get("round_mended"),
+    id:"linen",title:"Lost Unmentionables",done:get("round_mended"),
     text:get("round_mended") ? "Melvin remembers a story and a blue seam." :
       get("round_linen") ? "Mend the torn seam at the washing line east of the cottage." :
       !get("round_missing") ? "Check Melvin’s peg on the washing line east of the cottage." :
@@ -114,7 +114,7 @@ export function roundSides({get}){
   if(get("co_publican")){
     const missing=samples.filter(([flag])=>!get(flag));
     const notes=samples.filter(([flag])=>get(flag)).map(([,place,taste])=>place+" — "+taste);
-    sides.push({title:"The Bottomless Cask",done:get("round_cask_member"),
+    sides.push({id:"cask",title:"The Bottomless Cask",done:get("round_cask_member"),
       text:get("round_cask_member") ? "Guild member. Four Schnitzelcoins paid. Free to join other guilds." :
         get("round_exposed") ? "Refunds promised. Report to the publican at the Dry Tap." :
         !get("round_tasting") ? "Ask the publican at the bar about tasting work." :

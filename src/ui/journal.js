@@ -1,3 +1,4 @@
+import { journalContext } from "../story/journalContext.js";
 import {rootCellarV2} from "../data/world/rootCellarV2.js";
 import {companyRooms} from "../data/company.js";
 import {floorMap} from "./floorMap.js";
@@ -6,7 +7,7 @@ import { categories } from "../data/tutorials.js";
 import { lessonIcon } from "./tutorialView.js";
 // Quest journal: a small panel (toggle with Tab) showing each quest, its current objective, the
 // discovery counter and whether the way out is open. Pure DOM; redraws only when the story changed.
-import { fillText } from "../story/story.js";
+import { pilotGoal } from "../story/questSelection.js";
 
 export function createJournal(
   stage,
@@ -16,7 +17,8 @@ export function createJournal(
   objective = null,
   guide,
   device = () => "keys",
-  mapState = null
+  mapState = null,
+  scope = null
 ) {
   const panel = document.createElement("div"),
     el = document.createElement("section");
@@ -37,6 +39,14 @@ export function createJournal(
   let tab = "quests",
     filter = null,
     selected = 0;
+  // Rooms reload the frame. Keep UI preferences outside the adventure save.
+  const preference = "jack.journal.tab." + scope;
+  let storage;
+  try {
+    if (scope) storage = stage.ownerDocument?.defaultView?.localStorage;
+    const saved = storage?.getItem(preference);
+    if (tabs.includes(saved)) tab = saved;
+  } catch { /* The current journal still remembers its tab. */ }
   const entries = () => guide.pages(device(), filter);
   function close() {
     panel.classList.remove("show");
@@ -99,6 +109,10 @@ export function createJournal(
     if (tab === "quests" && objective)
       footer.textContent = device() === "pad" ? "D-pad ← → Tabs   LB/RB Scroll   B Back" :
         device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
+    if (tab === "quests" && el.querySelector("[data-quest]"))
+      footer.textContent = device() === "pad" ? "↑ ↓ Track quest   A Toggle   ← → Tabs   LB/RB Scroll   B Back" :
+        device() === "mouse" ? "Click a quest to track it. Click the active side quest to untrack." :
+        "↑ ↓ Track quest   T Toggle   ← → Tabs   PgUp/Dn Scroll   Esc Back";
     if (map)
       footer.textContent =
         ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
@@ -111,7 +125,9 @@ export function createJournal(
     panel.append(footer);
     panel.querySelector("[data-index][aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
   }
-  function show(next = "quests", subset = null) {
+  function show(next = scope ? tab : "quests", subset = null) {
+    if (!tabs.includes(next)) next = "quests";
+    try { storage?.setItem(preference, next); } catch { /* Optional preference. */ }
     if(otherFloor && (next==="floor" || next==="otherFloor") && story.get("wl_survey") && !story.get("wl_map_read"))
       story.apply({wl_map_read:true});
     tab = next;
@@ -123,22 +139,53 @@ export function createJournal(
     render();
     panel.scrollTop = el.scrollTop = 0;
   }
-  const trackable = sides => sides?.find(q => q.trackingId && !q.done);
-  function toggleLedger() {
-    const goal = objective?.();
+  function questButtons(picker) {
+    if (!picker || (!picker.nell && !picker.choices.some(q => q.trackingId))) return "";
+    return `<div class="quest-picker" role="group" aria-label="Compass objective">${picker.choices.map(q => {
+      const id = q.trackingId, active = id === picker.active;
+      return `<button data-quest="${id}" aria-pressed="${active}" class="${active ? "cursor" : ""}">
+        <span>${id ? (q.objective ? "Quest" : "Side") : "Main"} · ${q.title}</span><strong>${active ? "Active" : "Track"}</strong></button>`;
+    }).join("")}</div>`;
+  }
+  // Only a deliberate step or activation can change the pin. Repainting,
+  // hovering, opening the journal and switching tabs are read-only.
+  function selectQuest(delta, id) {
     if (tab !== "quests") return;
-    const side = trackable(goal?.sides);
-    if (side) story.apply({ tracked_side: story.get("tracked_side") === side.trackingId ? 0 : side.trackingId });
-    else if (goal?.trackLedger || goal?.trackDock) story.apply({ track_nell: !story.get("track_nell") });
-    else return;
+    const goal = objective?.();
+    const picker = goal?.questPicker;
+    if (!picker && !delta && (goal?.trackLedger || goal?.trackDock)) {
+      story.apply({track_nell: !story.get("track_nell")});
+      render();
+      el.scrollTop = 0;
+      return;
+    }
+    if (!picker?.choices.length) return;
+    const {choices, active, nell} = picker;
+    const index = choices.findIndex(q => q.trackingId === active);
+    if (delta) {
+      const from = index < 0 && delta < 0 ? 0 : index;
+      id = choices[(from + delta + choices.length) % choices.length].trackingId;
+      if (id === active) return;
+    } else if (id === undefined) {
+      id = choices[Math.max(0,index)].trackingId;
+    }
+    if (!choices.some(q => q.trackingId === id)) return;
+    const next = id === active ? 0 : id;
+    const flags = {};
+    if (next !== (story.get("tracked_side") || 0)) flags.tracked_side = next;
+    if (nell && !next) flags.track_nell = !(id === 0 && active === 0);
+    if (!Object.keys(flags).length) return;
+    story.apply(flags);
     render();
     el.scrollTop = 0;
+    el.querySelector(".quest-picker .cursor")?.scrollIntoView({block:"nearest"});
   }
   panel.onclick = (e) => {
     const data = e.target.closest("button")?.dataset;
     if (!data) return;
     if (data.close !== undefined) close();
-    else if (data.track !== undefined) toggleLedger();
+    else if (data.track !== undefined) selectQuest(0);
+    else if (data.quest !== undefined) selectQuest(0, Number(data.quest));
     else if (data.tab) show(data.tab);
     else select(Number(data.index));
   };
@@ -154,7 +201,12 @@ export function createJournal(
     drawn = key();
     const { hops, water, supplyLabel } = resources();
     if (objective) {
-      const { number, title, text, task, test, company, location, sides = [], local, why, returnText, trackLedger, trackDock, protectedIngredients, clues: trail = [] } = objective();
+      const goal = objective();
+      const { number, title, text, task, test, pilot, company, location, sides = [], questPicker, local, why, returnText, protectedIngredients, clues: trail = [] } = goal;
+      if (pilot) {
+        drawJobs(sides, questButtons(questPicker), hops, water);
+        return;
+      }
       if (test) {
         el.innerHTML = `<h3>${title}</h3><div class="q"><b>Next step</b><span>${text}</span>
           ${task ? `<span>${task}</span>` : ""}</div><div class="meta">Hops ${hops} · Water ${water}</div>`;
@@ -166,18 +218,31 @@ export function createJournal(
           : story.get("co_affliction")
             ? "Jack · Melvin"
             : "Jack";
-        const side = trackable(sides);
-        const tracking = side ? story.get("tracked_side") === side.trackingId : !!story.get("track_nell");
+        const heading = number === 0 ? "Prologue · The Mysterious Pint" :
+          mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company";
+        const tracking = !!story.get("track_nell");
         const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
-        const track = side || trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${side ? side.title : trackDock ? "dock" : "ledger"}</button>` : "";
-        el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
+        const track = !questPicker && (goal.trackLedger || goal.trackDock)
+          ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${goal.trackDock ? "dock" : "ledger"}</button>` : "";
+        const buttons = questButtons(questPicker);
+        const active = questPicker?.active && sides.find(q => q.trackingId === questPicker.active);
+        const onlyMain = !buttons && questPicker?.choices.length;
+        const context = side => {
+          if (!questPicker) return "";
+          const prose = journalContext(goal, mapState?.room, story, side);
+          return prose ? `<p class="context">${prose}</p>` : "";
+        };
+        const note = q => `<div class="q${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}<span>${q.text}</span></div>`;
+        el.innerHTML = `${track}<h3>${buttons ? "Quest journal" : heading}</h3>${buttons}
+          ${active ? note(active) : ""}
+          <div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}${onlyMain ? " · Active" : ""}</b>${context()}
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
           ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
           ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
           ${protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
           ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
-          ${sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>SIDE · ${q.title}${q.done ? " · Done" : ""}</b><span>${q.text}</span></div>`).join("")}
+          ${sides.filter(q => q !== active).map(note).join("")}
           <div class="meta">${local || why ? "" : location + " · "}${party}<br>${supplyLabel ? supplyLabel + " · " : ""}Hops ${hops} · Water ${water}</div>`;
         return;
       }
@@ -191,7 +256,7 @@ export function createJournal(
         ["dry_key", "Someone tampered with the safety pin."]
       ];
       el.innerHTML =
-        `<h3>Act I · The Dry Valley</h3><div class="q"><b>${number}/8 · ${title}</b>
+        `<h3>Act I · The Dry Valley</h3><div class="q"><b>${number}/8 · ${title}${questPicker?.choices.length ? " · Active" : ""}</b>
         <span>${text} ${text === task ? "" : task}</span></div>` +
         clues
           .filter(([flag]) => story.get(flag))
@@ -200,29 +265,27 @@ export function createJournal(
         `<div class="meta">Hops ${hops} · Water ${water}</div>`;
       return;
     }
-    const rows = quests
-      .filter((q) => story.matches(q.started))
-      .map((q) => {
-        const done = story.matches(q.done);
-        const obj = done ? "Done." : fillText((q.objective.find((o) => story.matches(o.when)) || {}).text || "", story);
-        return `<div class="q ${done ? "done" : ""}"><b>${done ? "\u2713" : "\u2022"} ${q.title}</b><span>${obj}</span></div>`;
-      });
+    drawJobs(pilotGoal(quests, story).sides, "", hops, water);
+  }
+  function drawJobs(sides, buttons, hops, water) {
+    const rows = sides.map(q => `<div class="q${q.done ? " done" : ""}"><b>${q.done ? "✓" : "•"} ${q.title}</b><span>${q.text}</span></div>`);
     el.innerHTML =
-      `<h3>Journal</h3>${rows.join("") || '<div class="q"><span>Nothing yet. Talk to people, read signs.</span></div>'}` +
+      `<h3>Journal</h3>${buttons}${rows.join("") || '<div class="q"><span>Nothing yet. Talk to people, read signs.</span></div>'}` +
       `<div class="meta">Discoveries: ${Number(story.get("discoveries")) || 0}/3 \u00b7 Road north: ${story.get("exit_unlocked") ? "open" : "blocked"}</div>` +
       (hops || water ? `<div class="meta">Hops: ${hops} \u00b7 Water: ${water}</div>` : "");
   }
   return {
-    toggle() {
-      if (shown) close();
-      else show();
+    toggle(requestedTab) {
+      if (shown && !requestedTab) close();
+      else show(requestedTab);
     },
     help(subset = null) {
       show("library", subset);
     },
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
-      else if (tab === "quests" && (code === "KeyT" || code === "Enter")) toggleLedger();
+      else if (tab === "quests" && (code === "ArrowUp" || code === "ArrowDown")) selectQuest(code === "ArrowUp" ? -1 : 1);
+      else if (tab === "quests" && (code === "KeyT" || code === "Enter")) selectQuest(0);
       else if (code === "PageUp" || code === "PageDown") {
         const area = panel.classList.contains("quest-log") ? el : panel.querySelector("article") || panel;
         area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;

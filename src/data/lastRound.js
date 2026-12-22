@@ -238,7 +238,7 @@ export function roundGoal(story,room,padMode){
     ["round_water","Spring water for a first pour and a shared supper."],
     ["co_manifest","Serving jug and delivery slip signed by Melvin."]
   ].filter(([key])=>story.get(key)).map(([,note])=>note).slice(-3);
-  return {company:true,number:1,sides:roundSides(story),navigation:roundNavigation(step,story),
+  return {company:true,number:1,roundStep:step?.[0] ?? "complete",sides:roundSides(story),navigation:roundNavigation(step,story),
     clues:story.get("co_brew")?["Melvin signed for the jug. His place at supper is set."]:clues,
     title:step?"The Last Round":"The Last Round · Complete",
     location:room.name || places[room.id],local,
