@@ -75,7 +75,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
     },
     draw(lesson, device, inventory, canOpen, slot, wrong, canSwitch) {
       if (canOpen) showShortcuts(device === "pad", canSwitch);
-      shortcuts.hidden = !canOpen;
+      if (shortcuts.hidden !== !canOpen) shortcuts.hidden = !canOpen;
       const next =
         lesson && root.querySelector(lesson.target === "item" ? '[data-slot="' + slot + '"]' : lesson.target);
       if (target !== next) {

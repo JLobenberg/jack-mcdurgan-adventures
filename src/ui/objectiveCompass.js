@@ -60,7 +60,8 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         if (!cue) root.removeAttribute("aria-label");
         label.textContent = cue?.label || "";
       }
-      root.hidden = !enabled || !cue || obscured || player.defeated;
+      const hidden = !enabled || !cue || !!obscured || !!player.defeated;
+      if (root.hidden !== hidden) root.hidden = hidden;
       if (root.hidden) {
         lastVisible = null;
         return;

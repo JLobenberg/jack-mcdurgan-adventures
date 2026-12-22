@@ -847,7 +847,7 @@ function toggleOption(action) {
   else if (action === "compass") compass?.toggle();
   else if (action === "music") music.toggleMute();
   else if (action === "fullscreen") toggleFullscreen();
-  else if (action === "display") renderer.toggleDisplayMode();
+  else if (action === "display") { renderer.toggleDisplayMode(); invalidateMenuFrame(); }
   else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
 }
 const chapterFixtures = started ? {} : await loadChapters();
@@ -1490,6 +1490,13 @@ function roomFeedback(dt) {
 }
 
 let last = performance.now();
+let menuRedrawAt = 0;
+const invalidateMenuFrame = () => { menuRedrawAt = 0; };
+window.addEventListener("resize", invalidateMenuFrame);
+canvas.addEventListener("webglcontextrestored", invalidateMenuFrame);
+function setHidden(element, hidden) {
+  if (element.hidden !== hidden) element.hidden = hidden;
+}
 document.addEventListener("visibilitychange", () => {
   clearActions();
   last = performance.now(); // no catch-up attack when returning from a hidden tab
@@ -1590,16 +1597,16 @@ function frame(now) {
   updatePassageLine();
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
-    shootControls.hidden = paused || !canShoot();
-    shootMove.hidden = shootControls.hidden;
-    chapter.hidden = !aiming;
+    setHidden(shootControls, paused || !canShoot());
+    setHidden(shootMove, shootControls.hidden);
+    setHidden(chapter, !aiming);
     if (aiming) {
       const touch = !padMode && matchMedia("(pointer:coarse)").matches;
       const key = padMode ? "RB" : touch ? "Blast" : "X";
       const select = padMode ? "D-pad" : touch ? "Target buttons" : "Arrows";
       chapter.textContent = select + " to aim · Release " + key + " to fire";
     }
-    aimMark.hidden = !aiming;
+    setHidden(aimMark, !aiming);
   }
   if(smash)checkSmashTips();
   updateJournalProgress();
@@ -1638,6 +1645,15 @@ function frame(now) {
   if (writingCue(page, now) && !pauseOpen) sfx.play("write");
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds, pauseOpen ? 0.5 : 1);
+  // Only the world behind these menus is frozen. Keep input, menu labels
+  // and audio at full speed. Refresh occasionally for late-loading art.
+  if (!started || pauseOpen) {
+    if (now < menuRedrawAt) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    menuRedrawAt = now + 500;
+  } else menuRedrawAt = 0;
   const snap = snapshot(state);
   if (room.returnToSender) {
     snap.letterStations = state.interactables;
@@ -1645,7 +1661,7 @@ function frame(now) {
   }
   if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
-  collisionLegend.hidden = !snap.showCombatOutlines;
+  setHidden(collisionLegend, !snap.showCombatOutlines);
   if (room.plan) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
@@ -1656,7 +1672,7 @@ function frame(now) {
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);
   if (wallet) {
-    wallet.hidden = !partyVisible;
+    setHidden(wallet, !partyVisible);
     const amount = balance(story);
     if (wallet.textContent !== String(amount)) {
       wallet.textContent = String(amount);

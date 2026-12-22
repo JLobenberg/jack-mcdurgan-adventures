@@ -122,7 +122,9 @@ export function createHud(stage) {
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => journalNotice.classList.remove("show"), ms);
     },
-    showJournalNotice(visible) { journalNotice.hidden = !visible; },
+    showJournalNotice(visible) {
+      if (journalNotice.hidden !== !visible) journalNotice.hidden = !visible;
+    },
     render(player, showBanner = true) {
       // Cooldowns change independently of the cached heart display.
       const ready = 1 - player.cooldowns.spill;

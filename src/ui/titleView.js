@@ -75,9 +75,9 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
     get playerName() { return input.value; },
     show(view) {
       const key = JSON.stringify(view);
-      el.classList.add("show");
       if (key === last) return;
       const firstDraw = !last;
+      el.classList.add("show");
       last = key;
       if (view.nameInput !== undefined && input.hidden) {
         input.hidden = false;
