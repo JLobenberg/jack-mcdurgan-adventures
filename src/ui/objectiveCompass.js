@@ -1,17 +1,19 @@
 import { questWaypoint } from "../story/questWaypoint.js";
+import { createAdventureRoute } from "../story/adventureCompass.js";
 import { objectiveCue } from "../story/ledgerCompass.js";
 
 const expandedMs = 4000;
 const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
-export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { slide: slideToWallet = false } = {}) {
+export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false } = {}) {
+  const guidance = route || (adventure ? createAdventureRoute(rooms, state, story, objective) : null);
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
   root.id = "ledger-compass";
   root.hidden = true;
   if (route) root.classList.toggle("smash-route",true);
-  if (slideToWallet) root.classList.toggle("slide-to-wallet", true);
+  if (adventure) root.classList.toggle("slide-to-wallet", true);
   root.setAttribute("role", "img");
   const needle = doc.createElement("i");
   const label = doc.createElement("span");
@@ -25,7 +27,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     enabled = storage?.getItem(preference) !== "off";
   } catch { /* optional */ }
   const win = doc.defaultView;
-  const reduced = (route || slideToWallet) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const reduced = (route || adventure) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
   let slide;
   function settle() {
     if (!slide) return;
@@ -70,11 +72,11 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       try { storage?.setItem(preference, enabled ? "on" : "off"); } catch { /* optional */ }
     },
     draw(player, obscured, now = performance.now()) {
-      const target = route?.(player);
-      if (version !== story.version || (route && target !== cue)) {
+      const target = guidance?.(player);
+      if (version !== story.version || (guidance && target !== cue)) {
         version = story.version;
-        const goal = route ? null : objective(false);
-        cue = route ? target : objectiveCue(rooms, room, story, goal);
+        const goal = guidance ? null : objective(false);
+        cue = guidance ? target : objectiveCue(rooms, room, story, goal);
         waypoint = goal?.questPicker && !room.plan?.wild && cue && !cue.search && state?.gates.length
           ? questWaypoint(state, cue) : null;
         // An objective may advance without changing rooms.
@@ -82,7 +84,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         const picker = goal?.questPicker;
         const active = picker?.active && picker.choices.find(q => q.trackingId === picker.active);
         // A new bend in a corridor should rotate the needle without reopening the label.
-        const next = route && cue ? cue.stage : picker && cue ? JSON.stringify([cue.key, cue.label, cue.room, cue.x, cue.y,
+        const next = guidance && cue ? cue.stage : picker && cue ? JSON.stringify([cue.key, cue.label, cue.room, cue.x, cue.y,
           active ? active.text : goal.text, active ? active.stage : goal.local]) : null;
         if (next !== updateKey) {
           updateKey = next;

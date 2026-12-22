@@ -433,7 +433,7 @@ test("only opted-in Adventure quest compasses slide, with visible time and motio
     const story = createStory({...bridge, co_publican:true, co_friends:true, round_tasting:true});
     const media = Object.assign(new EventTarget(), { matches:false });
     stage.ownerDocument.defaultView = Object.assign(new EventTarget(), { matchMedia: () => media });
-    const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room), null, null, { slide });
+    const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room), {room, gates:[]}, null, { adventure:slide });
     const [root] = stage.children;
     const moves = [];
     root.children[0].getBoundingClientRect = () => ({
@@ -462,4 +462,125 @@ test("only opted-in Adventure quest compasses slide, with visible time and motio
     assert.equal(root.parentElement, stage.wallet.parentElement);
     assert.equal(moves.length, Number(slide));
   }
+});
+
+import { createAdventureRoute } from "../src/story/adventureCompass.js";
+import { buildWorld as expandedWorld } from "../src/data/test4.js";
+import { chapters } from "../src/data/test4Chapters.js";
+
+function adventureFloor(id, flags = {}) {
+  const save = structuredClone(chapters[id.startsWith("uw") ? "receiving" : "labyrinth"].save);
+  Object.assign(save.story.flags, flags);
+  const rooms = expandedWorld(save, {}, new Map()), room = rooms[id];
+  const state = createState(room), story = createStory(save.story.flags);
+  const objective = () => test4Goal(story, room);
+  const guide = createAdventureRoute(rooms, state, story, objective);
+  const apply = changes => {
+    story.apply(changes);
+    for (const gate of state.gates) gate.open = !!story.get(gate.openWhen);
+  };
+  apply({});
+  function follow(player, label) {
+    const before = story.toJSON();
+    let position = player;
+    for (let i = 0; i < 60; i++) {
+      const step = guide(position);
+      assert.match(step.label, label);
+      if (step.search) {
+        assert.ok(i > 0, "expected at least one bearing");
+        assert.deepEqual(story.toJSON(), before);
+        return position;
+      }
+      assert.ok(Number.isFinite(step.x) && Number.isFinite(step.y));
+      for (const box of activeColliders(state))
+        assert.ok(!resolveCircleAabb(step, state.player.radius, box), step.label);
+      position = step;
+    }
+    assert.fail("guidance cycled");
+  }
+  return { rooms, room, state, story, objective, guide, apply, follow };
+}
+
+test("Adventure points through the opened breach, leaves puzzles to Jack, then directs him to the Guardian and daylight", () => {
+  const { room, guide, apply, follow } = adventureFloor("wild_halls");
+  const start = room.playerStart, hub = {x:52,y:46};
+  assert.ok(guide(start).search);
+  apply({wild_broken:true});
+  follow(start, /Explore/);
+  apply({wl_seen_hub:true});
+  const search = guide(hub);
+  assert.match(search.label, /0\/3/);
+  for (const flag of ["wl_handle", "wl_weight", "wl_tried_fire"]) {
+    apply({[flag]:true});
+    assert.deepEqual(guide({x:16,y:33}), search);
+  }
+  apply({wl_divided:true});
+  assert.ok(guide({x:80,y:40}).search);
+  follow(hub, /Stone seal/);
+  apply({wl_stone:true});
+  assert.match(guide(hub).label, /1\/3/);
+  apply({wl_lit:true});
+  follow(hub, /Flame seal/);
+  apply({wl_flame:true});
+  follow(hub, /Depths/);
+  apply({wl_echo:true});
+  follow(hub, /Return the seals/);
+  apply({wl_bound:true});
+  const arena = follow(hub, /Guardian/);
+  apply({wild_guard:true});
+  follow(arena, /Leave the halls/);
+});
+
+test("Adventure keeps puzzle counters compact across progress and reopens for the boss and exit", () => {
+  for (const [id, sequence, reward, boss, exit] of [
+    ["wild_depths","wl_song","wl_echo",/Custodian/,/Return to the halls/],
+    ["uw_3","uw_oath","uw_seal",/Warden/,/hoist/]
+  ]) {
+    const { rooms, room, state, story, objective, apply, follow } = adventureFloor(id, {
+      wl_stone:true, wl_flame:true, wl_seen_hub:true, uw_twin:true, uw_regulator:true
+    });
+    const stage = compassStage();
+    const compass = createObjectiveCompass(stage, rooms, room, story, objective, state, null, { adventure:true });
+    const root = stage.children[0], [needle, caption] = root.children;
+    const draw = ms => compass.draw(room.playerStart, false, ms);
+    draw(0); draw(4000);
+    for (const n of [1,2,0,3]) {
+      apply({[sequence + "_step"]:n});
+      draw(4010 + story.version);
+      assert.equal(root.classList.compact, true);
+      assert.ok(needle.classList.local);
+      assert.ok(caption.textContent.endsWith(n + "/4"));
+    }
+    apply({[sequence]:true});
+    draw(4100);
+    assert.ok(!root.classList.compact && !needle.classList.local);
+    const arena = follow(room.playerStart, boss);
+    apply({[reward]:true});
+    follow(arena, exit);
+  }
+});
+
+test("Adventure respects a tracked investigation, closed gates and independent Underworks objectives", () => {
+  const { guide, apply, follow, room } = adventureFloor("uw_1", {tc3_bitter_accepted:true});
+  const start = room.playerStart;
+  assert.match(guide(start).label, /0\/2/);
+  apply({uw_wheel:true});
+  assert.deepEqual(guide(start), {stage:"twin",label:"Twin Gate · 1/2",search:true});
+  apply({tracked_side:2});
+  const gauge = follow(start, /Search the vault/);
+  apply({tc3_bitter_clue:true});
+  assert.ok(guide(gauge).search);
+  apply({tracked_side:0,uw_hook:true,uw_twin:true});
+  follow(start, /Pressure Works/);
+  apply({uw_seal:true});
+  follow(start, /Restore the lift/);
+  const works = adventureFloor("uw_2", {uw_twin:true});
+  const entry = works.room.playerStart;
+  assert.ok(works.guide(entry).search);
+  works.apply({uw_balance:true,uw_feed:true});
+  assert.match(works.guide(entry).label, /1\/2/);
+  works.apply({uw_drain:true,uw_pressure:true});
+  works.follow(entry, /Foreman/);
+  works.apply({uw_regulator:true});
+  works.follow(entry, /Lower lift/);
 });

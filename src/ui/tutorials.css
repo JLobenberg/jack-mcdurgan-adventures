@@ -319,12 +319,14 @@
 #stage:has(#lesson.brief:not([hidden])) #hint:not(:empty) {
   top: 72%;
 }
-/* Keep the Smash needle beside the coins. The caption takes no space
+/* Keep the needle beside the coins. The caption takes no space
    from the wallet row, even when the objective wraps. */
+#stage #upper-hud #ledger-compass.slide-to-wallet.compact:not([hidden]),
 #upper-hud #ledger-compass.smash-route.compact:not([hidden]) {
   position: relative;
   inset: auto;
 }
+#ledger-compass.slide-to-wallet.compact span,
 #ledger-compass.smash-route.compact span {
   display: block;
   position: absolute;
@@ -338,4 +340,11 @@
   text-align: right;
   text-wrap: balance;
   text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000;
+}
+
+/* Leave the caption clear when a field reference appears alongside Party. */
+#upper-hud:has(#ledger-compass.slide-to-wallet.compact:not([hidden])) #lesson {
+  position: absolute;
+  top: calc(100% + 8 * var(--unit));
+  right: 0;
 }
