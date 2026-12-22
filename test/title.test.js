@@ -123,7 +123,12 @@ test("every Development launch has one category and its original action", async 
     const labels = ids.map(id => id === "taste" ? "Tasting Vault · Practice" : CAMPAIGNS.find(c => c.id === id).label);
     assert.deepEqual(v.items, [...labels, "Back"]);
     ids.forEach((id, row) => {
-      const action = menu.pick(row);
+      let action = menu.pick(row);
+      if (id === "test4") {
+        assert.equal(action,null);
+        action = pickLabel(menu,"Play Full Campaign");
+        menu.back();
+      }
       assert.equal(action, id === "taste" ? "taste" : "new:" + id);
       launches.push(action);
     });
@@ -152,15 +157,19 @@ test("saved tests retain Continue, protected reset and focus while temporary lau
       if (id === "taste") return assert.equal(menu.pick(row), "taste");
       if (CAMPAIGNS.find(c => c.id === id).sessionOnly) return assert.equal(menu.pick(row), "new:" + id);
       menu.pick(row);
+      if (id === "test4") pickLabel(menu,"Play Full Campaign");
       assert.equal(menu.pick(), "continue:" + id);
       menu.back();
+      if (id === "test4") menu.back();
       assert.equal(menu.view().selected, row);
       menu.pick();
+      if (id === "test4") pickLabel(menu,"Play Full Campaign");
       pickLabel(menu, "New Game");
       assert.equal(menu.view().selected, 0);
       assert.equal(menu.view().items[0], "Keep my progress");
       assert.equal(menu.pick(1), "erase:" + id);
       menu.back();
+      if (id === "test4") menu.back();
       assert.equal(menu.view().big, folder);
       assert.equal(menu.view().selected, row);
     });

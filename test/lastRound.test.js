@@ -13,7 +13,7 @@ import {createCompany} from "../src/story/company.js";
 import {objectiveCue,passageOpen} from "../src/story/ledgerCompass.js";
 import {createDialogue} from "../src/dialogue/dialogue.js";
 import {evaluateTriggers} from "../src/story/triggers.js";
-import {createState,indexDefs,restoreState,wavesCleared,setMugTier,respawn} from "../src/sim/index.js";
+import {createState,indexDefs,restoreState,wavesCleared,respawn} from "../src/sim/index.js";
 import {restoreVictories} from "../src/sim/state.js";
 import {stepWaves,WAVE_DELAY} from "../src/sim/waves.js";
 import {installMechanisms,tickMechanisms,useDevice,checkpointBattle} from "../src/sim/mechanisms.js";
@@ -21,6 +21,8 @@ import {walkable} from "./walkable.js";
 import {findInteractable} from "../src/sim/interact.js";
 import {createMusic,startRegionMusic} from "../src/audio/music.js";
 import {PUB_MUSIC} from "../src/data/music.js";
+import { createLoadout } from "../src/sim/loadout.js";
+import { chapters } from "../src/data/test4Chapters.js";
 import * as test4 from "../src/data/test4.js";
 import * as test3 from "../src/data/bitterRivals.js";
 import {recordVisit,worldMap} from "../src/ui/maps.js";
@@ -82,7 +84,10 @@ for(const bolt of [false,true]){
     ()=>playRound(test4,false,{bolt}));
 }
 
-function playRound(profile,stairs=false,taste=null){
+test("All seven disposable checkpoints restore the natural route and party through the letter",
+  ()=>playRound(test4,false,null,true));
+
+function playRound(profile,stairs=false,taste=null,fromChapter=false){
   const campaignId=profile ? "test4" : "test3";
   const routeCampaign=campaignById(campaignId);
   const story=createStory(routeCampaign.initial);
@@ -106,7 +111,8 @@ function playRound(profile,stairs=false,taste=null){
     s=createState(room,defs);
     if(raw) story.load(raw.story);
     profile?.upgradeTest3Health(story,rooms,room,raw);
-    setMugTier(s.player.loadout,story.get("mug_tier"));
+    if (!raw) s.player.loadout=createLoadout(story.get("mug_tier"));
+    recordVisit(story,id);
     if(room.dungeon || room.mechanisms) installMechanisms(s,story);
     if(raw) restoreState(s,sanitizeSave(raw,room,5));
     restoreVictories(s,story);
@@ -158,16 +164,36 @@ function playRound(profile,stairs=false,taste=null){
   function talk(id,flag){
     assert.ok(dialogue.open(id,interact(id).name));finish(flag);
   }
+  // Compare the shortcuts with the actual no-detours route before playing
+  // onward from each restored checkpoint, including the supper transition.
+  function checkpoint(id) {
+    if (!profile || stairs || taste) return;
+    const { save } = chapters[id];
+    const actual = makeSave(s,story);
+    const party = s.party.map(c=>c.id);
+    const flags = Object.fromEntries(Object.entries(actual.story.flags)
+      .filter(([k,v]) => !k.startsWith("hp_") || v === 0));
+    assert.deepEqual(save.story,{flags,visits:actual.story.visits},id);
+    for (const field of ["room","player","loadout","inventory"]) assert.deepEqual(save[field],actual[field],id);
+    assert.doesNotMatch(JSON.stringify(flags),/tc3_bitter_|tc4_rts_|round_missing|round_tasting|cart_open|tc4_tally/);
+    if (fromChapter) {
+      enter(save.room,structuredClone(save));
+      assert.deepEqual(s.party.map(c=>c.id),party,id);
+      assert.deepEqual(makeSave(s,story).enemies,actual.enemies,id);
+    }
+  }
   enter(routeCampaign.start);
+  checkpoint("labyrinth");
   finish("co_wake");use("wild_broken");at(52,43);finish("wild_inscription");
   use("wl_hide_10","wl_handle",...Array(5).fill("wl_rail"),"wl_stone","wl_fire_east","wl_fire_south","wl_flame");
   travel("Down");use(...["vessel","flame","stone","echo"].map(k=>"wl_chime_"+k));
   defeat("wl_custodian");travel("Up");use("wl_bound");defeat("wild_keeper");travel("wild_threshold");
+  checkpoint("meadow");
   at(16,15);finish("co_chicken");defeat("poultry");at(18,12);finish("co_seal");
   travel("north");finish("co_walk");defeat("bridge-hen","bridge-hen-2");finish("co_assist");travel("north");
   assert.ok(!passageOpen(edge("east"),story) && !passageOpen(edge("north"),story));
   at(14,15);finish("co_tap");
-  travel("dry_tap");at(12,8);finish("co_publican");travel("door");at(37,27);finish("co_friends");
+  travel("dry_tap");checkpoint("tap");at(12,8);finish("co_publican");travel("door");at(37,27);finish("co_friends");
   assert.equal(s.party.length,2);
   const table="tc3_bitter_table";
   const lead=()=>goal(story,s.room).sides.find(q=>q.title==="A Matter of Taste");
@@ -199,6 +225,7 @@ function playRound(profile,stairs=false,taste=null){
   for(let i=0;i<=WAVE_DELAY;i++) stepWaves(s);
   defeat("redcomb","pepper","ginger","pip");finish("co_recipe");travel("west");
   travel("dry_office");at(12,8);finish("co_route");travel("door");travel("north");
+  checkpoint("woods");
   defeat("camp0","camp1");talk("forest-load","round_hops");
   assert.ok(!passageOpen(edge("east"),story));
   if(taste) assert.match(lead().text,/when the freight road opens/);
@@ -212,6 +239,7 @@ function playRound(profile,stairs=false,taste=null){
   }
   if(profile) assert.ok(!story.get("visited_underworks"));
   travel("east");
+  checkpoint("receiving");
   if(profile) assert.equal(saves.read().story.flags.visited_underworks,true);
   assert.equal(s.room.id,"uw_1");assert.ok(walkable(s)(48,77));
   if(taste){
@@ -278,7 +306,8 @@ function playRound(profile,stairs=false,taste=null){
   use("uw_complete");finish("co_manifest");reload();
   assert.ok(story.get("round_vessel"));travel("freight");travel("south");
   at(37,27);finish("co_brew");travel("north");talk("forest-shrine","round_offering");
-  travel("south");travel("dry_tap");at(12,8);finish("co_supper");reload();
+  travel("south");travel("dry_tap");checkpoint("supper");at(12,8);finish("co_supper");reload();
+  checkpoint("letter");
   if(profile){
     assert.ok(rooms.dry_tap.conversations.tc3_bitter_table);
     assert.ok(saves.read().story.flags.co_supper);
@@ -464,7 +493,8 @@ test("Test 4 Continue and confirmed reset only touch their own durable and tab k
   const pick=(m,label)=>m.pick(m.view().items.indexOf(label));
   function launch(m){
     pick(m,"Development");pick(m,"Test Campaigns");
-    return pick(m,"Test Campaign 4");
+    pick(m,"Test Campaign 4");
+    return pick(m,"Play Full Campaign");
   }
   assert.equal(launch(menu),"new:test4");
   const save={v:2,room:"uw_2",story:{flags:{uw_seal:true}}};

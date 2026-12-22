@@ -75,12 +75,24 @@ import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
 import { addItem, removeItem, countOf, roomFor, hasKeyItem, BACKPACK_FULL_MESSAGE } from "./sim/inventory.js";
 import { PICKUP_ITEMS, COUNTER_ITEMS, KEY_ITEM_FLAGS, KEY_ITEM_RETIRE_FLAGS, itemDef } from "./data/inventory_items.js";
+import { verifiedChapterList, chapterLaunchUrl, resolveChapter, chapterQuery } from "./data/test4ChapterRouting.js";
 
 const canvas = document.getElementById("game");
 // Asset manifests give prop footprints (collision) and tile layouts (rendering).
 const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicTracks, sheet, characters, conversations, uiManifest, portraits, quests } = await loadAssetDefs();
 // Which room: ?room=<id> (debug), else the room in the save (if it checks out), else the starting clearing.
 const params = new URLSearchParams(location.search);
+// Reject malformed shortcuts before resolving the last campaign or opening
+// any store. An invalid chapter must never turn into a full New Game.
+function rejectChapter() {
+  syncShell("");
+  location.replace(location.pathname + "?returnToTitle=1");
+  return new Promise(() => {}); // stop boot until the replacement document loads
+}
+const shortcut = params.has("chapter") || params.has("chapterRun");
+const loadChapters = async () => (await import("./data/test4Chapters.js")).chapters;
+const chapterRun = shortcut ? resolveChapter(params, await loadChapters()) : null;
+if (shortcut && !chapterRun?.sessionOnly) await rejectChapter();
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
@@ -103,9 +115,9 @@ const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = campaign.id === "test2" || !!rivals;
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
-const newGame = !adventure && params.get("newgame") === "1";
-const saves = tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
-const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
+const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
+const saves = chapterRun || tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
@@ -114,13 +126,14 @@ if (newGame) {
   saves?.clear();
 }
 const permanent = newGame ? null : saves?.read();
-const session = createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
+const session = chapterRun ? createSession(chapterRun.sessionId, chapterRun.run) :
+  createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
 const route = adventure ? saves.route : rivals ? LAST_ROUND : ORIGINAL;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
 const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
-const rawSave = playback?.replaced ? null : resume?.save ?? permanent;
+const rawSave = playback?.replaced ? null : resume?.save ?? chapterRun?.seed ?? permanent;
 const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
@@ -133,6 +146,7 @@ function syncShell(search) {
 function beginSession() {
   if (!resume) session.clear();
   const url = new URL(location.href);
+  if (chapterRun) url.searchParams.delete("newgame");
   url.searchParams.set("campaign", campaign.id);
   url.searchParams.set("skiptitle", "1");
   url.searchParams.set("playing", "1");
@@ -145,6 +159,7 @@ function beginSession() {
 const debugRoom = !devStory && !round && registry[params.get("room")];
 const candidate = debugRoom || registry[rawSave?.room];
 const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
+if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectChapter();
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
@@ -765,11 +780,21 @@ function toggleOption(action) {
   else if (action === "display") renderer.toggleDisplayMode();
   else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
 }
-const mainMenu = createTitleMenu({ campaigns: listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions });
+const chapterFixtures = started ? {} : await loadChapters();
+const mainMenu = createTitleMenu({
+  campaigns: chapterRun ? [] : listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions,
+  test4Chapters: verifiedChapterList(chapterFixtures)
+});
 let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
 function titleAction(action) {
   if (leaving) return;
+  if (action?.startsWith("chapter:test4:")) {
+    const run = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+    const url = chapterLaunchUrl(location.pathname, chapterFixtures, action.split(":")[2], run);
+    if (url) { sfx.play("campaignstart"); leave(url, true); }
+    return;
+  }
   if (action === "taste") {
     leave(location.pathname + "?campaign=test3&slice=taste&skiptitle=1",true);
     return;
@@ -795,7 +820,7 @@ function titleAction(action) {
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {
     sfx.play("campaignstart");
-    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting) {
+    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
       started = true;
       beginSession();
       titleView.hide();
@@ -814,7 +839,7 @@ const partyRoster = () => [
   `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -828,7 +853,7 @@ function manualSave() {
 function exitToTitle() {
   session.clear();
   syncShell("");
-  leave(devStory && !tasting ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
+  leave(devStory && !tasting && !chapterRun ? campaignUrl("returnToTitle=1") : location.pathname + "?returnToTitle=1", false);
 }
 function openPause() {
   if(daybreak) return;
