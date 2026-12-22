@@ -109,6 +109,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };
       const rows=items(), current=rows[selected];
       const tip=screen!=="main" ? null :
+        current.id==="campaign" && current.campaign==="adventure" ? "Join Jack on a rollicking Irish quest to find his way home after a mysterious pint lands him in Schnitzlefritz Valley." :
         current.id==="campaign" && current.campaign==="smash" ? "Choose a fighter and brave a randomly generated dungeon to rescue brewers or recover lost treasures." :
         current.id==="development" ? "Try test campaigns, explore dungeons and experiment with game mechanics." : null;
       return { screen, ...base, ...(tip && {tip}), items: rows.map((x) => x.label), selected };
