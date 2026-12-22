@@ -524,6 +524,7 @@
     const retry = document.getElementById("load-retry");
     retry.onclick = () => location.reload();
     async function boot(){
+      if (window.frameElement?.id === "game-frame") window.parent.roomBooting?.();
       let loading = setTimeout(() => { panel.hidden = false; }, 550);
       function offerRetry(message) {
         panel.querySelector("span").textContent = message;
