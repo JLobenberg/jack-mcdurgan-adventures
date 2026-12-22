@@ -198,6 +198,7 @@ function playRound(profile,stairs=false){
     assert.deepEqual([cue.x,cue.y,cue.room],[edge("Up").x,edge("Up").y,"uw_1"]);
     travel("Up");
     assert.match(goal(story,s.room).local,/pedestal/);
+    assert.match(readTalk(dialogue,"tc4_tally"),/unloading side/);
   }else travel("uw_hoist");
   use("uw_complete");finish("co_manifest");reload();
   assert.ok(story.get("round_vessel"));travel("freight");travel("south");
@@ -454,4 +455,108 @@ test("Test 4 keeps recipe evidence independent of full, crafted and reloaded bac
   assert.equal(notes(),"Wild hops · Spring water");
   story.apply({co_brew:true});
   assert.equal(notes(),undefined);
+});
+
+function meetingAtBend(room,flags={},raw){
+  const state=createState(room,defs);
+  const story=createStory({co_pint:true,co_wake:true,co_chicken:true,co_first:true,co_gravy:true,
+    wild_crossed:true,wild_reveal:true,schnitzel_coin:12,...flags});
+  if(raw){
+    const clean=sanitizeSave(raw,room,5);
+    restoreState(state,clean);
+    story.load(clean.story);
+  }else Object.assign(state.player,{x:17.1,y:12.15});
+  const conversations={...room.conversations};
+  const dialogue=createDialogue({story,conversations});
+  const cues=[],poses=[],sounds=[];
+  const company=createCompany({state,story,conversations,dialogue,director:test4.director,notify(){},
+    stage:{cue:(...args)=>cues.push(args),pose:(...args)=>poses.push(args),sound:id=>sounds.push(id),end(){}}});
+  function tick(){company.update(.016,false);dialogue.update(60);}
+  tick();
+  return {story,state,cues,poses,sounds,company,view:dialogue.view,next(){company.advance();tick();},
+    save:()=>JSON.parse(JSON.stringify(makeSave(state,story)))};
+}
+
+test("Test 4 meeting resumes every beat, joins once on dismissal and hands back the road",()=>{
+  const room=test4.buildWorld(null,{},new Map()).dry_arrival;
+  const north=room.exits.find(e=>e.id==="north");
+  const run=meetingAtBend(room);
+  const text=[];
+  for(let i=0;i<10;i++){
+    const page=run.view();
+    assert.equal(page.index,i);
+    assert.equal(page.total,10);
+    text.push(page.text);
+    assert.equal(run.state.party.length,0);
+    assert.ok(!passageOpen(north,run.story));
+    const resume=meetingAtBend(room,{},run.save());
+    assert.deepEqual(resume.view(),page);
+    assert.deepEqual(resume.cues,[]);
+    assert.deepEqual(resume.sounds,[]);
+    assert.ok(resume.poses[0][2]>=2);
+    resume.next();
+    run.next();
+    assert.deepEqual(resume.view(),run.view());
+    assert.deepEqual(resume.sounds,run.sounds);
+  }
+  assert.match(text.join(" "),/leaf.*surname.*underwear.*pub.*Returning Hare went quiet.*lead seal.*tankard handle.*Dry Tap.*bridge.*I'll take you/);
+  assert.equal(run.company.active,false);
+  assert.deepEqual(run.state.party.map(c=>c.id),["melvin"]);
+  assert.deepEqual(run.sounds,["join"]);
+  assert.equal(run.story.get("schnitzel_coin"),12);
+  assert.ok(run.story.matches({co_leaf:true,co_affliction:true,co_seal:true}));
+  assert.ok(passageOpen(north,run.story));
+  assert.match(test4.roundGoal(run.story,room).clues[0],/lead seal.*Returning Hare.*Dry Tap.*Bridge Road north/);
+  const completed=meetingAtBend(room,{},run.save());
+  assert.ok(!completed.company.active && !completed.view().open);
+  assert.deepEqual(completed.sounds,[]);
+  assert.deepEqual(completed.state.party.map(c=>c.id),["melvin"]);
+});
+
+test("Test 4 keeps old Meadow cursors on the original script through the seal",()=>{
+  const room=test4.buildWorld(null,{},new Map()).dry_arrival;
+  for(const [scene,line] of [["leaf",0],["leaf",5],["affliction",14],["seal",1]]){
+    const flags={leaf_banter:2,co_leaf:scene!=="leaf",co_affliction:scene==="seal",["line_"+scene]:line};
+    const run=meetingAtBend(room,flags);
+    const [speaker,text]=test3.director.scripts[scene][line];
+    assert.deepEqual([run.view().speaker,run.view().text],[speaker,text]);
+    assert.deepEqual(run.cues,[]);
+    assert.ok(run.poses[0][2]>=2);
+    for(let n=0;run.company.active && n<60;n++) run.next();
+    assert.ok(run.story.get("co_seal"));
+    assert.equal(run.story.get("line_tc4_meeting"),false);
+    assert.deepEqual(run.sounds,scene==="seal"?[]:["join"]);
+    assert.deepEqual(run.state.party.map(c=>c.id),["melvin"]);
+  }
+});
+
+test("Only Test 4 adds an optional tally beside the socket, without spending or revealing anything",()=>{
+  const rooms=test4.buildWorld(null,{},new Map());
+  const hall=rooms.uw_1;
+  const story=createStory({co_affliction:true,co_friends:true,schnitzel_coin:12});
+  const state=createState(hall,defs);
+  installMechanisms(state,story);
+  const dialogue=createDialogue({story,conversations:hall.conversations});
+  const face=(x,y)=>{
+    Object.assign(state.player,{x,y,facing:{x:0,y:-1}});
+    return findInteractable(state)?.target.id;
+  };
+  assert.equal(face(45.5,47.8),"tc4_tally");
+  assert.equal(face(48,50.1),"uw_complete");
+  const flags=story.snapshot(),inventory=structuredClone(state.player.inventory);
+  const lines=readTalk(dialogue,"tc4_tally");
+  assert.match(lines,/Four.*unloading side/);
+  assert.doesNotMatch(lines,/signature|signed|blot|handwriting|jug/i);
+  assert.deepEqual(story.snapshot(),flags);
+  assert.deepEqual(state.player.inventory,inventory);
+  for(const base of [director,test3.director]){
+    assert.equal(base.scripts.tc4_meeting,undefined);
+    for(const key of ["walk","assist","manifest"]) assert.deepEqual(test4.director.scripts[key],base.scripts[key]);
+    assert.equal(base.nextScene({room:rooms.dry_arrival,player:{x:18,y:12}},
+      createStory({co_pint:true,co_wake:true,co_chicken:true,co_first:true,co_gravy:true})),"leaf");
+  }
+  for(const world of [test3.buildWorld(null,{},new Map()),buildLastRound()]){
+    assert.ok(!world.uw_1.interactables.some(i=>i.id==="tc4_tally"));
+    assert.ok(!world.uw_1.plan.fixtures.some(o=>o.kind==="tally"));
+  }
 });

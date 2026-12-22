@@ -264,7 +264,14 @@ export function freightLayer(room,ctx,kit) {
         if(on) draw("lift-seal-pedestal-empty",x,y+8);
       } else if(k==="crank") stamp("brewery-crank"+(on?"-open":""),x,y+8);
       else if(k==="inscription") label(o.label,x,y);
-      else if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
+      else if(k==="tally") {
+        // Two pairs of cuts in the brass trim, above the inspecting player's head.
+        box(x-13,y-32,26,15,ink);
+        box(x-12,y-31,24,13,brass);
+        box(x-11,y-30,22,11,shine);
+        draw("scratched-mark",x-13,y-34);
+        draw("scratched-mark",x-4,y-34);
+      } else if(k==="engraving") draw("warden-floor-centerpiece",x-32,y-32);
       else if(k==="westMark") {
         if(!on) draw("thick-wall-block",x,y+8);
         draw("hook-emblem-world",x,y-6);
