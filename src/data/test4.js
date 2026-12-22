@@ -19,11 +19,28 @@ const greeting = [
   ["Melvin", "The Dry Tap's north across the bridge. I'll take you. I was going that way."]
 ];
 
+// The old third line already gave the cottage lead. Keep in-progress
+// conversations on that script and give new visits their own saved cursor.
+const publicanScene = "tc4_publican";
+const faceBar = { x:0, y:-1 };
+const publican = [
+  ["Publican", "The Returning Hare! That brewery shut before I took this place."],
+  ["Jack", "I can brew beer in me pocket. That particular bastard’s beyond me."],
+  ["Jack", "It brought me here. Maybe the same recipe’ll get me home."],
+  ["Publican", "Mr. Farty Pants. His family brewed it. Try the eastern cottage."]
+];
+
 export const director = {
   ...base.director,
-  scripts: { ...base.director.scripts, [meeting]: greeting },
-  effects: { ...base.director.effects, [meeting]: { co_leaf:true, co_affliction:true, co_seal:true } },
+  scripts: { ...base.director.scripts, [meeting]: greeting, [publicanScene]: publican },
+  effects: {
+    ...base.director.effects,
+    [meeting]: { co_leaf:true, co_affliction:true, co_seal:true },
+    [publicanScene]: { co_publican:true }
+  },
   staging: {
+    publican: { exitFacing:faceBar },
+    [publicanScene]: { pose: beat => ["publican", beat], exitFacing:faceBar },
     leaf: { resumeSettled:true }, affliction: { resumeSettled:true }, seal: { resumeSettled:true },
     [meeting]: {
       resumeSettled:true, framePair:true, joinAs:"affliction",
@@ -38,6 +55,7 @@ export const director = {
   },
   nextScene(state, story) {
     const key = base.director.nextScene(state, story);
+    if (key === "publican" && !Number.isInteger(story.get("line_publican"))) return publicanScene;
     if (state.room.id !== "dry_arrival" || story.get("co_seal")) return key;
     if (Number.isInteger(story.get("line_" + meeting))) return meeting;
     if (key === "leaf" && !Number.isInteger(story.get("line_leaf"))) return meeting;
@@ -68,6 +86,11 @@ const underworks = {
 
 export function buildWorld(save, characters, portraits) {
   const rooms = base.buildWorld(save, characters, portraits);
+  // Extend the existing bar prompt to where the first conversation stops
+  // Jack. Its north edge, the counter collision and the choices stay put.
+  const bar = rooms.dry_tap.interactables.find(i => i.id === "round_guild");
+  bar.y += 1;
+  bar.d += 1;
   // The transition applies this to the destination save. Unlocking the
   // road, inspecting the sign or walking up to it never reveals the site.
   const entrance = rooms[underworks.from].exits.find(e => e.to?.room === "uw_1");

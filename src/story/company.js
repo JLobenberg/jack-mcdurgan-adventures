@@ -251,7 +251,11 @@ export function createCompany({ state, story, conversations, dialogue, paginate,
         y = melvin.y - 1.15;
       Object.assign(state.player, { x, y, prevX: x, prevY: y, facing: { x: 0, y: -1 } });
     }
-    const join = director?.staging?.[old]?.joinAs ?? old;
+    const staging = director?.staging?.[old];
+    // Saves restore a south-facing player. A scene may keep its final
+    // facing so the same interaction is available after a reload.
+    if (staging?.exitFacing) state.player.facing = { ...staging.exitFacing };
+    const join = staging?.joinAs ?? old;
     syncParty(state, story, join);
     if (join === "affliction" || join === "friends") {
       notify((join === "friends" ? "Mr. Farty Pants" : "Melvin") + " has joined your party!", 3100);

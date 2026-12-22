@@ -458,14 +458,18 @@ test("Test 4 keeps recipe evidence independent of full, crafted and reloaded bac
 });
 
 function meetingAtBend(room,flags={},raw){
+  return test4Scene(room,{co_pint:true,co_wake:true,co_chicken:true,co_first:true,co_gravy:true,
+    wild_crossed:true,wild_reveal:true,schnitzel_coin:12,...flags},raw,{x:17.1,y:12.15});
+}
+
+function test4Scene(room,flags,raw,position){
   const state=createState(room,defs);
-  const story=createStory({co_pint:true,co_wake:true,co_chicken:true,co_first:true,co_gravy:true,
-    wild_crossed:true,wild_reveal:true,schnitzel_coin:12,...flags});
+  const story=createStory(flags);
   if(raw){
     const clean=sanitizeSave(raw,room,5);
     restoreState(state,clean);
     story.load(clean.story);
-  }else Object.assign(state.player,{x:17.1,y:12.15});
+  }else Object.assign(state.player,position);
   const conversations={...room.conversations};
   const dialogue=createDialogue({story,conversations});
   const cues=[],poses=[],sounds=[];
@@ -558,5 +562,73 @@ test("Only Test 4 adds an optional tally beside the socket, without spending or 
   for(const world of [test3.buildWorld(null,{},new Map()),buildLastRound()]){
     assert.ok(!world.uw_1.interactables.some(i=>i.id==="tc4_tally"));
     assert.ok(!world.uw_1.plan.fixtures.some(o=>o.kind==="tally"));
+  }
+});
+
+function firstVisit(pub,flags={},save){
+  return test4Scene(pub,{co_first:true,co_affliction:true,co_seal:true,co_assist:true,co_tap:true,...flags},
+    save,{x:12,y:9.19});
+}
+
+test("Test 4 keeps four Publican poses and resumes each old and new beat before the cottage",()=>{
+  const pub=test4.buildWorld(null,{},new Map()).dry_tap;
+  const current=firstVisit(pub);
+  const expected=[["Publican",/brewery shut/],["Jack",/brew beer in me pocket/],
+    ["Jack",/Maybe the same recipe’ll get me home/],["Publican",/His family brewed it.*eastern cottage/]];
+  for(let i=0;i<4;i++){
+    const page=current.view();
+    assert.equal(page.total,4);
+    assert.equal(page.speaker,expected[i][0]);
+    assert.match(page.text,expected[i][1]);
+    assert.equal(current.story.get("line_tc4_publican"),i);
+    const resumed=firstVisit(pub,{},current.save());
+    assert.deepEqual(resumed.view(),page);
+    const old=firstVisit(pub,{line_publican:i});
+    for(const run of [resumed,old]){
+      for(let j=i;j<4;j++){
+        assert.ok(!run.story.get("co_publican"));
+        assert.deepEqual(run.poses.at(-1).slice(0,2),["publican",j]);
+        const line=run.view();
+        if(run===old) assert.deepEqual([line.speaker,line.text],test3.director.scripts.publican[j]);
+        else assert.match(line.text,expected[j][1]);
+        run.next();
+      }
+      assert.ok(run.story.get("co_publican") && !run.story.get("round_tasting"));
+      assert.equal(findInteractable(run.state)?.target.id,"round_guild");
+      assert.equal(test4.roundGoal(run.story,pub).navigation.id,"co_friends");
+      const again=firstVisit(pub,{},run.save());
+      assert.ok(!again.company.active && !again.view().open);
+    }
+    current.next();
+  }
+});
+
+test("Test 4 bar and porter offer tasting by choice without diverting the main objective",()=>{
+  const {dry_tap:pub,dry_village:town}=test4.buildWorld(null,{},new Map());
+  const {story,state,next}=firstVisit(pub);
+  for(let i=0;i<4;i++) next();
+  const target=findInteractable(state).target;
+  assert.match(target.prompt,/Bottomless Cask/);
+  const goal=()=>test4.roundGoal(story,town);
+  const objective=goal().navigation;
+  assert.deepEqual(objective,{room:"dry_village",id:"co_friends"});
+  const porter=town.npcs.find(n=>n.id==="porter");
+  assert.match(readTalk(createDialogue({story,conversations:town.conversations}),porter.dialogue),/Bottomless Cask/);
+  assert.ok(!story.get("round_tasting"));
+  const talk=createDialogue({story,conversations:pub.conversations});
+  assert.match(readTalk(talk,target.dialogue,1),/keep it on ice/);
+  assert.ok(!story.get("round_tasting"));
+  assert.deepEqual(goal().navigation,objective);
+  assert.match(readTalk(talk,target.dialogue,0),/west cask/);
+  assert.ok(story.get("round_tasting") && !story.get("round_cask_member"));
+  assert.deepEqual(goal().navigation,objective);
+  assert.match(goal().text,/Mr. Farty Pants/);
+  for(const [base,world] of [[director,buildLastRound()],[test3.director,test3.buildWorld(null,{},new Map())]]){
+    assert.equal(base.scripts.tc4_publican,undefined);
+    assert.equal(base.nextScene(state,createStory()),"publican");
+    assert.match(base.scripts.publican[3][1],/Bottomless Cask/);
+    const original=world.dry_tap.interactables.find(t=>t.id==="round_guild");
+    assert.deepEqual([original.y,original.d],[7.25,1]);
+    assert.deepEqual(world.dry_tap.conversations.round_guild,pub.conversations.round_guild);
   }
 });
