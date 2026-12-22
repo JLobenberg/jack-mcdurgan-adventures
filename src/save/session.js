@@ -20,6 +20,23 @@ export function createSession(id, runId, storage) {
   return {
     inspect,
     read: () => inspect().checkpoint,
+    // Travel reloads from this tab. Development also resumes from a durable
+    // save, so neither store should advance alone when storage is full.
+    writeArrival(save, durable) {
+      if (!durable) return this.write(save, null);
+      let previous;
+      try { previous = access().getItem(key); } catch { return false; }
+      if (!this.write(save, null)) return false;
+      if (durable.write(save) || durable.isCurrent(save)) return true;
+      try {
+        if (previous === null) this.clear();
+        else access().setItem(key, previous);
+      } catch {
+        // If the prior tab record no longer fits, fall back to Continue.
+        this.clear();
+      }
+      return false;
+    },
     write(save, introTime) {
       if (!save) return false;
       try {

@@ -363,6 +363,34 @@ test("shared Halls preserve each Adventure's route through travel, checkpoints, 
   }
 });
 
+test("a failed room change leaves both reload and Continue in the departing room", () => {
+  const tab = fakeStorage(), disk = fakeStorage();
+  const session = createSession("test4.0", undefined, tab);
+  const store = createSaveStore({campaign:"test4",storage:disk,remember:false});
+  const origin = {v:2,room:"dry_tap"}, destination = {v:2,room:"dry_village"};
+  assert.ok(store.write(origin));
+  const block = () => { throw Error("quota"); };
+  const saveDisk = disk.setItem, saveTab = tab.setItem;
+  disk.setItem = block;
+  assert.equal(session.writeArrival(destination,store),false);
+  assert.equal(session.read(),null);
+  assert.ok(session.write(origin,17));
+  const before = session.read();
+  assert.equal(session.writeArrival(destination,store),false);
+  assert.deepEqual(session.read(),before);
+  disk.setItem = saveDisk;
+  tab.setItem = block;
+  assert.equal(session.writeArrival(destination,store),false);
+  assert.deepEqual(session.read(),before);
+  assert.equal(store.read().room,origin.room);
+  tab.setItem = saveTab;
+  assert.ok(session.writeArrival(destination,store));
+  assert.deepEqual(session.read().save,destination);
+  assert.equal(store.read().room,destination.room);
+  assert.ok(session.writeArrival(origin,null));
+  assert.equal(store.read().room,destination.room);
+});
+
 test("both Dev stories save and reset independently while Adventure is paused",()=>{
   const storage=fakeStorage(),tab=fakeStorage();
   const adventure=saveKey("adventure");

@@ -777,11 +777,7 @@ function goToRoom(to) {
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the Dev stories save room arrivals to durable storage.
-  if (devStory && saves && !saves.write(save) && !saves.isCurrent(save)) {
-    flash(campaign.label + " checkpoint failed. Check browser storage.");
-    return;
-  }
-  if (!session.write(save, null)) {
+  if (!session.writeArrival(save, devStory ? saves : null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }
