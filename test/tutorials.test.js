@@ -372,3 +372,55 @@ test("the cellar mechanism reference remains in the journal without covering the
     assert.ok(guide.pages("keys").some(page => page.id === "sluice"));
   }
 });
+
+import { lessonCursor, smashLessons } from "../src/data/smashLessons.js";
+import { smashRegistry } from "../src/data/world/smashRun.js";
+import { fighters } from "../src/data/smashFighters.js";
+import { equipFighter } from "../src/sim/smashCombat.js";
+
+test("Smash can skip one whole topic, go back, finish normally or skip all from either part", () => {
+  const pages = smashLessons(fighters[0], smashRegistry(13).smash.plan.job, "keys");
+  const c = lessonCursor(pages);
+  c.act("back");
+  assert.deepEqual([c.index,c.step],[0,0]);
+  c.act("skip");
+  assert.deepEqual([c.index,c.step],[1,0]);
+  c.act("back");
+  assert.deepEqual([c.index,c.step],[0,1]);
+  c.act("skip");
+  assert.deepEqual([c.index,c.step],[1,0]);
+  for (const step of [0,1]) {
+    const fresh = lessonCursor(pages);
+    if (step) fresh.act("next");
+    fresh.act("all");
+    fresh.act("back");
+    assert.equal(fresh.open,false);
+  }
+  for (let i=1; i<pages.length; i++) {
+    for (const step of [0,1]) {
+      assert.deepEqual([c.index,c.step],[i,step]);
+      c.act("next");
+    }
+  }
+  assert.equal(c.open,false);
+});
+
+test("Every Smash floor lists the full guide for each fighter without touching campaign progress", () => {
+  for (const f of fighters) {
+    for (const floor of Object.values(smashRegistry(320,f))) {
+      const state=createState(floor), story=createStory();
+      equipFighter(state.player,f);
+      const before=story.snapshot();
+      const guide=createFieldGuide(state,story);
+      const pages=guide.pages("keys"), pad=guide.pages("pad");
+      assert.equal(pages.length,13);
+      assert.equal(new Set(pages.map(p=>p.id)).size,pages.length);
+      assert.equal(pages.at(-1).title,f.skill);
+      assert.ok(pages.at(-1).lines[0].includes(f.name));
+      assert.match(pad.at(-1).lines[1],/RT/);
+      assert.ok(pages.some(p=>p.lines.includes(floor.plan.job.brief+" "+floor.plan.job.goal)));
+      assert.deepEqual(guide.pages("keys",["health","pack"]).map(p=>p.id),["heal","pack"]);
+      assert.deepEqual(story.snapshot(),before);
+    }
+  }
+});

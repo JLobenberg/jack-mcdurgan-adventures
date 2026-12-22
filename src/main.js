@@ -1,3 +1,4 @@
+import {createSmashIntro} from "./ui/smashIntro.js";
 import {jobStep} from "./data/world/smashJobs.js";
 import { returnDirection, suppressReturn } from "./input/landing.js";
 import { currencyName } from "./data/currency.js";
@@ -1174,7 +1175,15 @@ function releaseShot(source, direction) {
     }
   });
 }
-const menuOpen = () => !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
+window.addEventListener("keydown", () => setInputMode(false), true);
+// Read held buttons once so confirming a fighter cannot advance a lesson.
+const showSmashIntro = smash && newGame && room.id==="smash";
+if(showSmashIntro){
+  gamepad.poll(0);
+  setInputMode(gamepad.connected);
+}
+const smashIntro = showSmashIntro ? createSmashIntro(stageEl,fighter,room.plan.job,padMode) : null;
+const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
 const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {
   shoot.cancel();
@@ -1455,7 +1464,8 @@ function frame(now) {
   if (selectingLesson) {
     pad.intent.moveX = pad.intent.moveY = 0;
   }
-  if(!daybreak) for (const b of pad.presses) padPress(b);
+  if(smashIntro?.open) smashIntro.input(padMode,pad.presses);
+  else if(!daybreak) for (const b of pad.presses) padPress(b);
   const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
   const paused = pausedForUI();
   if (paused || wasPaused || state.player.defeated || closingOverlay) clearActions();
@@ -1533,7 +1543,7 @@ function frame(now) {
   updateJournalProgress();
   journal.update();
   if (started) {
-    const blocked = !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
+    const blocked = smashIntro?.open || !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const lesson = fieldGuide.tick({ blocked, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });

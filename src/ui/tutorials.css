@@ -214,3 +214,37 @@
 #stage:has(#lesson:not([hidden])) #ledger-compass {
   left: 36%;
 }
+
+#smash-intro {
+  position:absolute; inset:0; z-index:1100; display:grid; place-items:center;
+  background:#04130fd4; color:#fff2d2; pointer-events:auto;
+  font:700 calc(7 * var(--unit))/1.35 var(--game-font);
+}
+#smash-intro article {
+  width:39em; padding:1.3em 1.6em; background:linear-gradient(#244b3c,#102a24);
+  border:.16em solid #dfb56b; box-shadow:0 0 0 .26em #2b1713,inset 0 0 0 .18em #10221b,0 1em 3em #0009;
+}
+#smash-intro header, #smash-intro footer, #smash-intro nav, #smash-intro .steps {
+  display:flex; justify-content:space-between; align-items:center; gap:.55em;
+}
+#smash-intro header {color:#ffd481; letter-spacing:.12em; font-size:.9em; text-transform:uppercase}
+#smash-intro .steps {margin-top:.7em; gap:.3em}
+#smash-intro .steps i {height:.3em; flex:1; background:#0d211c}
+#smash-intro .steps .seen {background:#69b997}
+#smash-intro .steps .current {background:#ffcc69}
+#smash-intro .lesson-body {display:flex; align-items:center; gap:1.35em; min-height:10em}
+#smash-intro .emblem {display:grid; place-items:center; width:6em; height:6em; flex:none;
+  background:#11271e; border:.14em solid #98723d; box-shadow:inset 0 0 0 .2em #091511}
+#smash-intro .ic {--cs:4.7em}
+#smash-intro img {width:5em; image-rendering:pixelated}
+#smash-intro h2 {font-size:1.55em; margin:0 0 .3em; color:#ffda8c}
+#smash-intro p {margin:0; line-height:1.45; text-wrap:pretty}
+#smash-intro button {font:inherit; color:#fff3cd; cursor:pointer; border:.12em solid #a6854d;
+  padding:.6em .75em; background:#10231e; white-space:nowrap}
+#smash-intro nav button {flex:auto}
+#smash-intro button:disabled {opacity:.42; cursor:default}
+#smash-intro button:enabled:hover, #smash-intro button:focus-visible {outline:.14em solid #fff6cd; outline-offset:.1em}
+#smash-intro [data-action=next] {background:#ffce78; color:#31200f; border-color:#ffe3a8}
+#smash-intro footer {margin-top:1em; border-top:.1em solid #688168; padding-top:1em; color:#cce2cf}
+#smash-intro [data-action=all] {background:#78332b; border-color:#efa46c; font-weight:900}
+#smash-intro kbd {font:inherit; font-size:.86em; border:1px solid currentColor; padding:0 .28em; margin-left:.3em; border-radius:.2em}

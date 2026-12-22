@@ -1,3 +1,4 @@
+import { smashLessons } from "../data/smashLessons.js";
 import { capacity } from "../sim/loadout.js";
 import { ATTACKS } from "../sim/attacks.js";
 import { tutorials, textFor, categories, drills } from "../data/tutorials.js";
@@ -89,7 +90,13 @@ const trainingRooms = {
 };
 export function createFieldGuide(state, story) {
   const training = state.room.training ?? trainingRooms[state.room.id];
-  const lessons = createTutorials(story);
+  const job = state.room.plan?.job;
+  const lessons = createTutorials(story,job ? [] : tutorials);
+  if (job) {
+    // Every topic is reviewable, even when the entire introduction was skipped.
+    lessons.pages = (device, filter) => smashLessons(state.player.fighter,job,device)
+      .filter(page => !filter || filter.includes(page.category));
+  }
   const p = state.player;
   const ongoing = () => !story.get("lesson_heal") || story.get("lesson_heal") > 0;
   const drill = () => Number(story.get("lesson_round"));
