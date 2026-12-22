@@ -2,7 +2,7 @@ import { places } from "../data/company.js";
 import { storyRooms } from "../data/storyRooms.js";
 import { PLAYER_MAX_HP } from "../sim/damage.js";
 import { sanitizeSave } from "../save/save.js";
-import { SLOT_IDS, adventureSlot, LAST_ROUND } from "../save/slots.js";
+import { SLOT_IDS, adventureSlot, ORIGINAL } from "../save/slots.js";
 import graph from "../data/world/adventure_graph.js";
 
 export function createSlotMenu({ freshSave, input, defaultName = () => "", storage }) {
@@ -72,7 +72,7 @@ export function createSlotMenu({ freshSave, input, defaultName = () => "", stora
     },
     view() {
       const entry = screen === "slots" ? slots[selected] : slot;
-      const lastRound = entry && (!entry.occupied || entry.route === LAST_ROUND);
+      const lastRound = entry && (!entry.occupied || entry.route !== ORIGINAL);
       if (entry?.room && !locations.has(entry.room))
         locations.set(entry.room, graph.regions[entry.room]?.name || places[entry.room] || storyRooms(entry.route,entry.read())[entry.room]?.name || "");
       const location = locations.get(entry?.room) || "";

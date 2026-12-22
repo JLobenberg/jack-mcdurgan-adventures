@@ -3,11 +3,13 @@ import { createSaveStore, hasSaveHeader, saveKey } from "./save.js";
 export const SLOT_IDS = [1, 2, 3];
 const campaign = "adventure";
 
-// Only creation opts into the new story. Both routes share room IDs,
+// Only creation opts into the new story. These routes share room IDs,
 // including the opening, so location and quest flags cannot identify it.
+export const EXPANDED_ROUND = "last-round-v2";
 export const LAST_ROUND = "last-round";
 export const ORIGINAL = "original";
-export const adventureRoute = save => save?.route === LAST_ROUND ? LAST_ROUND : ORIGINAL;
+export const adventureRoute = save => save?.route === EXPANDED_ROUND ? EXPANDED_ROUND :
+  save?.route === LAST_ROUND ? LAST_ROUND : ORIGINAL;
 
 // Keep the original key for slot one. Older saves need no copy or destructive migration.
 export function adventureSlot(id, storage) {
@@ -34,7 +36,7 @@ export function adventureSlot(id, storage) {
     create(playerName, save) {
       const label = playerName.trim().slice(0, 16);
       if (!label || store.readRaw() !== null || !save) return false;
-      return store.write({ ...save, route: LAST_ROUND, playerName: label, runId: crypto.randomUUID() });
+      return store.write({ ...save, route: EXPANDED_ROUND, playerName: label, runId: crypto.randomUUID() });
     },
     rename(playerName) {
       const label = playerName.trim().slice(0, 16);
