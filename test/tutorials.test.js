@@ -465,3 +465,39 @@ test("each Smash lesson waits for its situation and fires once per run",()=>{
   enter("Canteen");take("upgrade");
   assert.ok(!nextSmashTip(s,story));
 });
+
+import { lessonKey } from "../src/story/smashTips.js";
+
+test("named profiles retain learned tips independently of seed, run and fighter",()=>{
+  const data=new Map();
+  const browser={localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}};
+  const open=()=>tutorialPreference(browser);
+  open().set(false);
+  assert.equal(open().select("   "),false);
+  open().select(" Bríd ");
+  assert.equal(open().name,"Bríd");
+  assert.equal(open().enabled,false);
+  open().set(true);
+  open().learn("move");
+  open().learn(lessonKey("special",fighters[0]));
+  open().learn("move");
+  assert.equal(open().count,2);
+  assert.equal(open().has(lessonKey("special",fighters[1])),false);
+  const tip=seed=>{
+    const state=createState(smashRegistry(seed,fighters[1]).smash);
+    state.player.loadout=createLoadout(3);
+    return nextSmashTip(state,createStory(),false,open(),fighters[1]);
+  };
+  assert.notEqual(tip(320),"move");
+  open().select("Seán");
+  assert.equal(open().enabled,null);
+  assert.equal(open().count,0);
+  assert.equal(tip(320),"move");
+  open().set(false);
+  open().select("bríd");
+  assert.equal(open().enabled,true);
+  assert.notEqual(tip(13),"move");
+  assert.equal(open().count,2);
+  open().select("Seán");
+  assert.equal(open().enabled,false);
+});

@@ -210,12 +210,15 @@ test("Smash compass follows each job, gate, boss and exit without marking discov
         let p=start;
         for(let n=0;n<100;n++){
           p=route(p);
-          assert.equal(p.label,goal.label);
+          if(!p.search)assert.equal(p.label,goal.label);
           if(p.x===goal.x && p.y===goal.y)break;
           assert.equal(room.plan.rows[Math.floor(p.y)][Math.floor(p.x)],".");
         }
         assert.equal(p.x,goal.x);
         assert.equal(p.y,goal.y);
+        const here=route(goal);
+        if(label==="Stairs down")assert.ok(!here.search);
+        else assert.ok(here.search && here.label,seed+" "+room.id+" "+goal.label);
         assert.equal(story.version,before);
       }
       if(!job.index){check(room.npcs[0].name);story.apply({smash_round:true});}

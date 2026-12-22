@@ -61,7 +61,21 @@ export function createSmashRoute(room,story) {
     version=story.version;
     const target=smashTarget(room,story,player);
     waypoint=target;
-    if(!target || visible(player,target.x,target.y))return target;
+    if(!target)return;
+    // The campaign's local marker leaves the room's puzzle for the player.
+    // Keep pointing at the exit once all work on this floor is done.
+    if(!story.get(room.dungeon.completion) && room.plan.chambers.some(c=>
+      insideRect(target,c.rect) && insideRect(player,c.rect))){
+      const device=room.interactables.find(t=>t.x===target.x && t.y===target.y);
+      let task=target.label;
+      if(target.label===room.npcs[0]?.name)task="Talk to "+task;
+      else if(target.label==="Clear Stores")task="Defeat the guards";
+      else if(target.label==="Solve the siding")task="Align the tracks";
+      else if(device?.prompt)task=device.prompt[0].toUpperCase()+device.prompt.slice(1);
+      else task="Defeat the "+task;
+      return waypoint={...target,search:true,label:task};
+    }
+    if(visible(player,target.x,target.y))return target;
     const to=tile(target.x,target.y);
     if(to!==end)flood(to);
     for(let i=next[start];i>=0 && i!==end;i=next[i]){

@@ -1,4 +1,4 @@
-import { tutorialPreference, nextSmashTip, tipFlag } from "./story/smashTips.js";
+import { tutorialPreference, nextSmashTip, tipFlag, lessonKey } from "./story/smashTips.js";
 import { createSmashRoute } from "./story/smashCompass.js";
 import {createSmashIntro} from "./ui/smashIntro.js";
 import {jobStep} from "./data/world/smashJobs.js";
@@ -1198,7 +1198,7 @@ if(smash && newGame){
 }
 let smashIntro = null, nextTipAt = 0;
 function showSmashCard(topic){
-  smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode,topic,tips);
+  smashIntro = createSmashIntro(stageEl,fighter,room.plan.job,padMode,topic,tips,()=>tips.learn(lessonKey(topic,fighter)));
   if(topic!=="ask" && topic!=="story"){
     story.apply({[tipFlag(topic)]:true});
     nextTipAt = state.tick + 240;
@@ -1210,7 +1210,7 @@ function checkSmashTips(){
   if(!tips?.enabled || smashIntro?.open || !started || pauseOpen || dialogue.isOpen ||
     journal.open || leaving || document.hidden || state.player.defeated)return;
   if(!invOpen && state.tick<nextTipAt)return;
-  const topic=nextSmashTip(state,story,invOpen);
+  const topic=nextSmashTip(state,story,invOpen,tips,fighter);
   if(topic){
     clearActions();
     showSmashCard(topic);

@@ -15,7 +15,7 @@ export function smashLessons(fighter, job, device) {
     "Your first round lasts the whole run. Cider makes you faster. Stout gives you extra guard. Talk to other regulars along the way.");
   add("job", "movement", job.title, "mason_ledger",
     job.goal,
-    "Follow the compass to your next task. Press " + journal + " for the Journal. Floor map shows only explored rooms. Yellow dots mark unfinished jobs.");
+    "Follow the compass arrow. A ring marks the task room. Press " + journal + " for the Journal. Floor map shows only explored rooms. Yellow dots mark unfinished jobs.");
   add("gates", "movement", "Gates and traps", "uw_regulator_key",
     "Release the Hook in the west and the Wheel in the east. Cross the Twin Gate, beat the Warden and finish your job here to unlock the north chest.",
     "Step clear when a pipe starts to hiss. Boiler levers cut the steam. Downstairs, look for Dispatch to stop the carts and the Cistern to drain the poison.");

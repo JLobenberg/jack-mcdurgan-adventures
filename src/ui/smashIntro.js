@@ -4,7 +4,7 @@ import { portrait } from "../data/smashFighters.js";
 import { lessonIcon } from "./tutorialView.js";
 
 // Only one card at a time. The story card is independent of the tip preference.
-export function createSmashIntro(stage, fighter, job, pad, topic, preference) {
+export function createSmashIntro(stage, fighter, job, pad, topic, preference, learned) {
   const asking=topic==="ask", note=topic==="story";
   const panel=document.createElement("section");
   panel.id="smash-intro";
@@ -37,7 +37,7 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference) {
     let title, lines, item;
     if(asking){
       title="Would you like in-game tutorials?";
-      lines=["Tips appear the first time you need them. We’ll remember your choice for future runs. Change it anytime in Pause."];
+      lines=["Choose Got it to learn a tip for good or skip it for this run. We’ll remember your choice for future runs. Change it anytime in Pause."];
     }else if(note){
       title=job.title;
       lines=smashBackstory(job,fighter);
@@ -67,6 +67,7 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference) {
     if(action==="confirm")action=selected.dataset.action;
     if(asking && !["yes","no"].includes(action))return;
     if(asking || action==="all")preference.set(action==="yes");
+    if(action==="next" && !note)learned();
     open=false;
     window.removeEventListener("keydown",key,true);
     panel.remove();
