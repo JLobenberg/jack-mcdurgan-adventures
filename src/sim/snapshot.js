@@ -61,6 +61,12 @@ export function snapshot(state) {
       inventory: { equippedWeapon: p.loadout.mug, activeDrinkMode: p.loadout.drink, backpack: p.inventory.backpack.map((s) => (s ? { ...s } : null)), keyItems: [...p.inventory.keyItems] },
       loadout: { mug: p.loadout.mug, drink: p.loadout.drink, fill: p.loadout.fill, capacity: capacity(p.loadout) },
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
+      ...(p.cloud && !p.defeated && {cloud:{
+        kind:"splash",radius:p.cloud.radius,t:p.cloud.t-1,
+        phase:phaseAt(p.cloud.timing,p.cloud.t-1),
+        progress:phaseProgress(p.cloud.timing,p.cloud.t-1),
+        hitbox:hitboxAt(p.cloud.timing,p.cloud.t-1,p,p.cloud.facing,p.cloud)
+      }}),
       attack: p.attack && {
         ...(p.attack.woodenReceiver && {woodenReceiver:true}),
         ...(p.attack.brew && {brew:p.attack.brew}),

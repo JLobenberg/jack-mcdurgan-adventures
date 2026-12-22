@@ -234,10 +234,24 @@ test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in e
       assert.ok(reach(38,74));
       assert.ok(!reach(63,14));
       const seq=r.plan.sequence;
-      use(seq.prefix+seq.order[1]);
-      assert.ok(!story.get(seq.flag));
-      for(const symbol of seq.order)use(seq.prefix+symbol);
-      assert.ok(story.get(seq.flag));
+      if(seq){
+        use(seq.prefix+seq.order[1]);
+        assert.ok(!story.get(seq.flag));
+        for(const symbol of seq.order)use(seq.prefix+symbol);
+        assert.ok(story.get(seq.flag));
+      }else{
+        const siding=r.plan.siding;
+        const switches=[3,7,14,12];
+        let solution=0;
+        for(let m=1;m<16;m++){
+          const end=switches.reduce((bits,toggle,i)=>m&(1<<i)?bits^toggle:bits,siding.start);
+          if(end===15)solution=m;
+        }
+        assert.ok(solution);
+        for(let j=0;j<4;j++)if(solution&(1<<j))use("rail_point_"+j);
+        assert.equal(story.get("rail_track"),15);
+        assert.ok(story.get(siding.flag));
+      }
       const goals=r.plan.goals.slice();
       if(seed%2)goals.reverse();
       for(const g of goals){
@@ -375,4 +389,21 @@ test("A sharp stick rebound stops movement without flipping facing, full reversa
   const move=x=>{pad.axes[0]=x;return g.poll(.016,true).intent.moveX};
   assert.deepEqual([1,0,-.72,-.48,0].map(move),[1,0,0,0,0]);
   assert.deepEqual([1,-.95].map(move),[1,-1]);
+});
+
+test("Fittings spend only earned coins, persist across floors and cannot be double billed",()=>{
+  const story=createStory(),world=smashRegistry(42);
+  for(const prefix of ["rail","cap"]){
+    const s=createState(world["smash_"+prefix]);
+    installMechanisms(s,story);
+    const buy=id=>useDevice(s,story,s.interactables.find(o=>o.id===prefix+"_"+id));
+    buy("hops");
+    assert.equal(!!story.get("smash_hops"),prefix==="cap");
+    story.apply({schnitzel_coin:8});
+    buy("hops");
+    buy("oak");
+    assert.equal(story.get("schnitzel_coin"),0);
+    assert.ok(story.get("smash_hops"));
+    assert.equal(!!story.get("smash_oak"),prefix==="cap");
+  }
 });

@@ -54,6 +54,20 @@ export function moveCargo(state,story,b) {
 
 export function freightAction(state,story,a) {
   const {circuit,scale,sequence}=state.room.plan;
+  if(a.control==="points"){
+    const {flag,start}=state.room.plan.siding;
+    if(story.get(flag))return "Porter delivered to the quay.";
+    const current=story.get("rail_track");
+    const mask=(typeof current==="number"?current:start)^a.mask;
+    story.apply({rail_track:mask,[flag]:mask===15});
+    return mask===15?"Track clear · Porter crate unlocked!":"Straight tracks · "+mask.toString(2).replaceAll("0","").length+" / 4";
+  }
+  if(a.control==="fitting"){
+    if(story.get(a.perk))return "Already fitted for this run.";
+    if(story.get("schnitzel_coin")<8)return "Costs 8 coins. Clear the guards in Stores for the pot.";
+    story.apply({[a.perk]:true,schnitzel_coin:{add:-8}});
+    return a.message;
+  }
   if(a.control==="torch" || a.control==="resetFire") return changeFlame(state.room.plan,story,a);
   if(a.control==="resetRail") {
     const b=a.rail ? state.blocks.find(block=>block.id===a.rail) : state.blocks[0];

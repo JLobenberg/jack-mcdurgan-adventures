@@ -129,7 +129,7 @@ export function freightLayer(room,ctx,kit) {
     const id="brewery-"+control+state;
     art[id]=image("./assets/art-staging/environmental-batch-5/props/"+id+".png");
   }
-  if(plan.discoveryOnly)for(const id of ["prize","teeth","chime"])
+  if(plan.discoveryOnly)for(const id of ["prize","teeth","chime","sidings","fairy-caps","fittings","spore-bed"])
     art[id]=image("./assets/sprites/smash/"+id+".png");
   function strip(id,index,w,h,x,y){
     if(art[id]?.naturalWidth)ctx.drawImage(art[id],index*w,0,w,h,x,y,w,h);
@@ -283,8 +283,30 @@ export function freightLayer(room,ctx,kit) {
         strip("prize",idx,32,32,x-16,y-24);
         continue;
       }
+      if(k==="point"){
+        const n=Number(o.deviceId.at(-1));
+        const bits=f.rail_song?15:(typeof f.rail_track==="number"?f.rail_track:plan.siding.start);
+        const straight=bits & (1<<n);
+        strip("sidings",(straight?2:0)+Math.floor(frame/3)%2,48,32,x-24,y-22);
+        label((n+1)+(straight?" =":" /"),x,y+24);
+        continue;
+      }
+      if(k==="glowcap" || k==="toadstool"){
+        const index=["Moon","Sun","Leaf","Star","Amber","Violet","Jade"].indexOf(o.label);
+        if(k==="glowcap" && on)continue;
+        const lit=k==="glowcap" || on;
+        strip("fairy-caps",index*2+(lit?Math.floor(frame/3)%2:0),32,32,x-16,y-24);
+        label(on?"* "+o.label:o.label,x,y-26);
+        continue;
+      }
+      if(k==="tap" && plan.discoveryOnly){
+        const oak=o.label==="Bog oak",owned=oak?f.smash_oak:f.smash_hops;
+        strip("fittings",(oak?3:0)+(owned?2:Math.floor(frame/4)%2),32,32,x-16,y-24);
+        label(owned?"Fitted":oak?"+2 Guard":"+1 Blast",x,y-29);
+        continue;
+      }
       if(k==="spike"){
-        strip("teeth",on?5:0,32,40,x-16,y-26);
+        strip(plan.smashTheme==="grove"?"spore-bed":"teeth",on?5:0,32,40,x-16,y-26);
         continue;
       }
       if(k==="pipeSocket") {

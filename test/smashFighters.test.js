@@ -52,7 +52,8 @@ test("Poot follows Farty, hits new arrivals once, respects walls and spends one 
   let active=0;
   for(let i=0;i<68;i++){
     advance(s,{splash:i===0,moveX:1});
-    const a=snapshot(s).player.attack;
+    const {attack,cloud}=snapshot(s).player;
+    const a=cloud || attack;
     if(a?.phase==="active"){
       active++;
       assert.equal(a.hitbox.x,p.x);
@@ -95,4 +96,36 @@ test("Melvin restores guard, Mike trades speed for damage and Mix rolls all thre
     if(a.brew==="Firewater")assert.ok(a.damage>jack.player.attack.damage);
   }
   assert.equal(results.size,3);
+});
+
+test("Poot can hit a late arrival during melee, then clears on retry",()=>{
+  const s=run("farty"),p=s.player;
+  for(let i=0;i<24;i++)advance(s,{splash:i===0});
+  assert.ok(p.cloud && !p.attack);
+  const target={id:"late",x:p.x+2,y:p.y,radius:.1,hp:10};
+  s.targets=[target];
+  advance(s,{attack:true});
+  assert.equal(p.attack.kind,"tankard");
+  assert.equal(target.hp,8);
+  assert.ok(p.cooldowns.splash>0);
+  advance(s);
+  assert.equal(target.hp,8);
+  respawn(s);
+  assert.ok(!p.cloud);
+});
+
+test("Heavy melee delays contact, Foam catches swarmers and Hop oil buffs Blast",()=>{
+  const mike=run("mike"),jack=run("jack");
+  for(let i=0;i<7;i++)for(const s of [mike,jack])advance(s,{attack:i===0});
+  assert.equal(snapshot(jack).player.attack.phase,"active");
+  assert.equal(snapshot(mike).player.attack.phase,"windup");
+  for(let i=0;i<6;i++)advance(mike);
+  assert.equal(snapshot(mike).player.attack.phase,"active");
+  const foam=run("jack");
+  advance(foam,{splash:true});
+  assert.equal(foam.player.attack.damage,1.5);
+  const plain=run("jack"),oil=run("jack");
+  oil.player.hopOil=true;
+  for(const s of [plain,oil])advance(s,{ranged:true});
+  assert.equal(oil.player.attack.damage,plain.player.attack.damage+1);
 });

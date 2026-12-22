@@ -91,29 +91,25 @@ export function step(state, intent, dt) {
   const swingT = swing ? swing.t : -1;
   const phase = swing ? phaseAt(swing.timing || ATTACKS[swing.kind], swingT) : null;
   if (swing && swing.kind === "tankard" && swing.drink && phase === "active") { // foam flung from the mug along the swing
+    const swingFrame = swingT - ((swing.timing?.windup ?? ATTACKS.tankard.windup) - ATTACKS.tankard.windup);
     for (let i = 0; i < 2; i++) {
-      const along = 0.4 + 0.9 * ((swingT + i * 0.5) / ATTACKS.tankard.active), side = jitter(state.tick, i) * 0.35;
+      const along = 0.4 + 0.9 * ((swingFrame + i * 0.5) / ATTACKS.tankard.active), side = jitter(state.tick, i) * 0.35;
       addFx(state, "foam", p.x + swing.facing.x * along - swing.facing.y * side, p.y + swing.facing.y * along + swing.facing.x * side, swing.facing.x * 0.02, swing.facing.y * 0.02);
     }
   }
-  const walls = (swing?.kind === "splash" || state.room.plan?.wild || state.room.plan?.solidCover) && phase === "active" ? activeColliders(state) : undefined;
-  for (const hit of tickAttack(p, [...state.targets, ...living], walls)) {
-    // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
-    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
-    addFx(state, "impact", hit.x, hit.y);
-    if (p.fighter?.id!=="farty" || swing.kind!=="splash") {
-      addFx(state, "decal", hit.x, hit.y);
-      splashAt(state, hit.x, hit.y, 5);
-    }
-    if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
-    if (!hit.kind) continue; // plain dummies just take the damage
-    const shove = swing.kind === "splash" ? swing.shove || { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
-    const reaction = hurtEnemy(hit, p.x, p.y, shove); // enemies stagger (the drink shapes how)
-    if (reaction === "counter") state.events.push({type:"duelCounter",id:hit.id});
-    if (reaction === "planted") state.events.push({type:"duelResist",id:hit.id});
-    if (hit.hp <= 0) onKill(state, swing.drink);
+  // After the six release poses the cloud keeps its own hit list and clock.
+  // The fighter can guard, dodge or swing during its remaining lifetime.
+  if (p.cloud) {
+    const carrier={x:p.x,y:p.y,attack:p.cloud};
+    p.cloud.tickNow=state.tick;
+    resolveSwing(state,carrier,p.cloud,phaseAt(p.cloud.timing,p.cloud.t),living);
+    p.cloud=carrier.attack;
   }
-
+  resolveSwing(state,p,swing,phase,living);
+  if (p.fighter?.id==="farty" && p.attack?.kind==="splash" && p.attack.t===24) {
+    p.cloud=p.attack;
+    p.attack=null;
+  }
   if (state.room.eightWayTankard && swing?.kind === "tankard" && !p.attack) noteMeleeRecovery(p,swing,state.tick);
   if (swing && swing.kind === "splash" && swingT === ATTACKS.splash.windup) { // the ring bursts out of Jack
     state.events.push({type:"splash"});
@@ -141,4 +137,25 @@ export function step(state, intent, dt) {
   stepFx(state);
 
   state.tick += 1;
+}
+
+function resolveSwing(state,actor,swing,phase,living){
+  const p=state.player;
+  const walls = (swing?.kind === "splash" || state.room.plan?.wild || state.room.plan?.solidCover) && phase === "active" ? activeColliders(state) : undefined;
+  for (const hit of tickAttack(actor, [...state.targets, ...living], walls)) {
+    // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
+    state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
+    addFx(state, "impact", hit.x, hit.y);
+    if (p.fighter?.id!=="farty" || swing.kind!=="splash") {
+      addFx(state, "decal", hit.x, hit.y);
+      splashAt(state, hit.x, hit.y, 5);
+    }
+    if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
+    if (!hit.kind) continue; // plain dummies just take the damage
+    const shove = swing.kind === "splash" ? swing.shove || { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
+    const reaction = hurtEnemy(hit, p.x, p.y, hit.boss && swing.bossShove ? swing.bossShove : shove); // enemies stagger (the drink shapes how)
+    if (reaction === "counter") state.events.push({type:"duelCounter",id:hit.id});
+    if (reaction === "planted") state.events.push({type:"duelResist",id:hit.id});
+    if (hit.hp <= 0) onKill(state, swing.drink);
+  }
 }

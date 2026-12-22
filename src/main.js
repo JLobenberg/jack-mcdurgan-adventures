@@ -172,6 +172,10 @@ if (fighter) {
   characters.jack="./assets/sprites/"+fighter.sprite+".png";
   if(!portraits.has(fighter.name)) portraits.set(fighter.name,{src:portrait(fighter)});
 }
+function applySmashFittings(){
+  state.player.smashGuard=(story.get("smash_guard")?2:0)+(story.get("smash_oak")?2:0);
+  state.player.hopOil=story.get("smash_hops");
+}
 const baseWalkSpeed = state.player.speed;
 if (smash) Object.assign(scenery,smashScenery(room));
 if (adventure) state.route = route;
@@ -310,7 +314,7 @@ if (loaded) {
   if (!sandbox && highest > (Number(story.get("mug_tier")) || 1)) story.apply({ mug_tier:highest });
 }
 if (fighter) {
-  state.player.smashGuard=story.get("smash_guard") ? 2 : 0;
+  applySmashFittings();
   state.player.guard=guardCapacity(state.player);
 }
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
@@ -1483,7 +1487,7 @@ function frame(now) {
     if (rivals && room.id === "uw_1") rivals.tendVault(state);
     if (smash) {
       state.player.speed=baseWalkSpeed*(story.get("smash_speed") ? 1.25 : 1);
-      state.player.smashGuard=story.get("smash_guard") ? 2 : 0;
+      applySmashFittings();
     }
     if(smash && !story.get("smash_here"))trackChamber(state,story);
     step(state, actions.consume(held), dt);

@@ -101,6 +101,7 @@ export function respawn(state) {
   state.projectiles = [];
   state.hazards = [];
   Object.assign(state.player, { dodge: null, dodgeI: 0, guard: guardCapacity(state.player), blocking: false, guardT: 0, guardBroken: 0, guardWait: 0, pushTicks: 0 });
+  if(state.player.cloud)state.player.cloud=null;
   state.player.cooldowns = {};
   state.player.queuedAction = null;
   state.player.loadout.fill = capacity(state.player.loadout); // wakes up with a full mug

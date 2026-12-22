@@ -31,8 +31,10 @@ export function smashMap(story,{room,player,gates}){
   for(const h of room.emitters.filter(known))if(!story.get(h.off))details.push(icon(h,"#ff6752",1));
   for(const c of plan.carts.filter(known))if(!story.get(c.off))details.push(`<path d="M${c.x} ${c.y}H${c.end}" stroke="#ff6752" stroke-width="1"/>`);
   for(const o of plan.fixtures.filter(known)){
+    if(o.kind==="point" && story.get("rail_song"))continue;
     if(["chest","pot"].includes(o.kind) && !story.get(o.flag))details.push(icon(o,"#ffbd39"));
-    if(["lever","key","crank","hook","wheel","bell","cask"].includes(o.kind) && o.deviceId && !story.get(o.flag))details.push(icon(o,"#9cffd0"));
+    if(["lever","key","glowcap","point","toadstool","crank","hook","wheel","bell","cask"].includes(o.kind) && o.deviceId && !story.get(o.flag))details.push(icon(o,"#9cffd0"));
+    if(o.kind==="tap" && !story.get(o.label==="Hop oil"?"smash_hops":"smash_oak"))details.push(icon(o,"#ffbd39"));
     if(o.kind==="stairs")details.push(`<text x="${o.x}" y="${o.y}" font-size="4">${o.label}</text>`);
   }
   for(const g of gates.filter(known))if(g.art==="bars")details.push(`<path d="M${g.x-g.w/2} ${g.y}h${g.w}" stroke="${g.open?"#83ffbc":"#ff6445"}" stroke-width="1.7"/>`);

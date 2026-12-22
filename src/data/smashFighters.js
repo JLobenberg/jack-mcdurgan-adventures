@@ -23,7 +23,7 @@ export const fighters = [
       goat:"I paid the death duties in Limerick. Surely that covers the stairs?"
     }},
   {id:"farty",name:"Mr. Farty Pants",sprite:"mr-farty-pants",role:"Crowd control",skill:"Poot",speed:1.08,guard:0,hearts:5,
-    detail:"Move with a rolling cloud. Poot hurts and scatters each foe it touches.",
+    detail:"Poot scatters the crowd. Swing or dodge while the gas follows you.",
     quote:"They’ve issued a yellow wind warning for the whole of Clare.",
     replies:{
       pickle:"That’s the last time I have the cabbage before Mass.",
@@ -34,7 +34,7 @@ export const fighters = [
       goat:"I’ve enough wind to get you to Kerry. Hold on to the crown."
     }},
   {id:"mike",name:"Mike McGurk",sprite:"mike-mcgurk",role:"Heavy hitter",skill:"Slam",swingCooldown:42,speed:.9,guard:1,hearts:6,
-    detail:"Slow, double-strength swings. Slam deals heavy damage up close.",
+    detail:"Commit to a slow windup for double damage. Slam deals heavy damage up close.",
     quote:"My hurley’s in the van. This pint’ll have to do.",
     replies:{
       pickle:"My mam says use a coaster. I’ve put a whole floor under it.",

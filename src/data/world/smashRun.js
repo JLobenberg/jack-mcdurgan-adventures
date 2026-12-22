@@ -1,3 +1,4 @@
+import {addSidePuzzle,addCanteen} from "./smashExtras.js";
 import { dungeonSmash } from "./dungeonSmash.js";
 import { freightFloor } from "./freightFloor.js";
 
@@ -92,8 +93,8 @@ function lowerFloor(seed,depth,guests) {
   const roll=random(seed^Math.imul(depth,0x9e3779b9));
   const {pos,edges}=layout(roll);
   const roles=shuffle(iron?
-    ["Brake A","Brake B","Dispatch","Tramway","Depot","Railyard","Canteen","Bells","Stores"]:
-    ["Amber","Violet","Jade","Cistern","Bog","Nursery","Canteen","Bells","Stores"],roll);
+    ["Brake A","Brake B","Dispatch","Tramway","Depot","Railyard","Canteen","Siding","Stores"]:
+    ["Amber","Violet","Jade","Cistern","Bog","Nursery","Canteen","Fairy Ring","Stores"],roll);
   const labels=pos.map((_,i)=>({2:iron?"Foreman":"Spore King",6:"Gate",9:"Landing"})[i]||roles.pop());
   const name=i=>prefix+i;
   const chambers=pos.map(([x,y],i)=>{
@@ -125,16 +126,14 @@ function lowerFloor(seed,depth,guests) {
   const goals=iron?["Brake A","Brake B"]:["Amber","Violet","Jade"];
   plan.goals=goals.map((label,i)=>({label,flag:prefix+"key"+i}));
   const required=Object.fromEntries(goals.map((_,i)=>[prefix+"key"+i,true]));
-  const tip=iron?"Pull Brake A and Brake B. Dispatch stops carts and steam.":"Collect Amber, Violet and Jade. Drain the poison at the Cistern.";
+  const tip=iron?"Release both brakes for the Cork stout train. Dispatch stops traps. Straighten the Siding for pay.":"Gather Amber, Violet and Jade caps for the Spore King. The Cistern drains the bog. Follow the Fairy Ring rhyme for a gift.";
   r.hint=tip+" Read the landing desk for a map.";
   r.hints=[[won,"Open the chest at the north wall of the "+boss+" room."],
     [open,"The Gate is open. Head north from the Gate and defeat the "+boss+"."]];
   r.completeHint=iron?"Take the stairs beside the Foreman’s chest to Glowcap Grotto.":"Three floors cleared! Explore or roll a new dungeon from Pause.";
   r.rules.push({flag:open,when:required,message:"Gate open · Head north from the Gate room"});
   gate("oath",63,28,6,1,open);
-  const order=shuffle(["bell","hook","wheel","cask"],roll);
-  plan.sequence={flag:prefix+"song",prefix:prefix+"note_",order,hint:"Read the ledger in Bells for the order.",
-    response:"The next socket lights.",miss:"Wrong note. Start again using the ledger.",sealed:"The music chest is unlocked."};
+  const order=shuffle([0,1,2,3],roll);
   const pick=items=>items[roll(items.length)];
   for(const [i,[x,y]] of pos.entries()) {
     const zone=name(i),role=labels[i],key=goals.indexOf(role);
@@ -150,31 +149,29 @@ function lowerFloor(seed,depth,guests) {
     }
     if(role==="Canteen"){
       patron(r,guests[1],x-4,y,roll);
+      addCanteen(device,x,y,prefix);
       device(prefix+"well",x+4,y,"rest","take a breather",{control:"rest"});
       device(prefix+"lunch",x,y-5,"chest","open the lunchbox",{bundle:["pub_pretzel","fresh_foam_refill"]});
       continue;
     }
-    if(role==="Bells"){
-      device(prefix+"score",x-4,y+4,"note","read the tune",{message:"Play in order · "+order.join(" → ")});
-      order.slice().sort().forEach((symbol,j)=>device(plan.sequence.prefix+symbol,x-6+4*j,y-4,symbol,"play "+symbol,{control:"sequence",symbol}));
-      fixture("sockets",x,y-3,prefix+"song_step");
-      device(prefix+"music",x+4,y+4,"chest","open the music chest",{when:{[prefix+"song"]:true},lockedMessage:"Play the tune from the ledger first.",bundle:["pub_pretzel","fresh_foam_refill","iron_band"]});
+    if(role==="Siding" || role==="Fairy Ring"){
+      addSidePuzzle(plan,device,fixture,x,y,prefix,order);
       continue;
     }
-    if(key>=0)device(prefix+"key"+key,x,y-5,iron?"lever":"key",(iron?"pull ":"take ")+role,
-      {message:role+(iron?" released.":" recovered.")});
+    if(key>=0)device(prefix+"key"+key,x,y-5,iron?"lever":"glowcap",(iron?"pull ":"take ")+role,
+      {label:role,message:role+(iron?" released.":" cap gathered.")});
     if(role==="Dispatch" || role==="Cistern")
       device(off,x,y-5,"crank",iron?"stop carts and steam":"drain the poison",{message:iron?"Carts stopped and boilers cold.":"Poison drained, even in the throne room."});
     if(role==="Stores"){
       const flag=prefix+"clear";
-      group(zone,["brewhand",x+4,y+4],["lobber",x-4,y+3],["grunt",x,y-3]);
+      group(zone,[iron?"brewhand":"shambler",x+4,y+4],["lobber",x-4,y+3],[iron?"grunt":"swarmer",x,y-3]);
       plan.arena={zone,flag};
       device(prefix+"stash",x,y-5,"pot","claim the prize pot",{when:{[flag]:true},
         lockedMessage:"Clear the five guards to unlock the prize pot.",coins:8,bundle:["pub_pretzel","fresh_foam_refill"]});
     }
     if(role==="Railyard" || role==="Bog"){
       for(let j=-2;j<=2;j++){
-        const spike={kind:"spike",x:x+j*2,y:y-4,r:1,period:145,delay:54,life:35,damage:1,offset:(j+2)*18,off};
+        const spike={kind:"spike",x:x+j*2,y:y-4,r:1,period:145,delay:54,life:35,damage:1,offset:iron?(j+2)*18:Math.abs(j)*36,off};
         r.emitters.push(spike);
         fixture("spike",spike.x,spike.y,off);
       }
@@ -215,6 +212,9 @@ export function smashRegistry(seed,fighter) {
   const first=dungeonSmash(seed);
   first.interactables.find(i=>i.id==="smash_done").device.message="Tab settled! Take the stairs on the right to the Foundry.";
   first.name="I · Twin Cellars";
+  // The Smash kit already owns every mug. Exchange redundant parts for provisions.
+  for(const {device} of first.interactables)
+    if(device.bundle)device.bundle=device.bundle.map(id=>id==="iron_band"?"pub_pretzel":id);
   first.completeHint="Take the stairs to the right of the Warden’s chest for Rattletrack Foundry.";
   first.plan.fixtures.push({kind:"stairs",x:49,y:7,label:"Down"});
   first.exits.push({id:"Down",x:49,y:7,w:3,h:2,to:{room:"smash_rail",x:38,y:68},when:{smash_done:true},lockedMessage:"Claim the Warden’s chest first."});
@@ -232,12 +232,12 @@ export function smashRegistry(seed,fighter) {
       c.code=++code;
       c.type=["Depot","Nursery"].includes(c.label)?"Gallery":
         ["Boiler","Tramway","Railyard","Bog"].includes(c.label)?"Traps":
-        ["Bells","Reserve","Dispatch","Cistern"].includes(c.label)?"Puzzle":
+        ["Siding","Fairy Ring","Reserve","Dispatch","Cistern"].includes(c.label)?"Puzzle":
         ["Landing","Canteen"].includes(c.label)?"Rest":"Battle";
     }
     for(const d of r.interactables)if(d.id===plan.survey || d.id==="uw_survey"){
       d.prompt="read the survey notes";
-      d.device.message="Journal maps only places you enter. Gold marks loot, red marks traps.";
+      d.device.message=r===first?"Map as you go. Find Nell’s apron past the cracked wall. Read your tab.":"Gold marks loot. Clear Stores for 8 coins. Spend them on a fitting in the Canteen.";
     }
     for(const rule of r.rules)if(rule.flag==="uw_twin")rule.message="Twin Gate open · Head north from the central hall";
   }
@@ -258,8 +258,8 @@ export function smashResults(registry,story,player,seed) {
   const rooms=Object.values(registry).flatMap(r=>r.plan.chambers);
   const visited=rooms.filter(c=>story.get(c.visit)).length;
   const patrons=regulars.filter(([sprite])=>story.get("patron_"+sprite)).length;
-  const tunes=["rail_song","cap_song"].filter(k=>story.get(k)).length;
+  const detours=["rail_song","cap_song"].filter(k=>story.get(k)).length;
   return ["The bottomless pint is yours!","Rooms   "+visited+" / "+rooms.length+"    ·    Regulars   "+patrons+" / 6",
-    "Tunes solved   "+tunes+" / 2    ·    Hearts   "+player.hp+" / "+player.maxHp,
+    "Detours solved   "+detours+" / 2    ·    Hearts   "+player.hp+" / "+player.maxHp,
     "Dungeon   "+seed];
 }

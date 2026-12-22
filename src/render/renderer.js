@@ -377,7 +377,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const sealMark = room.enemies?.some(e=>e.boss==="warden") &&
     createEffectStrip("./assets/sprites/smash/seal.png",10,48/22,48/22,{flat:true,key:false});
   const spikeMark = room.emitters?.some(e=>e.kind==="spike") &&
-    createEffectStrip("./assets/sprites/smash/teeth.png",6,2,2.5,{flat:true,key:false});
+    createEffectStrip(room.plan?.smashTheme==="grove"?"./assets/sprites/smash/spore-bed.png":"./assets/sprites/smash/teeth.png",6,2,2.5,{flat:true,key:false});
   function marks(strip){
     return strip && hazardMeshes.map(()=>{
       const q=strip.make();
@@ -869,7 +869,7 @@ export function createRenderer(canvas, room, opts = {}) {
       const useDiagonal = diag !== null && jackWalk?.loaded && image?.width === 120 && image?.height === 256;
       const visibleRow = useDiagonal ? diag : row;
       // The cast can unlock movement before its damage and cloud end.
-      const area=p.attack?.kind==="splash" ? p.attack : null;
+      const area=p.attack?.kind==="splash" ? p.attack : p.cloud;
       const releasing=poot?.loaded && area && area.t<24 && !p.defeated;
       tankard.visible = !releasing && carried && tilted && sprite.loaded && !!held.material.map.image;
       swingArm.visible = tankard.visible && atk?.kind === "tankard";
