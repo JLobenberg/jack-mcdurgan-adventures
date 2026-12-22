@@ -85,6 +85,8 @@ export function objectiveCue(rooms, room, story, goal) {
   const label = nav.label || places[nav.room] || rooms[nav.room]?.name;
   if (!label) return null;
   const key = "main:" + nav.id + ":" + (nav.room || "");
+  if (nav.room === room.id && Number.isFinite(nav.x) && Number.isFinite(nav.y))
+    return { key, label, x:nav.x, y:nav.y };
   if (!nav.room || nav.room === room.id) return { key, label, search: true };
   const exit = firstPassage(rooms, room, nav.room, story);
   return exit ? { key, label, x: exit.x, y: exit.y, room: target(exit).room } : null;

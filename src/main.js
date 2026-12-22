@@ -156,6 +156,7 @@ const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
 const renderer = createRenderer(canvas, room, {
+  createLetterProps: room.returnToSender ? (await import("./render/returnToSenderVisual.js")).createLetterProps : null,
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard ? "./assets/sprites/jack-eight-way.png" : null
 });
@@ -282,7 +283,29 @@ if (loaded) {
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
-const dialogue = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
+const spoken = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
+let stationVersion;
+function refreshStations() {
+  if (!room.returnToSender || stationVersion === story.version) return;
+  rivals.syncReturnToSenderStations(state, story);
+  stationVersion = story.version;
+}
+refreshStations();
+const dialogue = room.returnToSender ? rivals.wrapReturnToSenderDialogue(spoken, story, {
+  commit() {
+    const save = makeSave(state, story);
+    if (!save) return false;
+    if (saves && !saves.write(save) && !saves.isCurrent(save)) return false;
+    if (!session.write(save, music.introTime)) {
+      if (!saves) return false;
+      session.clear(); // Reload the accepted durable checkpoint instead of a stale mirror.
+    }
+    lastStoryVersion = story.version;
+    sinceSave = 0;
+    return true;
+  },
+  onFailure: () => flash("Letter still unsent. Check browser storage and try again.")
+}) : spoken;
 const resources = () => ({ supplyLabel: rivals?.supplyLabel, hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
@@ -1247,6 +1270,10 @@ function padPress(b) {
   if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
   if (b === "check") { checkTankard(); return; }
   if (dialogue.choosing) {
+    if (b === "b" && dialogue.isReturnToSenderSendChoice?.()) {
+      dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
+      return;
+    }
     if (b === "up") { moveChoice(-1); }
     else if (b === "down") { moveChoice(1); }
     else if (b === "a") interact();
@@ -1437,6 +1464,7 @@ function frame(now) {
     if (["main", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   }
+  refreshStations();
   const near = daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
@@ -1445,6 +1473,10 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   music.update(frameSeconds);
   const snap = snapshot(state);
+  if (room.returnToSender) {
+    snap.letterStations = state.interactables;
+    snap.returnToSenderLetterVisible = rivals.returnToSenderLetterVisible(story);
+  }
   if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   collisionLegend.hidden = !snap.showCombatOutlines;

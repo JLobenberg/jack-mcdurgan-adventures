@@ -1,5 +1,7 @@
-// Only loaded for the full Test 4 run. Extend the comparison director
+// Only loaded for Test 4. Extend the comparison director
 // without changing its encounters, save format or checkpoint rules.
+import { installReturnToSender, mergeReturnToSenderGoal } from "./returnToSender.js";
+export { syncReturnToSenderStations, wrapReturnToSenderDialogue, returnToSenderLetterVisible } from "./returnToSender.js";
 import { brewerTable, tasteLead } from "./test4Taste.js";
 export { talkPrompt } from "./test4Taste.js";
 import * as base from "./bitterRivals.js";
@@ -107,7 +109,7 @@ export function buildWorld(save, characters, portraits) {
   addLiftInspection(rooms.uw_1);
   rooms.uw_2.hints.unshift(["uw_seal",
     "Carry the Warden’s Seal south to the stairs up to Floor I. Use it at the Great Freight Lift."]);
-  return rooms;
+  return installReturnToSender(rooms, "test4");
 }
 
 export function roundGoal(story, room, pad) {
@@ -127,7 +129,7 @@ export function roundGoal(story, room, pad) {
     if (story.get("round_water")) secured.push("Spring water");
     if (secured.length) goal.protectedIngredients = secured.join(" · ");
   }
-  return goal;
+  return mergeReturnToSenderGoal(goal, story);
 }
 
 export const supplyLabel = "Backpack";

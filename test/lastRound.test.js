@@ -96,7 +96,7 @@ function playRound(profile,stairs=false,taste=null){
   function enter(id,raw){
     if(profile){
       if(raw){
-        assert.ok(saves.write(raw) && session.write(raw,null));
+        assert.ok((saves.write(raw) || saves.isCurrent(raw)) && session.write(raw,null));
         assert.deepEqual({...session.read().save,campaign:campaignId},saves.read());
         raw=saves.read();
       }
@@ -112,6 +112,9 @@ function playRound(profile,stairs=false,taste=null){
     restoreVictories(s,story);
     const conversations={...room.conversations};
     dialogue=createDialogue({story,conversations});
+    if (room.returnToSender) dialogue=profile.wrapReturnToSenderDialogue(dialogue,story,{
+      commit:()=>saves.write(makeSave(s,story))
+    });
     company=createCompany({state:s,story,conversations,dialogue,director:profile?.director ?? director,notify(){},
       stage:{cue(){},end(){},sound(){},pose(){},memory(){return true;},reveal(){}}});
     company.skipReveal();
@@ -163,6 +166,7 @@ function playRound(profile,stairs=false,taste=null){
   at(16,15);finish("co_chicken");defeat("poultry");at(18,12);finish("co_seal");
   travel("north");finish("co_walk");defeat("bridge-hen","bridge-hen-2");finish("co_assist");travel("north");
   assert.ok(!passageOpen(edge("east"),story) && !passageOpen(edge("north"),story));
+  at(14,15);finish("co_tap");
   travel("dry_tap");at(12,8);finish("co_publican");travel("door");at(37,27);finish("co_friends");
   assert.equal(s.party.length,2);
   const table="tc3_bitter_table";
@@ -285,6 +289,36 @@ function playRound(profile,stairs=false,taste=null){
   assert.ok(!story.get("round_tasting") && !story.get("round_missing"));
   assert.equal(s.party.length,2);
   assert.doesNotMatch(JSON.stringify(story.snapshot()),/nell_|track_nell|root_done|dock_trail/);
+  if (!profile) return;
+  const side = id => {
+    profile.syncReturnToSenderStations(s,story);
+    return interact("tc4_rts_"+id).dialogue;
+  };
+  const prior = goal(story,s.room);
+  readTalk(dialogue,side("hare_mark"),0);
+  assert.deepEqual(goal(story,s.room),prior);
+  readTalk(dialogue,side("hare_mark"),1);
+  const job = goal(story,s.room);
+  assert.deepEqual(job.navigation,prior.navigation);
+  assert.deepEqual(job.sides.slice(0,-1),prior.sides);
+  story.apply({tracked_side:job.sides.at(-1).trackingId});
+  const cue = () => objectiveCue(rooms,s.room,story,goal(story,s.room));
+  assert.equal(cue().room,"dry_village");
+  travel("door");assert.equal(cue().room,"dry_office");travel("dry_office");
+  readTalk(dialogue,side("mayor"));
+  assert.ok(cue().search);
+  const choices=[0,1,1];
+  readTalk(dialogue,side("records"),choices);
+  assert.deepEqual(choices,[]);
+  travel("door");assert.equal(cue().room,"dry_tap");travel("dry_tap");
+  assert.equal(cue().label,"Collection shelf");
+  readTalk(dialogue,side("shelf"),1);
+  assert.ok(saves.read().story.flags.tc4_rts_complete);
+  assert.equal(saves.read().story.flags.tracked_side,0);
+  enter("dry_tap",saves.read());
+  assert.equal(cue(),null);
+  assert.deepEqual(goal(story,s.room).sides.slice(0,-1),prior.sides);
+  assert.equal(goal(story,s.room).sides.filter(q=>q.text.includes("Awaiting collection")).length,1);
 }
 
 test("draft village, woodland and lift landmarks have connected approaches",()=>{
@@ -329,7 +363,7 @@ function readTalk(dialogue,id,choice=0){
     assert.ok(pages.length<30);
     dialogue.update(60);
     pages.push(dialogue.view().text);
-    if(dialogue.choosing) dialogue.chooseIndex(choice);
+    if(dialogue.choosing) dialogue.chooseIndex(Array.isArray(choice)?choice.shift():choice);
     else dialogue.advance();
   }
   return pages.join(" ");

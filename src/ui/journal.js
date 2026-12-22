@@ -123,10 +123,14 @@ export function createJournal(
     render();
     panel.scrollTop = el.scrollTop = 0;
   }
+  const trackable = sides => sides?.find(q => q.trackingId && !q.done);
   function toggleLedger() {
     const goal = objective?.();
-    if (tab !== "quests" || !(goal?.trackLedger || goal?.trackDock)) return;
-    story.apply({ track_nell: !story.get("track_nell") });
+    if (tab !== "quests") return;
+    const side = trackable(goal?.sides);
+    if (side) story.apply({ tracked_side: story.get("tracked_side") === side.trackingId ? 0 : side.trackingId });
+    else if (goal?.trackLedger || goal?.trackDock) story.apply({ track_nell: !story.get("track_nell") });
+    else return;
     render();
     el.scrollTop = 0;
   }
@@ -162,9 +166,10 @@ export function createJournal(
           : story.get("co_affliction")
             ? "Jack · Melvin"
             : "Jack";
-        const tracking = !!story.get("track_nell");
+        const side = trackable(sides);
+        const tracking = side ? story.get("tracked_side") === side.trackingId : !!story.get("track_nell");
         const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
-        const track = trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${trackDock ? "dock" : "ledger"}</button>` : "";
+        const track = side || trackLedger || trackDock ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${side ? side.title : trackDock ? "dock" : "ledger"}</button>` : "";
         el.innerHTML = `${track}<h3>${number === 0 ? "Prologue · The Mysterious Pint" : mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company"}</h3><div class="q"><b>${title}</b>
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
