@@ -711,3 +711,95 @@ test("Smash deletion only clears matching active pointers when tabs have differe
   assert.equal(localStorage.getItem("jack.smash.player"),null);
   assert.equal(sessionStorage.getItem("jack.smash.player"),"One");
 });
+
+function adventureGuide(flags = {}, area = { ...room, id: "wild_halls", plan: { wild: true } }) {
+  const state = createState(area, {});
+  const story = createStory(flags);
+  const guide = createFieldGuide(state, story, { quietAdventure: true });
+  const tick = (options = {}) => guide.tick({ device: "keys", elapsed: 0.5, ...options });
+  return { state, story, guide, tick, p: state.player };
+}
+
+test("Adventure waits for the wake scene, offers two short field tips and remembers a skip", () => {
+  const { state, story, guide, tick, p } = adventureGuide();
+  assert.equal(tick(), null);
+  story.apply({ co_wake: true });
+  for (const key of ["blocked", "busy", "aiming", "pack"]) assert.equal(tick({ [key]:true }), null);
+  assert.equal(story.get("lesson_wl_arrival"), false);
+  assert.equal(tick({ elapsed: .3 }), null);
+  const start = tick();
+  assert.ok(start.brief && start.field && !start.move && !start.target);
+  assert.match(start.text, /arrows.*E.*Z.*X/);
+  assert.match(tick({ device:"pad" }).text, /LS.*A.*X.*RB/);
+  assert.ok(guide.skip());
+  p.vx = 1;
+  assert.equal(tick(), null);
+  assert.match(tick().text, /Hold X.*Shift.*Space/);
+  assert.match(tick({ device:"pad" }).text, /Hold RB.*LB.*B/);
+  assert.equal(tick({ aiming:true }), null);
+  assert.equal(tick(), null);
+  const restored = createStory();
+  restored.load(JSON.parse(JSON.stringify(story.toJSON())));
+  const reloaded = createFieldGuide(state, restored, { quietAdventure:true });
+  assert.equal(reloaded.tick({ elapsed:1 }), null);
+  const before = restored.toJSON();
+  const pages = reloaded.pages("pad");
+  assert.equal(pages.find(t => t.id === "wl_arrival").status, "Skipped");
+  assert.match(pages.find(t => t.id === "wild_aim").lines[0], /Hold RB/);
+  assert.deepEqual(restored.toJSON(), before);
+});
+
+test("Adventure rechecks real supplies, unlocks and quiet time before giving a tip", () => {
+  const { state, tick, story, guide, p } = adventureGuide({ co_wake:true, wl_seen_hub:true, lesson_wl_puzzles:-2 });
+  assert.equal(tick(), null);
+  addItem(p.inventory, "water");
+  addItem(p.inventory, "hops");
+  assert.equal(tick(), null);
+  const inventory = JSON.stringify(p.inventory);
+  const full = p.loadout.fill;
+  p.loadout.fill -= 2;
+  state.projectiles.push({});
+  assert.equal(tick(), null);
+  state.projectiles.length = 0;
+  state.enemies.push({ hp:2, mode:"chase", x:p.x, y:p.y });
+  assert.equal(tick(), null);
+  state.enemies.length = 0;
+  p.blocking = true;
+  assert.equal(tick(), null);
+  p.blocking = false;
+  p.loadout.fill = full;
+  assert.equal(tick(), null);
+  assert.equal(story.get("lesson_refill"), false);
+  p.loadout.fill -= 2;
+  assert.match(tick({ device:"pad" }).text, /LT.*Hops.*Water.*RT/);
+  assert.equal(JSON.stringify(p.inventory), inventory);
+  assert.equal(p.loadout.fill, full - 2);
+  assert.equal(tick({ elapsed:6 }), null);
+  assert.equal(tick(), null);
+  assert.equal(story.get("lesson_equip"), false);
+  p.loadout.ownedWeapons.push("wooden_tankard");
+  assert.match(tick().text, /Weapons.*Enter/);
+  assert.ok(guide.skip());
+  assert.equal(tick({ canSwitch:true }), null);
+  for (let i = 0; i < 10; i++) assert.equal(tick(), null);
+  assert.match(tick({ canSwitch:true, device:"pad" }).text, /Y to cycle/);
+  assert.equal(story.get("lesson_wl_puzzles"), -2);
+});
+
+test("Adventure keeps pending inventory exercises and the scripted chicken drill intact", () => {
+  const old = adventureGuide({ co_wake:true, lesson_heal:1, lesson_order:1 });
+  old.p.hp--;
+  addItem(old.p.inventory, "pub_pretzel");
+  assert.equal(old.tick().target, "#hearts");
+  assert.equal(old.tick({ pack:true }).target, "item");
+  assert.equal(old.story.get("lesson_wl_arrival"), false);
+  old.guide.action({ pack:true, picked:"pub_pretzel", used:"pub_pretzel" });
+  assert.equal(old.story.get("lesson_heal"), -1);
+  const drill = adventureGuide({ co_chicken:true, co_wake:true }, room);
+  const bird = buildEnemy({ kind:"chicken", id:"poultry", x:5, y:2 });
+  drill.state.enemies.push(bird);
+  assert.equal(drill.tick().move, "attack");
+  assert.equal(bird.drill, "attack");
+  drill.guide.event({ type:"hit", id:"poultry" });
+  assert.equal(drill.tick().move, "ranged");
+});

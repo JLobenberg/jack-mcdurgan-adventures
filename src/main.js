@@ -382,7 +382,9 @@ const storyGoal = pilot ? () => pilotGoal(quests, story) :
       complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
 const objective = updatedGameplay && (storyRun || pilot) && storyGoal ? mode => questSelection(storyGoal(mode), story) : storyGoal;
 if (storyRun && started) recordVisit(story, room.id);
-const fieldGuide = createFieldGuide(state, story);
+// Test 4 shares the expanded world. Only named Adventure slots opt into this UI.
+const quietAdventure = adventure && route === EXPANDED_ROUND;
+const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
 const journalScope = !updatedGameplay ? null : adventure ? "adventure." + saves.id :
   chapterRun ? "test4.chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
@@ -406,7 +408,7 @@ if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
 const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
-  (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state) : null;
+  (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, { slide: quietAdventure }) : null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let celebrated = story.get("dry_done"), rumbleTime = 0;
@@ -1651,15 +1653,18 @@ function frame(now) {
     const blocked = smashIntro?.open || !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
-    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds, hasAimTarget, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });
+    const canSwitch = DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id));
+    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds, hasAimTarget, pack: invOpen && !market, picked, device,
+      modes: loadout.drink !== "lager", canSwitch, aiming: shoot.active, busy: hud.speaking || hud.showingNotice });
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     const step = invOpen && padMode && lesson?.target === "item" ? lesson.id + ":" + lesson.position : "";
     if (step && step !== guidedStep && slot >= 0) invMenu.setCursor(slot);
     guidedStep = step;
     if (invOpen) drawInventory();
-    lessons.draw(lesson, device, invOpen, !blocked && !invOpen && !state.player.defeated && !lesson,
-      slot, picked && picked !== lesson?.item && !lesson?.combining, DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id)));
+    const showShortcuts = !blocked && !invOpen && !state.player.defeated && (!lesson || (quietAdventure && lesson.brief));
+    lessons.draw(lesson, device, invOpen, showShortcuts,
+      slot, picked && picked !== lesson?.item && !lesson?.combining, canSwitch);
   }
   if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market);
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);

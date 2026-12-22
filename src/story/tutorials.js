@@ -1,3 +1,4 @@
+import { adventureHints } from "../data/adventureHints.js";
 import { smashLessons } from "../data/smashLessons.js";
 import { capacity } from "../sim/loadout.js";
 import { ATTACKS } from "../sim/attacks.js";
@@ -23,13 +24,14 @@ export function createTutorials(story, definitions = tutorials) {
     discover,
     update(c) {
       active = null;
+      if (c.cancelBrief) brief = null;
       if (c.blocked) return null;
       // Timed field references can teach a live target without pausing combat.
       // Discovery is persisted on display, so reloads never replay the card.
       discover(c, !c.safe);
       if (brief && !c.pack) {
         const {lesson} = brief;
-        const step = lesson.steps[0];
+        const step = lesson.summary || lesson.steps[0];
         brief.remaining -= c.elapsed ?? 0;
         if (brief.remaining > 0 && !step.done(c)) {
           active = lesson;
@@ -103,10 +105,12 @@ export function createTutorials(story, definitions = tutorials) {
 const trainingRooms = {
   dry_arrival: { start:"co_chicken", end:"co_first", enemy:"poultry", bypass:"wild_crossed" }
 };
-export function createFieldGuide(state, story) {
+export function createFieldGuide(state, story, { quietAdventure = false } = {}) {
   const training = state.room.training ?? trainingRooms[state.room.id];
   const job = state.room.plan?.job;
-  const lessons = createTutorials(story,job ? [] : tutorials);
+  const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id))) : tutorials;
+  const lessons = createTutorials(story, job ? [] : definitions);
+  let quietSeconds = 0, cooldown = 0;
   if (job) {
     // Every topic is reviewable, even when the entire introduction was skipped.
     lessons.pages = (device, filter) => smashLessons(state.player.fighter,job,device)
@@ -210,7 +214,22 @@ export function createFieldGuide(state, story) {
         if (!countOf(p.inventory, "pub_pretzel") && (state.room.plan?.wild || state.room.dungeon?.style === "wild" || !addItem(p.inventory, "pub_pretzel").ok)) context.victory = false;
       }
       context.hasFood = countOf(p.inventory, "pub_pretzel") > 0;
+      if (quietAdventure) {
+        // Live hints never claim a combat input. Recheck the actual situation
+        // after a fight or menu instead of queuing messages that may go stale.
+        const danger = !safe || p.blocking || ui.aiming || state.projectiles.length > 0;
+        const quiet = !danger && !bird && !ui.blocked && !ui.busy && !ui.pack;
+        const dt = ui.elapsed ?? 0;
+        quietSeconds = quiet ? quietSeconds + dt : 0;
+        if (quiet) cooldown = Math.max(0, cooldown - dt);
+        context.cancelBrief = !quiet;
+        context.canEquip = p.loadout.ownedWeapons.length > 1;
+        context.hintsReady = quietSeconds >= 0.5 && !cooldown &&
+          !definitions.some(t => story.get(key(t.id)) > 0 && (!t.available || t.available(context)));
+        if (danger && !bird) context.blocked = true;
+      }
       const lesson = lessons.update(context);
+      if (quietAdventure && lesson?.brief) cooldown = lesson.id === "wl_arrival" ? 1 : 6;
       // A hit registers before the swing ends. Show the next input only once it can fire.
       if (lesson?.move === "ranged" && (p.attack || p.cooldowns.spill > 0)) {
         lesson.text = p.cooldowns.spill > 0 ? "Wait for the Blast bar to refill." : "Good hit! Let Jack finish his swing.";

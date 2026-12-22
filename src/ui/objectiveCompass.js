@@ -5,12 +5,13 @@ const expandedMs = 4000;
 const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
-export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null) {
+export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { slide: slideToWallet = false } = {}) {
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
   root.id = "ledger-compass";
   root.hidden = true;
   if (route) root.classList.toggle("smash-route",true);
+  if (slideToWallet) root.classList.toggle("slide-to-wallet", true);
   root.setAttribute("role", "img");
   const needle = doc.createElement("i");
   const label = doc.createElement("span");
@@ -24,7 +25,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     enabled = storage?.getItem(preference) !== "off";
   } catch { /* optional */ }
   const win = doc.defaultView;
-  const reduced = route && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const reduced = (route || slideToWallet) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
   let slide;
   function settle() {
     if (!slide) return;

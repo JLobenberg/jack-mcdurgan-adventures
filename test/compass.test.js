@@ -426,3 +426,40 @@ test("Smash slides from the old needle center and settles on a new job or resize
   assert.equal(root.parentElement, stage.wallet.parentElement);
   assert.equal(moves, 2);
 });
+
+test("only opted-in Adventure quest compasses slide, with visible time and motion preferences respected", () => {
+  for (const slide of [false, true]) {
+    const stage = compassStage(), room = round.dry_village;
+    const story = createStory({...bridge, co_publican:true, co_friends:true, round_tasting:true});
+    const media = Object.assign(new EventTarget(), { matches:false });
+    stage.ownerDocument.defaultView = Object.assign(new EventTarget(), { matchMedia: () => media });
+    const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room), null, null, { slide });
+    const [root] = stage.children;
+    const moves = [];
+    root.children[0].getBoundingClientRect = () => ({
+      left: root.parentElement === stage ? 100 : 300, top:10, width:20, height:20
+    });
+    let stops = 0;
+    root.animate = (frames, opts) => {
+      moves.push([frames[0].transform, opts.duration]);
+      return { cancel() { stops++; } };
+    };
+    const draw = (ms, hidden=false) => compass.draw({x:24, y:20}, hidden, ms);
+    draw(0); draw(3000); draw(3200, true); draw(9000); draw(9999);
+    assert.ok(!root.classList.compact);
+    draw(10000);
+    assert.equal(root.parentElement, stage.wallet.parentElement);
+    assert.deepEqual(moves, slide ? [["translate(-200px, 0px)", 250]] : []);
+    story.apply({tracked_side:3});
+    draw(10100);
+    assert.equal(stops, Number(slide));
+    assert.match(root.getAttribute("aria-label"), /West cask/);
+    media.matches = true;
+    compass.journalClosed();
+    draw(11000); draw(15999);
+    assert.ok(!root.classList.compact);
+    draw(16000);
+    assert.equal(root.parentElement, stage.wallet.parentElement);
+    assert.equal(moves.length, Number(slide));
+  }
+});
