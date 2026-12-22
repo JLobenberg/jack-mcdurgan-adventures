@@ -69,6 +69,35 @@ test("installer is Test4-sealed; no premature offer or shared world mutation",()
   f.open("hare_mark");f.dialogue.close();assert.equal(returnToSenderQuest(f.story),null);
   start(f);
 });
+test("the Thursday aside plays once per run without advancing the deduction",()=>{
+  const aside="Look at the other freight order";
+  const f=fixture({co_supper:true});
+  start(f);
+  f.open("records");
+  const before=f.menu().options;
+  assert.ok(before.includes(aside));
+  f.choose(aside);
+  for(const expected of [/Granny’s handwriting|Granny's handwriting/, /A wedding/, /^Thursday[.]$/]){
+    f.dialogue.update(100);
+    assert.match(f.dialogue.view().text,expected);
+    f.dialogue.advance();
+  }
+  const remaining=before.filter(option=>option!==aside);
+  assert.deepEqual(f.menu().options,remaining);
+  f.choose("Reread all three dockets");
+  assert.deepEqual(f.menu().options,remaining);
+  f.choose("Not yet");
+  f.reload();
+  f.open("records");
+  assert.deepEqual(f.menu().options,remaining);
+  assert.equal(f.story.get(P+"outgoing"),false);
+  f.choose("Not yet");
+  solve(f);
+  const fresh=fixture({co_supper:true});
+  start(fresh);
+  fresh.open("records");
+  assert.ok(fresh.menu().options.includes(aside));
+});
 test("same desk, both wrong stages, reread, cancel and reload preserve deduction",()=>{
   const f=fixture({co_supper:true});start(f);
   f.open("records");f.choose("Look at the other freight order");f.choose("Compare the dockets");

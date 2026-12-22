@@ -131,7 +131,8 @@ const roomsData={
           ...dockets,
           {speaker:"Melvin",text:"Ready to compare these?",choices:[
             {text:"Compare the dockets",lines:[outgoingMenu()]},
-            {text:"Look at the other freight order",again:true,lines:[
+            {text:"Look at the other freight order",again:true,
+              when:{[flag("thursday")]:false},set:set("thursday"),lines:[
               farty("Four barrels of stout and six dozen pies. Granny's handwriting!"),
               jack("A wedding?"),farty("Thursday.")
             ]},
