@@ -37,8 +37,8 @@ export function floorMap(story,{room,player,gates}) {
     <g clip-path="url(#walkable)">${roads}${rooms}${water}</g>${names}${locks}${stairs}${shortcut}
     ${player?`<circle cx="${player.x}" cy="${player.y}" r="2.6" fill="#ffe463" stroke="#312116"/>`:""}</g>
     <g transform="translate(204 28)" fill="#ffe3a5">${routes}<text y="${vault?7:0}">${room.name}</text>
-    <text y="15">${surveyed?"Dungeon Survey":"Jack’s sketch"}</text>
-    ${player?`<text y="32">● Gold · Jack</text>`:""}<text y="44">■ Brown · visited</text>
+    <text y="15">${surveyed?"Dungeon Survey":(room.fighter?"Your sketch":"Jack’s sketch")}</text>
+    ${player?`<text y="32">● Gold · ${room.fighter?"You":"Jack"}</text>`:""}<text y="44">■ Brown · visited</text>
     ${surveyed?'<text y="56">■ Sand · unexplored</text>':""}
     <text y="68">■ Red · locked</text><text y="80">■ Green · open</text>${current?`<text y="94">In ${current.label}</text>`:""}</g></svg>`;
 }

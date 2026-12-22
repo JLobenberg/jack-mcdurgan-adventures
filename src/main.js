@@ -10,6 +10,8 @@ import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
+import { fighterById, portrait } from "./data/smashFighters.js";
+import { equipFighter } from "./sim/smashCombat.js";
 import { smashRegistry, smashScenery, smashResults } from "./data/world/smashRun.js";
 import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
@@ -91,6 +93,7 @@ const adventure = campaign.id === "adventure";
 const sandbox = campaign.id === "sandbox";
 const forkPilot = campaign.id === BREWHAND_FORK;
 const smash = campaign.id === "smash";
+const fighter = smash ? fighterById(params.get("fighter")) : null;
 const smashSeed = smash ? (params.has("seed") ? Number(params.get("seed")) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]) : null;
 const dungeonTemplate = !!campaign.template;
 const shootTest = campaign.id === RANGED_AIM_TEST;
@@ -124,7 +127,7 @@ const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
 const world = rivals ? rivals.buildWorld(seed,characters,portraits) : routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-const registry = smash ? smashRegistry(smashSeed) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
@@ -143,10 +146,15 @@ function beginSession() {
 }
 const debugRoom = !devStory && !round && registry[params.get("room")];
 const candidate = debugRoom || registry[rawSave?.room];
-const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : null;
+const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
+if (fighter) {
+  equipFighter(state.player,fighter);
+  characters.jack="./assets/sprites/"+fighter.sprite+".png";
+  if(!portraits.has(fighter.name)) portraits.set(fighter.name,{src:portrait(fighter)});
+}
 const baseWalkSpeed = state.player.speed;
 if (smash) Object.assign(scenery,smashScenery(room));
 if (adventure) state.route = route;
@@ -158,7 +166,7 @@ const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
 const renderer = createRenderer(canvas, room, {
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
-  jackEightWay: room.eightWayTankard ? "./assets/sprites/jack-eight-way.png" : null
+  jackEightWay: room.eightWayTankard && (!fighter || fighter.id==="jack") ? "./assets/sprites/jack-eight-way.png" : null
 });
 await renderer.ready;
 const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
@@ -173,7 +181,8 @@ music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
-const combatSfx = createSfx({ sounds: COMBAT_SFX, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
+const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-pants/fart-heavy.wav",gain:1.9}} : COMBAT_SFX;
+const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
 const gamepad = createGamepad({ filterSnapback: adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
@@ -279,6 +288,10 @@ if (loaded) {
   // Repair legacy slots whose last crafted fitting overwrote a higher reward.
   const highest = Math.max(...loadout.ownedWeapons.map(id => mugDef(id).tier));
   if (!sandbox && highest > (Number(story.get("mug_tier")) || 1)) story.apply({ mug_tier:highest });
+}
+if (fighter) {
+  state.player.smashGuard=story.get("smash_guard") ? 2 : 0;
+  state.player.guard=guardCapacity(state.player);
 }
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
@@ -393,7 +406,7 @@ const renderParty = createPartyHud(upperHud, partyCast, portraits, () => {
   if (pausedForUI() || state.player.defeated) return;
   openPause();
   pauseMenu.openParty();
-});
+},fighter?.name);
 const puffSheet = companyArt["mr-farty-pants-fart"];
 const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pants") &&
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
@@ -536,7 +549,7 @@ function syncMug() {
     }
     if (ev.type === "hurt") { renderer.shake(0.16); rumble.play("hurt"); continue; } // Jack was hit
     if (ev.type === "block") { rumble.play(ev.broke ? "broke" : "block"); renderer.shake(ev.broke ? 0.2 : 0.06); freeze = Math.max(freeze, ev.broke ? 0.1 : 0.05); if (ev.broke) hud.say("GUARD BROKEN", 1200); continue; }
-    if (ev.type === "dry") { flash(ev.what === "splash" ? `Foam Splash needs ${ATTACKS.splash.cost} drink charges. Brew (${padMode ? "LT" : "R"}) or find a refill` : "Empty mug"); continue; }
+    if (ev.type === "dry") { flash(ev.what === "splash" ? `${fighter?.skill || "Foam Splash"} needs ${ATTACKS.splash.cost} drink charges. Brew (${padMode ? "LT" : "R"}) or find a refill` : "Empty mug"); continue; }
     if (ev.type === "dodge") { rumble.play("dodge"); continue; }
     if (ev.type === "wave") { hud.say(`Wave ${ev.n} / ${ev.total}`); continue; }
     if (ev.type === "backpack_full") { hud.say(BACKPACK_FULL_MESSAGE, 2600); continue; }
@@ -668,7 +681,7 @@ function goToRoom(to) {
   // Play the threshold chord while the departing frame still has an
   // unlocked audio context. A new frame may need another user gesture.
   if (to.set?.wild_crossed) stage.sound("join");
-  leave(campaignUrl("skiptitle=1&playing=1"+(smash ? "&seed="+smashSeed : "")), true, to);
+  leave(campaignUrl("skiptitle=1&playing=1"+(smash ? "&seed="+smashSeed+"&fighter="+fighter.id : "")), true, to);
 }
 
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
@@ -772,7 +785,7 @@ function titleAction(action) {
 }
 
 const partyRoster = () => [
-  `Jack · ${state.player.hp}/${state.player.maxHp} hearts`,
+  `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
 const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
@@ -837,7 +850,7 @@ function invSound(r) {
   }
   if (r?.used === "fresh_foam_refill") {
     fieldGuide.action({pack:true, picked:r.used, used:r.used, hasRefill:true});
-    flash("Foam replenished. Ready to splash!");
+    flash(fighter ? fighter.skill+" ready!" : "Foam replenished. Ready to splash!");
   }
   if (r?.restored) {
     fieldGuide.action({pack:invOpen, picked:r.used, used:r.used});
@@ -1454,9 +1467,9 @@ function frame(now) {
   }
   tradePrompt.classList.toggle("trade", !!near?.target.device?.market);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used
-    { key: padMode ? "X" : "Z", name: "Smack", frac: 0 },
+    { key: padMode ? "X" : "Z", name: "Smack", frac: fighter?.swingCooldown ? (state.player.cooldowns.tankard || 0)/fighter.swingCooldown : 0 },
     { key: padMode ? "RB" : "X", name: "Blast", frac: snap.player.cooldowns.spill },
-    { key: padMode ? "RT" : "C", name: "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
+    { key: padMode ? "RT" : "C", name: fighter?.skill || "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
     { key: padMode ? (lessons.visible && !lessons.field && !practice ? "–" : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
   ]);

@@ -1,3 +1,4 @@
+import { releaseSmashAttack } from "./smashCombat.js";
 import { sampleTankardSteering, noteMeleeRecovery, retainRecoveryFacing } from "./tankardSteering.js";
 import { cardinal } from "./movement.js";
 import { stepParty } from "./party.js";
@@ -88,7 +89,7 @@ export function step(state, intent, dt) {
   const living = state.enemies.filter((e) => e.hp > 0 && canTargetEnemy(e, p));
   const swing = p.attack; // tickAttack clears it on the last tick, so keep a reference
   const swingT = swing ? swing.t : -1;
-  const phase = swing ? phaseAt(ATTACKS[swing.kind], swingT) : null;
+  const phase = swing ? phaseAt(swing.timing || ATTACKS[swing.kind], swingT) : null;
   if (swing && swing.kind === "tankard" && swing.drink && phase === "active") { // foam flung from the mug along the swing
     for (let i = 0; i < 2; i++) {
       const along = 0.4 + 0.9 * ((swingT + i * 0.5) / ATTACKS.tankard.active), side = jitter(state.tick, i) * 0.35;
@@ -100,11 +101,13 @@ export function step(state, intent, dt) {
     // Every target that really took damage (tickAttack hits each one once per swing): impact burst + beer puddle + sound event.
     state.events.push({ type: "hit", id: hit.id, x: hit.x, y: hit.y, kill: hit.hp <= 0, heavy: hitMultiplier(swing, hit) > 1, dummy: !hit.kind, splash: swing.kind === "splash" });
     addFx(state, "impact", hit.x, hit.y);
-    addFx(state, "decal", hit.x, hit.y);
-    splashAt(state, hit.x, hit.y, 5);
+    if (p.fighter?.id!=="farty" || swing.kind!=="splash") {
+      addFx(state, "decal", hit.x, hit.y);
+      splashAt(state, hit.x, hit.y, 5);
+    }
     if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
     if (!hit.kind) continue; // plain dummies just take the damage
-    const shove = swing.kind === "splash" ? { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
+    const shove = swing.kind === "splash" ? swing.shove || { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
     const reaction = hurtEnemy(hit, p.x, p.y, shove); // enemies stagger (the drink shapes how)
     if (reaction === "counter") state.events.push({type:"duelCounter",id:hit.id});
     if (reaction === "planted") state.events.push({type:"duelResist",id:hit.id});
@@ -114,8 +117,11 @@ export function step(state, intent, dt) {
   if (state.room.eightWayTankard && swing?.kind === "tankard" && !p.attack) noteMeleeRecovery(p,swing,state.tick);
   if (swing && swing.kind === "splash" && swingT === ATTACKS.splash.windup) { // the ring bursts out of Jack
     state.events.push({type:"splash"});
-    splashAt(state, p.x, p.y, 14);
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; addFx(state, "foam", p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, Math.cos(a) * 0.09, Math.sin(a) * 0.09); }
+    if(p.fighter)releaseSmashAttack(p,swing,state.events);
+    else {
+      splashAt(state, p.x, p.y, 14);
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; addFx(state, "foam", p.x + Math.cos(a) * 0.5, p.y + Math.sin(a) * 0.5, Math.cos(a) * 0.09, Math.sin(a) * 0.09); }
+    }
   }
   if (swing && swing.kind === "spill" && swingT === ATTACKS.spill.windup) {
     spawnProjectile(state, swing);

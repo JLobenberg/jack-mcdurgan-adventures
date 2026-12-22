@@ -1,3 +1,4 @@
+import { tuneSmashAttack } from "./smashCombat.js";
 import { meleeFacingHint } from "./tankardSteering.js";
 import { cardinal, octant } from "./movement.js";
 import { ATTACKS, DODGE, tryStartAttack } from "./attacks.js";
@@ -82,6 +83,7 @@ export function stepActions(state, intent) {
     p.attack.radius *= state.room.foamSplashRadiusScale ?? 1;
     if (!practicing) p.loadout.fill -= ATTACKS.splash.cost;
   }
+  if(p.fighter)tuneSmashAttack(p,state.tick);
   const details = kind === "tankard" ? { drink: p.attack.drink } :
     kind === "spill" ? { ranged: true } : { splash: true };
   state.events.push({ type: "swing", ...details });

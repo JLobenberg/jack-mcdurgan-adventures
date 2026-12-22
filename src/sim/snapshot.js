@@ -15,6 +15,7 @@ export function snapshot(state) {
     warden.mode==="chase" && Math.hypot(p.x-warden.x,p.y-warden.y)<=ENEMIES.guardian.sight;
 
   // tickAttack has already advanced its cursor. Show the tick that actually resolved.
+  const timing = p.attack && (p.attack.timing || ATTACKS[p.attack.kind]);
   const attackTick = p.attack ? Math.max(0, p.attack.t - 1) : 0;
   return {
     tick: state.tick,
@@ -62,14 +63,15 @@ export function snapshot(state) {
       // null when not swinging. `t` counts ticks since the swing began; `hitbox` exists only while active.
       attack: p.attack && {
         ...(p.attack.woodenReceiver && {woodenReceiver:true}),
+        ...(p.attack.brew && {brew:p.attack.brew}),
         kind: p.attack.kind, radius:p.attack.radius, reach: p.attack.reach, drink: p.attack.drink,
-        phase: phaseAt(ATTACKS[p.attack.kind], attackTick),
+        phase: phaseAt(timing, attackTick),
         t: attackTick,
-        ...(p.attack.releasedForMovement && attackTick > ATTACKS.spill.windup ? {freeTurn:true} : {}),
-        progress: phaseProgress(ATTACKS[p.attack.kind], attackTick), // 0..1 within the phase, for animation
-        total: attackTotal(ATTACKS[p.attack.kind]),
+        ...(p.attack.releasedForMovement && attackTick > timing.windup ? {freeTurn:true} : {}),
+        progress: phaseProgress(timing, attackTick), // 0..1 within the phase, for animation
+        total: attackTotal(timing),
         facing: { x: p.attack.facing.x, y: p.attack.facing.y },
-        hitbox: hitboxAt(ATTACKS[p.attack.kind], attackTick, p, p.attack.facing, p.attack)
+        hitbox: hitboxAt(timing, attackTick, p, p.attack.facing, p.attack)
       }
     },
     pickups: state.pickups.map((k) => ({ id: k.id, kind: k.kind, x: k.x, y: k.y })),

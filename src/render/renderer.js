@@ -131,6 +131,9 @@ export function createRenderer(canvas, room, opts = {}) {
   // with props and Jack by feet y, and get a contact shadow like Jack.
   const art = opts.companyArt || {};
   const fart = room.cast?.some(c => c.id === "pants") && art["mr-farty-pants-fart"];
+  const pootArt = tilted && room.fighter?.id==="farty" && art["mr-farty-pants-fart"];
+  const poot = pootArt && buildSpriteSheetMesh(pootArt.url,...pootArt.frameSize,pootArt.frameCount,ROWS);
+  if(poot)scene.add(poot.mesh);
   const gas = fart?.effects;
   const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1);
   if (cloud) scene.add(cloud.mesh);
@@ -338,7 +341,10 @@ export function createRenderer(canvas, room, opts = {}) {
   guardBar.fill.material.color.setHex(0x6ab4ff); scene.add(guardBar.group);
   // Foam Splash ring: 6 frames of a flat ring, 64 px = 4 units across (the splash's reach is a radius of 2 units).
   const ringSize = 2*ATTACKS.splash.radius;
-  const ringStrip = createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, ringSize, ringSize, { flat: true });
+  const special=room.fighter;
+  const ringStrip = special
+    ? createEffectStrip("./assets/sprites/smash/"+special.id+"-burst.png",10,ringSize,ringSize,{flat:true,key:false})
+    : createEffectStrip("./assets/sprites/combat/foam-splash-ring-1x.png", 6, ringSize, ringSize, { flat: true });
   const ringQuad = ringStrip.make(); ringQuad.mesh.renderOrder = LAYER.SHADOW - 20; // a flat ground effect: under every standing thing, trees and walls cover it
   ringQuad.mesh.name = "foam-splash-ring";
   scene.add(ringQuad.mesh);
@@ -846,7 +852,10 @@ export function createRenderer(canvas, room, opts = {}) {
       const image = jackWalk?.mesh.material.map.image;
       const useDiagonal = diag !== null && jackWalk?.loaded && image?.width === 120 && image?.height === 256;
       const visibleRow = useDiagonal ? diag : row;
-      tankard.visible = carried && tilted && sprite.loaded && !!held.material.map.image;
+      // The cast can unlock movement before its damage and cloud end.
+      const area=p.attack?.kind==="splash" ? p.attack : null;
+      const releasing=poot?.loaded && area && area.t<24 && !p.defeated;
+      tankard.visible = !releasing && carried && tilted && sprite.loaded && !!held.material.map.image;
       swingArm.visible = tankard.visible && atk?.kind === "tankard";
       arm.visible = tankard.visible && !swingArm.visible;
       fist.scale.setScalar(swingArm.visible ? 5 / 6 : 1);
@@ -878,11 +887,18 @@ export function createRenderer(canvas, room, opts = {}) {
         tankard.scale.x = -grip.side;
       }
       { // Foam Splash: the ring sheet follows the sim's phases: frames 0-1 while bracing, 2-3 (the biggest) while it hurts, 4-5 as it fades
-        const sp = atk && atk.kind === "splash" ? atk : null;
+        const sp = area;
         ringQuad.mesh.visible = !!sp && ringStrip.loaded;
         if (sp) {
           const half = Math.min(1, Math.floor(sp.progress * 2));
-          ringQuad.setFrame(sp.phase === "windup" ? half : sp.phase === "active" ? 2 + half : 4 + half);
+          if(special){
+            // Hold the full silhouette during contact. Poot billows as it travels.
+            const frame=sp.phase==="windup" ? half : sp.phase==="active" ?
+              (special.id==="farty"?2+Math.floor(sp.progress*12)%4:2+Math.floor(sp.progress*4)) :
+              6+Math.min(3,Math.floor(sp.progress*4));
+            ringQuad.setFrame(frame);
+            ringQuad.mesh.material.color.setHex(({Firewater:0xff7641,"Bog mist":0x86dfff,Cure:0x77ff91})[sp.brew] || 0xffffff);
+          }else ringQuad.setFrame(sp.phase === "windup" ? half : sp.phase === "active" ? 2 + half : 4 + half);
           const scale = sp.radius / ATTACKS.splash.radius;
           ringQuad.mesh.scale.set(scale,1,scale);
           ringQuad.mesh.position.set(x, 0.07, y);
@@ -1035,7 +1051,17 @@ export function createRenderer(canvas, room, opts = {}) {
             jackWalk.mesh.material.color.copy(sprite.mesh.material.color);
           }
         }
-        sprite.mesh.visible = sprite.loaded && !useDiagonal;
+        if(poot){
+          poot.mesh.visible=!!releasing;
+          if(releasing){
+            const frame=area.t<6 ? Math.floor(area.t/2) : 3+Math.floor((area.t-6)/6);
+            poot.setFrame(frame,row);
+            poot.mesh.position.copy(sprite.mesh.position);
+            poot.mesh.renderOrder=order;
+            poot.mesh.material.color.copy(sprite.mesh.material.color);
+          }
+        }
+        sprite.mesh.visible = sprite.loaded && !useDiagonal && !releasing;
         player.group.visible = !sprite.loaded && !useDiagonal; // box only until the art has loaded
       }
 

@@ -79,7 +79,7 @@ export function restoreVictories(state, story) {
 export function respawn(state) {
   const { x, y } = state.retryPoint || state.room.playerStart;
   Object.assign(state.player, { x, y, prevX: x, prevY: y, vx: 0, vy: 0, facing: { x: 0, y: 1 }, attack: null,
-    hp: PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
+    hp: state.player.fighter?.hearts ?? PLAYER_MAX_HP, invuln: 0, knockTicks: 0, defeated: false });
   state.targets = buildTargets(state.room);
   // Death is still the same visit. Keep downed ordinary foes down and
   // return survivors to their original posts with their remaining HP.

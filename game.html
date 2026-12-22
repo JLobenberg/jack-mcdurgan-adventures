@@ -490,23 +490,43 @@
     const panel = document.getElementById("area-load");
     const retry = document.getElementById("load-retry");
     retry.onclick = () => location.reload();
-    const loading = setTimeout(() => { panel.hidden = false; }, 550);
-    function offerRetry(message) {
-      panel.querySelector("span").textContent = message;
-      panel.hidden = retry.hidden = false;
-      retry.focus();
+    async function boot(){
+      let loading = setTimeout(() => { panel.hidden = false; }, 550);
+      function offerRetry(message) {
+        panel.querySelector("span").textContent = message;
+        panel.hidden = retry.hidden = false;
+        retry.focus();
+      }
+      let slow = setTimeout(() => offerRetry("Loading is taking longer than usual."), 18000);
+      try {
+        const url = new URL(location.href);
+        if (url.searchParams.get("campaign")==="smash" && url.searchParams.get("newgame")==="1" && !url.searchParams.has("fighter")) {
+          const {chooseFighter}=await import("./src/ui/smashPicker.js");
+          clearTimeout(loading);
+          clearTimeout(slow);
+          panel.hidden=true;
+          const fighter=await chooseFighter();
+          if (!fighter) {
+            if (window.frameElement?.id==="game-frame") window.parent.history.replaceState(null,"",window.parent.location.pathname);
+            location.replace(location.pathname+"?returnToTitle=1");
+            return;
+          }
+          url.searchParams.set("fighter",fighter);
+          history.replaceState(null,"",url);
+          loading=setTimeout(()=>{panel.hidden=false;},550);
+          slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
+        }
+        await import("./src/main.js?v=room-loading");
+        panel.remove();
+      } catch (error) {
+        console.error("Room startup failed", error);
+        offerRetry("Couldn’t load the game area.");
+      } finally {
+        clearTimeout(loading);
+        clearTimeout(slow);
+      }
     }
-    const slow = setTimeout(() => offerRetry("Loading is taking longer than usual."), 18000);
-    try {
-      await import("./src/main.js?v=room-loading");
-      panel.remove();
-    } catch (error) {
-      console.error("Room startup failed", error);
-      offerRetry("Couldn’t load the game area.");
-    } finally {
-      clearTimeout(loading);
-      clearTimeout(slow);
-    }
+    boot();
   </script>
 </body>
 </html>

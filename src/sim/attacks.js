@@ -50,7 +50,7 @@ export const ATTACKS = {
 // Guard points also come back by themselves: after `regenDelay` ticks without absorbing a hit, full in `regenTicks`.
 // While guarding Jack walks at `moveMul` of his speed and can't swing, spill or splash (dodging cancels the guard).
 export function guardCapacity(player) {
-  return GUARD.max + (player.smashGuard || 0) + (player.loadout?.mug === "pewter_stein" ? 1 : 0) + (player.inventory.backpack.some(slot => slot?.itemId === "cellar_apron") ? 1 : 0);
+  return GUARD.max + (player.fighter?.guard || 0) + (player.smashGuard || 0) + (player.loadout?.mug === "pewter_stein" ? 1 : 0) + (player.inventory.backpack.some(slot => slot?.itemId === "cellar_apron") ? 1 : 0);
 }
 
 export const GUARD = { max: 5, raise: 4, arc: 0.3, moveMul: 0.4, regenDelay: 60, regenTicks: 360, breakTicks: 120, restoreFrac: 0.5, pushTicks: 5, pushSpeed: 4, breakGrace: 30 };
@@ -123,7 +123,7 @@ function overlapsReceiver(player, attack, box, target) {
 export function tickAttack(player, targets, walls = []) {
   const a = player.attack;
   if (!a) return [];
-  const def = ATTACKS[a.kind];
+  const def = a.timing || ATTACKS[a.kind];
   const hits = [];
   const box = hitboxAt(def, a.t, player, a.facing, a);
   if (box) {

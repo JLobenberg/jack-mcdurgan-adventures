@@ -11,7 +11,7 @@ const regulars=[
   ["pickle","Dill O’Brine",[
     "I can turn a man into a pickle. The other half of the spell is in my other trousers.",
     "Kissed the Blarney Stone in June. It’s still asking for a glass of water.",
-    "This is a shillelagh, Jack. Stir your tea with the other end."]],
+    "This is a shillelagh, pal. Stir your tea with the other end."]],
   ["cap","Síofra Button",[
     "I put up a fairy ring in the Burren. Two days later there’s a lad charging for parking.",
     "If a mushroom offers you directions, ask a second mushroom. We all share one brain and it’s on holiday.",
@@ -185,7 +185,7 @@ function lowerFloor(seed,depth,guests) {
   return finish();
 }
 
-export function smashRegistry(seed) {
+export function smashRegistry(seed,fighter) {
   const roll=random(seed^0xcebaddad);
   const guests=shuffle(regulars,roll);
   const first=dungeonSmash(seed);
@@ -198,6 +198,16 @@ export function smashRegistry(seed) {
   const stores=first.plan.chambers.filter(c=>c.label==="Stores")[roll(2)];
   patron(first,guests[1],(stores.rect[0]+stores.rect[2])/2+5,(stores.rect[1]+stores.rect[3])/2-4,roll);
   const floors=[first,lowerFloor(seed,2,guests.slice(2,4)),lowerFloor(seed,3,guests.slice(4))];
+  if(fighter) for(const r of floors){
+    r.fighter=fighter;
+    for(const npc of r.npcs){
+      const variants=r.conversations[npc.id].variants;
+      const reply={speaker:fighter.name,text:fighter.replies[npc.id.slice(7)]};
+      // The opening exchange includes the round. Leave repeat visits short.
+      if(variants[0].lines)variants[0].lines.splice(1,0,reply);
+      else variants[0].cycle[0].push(reply);
+    }
+  }
   return Object.fromEntries(floors.map(r=>[r.id,r]));
 }
 
