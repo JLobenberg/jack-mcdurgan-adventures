@@ -2,6 +2,36 @@ import { passageOpen } from "./ledgerCompass.js";
 import { objectBox } from "../sim/interact.js";
 import { rayHitsBox } from "../sim/collision.js";
 
+const lockLines = [
+  noun => `Ah, the ${noun}’s locked. I’ll have a wee nose about.`,
+  noun => `That ${noun}’s locked. Let’s see what’ll shift the fecker.`,
+  noun => `The ${noun}’s locked. I’ll have a gander round for a way in.`,
+  noun => `Locked, is it? Right so. I’ll see can I find what opens this ${noun}.`,
+  noun => `The ${noun}’s locked. That draught got in somehow. I’ll have a look.`
+];
+
+// Travel reloads the game frame. Keep the shuffle in this tab only, outside
+// story flags and saves. A new round can't start with the previous last line.
+export function createLockLines(storage, random = Math.random) {
+  const key = "jack.passage.lockLines";
+  const indices = lockLines.map((_, i) => i);
+  let used = [];
+  try {
+    const saved = JSON.parse(storage?.getItem(key) ?? "null");
+    if (Array.isArray(saved) && saved.every(i => indices.includes(i)) && new Set(saved).size === saved.length)
+      used = saved;
+  } catch { /* Storage may be disabled. Keep cycling in this room. */ }
+  return noun => {
+    const last = used.at(-1);
+    if (used.length === indices.length) used = [];
+    const choices = indices.filter(i => !used.includes(i) && i !== last);
+    const index = choices[Math.floor(random() * choices.length)];
+    used.push(index);
+    try { storage?.setItem(key, JSON.stringify(used)); } catch { /* in-memory fallback */ }
+    return lockLines[index](noun);
+  };
+}
+
 // Only visible travel surfaces. Cracks, false walls, loot and breakables
 // share collision data with gates but are never announced.
 function passages(room) {
@@ -29,13 +59,13 @@ function passages(room) {
   return result;
 }
 
-function remark({gate,exit,item}, room, story, player) {
+function remark({gate,exit,item}, room, story, player, lockLine) {
   if (item) {
-    if (item.door) return "That door’s locked. I’ll have to come back.";
+    if (item.door) return lockLine("door");
     if (item.id === "uw_complete") return "Lift’s dead. I’ll need to get it running.";
     if (item.id === "uw_hoist") return "Hoist won’t budge. There’ll be a way up.";
-    return item.id === "wl_arch" ? "Passage is sealed. I’ll find a way through." :
-      "Gateway’s sealed. I’ll have to come back.";
+    if (item.id === "wl_arch") return "Passage is sealed. I’ll find a way through.";
+    return lockLine("door");
   }
   if (exit?.blocked) {
     if (room.id === "dry_forest" && exit.id === "north") return "Shaft’s shut for good. Freight entrance is east.";
@@ -59,12 +89,13 @@ function remark({gate,exit,item}, room, story, player) {
     }
     if (gate.openWhen === "dev_loop_bolt") return room.id === "dev_loop_entry" ?
       "Lift’s bolted on the far side. I’ll go round." : "Lift’s bolted. I can free it from here.";
-    if (gate.openWhen === "dev_guard_door") return "Door’s locked. I’ll need a key.";
     if (gate.openWhen === "orchard_gate" || gate.openWhen === "lab_cut" || gate.openWhen === "root_return")
       return /far side|orchard side|Settling Chamber/.test(exit?.lockedMessage || "") ?
         "Gate’s bolted on the far side. I’ll go round." : "Gate’s stuck. I can free it from here.";
-    return gate.openWhen ? "That gate’s locked. There’ll be a way through." :
-      "That gate’s barred. No getting through here.";
+    if (!gate.openWhen) return "That gate’s barred. No getting through here.";
+    const door = (room.plan?.doors?.[gate.id] && gate.id !== "sentinel") ||
+      ["dev_guard_door", "lab_lock", "root_key", "root_guardian_key"].includes(gate.openWhen);
+    return lockLine(door ? "door" : "gate");
   }
   if (exit.id === "Down") return "Stairs are barred. There’ll be a way down.";
   if (room.id === "dry_arrival" && !story.get("co_first") && !room.lastRound)
@@ -82,7 +113,7 @@ function locked({gate,exit,item},state,story) {
 
 // Per-room presentation state only. A wider release distance absorbs bumps
 // and controller jitter. Retry after combat only if Jack is still nearby.
-export function passageRemarks(room) {
+export function passageRemarks(room, lockLine = createLockLines()) {
   const entries = passages(room);
   let spoken = null;
   function update(state,story,quiet = false) {
@@ -104,10 +135,13 @@ export function passageRemarks(room) {
           !g.open && g.id !== entry.gate?.id && between(g))) continue;
       }
       spoken = entry;
-      line = remark(entry,room,story,p);
+      line = remark(entry,room,story,p,lockLine);
     }
     return line;
   }
+  // An intentional second try after the line fades can prompt Jack again.
+  // Let the next update check combat, sight and the current lock as usual.
+  update.retry = item => { if (spoken?.item === item) spoken = null; };
   update.active = () => !!spoken;
   return update;
 }

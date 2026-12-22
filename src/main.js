@@ -24,7 +24,7 @@ import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
 import { PROLOGUE_START } from "./data/world/prologue.js";
-import { passageRemarks } from "./story/passageRemarks.js";
+import { createLockLines, passageRemarks } from "./story/passageRemarks.js";
 import { passageOpen } from "./story/ledgerCompass.js";
 import { createObjectiveCompass } from "./ui/objectiveCompass.js";
 import { companyRooms, places } from "./data/company.js";
@@ -464,7 +464,9 @@ function interact(choice, space = false) {
       ], "Dungeon Clear");
       pauseOpen=true;
     }
-    if (message) hud.say(message,room.plan ? 4100 : 2300);
+    if (message && hit.target.id === "wild_threshold") {
+      lockedDoorHint(hit.target, message);
+    } else if (message) hud.say(message,room.plan ? 4100 : 2300);
     if (machinerySfx && previous !== story.version) {
       const rejected=sequence && misses!==story.get(sequence.flag+"_misses");
       const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
@@ -479,7 +481,8 @@ function interact(choice, space = false) {
   }
   if (hit?.target.door) {
     if (!passageOpen(hit.target, story)) {
-      hud.say(story.get("co_publican") ? "Follow Eastern Lane to the cottage first." : "Check the tavern south of here first.", 2700);
+      lockedDoorHint(hit.target, story.get("co_publican") ?
+        "Follow Eastern Lane to the cottage first." : "Check the tavern south of here first.");
       return;
     }
     return goToRoom(hit.target.door);
@@ -680,7 +683,14 @@ function goToRoom(to) {
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
 // only works while that story condition holds. Each zone fires once per visit to it.
 const inside = new Set();
-const passageLine = passageRemarks(room);
+let remarkStorage;
+try { remarkStorage = window.sessionStorage; } catch { /* optional */ }
+const passageLine = passageRemarks(room, createLockLines(remarkStorage));
+function lockedDoorHint(target, hint) {
+  // Keep the specific quest hint available without overwriting Jack mid-line.
+  if (!hud.speaking) passageLine.retry(target);
+  hud.journalNotice(hint, 3000);
+}
 function updatePassageLine() {
   const p = state.player;
   const busy = pausedForUI() || practice || company?.active || p.defeated || p.attack || p.dodge ||
@@ -689,7 +699,7 @@ function updatePassageLine() {
       (e.mode === "chase" && Math.hypot(e.x-p.x,e.y-p.y) < 10)));
   const line = passageLine(state,story,busy || hud.speaking);
   if (busy || !passageLine.active()) hud.dismissRemark();
-  if (line) hud.say("Jack · " + line, 2800, true);
+  if (line) hud.say("Jack · " + line, Math.max(2800, line.length * 55), true);
 }
 let pendingExit = null; // a zone whose dialogue is playing; its `to` / `summary` happens when it ends
 function finishExit(z) {
