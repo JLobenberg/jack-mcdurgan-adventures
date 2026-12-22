@@ -422,6 +422,22 @@ export function stepEnemies(state, dt) {
       p.x = e.x - (od > 1e-6 ? ox / od : -e.facing.x) * min;
       p.y = e.y - (od > 1e-6 ? oy / od : -e.facing.y) * min;
       resolveWorld(p, state.room.bounds, activeColliders(state));
+    } else if (state.room.test5 && od < min) {
+      // Yield only as far as the wall allows. Otherwise separation can put
+      // the enemy inside a wall, where it loses sight and stops updating.
+      const walls = activeColliders(state);
+      const nx = od > 1e-6 ? ox / od : -e.facing.x;
+      const ny = od > 1e-6 ? oy / od : -e.facing.y;
+      e.x = p.x + nx * min;
+      e.y = p.y + ny * min;
+      resolveWorld(e, state.room.bounds, walls);
+      // Recompute the normal after any slide along a wall or into a corner.
+      const dx = e.x - p.x, dy = e.y - p.y, gap = Math.hypot(dx, dy);
+      if (gap < min - 1e-6) {
+        p.x = e.x - (gap > 1e-6 ? dx / gap : nx) * min;
+        p.y = e.y - (gap > 1e-6 ? dy / gap : ny) * min;
+        resolveWorld(p, state.room.bounds, walls);
+      }
     } else if (od < min && od > 1e-6) { e.x = p.x + (ox / od) * min; e.y = p.y + (oy / od) * min; }
     else if (od <= 1e-6 && e.mode === "attack" && e.t === 0 && !def.attack.lob) {
       // Coincident centres have no separation normal. Back off along the tell.

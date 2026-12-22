@@ -154,12 +154,19 @@ export function roundGoal(story,room,pad){
   if(goal.roundStep==="co_brew")goal.text="Bring the jug back to Farty’s cottage on Eastern Lane.";
   if(goal.roundStep==="co_recipe"&&g("co_fields_clear"))goal.text="Search the nest in the Common Fields.";
   if(goal.roundStep==="co_route"&&g("t5_search"))goal.text="Resume the freight search at the Village Office.";
-  if(goal.roundStep==="round_hops"&&!g("round_water"))goal.text="Gather hops and spring water in the Rotten Woods.";
+  if(goal.roundStep==="co_supper"){
+    if(room.id==="dry_tap")goal.text="Present the Hare’s jug to the publican at the bar.";
+    if(room.id==="dry_village")goal.text="Bring the jug to the Dry Tap under the tankard sign.";
+  }
+  if(goal.roundStep==="round_hops"||goal.roundStep==="round_water"){
+    const need=g("round_hops")?"spring water":g("round_water")?"wild hops":"wild hops and spring water";
+    goal.text="Gather "+need+" in the Rotten Woods. Granny’s jug is on the old freight lift to the east.";
+  }
   if(goal.roundStep==="co_manifest"){
     goal.text=g("uw_complete")?"Inspect the delivery on the platform.":g("uw_seal")?"Return to the Great Freight Lift with the Seal.":
       g("uw_regulator")?g("uw_oath")?"Claim the Freight Warden’s Seal.":"Read the dispatch reliefs. Open the Warden’s Vault.":
       g("uw_pressure")?"Get past the Shift Foreman.":g("uw_twin")?"Restore the safe return. Check the pump circuit and freight scales.":
-      g("visited_underworks")?"Inspect the lift socket and the Twin Gate.":"Follow the eastern freight road. Recover Granny’s serving jug.";
+      g("visited_underworks")?"Inspect the lift socket and the Twin Gate.":"Follow the eastern freight road in the Woods. Restore the lift to recover Granny’s jug.";
     goal.local=room.id==="uw_1"&&!g("uw_twin")?(g("uw_hook")?"Twin Gate • Wheel":g("uw_wheel")?"Twin Gate • Hook":"Two marks. Two catches."):
       room.id==="uw_2"&&!g("uw_pressure")?(g("uw_drain")?"Return clear. The pointer won’t hold. Check the east freight scales.":g("uw_feed")?"Turn the drain crank by the wheel.":g("uw_balance")?"Pointer steady. Return still flooded. Trace the west supply.":"Check the pump circuit and freight scales."):undefined;
   }

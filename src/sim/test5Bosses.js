@@ -31,12 +31,12 @@ function command(state,e,p){
   const fraction=e.hp/e.maxHp, phase=fraction>.65?1:fraction>.35?2:3;
   const turn=e.orders=(e.orders??0)+1;
   const live=(state.room.emitters||[]).filter(s=>s.guardian===e.id&&!s.isolated&&(!s.half||fraction<=.5));
-  const west=live.filter(s=>s.off==="uw_west"),east=live.filter(s=>s.off==="uw_east");
-  let bank=turn%2?west:east;
-  if(!bank.length)bank=live;
+  // West, seal, east, seal. Isolating a bank leaves its turn quiet
+  // without accelerating melee or replacing steam with a targeted strike.
+  const bank=live.filter(s=>s.off===(turn%4===1?"uw_west":"uw_east"));
   // Nozzles stay out on the walls. A travelling front only claims
   // its own half, leaving the middle of the vault open on every order.
-  const strike=!live.length || phase===3 || !(turn%2);
+  const strike=phase===3 || !(turn%2);
   // Avoid trapping a player against a wall between three adjacent rows.
   // A seal on the outer lanes gets the row nearest Jack to itself.
   const gap=phase===3 && (p.x<36.5||p.x>43.5);
@@ -58,7 +58,7 @@ function command(state,e,p){
       if(free(state,p,side,0))mark(state,e,{x:p.x+side*2.6,y:p.y},54,24,1.22);
     }
   }
-  state.events.push({type:"wardenWarning",attack:strike?"seal":"banks"});
+  if(strike||bank.length)state.events.push({type:"wardenWarning",attack:strike?"seal":"banks"});
   e.rest=54+24+40;
 }
 

@@ -413,19 +413,20 @@ for(let mask=0;mask<4;mask++)test("Test 5 • Warden banks "+mask+" respect isol
     e.hp=hp;
     test5Pattern(s,e);
     assert.equal(e.rest,118);
-    assert.equal(s.events.filter(v=>v.type==="wardenWarning").length,1);
+    const strike=hp===9;
+    const vent=strike?mask!==3:!(mask&1);
+    assert.equal(s.events.filter(v=>v.type==="wardenWarning").length,Number(strike||vent));
     const steam=s.hazards.filter(h=>h.source.kind==="steam");
-    const strike=hp===9||mask===3;
-    assert.equal(!!steam.length,mask!==3);
+    assert.equal(!!steam.length,vent);
     assert.equal(s.hazards.some(h=>h.bolt),strike);
     assert.ok(steam.every(h=>!(mask&(h.source.off==="uw_west"?1:2))));
     assert.ok(steam.every(h=>Math.abs(h.x-40)>=5));
     if(hp===9&&mask===0)assert.equal(new Set(steam.map(h=>h.source.off)).size,2);
     for(let i=0;i<54;i++)stepHazards(s);
-    assert.equal(p.hp,5);assert.equal(s.events.length,1);
+    assert.equal(p.hp,5);assert.equal(s.events.length,Number(strike||vent));
     for(let i=0;i<24;i++)stepHazards(s);
     assert.equal(p.hp,strike?4:5);
-    assert.equal(s.events.filter(v=>v.type==="wardenSteam").length,mask===3?0:1);
+    assert.equal(s.events.filter(v=>v.type==="wardenSteam").length,Number(vent));
     assert.equal(s.events.filter(v=>v.type==="wardenImpact").length,strike?1:0);
     assert.equal(s.hazards.length,0);
     e.rest=0;e.rootTimer=1;test5Pattern(s,e);
@@ -540,4 +541,93 @@ test("Test 5 • the Echoes journal follows the current floor without volunteeri
   assert.match(game.roundGoal(g,room,false).text,/Custodian/);
   g.apply({wl_echo:true});
   assert.match(game.roundGoal(g,room,false).text,/Return/);
+});
+
+import { activeColliders } from "../src/sim/gates.js";
+import { resolveWorld } from "../src/sim/collision.js";
+
+for(const [where,x,y,mx,my,wallX,wallY] of [
+  ["center",36,6,0,-1,36,3.68],
+  ["west",26,6,-1,0,24.68,6], ["east",46,6,1,0,47.32,6],
+  ["northwest",24.68,7.2,0,-1,24.68,5.68], ["northeast",47.32,7.2,0,-1,47.32,5.68]
+])test("Test 5 • Custodian stays reachable at "+where+" through victory and reload",()=>{
+  const seed=structuredClone(chapters.labyrinth.save);
+  seed.room="wild_depths";
+  Object.assign(seed.player,{x:x-2.5*mx,y:where==="center"?16:y-2.5*my});
+  Object.assign(seed.story.flags,{co_pint:true,co_wake:true,wl_seen_hub:true,wl_song:true,wl_song_step:4});
+  const {s,g}=run(seed);
+  const p=s.player,e=s.enemies.find(v=>v.id==="wl_custodian");
+  if(where!=="center")Object.assign(e,{x,y});
+  const walls=activeColliders(s);
+  assert.ok(s.gates.find(gate=>gate.id==="echoVault").open);
+  function frame(moveX,moveY,attack=false){
+    step(s,{moveX,moveY,attack},1/60);
+    tickMechanisms(s,g);
+    for(const actor of [e,p]){
+      const probe={x:actor.x,y:actor.y,radius:actor.radius};
+      resolveWorld(probe,s.room.bounds,walls);
+      assert.ok(Math.hypot(probe.x-actor.x,probe.y-actor.y)<1e-6,"embedded at tick "+s.tick);
+    }
+    assert.ok(!p.defeated);
+    if(e.hp>0)assert.ok(Math.hypot(e.x-p.x,e.y-p.y)>=e.radius+p.radius-1e-6);
+  }
+  for(let i=0;i<(where==="center"?189:72);i++)frame(mx,my);
+  assert.ok(Math.hypot(e.x-wallX,e.y-wallY)<1e-6);
+  assert.equal(e.hp,10);
+  assert.ok(e.engaged);
+  for(let i=0;i<7;i++)frame(-mx,-my);
+  for(let i=0;i<300&&!g.get("wl_echo");i++){
+    frame(mx,my,i%8===0);
+    if(i===45)assert.ok(e.hp<10);
+  }
+  assert.equal(e.hp,0);
+  assert.ok(g.get("wl_echo"));
+  assert.deepEqual(p.inventory.keyItems,["wl_echo"]);
+  const loaded=run(makeSave(s,g));
+  assert.ok(loaded.has("wl_echo"));
+  assert.deepEqual(loaded.s.player.inventory.keyItems,["wl_echo"]);
+  assert.equal(loaded.s.enemies.find(v=>v.id===e.id).hp,0);
+});
+
+test("Test 5 • shutting a bank subtracts only its steam, never adds seals or accelerates attacks",()=>{
+  for(const hp of [30,18,14,9]){
+    const schedules=[];
+    for(let mask=0;mask<4;mask++){
+      const {s,e}=arena("uw_3","uw_warden",{uw_west:!!(mask&1),uw_east:!!(mask&2)});
+      e.hp=hp;
+      const orders=[];
+      for(let i=0;i<4;i++){
+        test5Pattern(s,e);
+        orders.push(s.hazards.map(h=>[h.source.off||"seal",h.x,h.y,h.delay,h.life]));
+        assert.equal(e.rest,118);
+        assert.equal(e.rootTimer,80);
+        assert.equal(s.events.length,Number(!!s.hazards.length));
+        s.events=[];s.hazards=[];e.rootTimer=1;e.rest=0;
+      }
+      schedules.push(orders);
+      const keep=([off])=>!(off==="uw_west"&&(mask&1))&&!(off==="uw_east"&&(mask&2));
+      assert.deepEqual(orders,schedules[0].map(order=>order.filter(keep)));
+    }
+    assert.ok(schedules[0].flat().some(([off])=>off==="uw_east"));
+    assert.ok(schedules[0].flat().some(([off])=>off==="uw_west"));
+    assert.equal(schedules[3].filter(order=>order.length).length,hp===9?4:2);
+  }
+});
+
+test("Test 5 • journal explains the jug on the Woods route and stays local inside the Dry Tap",()=>{
+  const rooms=game.buildWorld();
+  const g=createStory(chapters.woods.save.story.flags);
+  for(const flags of [{},{round_hops:true},{round_hops:false,round_water:true},{round_hops:true}]){
+    g.apply(flags);
+    const goal=game.roundGoal(g,rooms.dry_forest);
+    assert.match(goal.text,/Woods/);
+    assert.match(goal.text,/jug/);
+    assert.match(goal.text,/lift/);
+  }
+  const supper=createStory(chapters.supper.save.story.flags);
+  const goal=game.roundGoal(supper,rooms.dry_tap);
+  assert.match(goal.text,/publican at the bar/);
+  assert.doesNotMatch(goal.text,/village/i);
+  assert.equal(goal.navigation.room,"dry_tap");
+  assert.match(game.roundGoal(supper,rooms.dry_village).text,/Dry Tap/);
 });
