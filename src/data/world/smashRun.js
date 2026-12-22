@@ -1,3 +1,4 @@
+import {installSmashJob} from "./smashJobs.js";
 import {addSidePuzzle,addCanteen} from "./smashExtras.js";
 import { dungeonSmash } from "./dungeonSmash.js";
 import { freightFloor } from "./freightFloor.js";
@@ -222,6 +223,7 @@ export function smashRegistry(seed,fighter) {
   const stores=first.plan.chambers.filter(c=>c.label==="Stores")[roll(2)];
   patron(first,guests[1],(stores.rect[0]+stores.rect[2])/2+5,(stores.rect[1]+stores.rect[3])/2-4,roll);
   const floors=[first,lowerFloor(seed,2,guests.slice(2,4)),lowerFloor(seed,3,guests.slice(4))];
+  installSmashJob(floors);
   let code=0;
   for(const r of floors){
     const {plan}=r;
@@ -259,7 +261,7 @@ export function smashResults(registry,story,player,seed) {
   const visited=rooms.filter(c=>story.get(c.visit)).length;
   const patrons=regulars.filter(([sprite])=>story.get("patron_"+sprite)).length;
   const detours=["rail_song","cap_song"].filter(k=>story.get(k)).length;
-  return ["The bottomless pint is yours!","Rooms   "+visited+" / "+rooms.length+"    ·    Regulars   "+patrons+" / 6",
+  return [registry.smash_cap.plan.job.message,"Rooms   "+visited+" / "+rooms.length+"    ·    Regulars   "+patrons+" / 6",
     "Detours solved   "+detours+" / 2    ·    Hearts   "+player.hp+" / "+player.maxHp,
     "Dungeon   "+seed];
 }

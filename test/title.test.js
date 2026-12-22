@@ -266,3 +266,24 @@ test("Party is available only with a roster and returns focus to its pause row",
   menu.pick();
   assert.equal(menu.view().screen, "main");
 });
+
+test("Only the Smash and Development root selections describe their destinations",()=>{
+  const m=createTitleMenu({campaigns:[
+    {id:"adventure",label:"Adventure",hasSave:true},
+    {id:"smash",label:"Dungeon Smash"},
+    {id:"test3",label:"Test 3",development:true}
+  ]});
+  for(const [i,label] of m.view().items.entries()){
+    m.select(i);
+    const tip=m.view().tip;
+    if(label==="Dungeon Smash")assert.match(tip,/randomly generated dungeon/);
+    else if(label==="Development"){
+      assert.match(tip,/test campaigns/);
+      m.pick();
+      assert.equal(m.view().tip,undefined);
+      m.pick();
+      assert.equal(m.view().tip,undefined);
+      m.back();m.back();
+    }else assert.equal(tip,undefined);
+  }
+});

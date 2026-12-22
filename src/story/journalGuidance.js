@@ -1,3 +1,4 @@
+import {jobStep} from "../data/world/smashJobs.js";
 // Derive the displayed next step without adding quest flags or changing
 // saves. Notices compare actual content rather than arbitrary story edits.
 export function journalStepKey(goal) {
@@ -28,6 +29,12 @@ export function testJournalGoal({room,story,kind,complete=false,padMode=false}) 
   const task = room.dungeon?.completion && story.get(room.dungeon.completion)
     ? room.completeHint || (kind === "sandbox" ? "Complete. Return to explore or reset from the developer panel." : "Complete. Return to explore or restart from the pause menu.")
     : room.hints?.find(([flag])=>story.get(flag))?.[1] || room.hint;
+  if(room.plan?.job){
+    const j=room.plan.job;
+    const remaining=room.plan.goals?.filter(g=>!story.get(g.flag)).map(g=>g.label);
+    const next=remaining?.length ? "Find "+remaining.join(", ")+". " : "";
+    return {test:true,title:j.title,text:j.brief+" "+jobStep(room,story),task:next+task};
+  }
   if(room.plan?.goals) {
     const missing=room.plan.goals.filter(g=>!story.get(g.flag)).map(g=>g.label);
     const extra=missing.length ? "Still needed · "+missing.join(" · ") : "Gate unlocked · North of the Gate room";

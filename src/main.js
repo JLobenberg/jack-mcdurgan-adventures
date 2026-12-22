@@ -1,3 +1,4 @@
+import {jobStep} from "./data/world/smashJobs.js";
 import { returnDirection, suppressReturn } from "./input/landing.js";
 import { currencyName } from "./data/currency.js";
 import * as lastRound from "./data/lastRound.js";
@@ -377,7 +378,8 @@ let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let celebrated = story.get("dry_done"), rumbleTime = 0;
 let journalStamp = journalStepKey(objective?.(false)), journalVersion = story.version;
 let journalTracked = !!story.get("track_nell"), lastBoutClear = false;
-let testJournalIntro = !!testGoalKind && newGame;
+const enteringSmashFloor = smash && !story.get(room.plan.chambers.find(c=>c.label==="Landing").visit);
+let testJournalIntro = !!testGoalKind && (newGame || enteringSmashFloor);
 
 function updateJournalProgress() {
   const hidden = pausedForUI() || !!practice || !!company?.active || state.player.defeated;
@@ -403,7 +405,11 @@ function updateJournalProgress() {
       hud.journalNotice("Journal updated · " + shortcut, 2600);
     } else if (testJournalIntro) {
       testJournalIntro = false;
-      hud.journalNotice(smash ? "Talk to the regular · Map in Journal " + shortcut : "Journal for the next step · " + shortcut, smash ? 5000 : 2600);
+      if(smash){
+        const job=room.plan.job;
+        const brief=job.index===0 ? job.brief+" " : "";
+        hud.journalNotice(job.title+" · "+brief+jobStep(room,story)+" · Journal "+shortcut,job.index===0?9500:6500);
+      }else hud.journalNotice("Journal for the next step · " + shortcut,2600);
     }
   }
   hud.showJournalNotice(!hidden);
@@ -514,10 +520,9 @@ function interact(choice, space = false) {
     if (smash && device.flag==="cap_done" && previous!==story.version && story.get("cap_done")) {
       saveNow();
       clearActions();
-      pauseMenu.openSummary(smashResults(registry,story,state.player,smashSeed),"Dungeon Clear");
+      pauseMenu.openSummary(smashResults(registry,story,state.player,smashSeed),room.plan.job.title);
       pauseOpen=true;
-    }
-    if (message && hit.target.id === "wild_threshold") {
+    } else if (message && hit.target.id === "wild_threshold") {
       lockedDoorHint(hit.target, message);
     } else if (message) hud.say(message,room.plan ? 4100 : 2300);
     if (machinerySfx && previous !== story.version) {

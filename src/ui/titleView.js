@@ -11,6 +11,20 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
   stage.append(el);
   const menu = el.querySelector(".menu");
   const note = el.querySelector(".note");
+  let pointerSeen=false;
+  if(id==="title"){
+    el.addEventListener("mousemove",e=>{
+      if(pointerSeen && !e.movementX && !e.movementY)return;
+      pointerSeen=true;
+      const tip=menu.querySelector(".title-tip");
+      if(tip)tip.hidden=!tip.parentElement.contains(e.target);
+    });
+    el.addEventListener("mouseleave",()=>{
+      pointerSeen=false;
+      const tip=menu.querySelector(".title-tip");
+      if(tip)tip.hidden=true;
+    });
+  }
   // A smooth scroll emits many events. Sound only the start of the gesture.
   let lastScroll = -Infinity;
   note.addEventListener("scroll", () => {
@@ -107,9 +121,16 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         const label = document.createElement("span");
         label.textContent = text;
         row.append(icon, label);
+        if(id==="title" && view.screen==="main" && view.tip && i===view.selected){
+          const tip=document.createElement("aside");
+          tip.className="title-tip";
+          tip.setAttribute("role","tooltip");
+          tip.textContent=view.tip;
+          row.append(tip);
+        }
         row.addEventListener("click", () => onPick(i));
         // The mouse moves the highlight too, but only on real mouse movement (a redraw under a resting pointer must not steal the keyboard's selection).
-        row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY) onHover(i); });
+        row.addEventListener("mousemove", (e) => { if (e.movementX || e.movementY || (id==="title" && view.screen==="main" && !pointerSeen)) onHover(i); });
         return row;
       }));
       if (view.scrollItems) {

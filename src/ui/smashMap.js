@@ -31,6 +31,7 @@ export function smashMap(story,{room,player,gates}){
   for(const h of room.emitters.filter(known))if(!story.get(h.off))details.push(icon(h,"#ff6752",1));
   for(const c of plan.carts.filter(known))if(!story.get(c.off))details.push(`<path d="M${c.x} ${c.y}H${c.end}" stroke="#ff6752" stroke-width="1"/>`);
   for(const o of plan.fixtures.filter(known)){
+    if(o.kind==="contract" && !story.get(o.flag))details.push(icon(o,"#ffef69",2.3));
     if(o.kind==="point" && story.get("rail_song"))continue;
     if(["chest","pot"].includes(o.kind) && !story.get(o.flag))details.push(icon(o,"#ffbd39"));
     if(["lever","key","glowcap","point","toadstool","crank","hook","wheel","bell","cask"].includes(o.kind) && o.deviceId && !story.get(o.flag))details.push(icon(o,"#9cffd0"));
@@ -53,7 +54,7 @@ export function smashMap(story,{room,player,gates}){
       <text font-size="9">${room.name}</text>
       <text y="13">${seen.length} / ${plan.chambers.length} explored</text>
       <text y="26" fill="#fff">${current?current.type+" · "+current.label:"Passage"}</text>
-      ${["You","Unopened loot","Switch or key","Live trap","Regular"].map((s,i)=>`<circle cx="2" cy="${42+i*14}" r="2.5" fill="${["white","#ffbd39","#9cffd0","#ff6752","#e7aaff"][i]}"/><text x="10" y="${44+i*14}">${s}</text>`).join("")}
+      ${["You","Unopened loot","Switch or key","Live trap","Regular","Objective"].map((s,i)=>`<circle cx="2" cy="${40+i*12}" r="2.5" fill="${["white","#ffbd39","#9cffd0","#ff6752","#e7aaff","#ffef69"][i]}"/><text x="10" y="${42+i*12}">${s}</text>`).join("")}
       <text y="118">Deaths　${Number(story.get("smash_deaths"))}</text>
     </g></svg>`;
 }

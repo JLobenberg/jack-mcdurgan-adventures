@@ -18,6 +18,9 @@ export async function paintMasonry(ctx,plan,kit) {
   await Promise.all([...tiles,atlas].map(decodeFloorImage));
   const decor=plan.smashTheme && image("./assets/sprites/smash/"+plan.smashTheme+".png");
   if(decor) await decodeFloorImage(decor);
+  const inlays=plan.job && image("./assets/sprites/smash/inlays.png");
+  if(inlays)await decodeFloorImage(inlays);
+  const trim=plan.job && ["ransom","bell","well","yeast"].indexOf(plan.job.id);
   const {rows}=plan;
   const grid={w:rows[0].length,h:rows.length,cells:rows};
   const corners=[[3,1,-1,"ne"],[6,1,1,"se"],[12,-1,1,"sw"],[9,-1,-1,"nw"]];
@@ -35,7 +38,15 @@ export async function paintMasonry(ctx,plan,kit) {
           ctx.drawImage(atlas,(seed%4)*16,16*(band??3),16,16,x*16,y*16,16,16);
           ctx.fillStyle="#15152755";ctx.fillRect(x*16,y*16,16,16);
         } else ctx.drawImage(tiles[seed%3],x*16,y*16);
-        if(border && seed%4===1) {
+        if(inlays && border && !chamber.secret){
+          const [l,t,r,b]=chamber.rect;
+          const across=y===t+1 || y===b-2, along=x===l+1 || x===r-2;
+          if(x>l && y>t && x<r-1 && y<b-1){
+            ctx.globalAlpha=.52;
+            ctx.drawImage(inlays,16*(across&&along?2:across?0:1),16*trim,16,16,x*16,y*16,16,16);
+            ctx.globalAlpha=1;
+          }
+        }else if(border && seed%4===1) {
           ctx.fillStyle="#a88458";ctx.fillRect(x*16+7,y*16+7,2,2);
         }
         if(row[x-1]==="#" || row[x+1]==="#" || rows[y-1]?.[x]==="#"){
@@ -67,6 +78,7 @@ export async function paintMasonry(ctx,plan,kit) {
   if(decor) for(const {rect:[l,t,r,b]} of plan.chambers) {
     // Room corners stay outside approach lanes and the cart tracks.
     for(const [x,y] of [[l+1,b-3],[r-3,t+1],[l+1,t+1]]){
+      if(plan.job && x===r-3)continue;
       if(rows[y][x]!=="." )continue;
       const glow=ctx.createRadialGradient(x*16+16,y*16+16,2,x*16+16,y*16+16,48);
       glow.addColorStop(0,plan.smashTheme==="grove"?"#68ffe98a":"#ff99008a");
@@ -131,6 +143,7 @@ export function freightLayer(room,ctx,kit) {
   }
   if(plan.discoveryOnly)for(const id of ["prize","teeth","chime","sidings","fairy-caps","fittings","spore-bed"])
     art[id]=image("./assets/sprites/smash/"+id+".png");
+  if(plan.job)art.contract=image("./assets/sprites/smash/job-"+plan.job.id+".png");
   function strip(id,index,w,h,x,y){
     if(art[id]?.naturalWidth)ctx.drawImage(art[id],index*w,0,w,h,x,y,w,h);
   }
@@ -278,6 +291,16 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(k==="desk" || k==="bridge") continue;
+      if(k==="pennant"){
+        strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
+        continue;
+      }
+      if(k==="contract"){
+        const pose=on?3:[0,1,2,1][Math.floor(frame/3)%4];
+        strip("contract",plan.job.index*4+pose,32,40,x-16,y-31);
+        if(!on)label("Job",x,y-34);
+        continue;
+      }
       if(k==="pot"){
         const idx=on?5:f[plan.arena.flag]?1+Math.floor(frame/2)%4:0;
         strip("prize",idx,32,32,x-16,y-24);

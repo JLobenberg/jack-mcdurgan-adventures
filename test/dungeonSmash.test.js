@@ -214,7 +214,7 @@ test("34 distinct chambers, six rotating visitors and one first round per run",(
   assert.equal(hosts.size,6);
 });
 
-test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in either order",()=>{
+test("Foundry and Glowcap objectives, detours, gates and prizes are reachable in either order",()=>{
   for(let seed=0;seed<100;seed++){
     const registry=smashRegistry(seed), story=createStory(smashCampaign.initial);
     for(const r of [registry.smash_rail,registry.smash_cap]){
@@ -252,6 +252,11 @@ test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in e
         assert.equal(story.get("rail_track"),15);
         assert.ok(story.get(siding.flag));
       }
+      const job=r.plan.job;
+      if(job.gate==="rail_clear"){
+        for(const id of r.plan.arena.guards)s.enemies.find(e=>e.id===id).hp=0;
+        tick();
+      }else if(job.gate && job.gate!=="rail_song")use(job.gate);
       const goals=r.plan.goals.slice();
       if(seed%2)goals.reverse();
       for(const g of goals){
@@ -266,6 +271,11 @@ test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in e
       assert.ok(!story.get(done));
       s.enemies.find(e=>e.id===r.bossReward.id).hp=0;
       tick();
+      if(job.index===1){
+        use(done);
+        assert.ok(!story.get(done));
+        use(job.flag);
+      }
       use(done);
       assert.ok(story.get(done));
     }
@@ -406,4 +416,35 @@ test("Fittings spend only earned coins, persist across floors and cannot be doub
     assert.ok(story.get("smash_hops"));
     assert.equal(!!story.get("smash_oak"),prefix==="cap");
   }
+});
+
+test("Layouts choose four repeatable jobs with reachable first tasks and sealed rewards",()=>{
+  const jobs=new Set();
+  for(let seed=0;seed<150;seed++){
+    const world=smashRegistry(seed),room=world.smash,job=room.plan.job;
+    jobs.add(job.id);
+    assert.deepEqual(smashRegistry(seed).smash.plan.job,job);
+    assert.deepEqual(Object.values(world).map(r=>r.plan.job.id),[job.id,job.id,job.id]);
+    const state=createState(room),story=createStory(smashCampaign.initial);
+    installMechanisms(state,story);
+    const find=id=>state.interactables.find(t=>t.id===id);
+    const target=find(job.flag), prize=find("smash_done");
+    assert.ok(walkable(state)(target.x,target.y+1),seed+" "+job.title);
+    story.apply({smash_win:true});
+    useDevice(state,story,prize);
+    assert.ok(!story.get("smash_done"));
+    if(job.gate){
+      useDevice(state,story,target);
+      assert.ok(!story.get(job.flag));
+      useDevice(state,story,find(job.gate));
+    }
+    useDevice(state,story,target);
+    assert.ok(story.get(job.flag));
+    useDevice(state,story,prize);
+    assert.ok(story.get("smash_done"));
+    const restored=createState(room);
+    installMechanisms(restored,story);
+    assert.ok(!restored.interactables.some(t=>t.id===job.flag));
+  }
+  assert.deepEqual([...jobs].sort(),["bell","ransom","well","yeast"]);
 });
