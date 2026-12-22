@@ -135,7 +135,11 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
           tip.setAttribute("role","tooltip");
           tip.textContent=view.tip;
           // The first title row is preselected before the player moves the pointer.
-          tip.hidden = firstDraw && view.screen === "main";
+          if (firstDraw && view.screen === "main") {
+            tip.hidden = true;
+            // The row can appear under a stationary cursor without a mousemove.
+            row.addEventListener("mouseenter", () => { tip.hidden = false; });
+          }
           row.append(tip);
         }
         row.addEventListener("click", () => onPick(i));
