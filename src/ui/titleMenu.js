@@ -15,6 +15,12 @@ const DEV_GROUPS = [
   { id: "combat", label: "Combat", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
   { id: "systems", label: "Quest & Systems", launches: ["taste"] }
 ];
+const REVISION_NOTES = {
+  test: "Rotten Woods · Brewery of Doom",
+  test2: "Wild Labyrinth · Companions",
+  test3: "The Last Round · Tasting Vault",
+  test4: "Reworked story · Chapter select"
+};
 const BACK = { id: "back", label: "Back" };
 const SMALL = "The Adventures of";
 const FOOTER = "Up / Down  Navigate   \u2022   Enter  Select";
@@ -30,7 +36,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
   const byId = (id) => campaigns.find((c) => c.id === id);
   const campaignItem = c => ({ id: "campaign", label: c.label, campaign: c.id });
   const tools = new Map(campaigns.filter(c => c.development).map(c => [c.id, campaignItem(c)]));
-  if (tools.has("test4")) tools.set("test4", { id: "test4-chapters", label: "Test Campaign 4" });
+  if (tools.has("test4")) tools.set("test4", { ...tools.get("test4"), id: "test4-chapters" });
   const chapterRows = test4Chapters.filter(c => /^[a-z0-9][a-z0-9_-]*$/.test(c.id) && typeof c.label === "string" && c.label.trim()).map(c => ({id:"test4-chapter", chapter:c.id,label:c.label}));
   if (tools.has("test3")) tools.set("taste", { id: "taste", label: "Tasting Vault · Practice" });
   const folders = DEV_GROUPS.map(({ id, label, launches }) => ({
@@ -108,6 +114,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
         : screen === "campaign" ? { layout: "center", small: SMALL, big: label, heading: "", lines: [] }
         : { layout: "center", small: SMALL, big: "Jack McDurgan", heading: `Start over? Your saved progress in ${label} will be erased.`, lines: [] };
       const rows=items(), current=rows[selected];
+      if (screen === "test-campaigns") base.summaries = rows.map(row => REVISION_NOTES[row.campaign] || "");
       const tip=screen!=="main" ? null :
         current.id==="campaign" && current.campaign==="smash" ? "Choose a fighter and brave a randomly generated dungeon to rescue brewers or recover lost treasures." :
         current.id==="development" ? "Try test campaigns, explore dungeons and experiment with game mechanics." : null;

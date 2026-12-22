@@ -104,6 +104,21 @@ const groups = {
   "Quest & Systems": ["taste"]
 };
 
+test("numbered campaign summaries stay with their rows and out of chapter selection", async () => {
+  const { CAMPAIGNS } = await import("../src/data/campaigns.js");
+  const menu = createTitleMenu({ campaigns: CAMPAIGNS });
+  pickLabel(menu, "Development");
+  pickLabel(menu, "Test Campaigns");
+  const { items, summaries } = menu.view();
+  assert.deepEqual(items, [1, 2, 3, 4].map(n => "Test Campaign " + n).concat("Back"));
+  [/Brewery/, /Labyrinth/, /Tasting Vault/, /Chapter/].forEach((pattern, i) => assert.match(summaries[i], pattern));
+  assert.equal(summaries[4], "");
+  menu.pick(3);
+  assert.equal(menu.view().summaries, undefined);
+  menu.back();
+  assert.equal(menu.view().selected, 3);
+});
+
 test("every Development launch has one category and its original action", async () => {
   const { CAMPAIGNS } = await import("../src/data/campaigns.js");
   const { listSaves } = await import("../src/save/save.js");

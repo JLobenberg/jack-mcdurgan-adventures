@@ -121,6 +121,12 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         const label = document.createElement("span");
         label.textContent = text;
         row.append(icon, label);
+        if (view.summaries?.[i]) {
+          const summary = document.createElement("small");
+          summary.textContent = view.summaries[i];
+          row.classList.add("campaign-revision");
+          row.append(summary);
+        }
         if(id==="title" && view.screen==="main" && view.tip && i===view.selected){
           const tip=document.createElement("aside");
           tip.className="title-tip";

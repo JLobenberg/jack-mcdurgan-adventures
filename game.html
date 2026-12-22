@@ -423,6 +423,16 @@
       box-sizing: border-box; border: 1px solid #b88f55; border-image: none; background: #11261ef6; padding: 5px 8px;
     }
     #stage #title.dungeon-menu .opt { min-height: 36px; white-space: normal; font-size: max(13px, 1em); }
+    @media (aspect-ratio > 4/3) {
+      #stage.tavern-ui #title.dungeon-menu:not(.left):has(.campaign-revision) { padding-right: 42vw; }
+    }
+    #stage #title.dungeon-menu .campaign-revision {
+      display: grid; grid-template-columns: auto 1fr; height: auto; align-content: center;
+      line-height: 1.2; padding: .22em 0; box-sizing: border-box;
+    }
+    #stage #title .campaign-revision i { grid-row: span 2; }
+    #stage #title .campaign-revision small { font-size: max(11px, .8em); color: #c0d2bf; }
+    #stage #title .campaign-revision.sel small { color: inherit; }
     @media (max-width: 700px) {
       #stage #title.dungeon-menu { padding: 5px 0; }
       #stage #title.dungeon-menu .menu { max-height: 74dvh; }
