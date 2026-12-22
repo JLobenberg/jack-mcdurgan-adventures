@@ -100,7 +100,9 @@ function rejectChapter() {
 }
 const shortcut = params.has("chapter") || params.has("chapterRun");
 const loadChapters = async () => (await import("./data/test4Chapters.js")).chapters;
-const chapterRun = shortcut ? resolveChapter(params, await loadChapters()) : null;
+const fifth = params.get("campaign") === "test5";
+const loadFifth = async () => (await import("./data/test5/chapters.js")).chapters;
+const chapterRun = !shortcut ? null : fifth ? resolveChapter(params, await loadFifth(), "test5") : resolveChapter(params, await loadChapters());
 if (shortcut && !chapterRun?.sessionOnly) await rejectChapter();
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
@@ -120,7 +122,7 @@ const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
-const devStory = ["test2", "test3", "test4"].includes(campaign.id);
+const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
@@ -137,9 +139,9 @@ const permanent = newGame ? null : saves?.read();
 const session = chapterRun ? createSession(chapterRun.sessionId, chapterRun.run) :
   createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const route = adventure ? saves.route : campaign.id === "test4" ? EXPANDED_ROUND :
+const route = adventure ? saves.route : fifth || campaign.id === "test4" ? EXPANDED_ROUND :
   campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
-const rivals = route === EXPANDED_ROUND ? await import("./data/test4.js") :
+const rivals = fifth ? await import("./data/test5/index.js") : route === EXPANDED_ROUND ? await import("./data/test4.js") :
   campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
@@ -208,6 +210,7 @@ const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
 const renderer = createRenderer(canvas, room, {
+  createWorldDetails:fifth ? rivals.createWorldDetails : null,
   createLetterProps: room.returnToSender ? (await import("./render/returnToSenderVisual.js")).createLetterProps : null,
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,
   jackEightWay: room.eightWayTankard && (!fighter || fighter.id==="jack") ? "./assets/sprites/jack-eight-way.png" : null
@@ -229,10 +232,10 @@ const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-
   poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
 let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
-const wardenSfx = smash && room.enemies.some(e=>e.boss==="warden")
+const wardenSfx = (smash || fifth) && room.enemies.some(e=>e.boss==="warden")
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
-const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav"}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
+const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
@@ -281,7 +284,7 @@ const collisionLegend = document.getElementById("combat-collision-legend");
 if (canShowCombatOutlines) collisionLegend.dataset.mode = shootTest ? "shoot" : "hit";
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
-const portraitFor = speaker => skin["--portrait-img"] && portraits.get(speaker);
+const portraitFor = speaker => skin["--portrait-img"] && portraits.get(fifth && speaker==="Jake McBurp" && state.t5Burping ? "Jake McBurp · burp" : speaker);
 let measure = null, paginateText = null, nameWidth = 0;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -345,15 +348,15 @@ if (fighter) {
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
-const spoken = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
+const spoken = round && !fifth && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
 let stationVersion;
 function refreshStations() {
-  if (!room.returnToSender || stationVersion === story.version) return;
+  if ((!room.returnToSender && !fifth) || stationVersion === story.version) return;
   rivals.syncReturnToSenderStations(state, story);
   stationVersion = story.version;
 }
 refreshStations();
-const dialogue = room.returnToSender ? rivals.wrapReturnToSenderDialogue(spoken, story, {
+const dialogue = !fifth && room.returnToSender ? rivals.wrapReturnToSenderDialogue(spoken, story, {
   commit() {
     const save = makeSave(state, story);
     if (!save) return false;
@@ -383,14 +386,19 @@ const storyGoal = pilot ? () => pilotGoal(quests, story) :
   originalStory ? () => dryObjective(story, room.id) :
     testGoalKind ? (mode = padMode) => testJournalGoal({room,story,kind:testGoalKind,
       complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
-const objective = updatedGameplay && (storyRun || pilot) && storyGoal ? mode => questSelection(storyGoal(mode), story) : storyGoal;
+const guidedGoal = mode => {
+  const goal=storyGoal(mode);
+  if(fifth)goal.puzzleHelp=rivals.puzzleHelp(room,story.get,state.player);
+  return goal;
+};
+const objective = updatedGameplay && (storyRun || pilot) && storyGoal ? mode => questSelection(guidedGoal(mode), story) : storyGoal;
 if (storyRun && started) recordVisit(story, room.id);
 // Test 4 shares the expanded world. Only named Adventure slots opt into this UI.
-const quietAdventure = adventure && route === EXPANDED_ROUND;
+const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
 const journalScope = !updatedGameplay ? null : adventure ? "adventure." + saves.id :
-  chapterRun ? "test4.chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
+  chapterRun ? campaign.id + ".chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
   storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed());
 let practice = null, skipHeld = null;
@@ -512,7 +520,12 @@ const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pan
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
   createRoamingView(stageEl,state,story,puffSheet,music,portraits);
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
-const company = stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
+const company = fifth ? rivals.createPerformance({
+  state,story,conversations,dialogue,stage,music,
+  commit:()=>session.writeArrival(makeSave(state,story),saves),
+  notify:(text,ms)=>hud.say(text,ms),
+  draw:rivals.createInserts(stageEl,state,story)
+}) : stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
   stage, director:round?.director, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
 function releaseNpcFacing() {
@@ -530,7 +543,7 @@ function interact(choice, space = false) {
   if (dialogue.isOpen) {
     if (!dialogueInput.confirm(dialogue.choosing, choice !== undefined)) return;
     const firstRound = smash && !story.get("smash_round");
-    const r = choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
+    const r = fifth ? company.advance(choice) : choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
     if (r === "closed") {
       dialogueInput.closed(space);
@@ -548,6 +561,16 @@ function interact(choice, space = false) {
   if (company && journal.open) return;
   if (company?.active) return;
   const hit = findInteractable(state);
+  if (fifth && hit) {
+    const scene = rivals.stationScene(hit.target,story);
+    if (scene) {
+      if (!rivals.safe(state)) return hud.say("Wait until it’s safe.",1200);
+      if (scene==="ride") return goToRoom(room.freightRide);
+      company.begin(scene);
+      return;
+    }
+    if (hit.target.id==="uw_complete" && !rivals.safe(state)) return;
+  }
   if (hit?.target.device) {
     const device = hit.target.device;
     if (device.market) {
@@ -575,6 +598,12 @@ function interact(choice, space = false) {
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
     const message = useDevice(state,story,hit.target);
+    if (fifth && (device.flag==="uw_hook"||device.flag==="uw_wheel") && previous!==story.version)
+      company.signal(device.flag);
+    if (fifth && device.flag==="uw_complete" && story.get("uw_complete")) {
+      company.begin("lift");
+      return;
+    }
     if (smash && device.flag==="cap_done" && previous!==story.version && story.get("cap_done")) {
       saveNow();
       clearActions();
@@ -617,9 +646,9 @@ function promptFor(hit) {
   if (target?.device?.item && story.get(target.device.flag))
     return target.device.flag.startsWith("wl_") ? "Seal recovered" : "Chest opened";
   if (!target?.dialogue && !target?.device) return null;
-  const action = hit.kind === "npc"
+  const action = (fifth && rivals.talkPrompt(target,story)) || (hit.kind === "npc"
     ? rivals?.talkPrompt?.(target, story) ?? "talk to " + target.name
-    : target.prompt || "inspect";
+    : target.prompt || "inspect");
   return `${talkKey()}: ${action}`;
 }
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
@@ -644,6 +673,7 @@ const PICKUP_TEXT = { hops: "+1 hops", water: "+1 water", forgotten_pint: "A for
 function syncMug() {
   let hitHeard = false;
   const events = state.events.splice(0);
+  if (fifth && events.some(e=>e.type==="t5Charge")) machinerySfx?.play("pressure");
   if (wardenSfx && events.length) {
     const cue = wardenCue(events);
     if (cue) wardenSfx.play(cue);
@@ -795,6 +825,7 @@ function goToRoom(to) {
   const nextStory = createStory();
   nextStory.load(story.toJSON());
   if (to.set) nextStory.apply(to.set);
+  if (fifth && to.room==="dry_tap") nextStory.apply({t5_visit:{add:1}});
   if (storyRun) recordVisit(nextStory, to.room);
   const enemies = checkpointBattle(state,nextStory,destination);
   const save = makeTransitionSave(state, nextStory, to);
@@ -842,7 +873,7 @@ function checkZones() {
   for (const z of room.exits || []) {
     if (!inZone(state.player, z)) { inside.delete(z.id); continue; }
     if (inside.has(z.id) || dialogue.isOpen || pendingExit || leaving || state.player.defeated) continue;
-    if (!passageOpen(z,story)) continue;
+    if (!passageOpen(z,story) || (fifth && !rivals.safe(state))) continue;
     if (z.dialogue) {
       if (!dialogue.open(z.dialogue)) continue;
       inside.add(z.id);
@@ -877,9 +908,10 @@ function toggleOption(action) {
   else if (action === "vibration" && rumble.toggle()) rumble.play("hurt");
 }
 const chapterFixtures = started ? {} : await loadChapters();
+const fifthFixtures = started ? {} : await loadFifth();
 const mainMenu = createTitleMenu({
   campaigns: chapterRun ? [] : listSaves(CAMPAIGNS), slotCampaign: "adventure", getOptions,
-  test4Chapters: verifiedChapterList(chapterFixtures)
+  test4Chapters: verifiedChapterList(chapterFixtures), test5Chapters: verifiedChapterList(fifthFixtures)
 });
 let titleMenu = mainMenu;
 const titleView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "title", onPick: (i) => { sfx.play("menuselect"); titleAction(titleMenu.pick(i)); }, onHover: (i) => { if (titleMenu.view().selected !== i) { titleMenu.select(i); sfx.play("menumove"); } } });
@@ -893,9 +925,10 @@ if (blockedContinue && params.has("skiptitle")) {
 }
 function titleAction(action) {
   if (leaving) return;
-  if (action?.startsWith("chapter:test4:")) {
+  if (action?.startsWith("chapter:")) {
+    const [,target,id] = action.split(":");
     const run = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
-    const url = chapterLaunchUrl(location.pathname, chapterFixtures, action.split(":")[2], run);
+    const url = chapterLaunchUrl(location.pathname, target === "test5" ? fifthFixtures : chapterFixtures, id, run, target);
     if (url) { sfx.play("campaignstart"); leave(url, true); }
     return;
   }
@@ -1282,7 +1315,7 @@ function checkSmashTips(){
   }
 }
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
-const pausedForUI = () => !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
+const pausedForUI = () => (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {
   shoot.cancel();
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
@@ -1350,6 +1383,11 @@ window.addEventListener("keydown", (e) => {
     if (invInput(e.code)) e.preventDefault();
     return;
   }
+  if (fifth && company.active && e.code==="Escape") {
+    if (company.cancel()) dialogueInput.closed();
+    e.preventDefault();return;
+  }
+  if (fifth && company.active && !dialogue.isOpen) return;
   if (round && e.code === "Escape" && dialogue.isOpen && !company?.active) {
     e.preventDefault();
     dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
@@ -1413,9 +1451,14 @@ function padPress(b) {
   }
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
   if (market) { market.input(b === "pack" ? "Escape" : code); return; }
-  if (journal.open) { journal.input(b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
+  if (journal.open) { journal.input(fifth && b==="x"?"KeyH":b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
   if (!started && titleView.editName(b)) return;
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
+  if (fifth && company.active && b==="b") {
+    if(company.cancel()) dialogueInput.closed();
+    return;
+  }
+  if (fifth && company.active && !dialogue.isOpen) return;
   if (b === "pack") {
     if (invOpen) closeInventory();
     else if (!company?.active) openInventory();
@@ -1714,14 +1757,14 @@ function frame(now) {
   if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   setHidden(collisionLegend, !snap.showCombatOutlines);
-  if (room.plan) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
+  if (room.plan || fifth) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
-  const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
+  const partyVisible = !(fifth && company.scene==="register") && started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);
   if (wallet) {
     setHidden(wallet, !partyVisible);

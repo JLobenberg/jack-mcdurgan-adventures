@@ -2,6 +2,7 @@
 // built from the same windup / active / recovery phases as Jack's swing, so the windup is
 // a fair, readable telegraph and damage only happens in the active ticks.
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
+import { test5Pattern } from "./test5Bosses.js";
 import { cardinal } from "./movement.js";
 import { insideRect } from "./freight.js";
 import { resolveWorld, rayHitsBox } from "./collision.js";
@@ -86,6 +87,7 @@ export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.committed && {committed:true}),
       ...(spec.targetZones && {targetZones:spec.targetZones}),
       ...(spec.zone && { zone:spec.zone, sight:spec.sight, requires:spec.requires, boss:spec.boss }),
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
@@ -238,11 +240,12 @@ function approach(state, e, def, dx, dy, dist, dt) {
       e.t = 0;
       e.hitPlayer = false;
       e.facing = facing;
-      if (smashWarden(state, e)) state.events.push({type:"wardenWarning", attack:"melee"});
+      if (smashWarden(state, e) || (state.room.test5 && e.boss==="warden")) state.events.push({type:"wardenWarning", attack:"melee"});
+      if (e.committed) state.events.push({type:"t5Charge"});
       if (e.duel) {
         e.duelOpening = false;
         e.duelEvade = false;
-        e.duelCommit = !!e.duelInterrupted;
+        e.duelCommit = !!(e.committed || e.duelInterrupted);
         if (e.duelCommit) state.events.push({type:"duelBrace", id:e.id});
       }
       return;
@@ -309,7 +312,9 @@ export function stepEnemies(state, dt) {
       continue;
     }
     // The Guardian marks Jack's last position more often below half health.
-    if (e.kind === "guardian" && engaged && dist <= def.sight) {
+    if (state.room.test5 && e.kind==="guardian" && engaged && dist<=def.sight) {
+      test5Pattern(state,e);
+    } else if (e.kind === "guardian" && engaged && dist <= def.sight) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
       if (e.rootTimer <= 0) {
         e.rootTimer = e.hp <= e.maxHp / 2 ? 85 : 135;
@@ -354,7 +359,7 @@ export function stepEnemies(state, dt) {
         e.duelEvade = beforeX * e.facing.x + beforeY * e.facing.y > 0 &&
           inLane(e.facing, beforeX, beforeY, a.radius) && Math.hypot(beforeX, beforeY) <= 2.2;
       }
-      if (e.t === a.windup && smashWarden(state, e)) state.events.push({type:"wardenImpact", attack:"melee"});
+      if (e.t === a.windup && (smashWarden(state, e) || (state.room.test5 && e.boss==="warden"))) state.events.push({type:"wardenImpact", attack:"melee"});
       if (e.duel && e.duelCommit && e.t === a.windup) state.events.push({type:"duelStrike",id:e.id});
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
       if (a.lunge && phase === "active") {
@@ -366,7 +371,7 @@ export function stepEnemies(state, dt) {
             addHazard(state,e.x+side*2*e.facing.y,e.y+side*2*e.facing.x,{delay:42,life:28,r:1.3,damage:1});
             state.hazards.at(-1).source={kind:"steam",guardian:e.id};
           }
-          if(dist>1) { e.duelOpening=true; e.t=a.windup+a.active-1; }
+          if(dist>1 || (e.committed && !e.hitPlayer)) { e.duelOpening=true; e.t=a.windup+a.active-1; }
         }
       }
       if (!a.lob && phase === "active" && !e.hitPlayer && !p.defeated) {

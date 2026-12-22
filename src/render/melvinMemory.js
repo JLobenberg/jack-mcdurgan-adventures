@@ -14,13 +14,13 @@ export const memoryEnd = owEnd + 2.2;
 
 // Run speech, sound and movement on the same clock. A slow frame can
 // cross the impact once without leaving the caption up over the barrel.
-export function memoryBeat(t, last) {
-  const text = t < impact ? lastPint.map((line, i) => {
+export function memoryBeat(t, last, fifth=false) {
+  const text = t < impact ? (fifth?[lastPint[0],"I’ve never been so happy in all my li—"]:lastPint).map((line, i) => {
     // Hold the complete toast for two seconds before the next sentence.
     const start = i ? 6.15 : 1.9;
     const finish = i ? impact - 0.18 : 4.15;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
-  }).join("\n").trim() : t >= owStart && t < owEnd ? "Oww." : "";
+  }).join("\n").trim() : !fifth && t >= owStart && t < owEnd ? "Oww." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },

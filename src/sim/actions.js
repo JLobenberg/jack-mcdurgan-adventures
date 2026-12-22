@@ -70,7 +70,7 @@ export function stepActions(state, intent) {
   const vessel = mugDef(p.loadout.mug);
   const power = kind === "spill" ? vessel.blastPower ?? vessel.damage : vessel.damage;
   const mods = kind === "tankard" ? swingMods(p.loadout) :
-    { damage: power * ATTACKS[kind].damageMul };
+    { damage: power * (state.room.damageScale?.[kind] ?? ATTACKS[kind].damageMul) };
   if (!tryStartAttack(p, kind, mods)) return;
   if (kind === "spill") {
     Object.assign(p.attack,blastTuning(state.room,vessel));

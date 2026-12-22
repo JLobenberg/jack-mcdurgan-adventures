@@ -88,7 +88,7 @@ export function tickMechanisms(state, story) {
     if (!p.lit && (p.requires==="block" ? state.blocks.some(on) : on(state.player))) {
       p.lit = true;
       story.apply({[p.flag]:true});
-      state.events.push({type:"mechanism",message:"Plate latched"});
+      state.events.push({type:"mechanism",message:state.room.test5 && p.flag==="uw_plate"?"The partition opens.":state.room.test5 && p.flag==="wl_weight"?"The plate sinks. A bar lifts.":"Plate latched"});
     }
   }
   for (const rule of state.room.rules || []) {
@@ -101,6 +101,11 @@ export function tickMechanisms(state, story) {
     if (i.revealWhen && story.get(i.revealWhen) && !(i.hideWhen && story.get(i.hideWhen)) && !state.interactables.includes(i)) state.interactables.push(i);
   }
   for (const source of state.room.emitters || []) {
+    if(state.room.test5 && source.guardian==="uw_warden"){
+      source.isolated=!!story.get(source.off);
+      if(source.isolated)state.hazards=state.hazards.filter(h=>h.source?.off!==source.off);
+      continue;
+    }
     if(source.half) {
       const boss=state.enemies.find(e=>e.id===source.guardian);
       if(!boss || boss.hp>boss.maxHp/2) continue;

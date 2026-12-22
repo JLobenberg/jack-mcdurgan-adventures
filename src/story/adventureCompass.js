@@ -30,6 +30,11 @@ function destination(room, story, goal, cue, here) {
     return local(flag, label + " · " + Number(get(flag + "_step")) + "/" + order.length);
   };
   const side = goal.questPicker?.active;
+  if (room.test5 && !side) {
+    if(room.id==="dry_fields" && nav?.id==="co_recipe" && get("co_fields_clear"))return local("nest","Search the nest");
+    if(room.id==="uw_1" && get("uw_complete")&&!get("co_manifest"))return local("jug",get("t5_examined")?"Unfold the slip":"Inspect the jug");
+    if(room.id==="dry_forest" && nav?.id==="co_manifest"&&!get("t5_package_declined"))return local("offer","Eastern freight road");
+  }
   if (side) {
     const stage = cue.key;
     if (room.id === "uw_1" && ["tc3_bitter_docket","tc3_bitter_cask"].includes(nav.id))

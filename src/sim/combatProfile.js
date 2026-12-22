@@ -5,10 +5,15 @@ export const BATTLE = Object.freeze({
   foamSplashRadiusScale:1.2, brewhandReceiverPad:.125
 });
 
+const LAST_ROUND_TRIAL = Object.freeze({
+  ...BATTLE, foamSplashRadiusScale:1.35,
+  damageScale:Object.freeze({spill:.90,splash:.80})
+});
+
 export function roomForCombatProfile(room) {
-  const {brewhandReceiverPad,...mechanics}=BATTLE;
+  const {brewhandReceiverPad,...mechanics}=room.test5 ? LAST_ROUND_TRIAL : BATTLE;
   const enemy = e => e.kind === "brewhand" && !e.practiceTarget
-    ? {...e,duel:true,tankardReceiverPad:brewhandReceiverPad}
+    ? {...e,duel:true,...(room.test5 && e.boss==="foreman"?{committed:true}:{}),tankardReceiverPad:brewhandReceiverPad}
     : {...e};
   return {
     ...room,

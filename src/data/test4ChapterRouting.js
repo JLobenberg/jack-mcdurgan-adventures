@@ -11,17 +11,19 @@ export function verifiedChapterList(fixtures){
     Number.isFinite(f.save.player?.x)&&Number.isFinite(f.save.player?.y))
     .map(([id,f])=>({id,label:f.label}));
 }
-export function chapterLaunchUrl(path,fixtures,id,run){
+export function chapterLaunchUrl(path,fixtures,id,run,campaign="test4"){
+  if(!["test4","test5"].includes(campaign)) return null;
   if(!verifiedChapterList(fixtures).some(f=>f.id===id)||!validRun(run)) return null;
-  const q=new URLSearchParams({campaign:"test4",chapter:id,chapterRun:run,skiptitle:"1"});
+  const q=new URLSearchParams({campaign,chapter:id,chapterRun:run,skiptitle:"1"});
   return path+"?"+q.toString();
 }
-export function resolveChapter(params,fixtures){
-  if(params.get("campaign")!=="test4"||!params.has("chapter")) return null;
+export function resolveChapter(params,fixtures,campaign="test4"){
+  if(!["test4","test5"].includes(campaign)) return null;
+  if(params.get("campaign")!==campaign||!params.has("chapter")) return null;
   const id=params.get("chapter"), run=params.get("chapterRun");
   if(["campaign","chapter","chapterRun","skiptitle"].some(k=>params.getAll(k).length!==1) ||
      params.get("skiptitle")!=="1" || !validRun(run)||!verifiedChapterList(fixtures).some(f=>f.id===id)) return {invalid:true};
-  return {id,run,sessionOnly:true,sessionId:"test4.chapter."+id+"."+run,
+  return {id,run,sessionOnly:true,sessionId:campaign+".chapter."+id+"."+run,
     // No 'newgame' flag is needed or applied to any save store.
     seed:structuredClone(fixtures[id].save)};
 }

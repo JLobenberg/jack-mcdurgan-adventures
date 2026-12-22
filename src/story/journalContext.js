@@ -46,6 +46,7 @@ export function journalContext(goal, room, {get}, side) {
         if (get("round_missing")) return "Melvin remembers blue stitches and his washing flying north. It’s a start.";
         return "Melvin is still looking for his underwear. He takes the matter very seriously.";
       case "cask":
+        if(room?.test5 && get("round_tasting")&&!get("round_exposed"))return "";
         if (side.done) return "Jack earned his place in the Bottomless Cask by tasting water. He hopes it won’t become a habit.";
         if (get("round_exposed")) return "The seller promised refunds. Jack’s years of professional training have paid off.";
         if (!get("round_tasting")) return "The publican needs a discerning palate. Jack considers himself exceptionally qualified.";
@@ -62,6 +63,7 @@ export function journalContext(goal, room, {get}, side) {
     if (get("uw_complete")) return "The Great Freight Lift is running again. Jack hopes the jug was worth the trouble.";
     if (get("uw_seal")) return "The Warden’s seal is theirs. At last they can bring the Great Freight Lift back to life.";
     if (get("uw_regulator")) return "The Foreman’s key opens the way down. The old works go deeper than Jack had hoped.";
+    if(room?.test5 && get("uw_twin"))return "Both weights dropped. The Twin Gate is open.";
     if (get("uw_twin")) return "The counterweights have risen, but the freight lift is still silent. The trouble lies deeper.";
     if (room?.id === "uw_1" || get("visited_uw_1"))
       return "The brewery took deliveries through these halls. Restoring the lift is Jack’s best chance of finding the jug.";

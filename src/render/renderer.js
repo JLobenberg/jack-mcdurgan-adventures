@@ -43,6 +43,7 @@ export function createRenderer(canvas, room, opts = {}) {
 
   const scene = new THREE.Scene();
   const drawLetterProps = opts.createLetterProps?.({ THREE, scene, sortOrder, room, document });
+  const drawWorldDetails = opts.createWorldDetails?.({ THREE, scene, sortOrder, room, document });
   scene.background = new THREE.Color(0x1c2b1c);
 
   // Simple fixed lighting so the greybox box faces (fallbacks, raw obstacles) read as 3D.
@@ -638,6 +639,7 @@ export function createRenderer(canvas, room, opts = {}) {
       if (ambient) ambient.update(frameDt);
       drawFreight?.(snap);
       drawLetterProps?.(snap);
+      drawWorldDetails?.(snap);
       drawCombatOutlines(snap);
       const pose = snap.company || {};
       const p = pose.facing ? { ...snap.player, facing: pose.facing } : snap.player;

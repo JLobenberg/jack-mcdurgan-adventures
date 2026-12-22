@@ -25,7 +25,7 @@ export function stepHazards(state) {
       continue;
     }
     h.t += 1;
-    if (h.t === h.delay + 1 && guardian && !guardian.disabled && !p.defeated && smashWarden(state, guardian)) {
+    if (h.t === h.delay + 1 && guardian && !guardian.disabled && !p.defeated && (smashWarden(state, guardian) || (state.room.test5 && guardian.boss==="warden"))) {
       if (h.source.kind === "seal" && h.bolt && !sealHeard) {
         state.events.push({type:"wardenImpact", attack:"seal"});
         sealHeard = true;

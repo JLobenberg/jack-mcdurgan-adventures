@@ -57,6 +57,7 @@ export function stepParty(state, dt) {
     let target,
       best = 5;
     for (const e of state.enemies) {
+      if (state.room.test5 && e.duelOpening) continue;
       const d = distance(c, e);
       if (e.hp > 1 && canTargetEnemy(e, p) && d < best && distance(e, p) < 5 && visible(c, e, boxes)) {
         target = e;

@@ -37,6 +37,13 @@ export function createJournal(
   if (mapState?.room.plan?.rootV2) tabs.push("town","world");
   if (mapState?.room.worldSite?.floors.includes(mapState.room.id)) tabs.push("world");
   const labels = { otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  let hintLevel=0;
+  function requestHint(){
+    if(tab!=="quests"||!objective?.()?.puzzleHelp)return;
+    hintLevel=(hintLevel+1)%3;
+    render();
+    el.scrollTop=0;
+  }
   let tab = "quests",
     filter = null,
     selected = 0;
@@ -132,6 +139,7 @@ export function createJournal(
     try { storage?.setItem(preference, next); } catch { /* Optional preference. */ }
     if(otherFloor && (next==="floor" || next==="otherFloor") && story.get("wl_survey") && !story.get("wl_map_read"))
       story.apply({wl_map_read:true});
+    hintLevel=0;
     tab = next;
     filter = subset;
     selected = 0;
@@ -185,7 +193,8 @@ export function createJournal(
   panel.onclick = (e) => {
     const data = e.target.closest("button")?.dataset;
     if (!data) return;
-    if (data.close !== undefined) close();
+    if (data.hint !== undefined) requestHint();
+    else if (data.close !== undefined) close();
     else if (data.track !== undefined) selectQuest(0);
     else if (data.quest !== undefined) selectQuest(0, Number(data.quest));
     else if (data.tab) show(data.tab);
@@ -235,7 +244,9 @@ export function createJournal(
           return prose ? `<p class="context">${prose}</p>` : "";
         };
         const note = q => `<div class="q${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}<span>${q.text}</span></div>`;
-        el.innerHTML = `${track}<h3>${buttons ? "Quest journal" : heading}</h3>${buttons}
+        const help=goal.puzzleHelp;
+        const hint=help?`<div class="q"><button data-hint>${device()==="pad"?"X · ":device()==="keys"?"H · ":""}${["Hint","Show solution","Hide"][hintLevel]} · ${help[0]}</button>${hintLevel?`<span>${help[hintLevel]}</span>`:""}</div>`:"";
+        el.innerHTML = `${hint}${track}<h3>${buttons ? "Quest journal" : heading}</h3>${buttons}
           ${active ? note(active) : ""}
           <div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}${onlyMain ? " · Active" : ""}</b>${context()}
           <span>${why ? task : text}</span>
@@ -292,6 +303,7 @@ export function createJournal(
         const area = panel.classList.contains("quest-log") ? el : panel.querySelector("article") || panel;
         area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;
       }
+      else if (code==="KeyH" && tab==="quests" && objective?.()?.puzzleHelp) requestHint();
       else if (code === "KeyH" || (filter && code === "Enter")) show("library");
       else if (code === "ArrowRight" || code === "ArrowLeft") {
         const delta = code === "ArrowRight" ? 1 : -1;

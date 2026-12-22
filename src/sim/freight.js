@@ -48,6 +48,8 @@ export function moveCargo(state,story,b) {
     return "Step clear of the landing.";
   placeCargo(state,story,b,n);
   const sum=weigh(state,story);
+  if(state.room.test5)return sum===scale.goal?"The scales lock level. Freight passage open.":
+    sum+" of "+scale.goal+" measures. "+(sum>scale.goal?"Overloaded. Unload at the lever.":"Pointer short.");
   return sum===scale.goal ? "Freight balanced. The eastern lock rises." :
     sum+" of "+scale.goal+(sum>scale.goal?" · Overloaded!":" · Too light");
 }
@@ -68,7 +70,13 @@ export function freightAction(state,story,a) {
     story.apply({[a.perk]:true,schnitzel_coin:{add:-8}});
     return a.message;
   }
-  if(a.control==="torch" || a.control==="resetFire") return changeFlame(state.room.plan,story,a);
+  if(a.control==="torch" || a.control==="resetFire") {
+    const text=changeFlame(state.room.plan,story,a);
+    if(!state.room.test5 || story.get("wl_lit"))return text;
+    if(a.control==="resetFire")return "North and south burn again.";
+    const lit=["north","east","south","west"].filter(dir=>story.get("wl_fire_"+dir));
+    return lit.length?"Burning: "+lit.join(", "):"All four dark.";
+  }
   if(a.control==="resetRail") {
     const b=a.rail ? state.blocks.find(block=>block.id===a.rail) : state.blocks[0];
     if(b.n===b.steps) return "The pressure plate is latched.";

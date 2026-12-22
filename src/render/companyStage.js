@@ -168,6 +168,14 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   function sound(id) {
     if (id === "thump") return impactSound.play(id);
     if (music.muted || !audio) return;
+    if (id==="belch" || id==="burp") {
+      const duration=id==="burp"?.2:1.08, t=audio.currentTime;
+      const voice=audio.createOscillator(), level=audio.createGain();
+      voice.type="sawtooth";
+      for(let i=0;i<15;i++)voice.frequency.setValueAtTime(99+Math.sin(i*4)*11-3*i,t+duration*i/15);
+      level.gain.setValueAtTime(.04,t);level.gain.exponentialRampToValueAtTime(.0001,t+duration);
+      voice.connect(level).connect(audio.destination);voice.start(t);voice.stop(t+duration);return;
+    }
     const tones = {
       echo: [110, 165, 220],
       vessel:[196,392], flame:[247,494], stone:[294,588], resonance:[392,784],
@@ -204,7 +212,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
     memory(t) {
       const melvin = this.visual.actors.find(c => c.id === "melvin");
       if (!melvin || !recall) return true;
-      const beat = memoryBeat(t, lastMemoryTime);
+      const beat = memoryBeat(t, lastMemoryTime, state.room.test5);
       lastMemoryTime = t;
       this.visual.memory = beat;
       const amount = recall(t, beat);

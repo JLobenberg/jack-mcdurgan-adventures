@@ -97,7 +97,7 @@ function pickLabel(menu, label) {
 }
 
 const groups = {
-  "Test Campaigns": ["test", "test2", "test3", "test4"],
+  "Test Campaigns": ["test", "test2", "test3", "test4", "test5"],
   Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
@@ -110,9 +110,9 @@ test("numbered campaign summaries stay with their rows and out of chapter select
   pickLabel(menu, "Development");
   pickLabel(menu, "Test Campaigns");
   const { items, summaries } = menu.view();
-  assert.deepEqual(items, [1, 2, 3, 4].map(n => "Test Campaign " + n).concat("Back"));
-  [/Brewery/, /Labyrinth/, /Tasting Vault/, /Chapter/].forEach((pattern, i) => assert.match(summaries[i], pattern));
-  assert.equal(summaries[4], "");
+  assert.deepEqual(items, [1, 2, 3, 4, 5].map(n => "Test Campaign " + n).concat("Back"));
+  [/Brewery/, /Labyrinth/, /Tasting Vault/, /Chapter/, /Freight/].forEach((pattern, i) => assert.match(summaries[i], pattern));
+  assert.equal(summaries[5], "");
   menu.pick(3);
   assert.equal(menu.view().summaries, undefined);
   menu.back();
@@ -139,7 +139,7 @@ test("every Development launch has one category and its original action", async 
     assert.deepEqual(v.items, [...labels, "Back"]);
     ids.forEach((id, row) => {
       let action = menu.pick(row);
-      if (id === "test4") {
+      if (id === "test4" || id === "test5") {
         assert.equal(action,null);
         action = pickLabel(menu,"Play Full Campaign");
         menu.back();
@@ -172,19 +172,19 @@ test("saved tests retain Continue, protected reset and focus while temporary lau
       if (id === "taste") return assert.equal(menu.pick(row), "taste");
       if (CAMPAIGNS.find(c => c.id === id).sessionOnly) return assert.equal(menu.pick(row), "new:" + id);
       menu.pick(row);
-      if (id === "test4") pickLabel(menu,"Play Full Campaign");
+      if (id === "test4" || id === "test5") pickLabel(menu,"Play Full Campaign");
       assert.equal(menu.pick(), "continue:" + id);
       menu.back();
-      if (id === "test4") menu.back();
+      if (id === "test4" || id === "test5") menu.back();
       assert.equal(menu.view().selected, row);
       menu.pick();
-      if (id === "test4") pickLabel(menu,"Play Full Campaign");
+      if (id === "test4" || id === "test5") pickLabel(menu,"Play Full Campaign");
       pickLabel(menu, "New Game");
       assert.equal(menu.view().selected, 0);
       assert.equal(menu.view().items[0], "Keep my progress");
       assert.equal(menu.pick(1), "erase:" + id);
       menu.back();
-      if (id === "test4") menu.back();
+      if (id === "test4" || id === "test5") menu.back();
       assert.equal(menu.view().big, folder);
       assert.equal(menu.view().selected, row);
     });
