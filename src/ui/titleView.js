@@ -77,6 +77,7 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
       const key = JSON.stringify(view);
       el.classList.add("show");
       if (key === last) return;
+      const firstDraw = !last;
       last = key;
       if (view.nameInput !== undefined && input.hidden) {
         input.hidden = false;
@@ -133,6 +134,8 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
           tip.className="title-tip";
           tip.setAttribute("role","tooltip");
           tip.textContent=view.tip;
+          // The first title row is preselected before the player moves the pointer.
+          tip.hidden = firstDraw && view.screen === "main";
           row.append(tip);
         }
         row.addEventListener("click", () => onPick(i));

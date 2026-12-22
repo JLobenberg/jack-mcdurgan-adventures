@@ -116,6 +116,7 @@ export function createTitleMenu({ campaigns = [{ id: "test", label: "Test Campai
       const rows=items(), current=rows[selected];
       if (screen === "test-campaigns") base.summaries = rows.map(row => REVISION_NOTES[row.campaign] || "");
       const tip = screen !== "main" ? current.tip :
+        current.id === "campaign" && current.campaign === "adventure" ? "Help Jack find a pint in Schnitzelfritz Valley, where the dead walk and the taps run dry." :
         current.id==="campaign" && current.campaign==="smash" ? "Choose a fighter and brave a randomly generated dungeon to rescue brewers or recover lost treasures." :
         current.id==="development" ? "Try test campaigns, explore dungeons and experiment with game mechanics." : null;
       return { screen, ...base, ...(tip && {tip}), items: rows.map((x) => x.label), selected };
