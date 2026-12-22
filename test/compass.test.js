@@ -204,48 +204,120 @@ test("Adventure keeps its full compass label between objective updates", () => {
 import { smashRegistry } from "../src/data/world/smashRun.js";
 import { smashTarget, createSmashRoute } from "../src/story/smashCompass.js";
 
-test("Smash compass follows each job, gate, boss and exit without marking discoveries",()=>{
+import { createState } from "../src/sim/state.js";
+import { activeColliders } from "../src/sim/gates.js";
+import { resolveCircleAabb } from "../src/sim/collision.js";
+
+test("Smash guides to job rooms, bosses and exits through walkable passages across all jobs",()=>{
   const jobs=new Set();
   for(let seed=1;seed<=32;seed++){
-    const story=createStory();
+    // Optional puzzles are tested separately below.
+    const story=createStory({cap_song:true});
     for(const room of Object.values(smashRegistry(seed))){
       const {job,goals}=room.plan, start=room.playerStart;
       jobs.add(job.id);
-      const route=createSmashRoute(room,story);
-      function check(label){
+      if(room.plan.siding && job.gate!=="rail_song")story.apply({rail_song:true});
+      const state=createState(room), route=createSmashRoute(state,story);
+      function check(stage){
         const before=story.version;
         const goal=smashTarget(room,story,start);
-        assert.ok(goal?.label,seed+" "+room.id+" "+job.id+" "+label);
-        if(label)assert.equal(goal.label,label);
+        assert.equal(goal.stage,stage);
+        const boxes=activeColliders(state);
         let p=start;
-        for(let n=0;n<100;n++){
-          p=route(p);
-          if(!p.search)assert.equal(p.label,goal.label);
+        for(let n=0;n<150;n++){
+          const next=route(p);
+          assert.equal(next.stage,stage);
+          assert.equal(next.label,goal.label);
+          if(next.search)break;
+          const steps=Math.ceil(2*Math.hypot(next.x-p.x,next.y-p.y));
+          for(let i=1;i<=steps;i++){
+            const q={x:p.x+(next.x-p.x)*i/steps,y:p.y+(next.y-p.y)*i/steps};
+            assert.ok(!boxes.some(b=>resolveCircleAabb(q,state.player.radius,b)),seed+" "+room.id+" "+stage+" "+JSON.stringify(q));
+          }
+          p=next;
           if(p.x===goal.x && p.y===goal.y)break;
-          assert.equal(room.plan.rows[Math.floor(p.y)][Math.floor(p.x)],".");
         }
-        assert.equal(p.x,goal.x);
-        assert.equal(p.y,goal.y);
-        const here=route(goal);
-        if(label==="Stairs down")assert.ok(!here.search);
-        else assert.ok(here.search && here.label,seed+" "+room.id+" "+goal.label);
+        if(stage==="exit"){
+          assert.equal(p.x,goal.x);
+          assert.equal(p.y,goal.y);
+        }else{
+          assert.ok(smashTarget(room,story,p).search,seed+" "+room.id+" "+stage);
+          assert.ok(route(p).search);
+        }
         assert.equal(story.version,before);
       }
-      if(!job.index){check(room.npcs[0].name);story.apply({smash_round:true});}
-      if(job.gate){check();story.apply({[job.gate]:true});}
-      if(job.index<2){check();story.apply({[job.flag]:true});}
-      for(const g of goals || [{flag:"uw_hook",label:"Hook"},{flag:"uw_wheel",label:"Wheel"}]){
-        check(g.label);story.apply({[g.flag]:true});
+      if(!job.index){check("host");story.apply({smash_round:true});}
+      if(job.gate){check("job");story.apply({[job.gate]:true});}
+      if(job.index<2){check("job");story.apply({[job.flag]:true});}
+      for(const g of goals || [{flag:"uw_hook"},{flag:"uw_wheel"}]){
+        check("gate");
+        assert.equal(route(start).x,undefined);
+        story.apply({[g.flag]:true});
       }
-      check(room.bossReward.name||"Warden");
+      const gate=state.gates.find(g=>g.id==="oath" || g.id==="twin");
+      assert.ok(route(start).search,"no arrow through a closed boss gate");
+      gate.open=true;
+      check("boss");
       story.apply({[room.bossReward.flag]:true});
-      check(job.index===2?"Finish the job":"North chest");
+      check("reward");
       story.apply({[room.dungeon.completion]:true});
-      if(job.index<2)check("Stairs down");
+      if(job.index<2)check("exit");
       else assert.ok(!route(start));
     }
   }
   assert.equal(jobs.size,4);
+});
+
+test("Smash leaves optional puzzles alone, then resumes the same route on departure or completion",()=>{
+  const rooms=smashRegistry(320);
+  for(const [r,label,flag] of [[rooms.smash,"Reserve","smash_plate"],[rooms.smash_rail,"Siding","rail_song"],[rooms.smash_cap,"Fairy Ring","cap_song"]]){
+    const story=createStory({smash_round:true,smash_crack:true});
+    const state=createState(r), route=createSmashRoute(state,story);
+    if(r===rooms.smash_cap){
+      story.apply({cap_key0:true,cap_key1:true,cap_key2:true});
+      state.gates.find(g=>g.id==="oath").open=true;
+    }
+    const [l,t,a,b]=r.plan.chambers.find(c=>c.label===label).rect;
+    const inside={x:(a+l)/2,y:(t+b)/2};
+    for(const g of state.gates)if(story.get(g.openWhen))g.open=true;
+    const before=route(r.playerStart);
+    assert.ok(!before.search);
+    assert.ok(route(inside).search);
+    assert.equal(route(inside).label,before.label);
+    assert.ok(!route(r.playerStart).search);
+    assert.ok(route(inside).search);
+    story.apply({[flag]:true});
+    assert.ok(!route(inside).search,r.id);
+  }
+});
+
+test("Smash stays compact across puzzle steps, progress counts and incidental writes",()=>{
+  const room=smashRegistry(5).smash_rail;
+  const stage=compassStage(), story=createStory(), state=createState(room);
+  const compass=createObjectiveCompass(stage,null,room,story,null,state,createSmashRoute(state,story));
+  const root=stage.children[0], [needle,label]=root.children;
+  const at=room.interactables.find(i=>i.id==="rail_score");
+  compass.draw(room.playerStart,false,0);
+  compass.draw(room.playerStart,false,4000);
+  assert.ok(root.classList.compact);
+  compass.draw(at,false,4100);
+  assert.ok(needle.classList.local && root.classList.compact);
+  assert.equal(label.textContent,"Align the tracks");
+  story.apply({rail_track:2,schnitzel_coin:8});
+  compass.draw(at,false,4200);
+  assert.ok(root.classList.compact);
+  story.apply({rail_song:true});
+  compass.draw(at,false,4300);
+  assert.ok(needle.classList.local && root.classList.compact);
+  assert.equal(label.textContent,"Recover the bell");
+  story.apply({job_1:true});
+  compass.draw(at,false,4400);
+  assert.ok(!root.classList.compact);
+  compass.draw(at,false,8400);
+  story.apply({rail_key1:true});
+  compass.draw(at,false,8500);
+  assert.ok(root.classList.compact && needle.classList.local);
+  assert.equal(label.textContent,"Release the brakes · 1/2");
 });
 
 test("Test 4 shows four visible seconds per update and keeps steering while compact", () => {
@@ -298,7 +370,7 @@ test("Test 4 shows four visible seconds per update and keeps steering while comp
 
 test("Smash restores five visible seconds after each Journal close, even on a new objective",()=>{
   const stage=compassStage(), story=createStory(), room=smashRegistry(320).smash;
-  const compass=createObjectiveCompass(stage,null,room,story,null,null,createSmashRoute(room,story));
+  const compass=createObjectiveCompass(stage,null,room,story,null,null,createSmashRoute(createState(room),story));
   const root=stage.children[0], draw=(ms,hidden=false)=>compass.draw(room.playerStart,hidden,ms);
   draw(0);draw(4000);
   assert.ok(root.classList.compact);
@@ -327,7 +399,7 @@ test("Smash slides from the old needle center and settles on a new job or resize
   const stage = compassStage(), story = createStory(), room = smashRegistry(320).smash;
   const media = Object.assign(new EventTarget(), { matches: false });
   const win = stage.ownerDocument.defaultView = Object.assign(new EventTarget(), { matchMedia: () => media });
-  const compass = createObjectiveCompass(stage, null, room, story, null, null, createSmashRoute(room, story));
+  const compass = createObjectiveCompass(stage, null, room, story, null, null, createSmashRoute(createState(room), story));
   const root = stage.children[0], needle = root.children[0];
   needle.getBoundingClientRect = () => root.parentElement === stage
     ? { left: 240, top: 10, width: 30, height: 30 }

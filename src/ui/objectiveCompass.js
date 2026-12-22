@@ -81,7 +81,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         const picker = goal?.questPicker;
         const active = picker?.active && picker.choices.find(q => q.trackingId === picker.active);
         // A new bend in a corridor should rotate the needle without reopening the label.
-        const next = route && cue ? JSON.stringify([cue.label, !!cue.search]) : picker && cue ? JSON.stringify([cue.key, cue.label, cue.room, cue.x, cue.y,
+        const next = route && cue ? cue.stage : picker && cue ? JSON.stringify([cue.key, cue.label, cue.room, cue.x, cue.y,
           active ? active.text : goal.text, active ? active.stage : goal.local]) : null;
         if (next !== updateKey) {
           updateKey = next;
@@ -90,7 +90,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
           root.classList.toggle("collapsible", !!next);
         }
         if (!cue) root.removeAttribute("aria-label");
-        label.textContent = cue?.label || "";
+        if (label.textContent !== (cue?.label || "")) label.textContent = cue?.label || "";
       }
       const hidden = !enabled || !cue || !!obscured || !!player.defeated;
       if (root.hidden !== hidden) root.hidden = hidden;
@@ -112,7 +112,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       const point = waypoint ? waypoint(player) : cue;
       const local = !point || cue.search || (player.x === point.x && player.y === point.y);
       needle.classList.toggle("local", local);
-      let description = "Search this area";
+      let description = route ? "No bearing" : "Search this area";
       if (!local) {
         const angle = Math.atan2(point.y - player.y, point.x - player.x);
         needle.style.transform = "rotate(" + angle + "rad)";

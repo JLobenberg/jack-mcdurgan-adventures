@@ -318,3 +318,23 @@
 #stage:has(#lesson.brief:not([hidden])) #hint:not(:empty) {
   top: 72%;
 }
+/* Keep the Smash needle beside the coins. The caption takes no space
+   from the wallet row, even when the objective wraps. */
+#upper-hud #ledger-compass.smash-route.compact:not([hidden]) {
+  position: relative;
+  inset: auto;
+}
+#ledger-compass.smash-route.compact span {
+  display: block;
+  position: absolute;
+  top: max(50%, 1.12em);
+  right: calc(100% + .45em);
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: min(10em, 27vw);
+  font-size: clamp(12px, calc(5.5 * var(--unit)), 21px);
+  line-height: 1.12;
+  text-align: right;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000;
+}
