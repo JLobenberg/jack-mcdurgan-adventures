@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
-import { passageRemarks } from "../src/story/passageRemarks.js";
+import { createLockLines, passageRemarks } from "../src/story/passageRemarks.js";
 import { buildGates, setGateOpen } from "../src/sim/gates.js";
 import { useDevice } from "../src/sim/mechanisms.js";
 import { companyRooms } from "../src/data/company.js";
@@ -113,4 +113,66 @@ test("flooded crossings, concealed seams and permanent grates remain distinct",(
   const grate = at(round.wild_halls,"stoneGrille");
   assert.match(grate.read(),/grate/);
   assert.equal(grate.read(),null);
+});
+
+test("Jack shuffles all five lock lines across room reloads without a boundary repeat",()=>{
+  const data = new Map();
+  const storage = {getItem:k=>data.get(k), setItem:(k,v)=>data.set(k,v)};
+  // Always take the last remaining choice. Resetting the order blindly
+  // would repeat a line at a boundary with a change in the random draw.
+  const lines = Array.from({length:20}, (_,i) =>
+    createLockLines(storage, () => Math.floor(i/5)%2 ? 0 : .999)("door"));
+  const first = new Set(lines.slice(0,5));
+  assert.equal(first.size,5);
+  for (const line of first) assert.match(line,/door/i);
+  for (let i=5;i<lines.length;i+=5) {
+    assert.deepEqual(new Set(lines.slice(i,i+5)),first);
+    assert.notEqual(lines[i],lines[i-1]);
+  }
+  assert.notEqual(createLockLines(null,()=>0)("door"), createLockLines(null,()=>.999)("door"));
+});
+
+test("blocked storage still cycles in memory and malformed history is ignored",()=>{
+  for (const getItem of [()=>{throw Error()},()=>"[0,0,0,1]",()=>"invalid",()=>"[99]"]) {
+    const draw = createLockLines({getItem,setItem(){throw Error()}},()=>0);
+    assert.equal(new Set(Array.from({length:5},()=>draw("door"))).size,5);
+  }
+});
+
+test("a locked office can be tried again without spending lines while busy or after unlocking",()=>{
+  const room = round.dry_village;
+  const door = room.interactables.find(i=>i.id==="dry_office");
+  const {state,story} = visit(room,door);
+  let count=0;
+  const read = passageRemarks(room, noun=>noun + ++count);
+  assert.equal(read(state,story,true),null);
+  assert.equal(read(state,story),"door1");
+  for (let i=0;i<60;i++) assert.equal(read(state,story),null);
+  read.retry(door);
+  assert.equal(read(state,story,true),null);
+  assert.equal(read(state,story),"door2");
+  assert.equal(story.version,0);
+  story.apply({co_friends:true});
+  read.retry(door);
+  assert.equal(read(state,story),null);
+  assert.equal(count,2);
+});
+
+test("temple, key, puzzle and freight locks use the same five remarks",()=>{
+  const lines = createLockLines(null,()=>0);
+  const found = new Set();
+  for (const [room,id] of [[round.wild_halls,"stoneVault"],[round.uw_1,"supply"],
+    [cellarPreview.dev_root_cellar_v2,"stores_lock"],[sandboxRooms.lab_puzzle,"north"],
+    [templateRegistry("dungeon-type-3").dev_guard_ward,"north"]]) {
+    const {state,story} = at(room,id);
+    const read = passageRemarks(room,lines);
+    const line = read(state,story);
+    assert.match(line,/door/);
+    found.add(line);
+    const gate = state.gates.find(g=>g.id===id);
+    story.apply({[gate.openWhen]:true});
+    setGateOpen(state,id,true);
+    assert.equal(read(state,story),null);
+  }
+  assert.equal(found.size,5);
 });
