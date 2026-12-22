@@ -23,6 +23,38 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     storage = doc.defaultView?.localStorage;
     enabled = storage?.getItem(preference) !== "off";
   } catch { /* optional */ }
+  const win = doc.defaultView;
+  const reduced = route && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let slide;
+  function settle() {
+    if (!slide) return;
+    slide.cancel();
+    slide = null;
+    win.removeEventListener("resize", settle);
+    reduced.removeEventListener("change", settle);
+  }
+  function setCompact(value) {
+    settle();
+    compact = value;
+    const wallet = compact && stage.querySelector(".wallet");
+    // Measure the needle, not the label. Move only the outer icon so steering
+    // continues independently while it slides into the wallet row.
+    const from = wallet && reduced && !reduced.matches && root.animate && needle.getBoundingClientRect();
+    root.classList.toggle("compact", compact);
+    if (wallet) wallet.before(root);
+    else stage.append(root);
+    if (!from) return;
+    const to = needle.getBoundingClientRect();
+    const dx = from.left - to.left + (from.width - to.width) / 2;
+    const dy = from.top - to.top + (from.height - to.height) / 2;
+    slide = root.animate([
+      { transform: `translate(${dx}px, ${dy}px)` },
+      { transform: "none" }
+    ], { duration: 250, easing: "ease-out" });
+    win.addEventListener("resize", settle);
+    reduced.addEventListener("change", settle);
+    slide.onfinish = settle;
+  }
   let journalPending = false;
   return {
     journalClosed() {
@@ -63,6 +95,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       const hidden = !enabled || !cue || !!obscured || !!player.defeated;
       if (root.hidden !== hidden) root.hidden = hidden;
       if (root.hidden) {
+        settle();
         lastVisible = null;
         return;
       }
@@ -74,15 +107,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       if (updateKey) {
         if (lastVisible !== null) remaining -= now - lastVisible;
         lastVisible = now;
-        if (compact !== (remaining <= 0)) {
-          compact = remaining <= 0;
-          root.classList.toggle("compact", compact);
-          // Use the live HUD row so party changes and coin digits move the
-          // icon with the wallet. Keep the full label on the stage.
-          const wallet = stage.querySelector(".wallet");
-          if (compact && wallet) wallet.before(root);
-          else stage.append(root);
-        }
+        if (compact !== (remaining <= 0)) setCompact(remaining <= 0);
       }
       const point = waypoint ? waypoint(player) : cue;
       const local = !point || cue.search || (player.x === point.x && player.y === point.y);

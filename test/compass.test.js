@@ -322,3 +322,35 @@ test("Smash restores five visible seconds after each Journal close, even on a ne
   draw(35000);
   assert.ok(root.hidden);
 });
+
+test("Smash slides from the old needle center and settles on a new job or resize", () => {
+  const stage = compassStage(), story = createStory(), room = smashRegistry(320).smash;
+  const media = Object.assign(new EventTarget(), { matches: false });
+  const win = stage.ownerDocument.defaultView = Object.assign(new EventTarget(), { matchMedia: () => media });
+  const compass = createObjectiveCompass(stage, null, room, story, null, null, createSmashRoute(room, story));
+  const root = stage.children[0], needle = root.children[0];
+  needle.getBoundingClientRect = () => root.parentElement === stage
+    ? { left: 240, top: 10, width: 30, height: 30 }
+    : { left: 790, top: 16, width: 20, height: 20 };
+  let moves = 0, stops = 0;
+  root.animate = (frames, options) => {
+    assert.equal(frames[0].transform, "translate(-545px, -1px)");
+    assert.equal(options.duration, 250);
+    moves++;
+    return { cancel() { stops++; } };
+  };
+  const draw = ms => compass.draw(room.playerStart, false, ms);
+  draw(0); draw(4000);
+  story.apply({ smash_round: true });
+  draw(4100);
+  assert.equal(stops, 1);
+  assert.equal(root.parentElement, stage);
+  draw(8100);
+  win.dispatchEvent(new Event("resize"));
+  assert.equal(stops, 2);
+  media.matches = true;
+  compass.journalClosed();
+  draw(8200); draw(13200);
+  assert.equal(root.parentElement, stage.wallet.parentElement);
+  assert.equal(moves, 2);
+});

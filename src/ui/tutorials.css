@@ -224,6 +224,8 @@
     animation: compass-settle .16s ease-out;
   }
 }
+/* Smash moves the compact icon itself, without the scale pulse. */
+#ledger-compass.smash-route.collapsible.compact:not([hidden]) { animation: none; }
 @keyframes compass-expand {
   from { transform: translateX(-50%) scale(.8); opacity: .65; }
 }
