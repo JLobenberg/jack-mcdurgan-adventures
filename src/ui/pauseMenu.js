@@ -1,4 +1,4 @@
-// In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Controls / Exit to Main
+// In-game menu logic (pure: no DOM). Screens: "main" (Resume / Save Game / Settings / Controls / Exit to Main
 // Menu), "controls", "confirm-exit" (unsaved changes), "summary" (pilot / dungeon cleared), "defeat" (0 hp: Retry Room / Return to Main Menu).
 // pick() returns an action for main.js: "resume" | "save" | "music" | "fullscreen" | "display" | "vibration" | "compass" | "exit" | "save-exit" | "retry" | null.
 import { controlsHeading, controlRows } from "./controls.js";
@@ -36,17 +36,17 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
   let selected = 0;
   let notice = "", epitaph="", retreatLabel="";
   let summary = [], summaryTitle = "Pilot Complete";
-  const items = () => ({
-    main: (() => {
-      const o = getOptions();
-      return [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:typeof retry==="string"?retry:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), ...(o.hitboxes !== undefined ? [{id:"hitboxes",label:`Hitboxes: ${onOff(o.hitboxes)}`}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
+  const items = (o = getOptions()) => ({
+    main: [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:typeof retry==="string"?retry:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), ...(o.hitboxes !== undefined ? [{id:"hitboxes",label:`Hitboxes: ${onOff(o.hitboxes)}`}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
         ...(party ? [{ id: "party", label: "Party" }] : []),
+        { id: "settings", label: "Settings" },
+        { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }],
+    settings: [
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
         ...(o.compass !== undefined ? [{ id: "compass", label: `Compass: ${onOff(o.compass)}` }] : []),
-        { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }];
-    })(),
+        { id: "back", label: "Back" }],
     party: [{id:"back", label:"Back"}],
     panel: panel?.items(),
     flags: [{id:"back",label:"Back"}],
@@ -80,8 +80,13 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
       }
       if (id === "party") { api.openParty(); return null; }
       if (screen === "party") { go("main"); selected = items().findIndex(x => x.id === "party"); return null; }
-      if (id === "controls") { go("controls"); return null; }
-      if (id === "back") { const exit = screen === "confirm-exit"; go(exit ? returnScreen : "main"); selected = items().findIndex(x => x.id === (exit ? "exit" : "controls")); return null; }
+      if (id === "controls" || id === "settings") { go(id); return null; }
+      if (id === "back") {
+        const focus = screen === "confirm-exit" ? "exit" : screen;
+        go(focus === "exit" ? returnScreen : "main");
+        selected = items().findIndex(x => x.id === focus);
+        return null;
+      }
       if (id === "exit") {
         returnScreen = screen; go("confirm-exit"); return null;
       }
@@ -91,10 +96,11 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
     },
     back() {
       if (["panel","flags","wipe"].includes(screen)) { screen==="panel" ? go("main",1) : go("panel"); return; }
-      if (screen === "party" || screen === "controls" || screen === "confirm-exit") api.pick(items().length - 1); },
+      if (["party", "controls", "settings", "confirm-exit"].includes(screen)) api.pick(items().length - 1); },
     view() {
       const v = {
         main: { small: sessionOnly ? "Temporary session" : "", big: "Paused", heading: notice, lines: [] },
+        settings: { small: "", big: "Settings", heading: "", lines: [] },
         party: { small:"", big:"Party", lines:screen === "party" ? party() : [] },
         panel: {small:"",big:"Developer",heading:notice,lines:[]},
         flags: {small:"",big:"Dungeon state",heading:"Flags and counters",lines:screen==="flags" ? panel.flags() : [],scroll:true},

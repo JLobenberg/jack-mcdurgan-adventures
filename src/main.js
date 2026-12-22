@@ -1587,7 +1587,7 @@ function frame(now) {
   if (pauseOpen) {
     const menu = pauseMenu.view();
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
-    if (["main", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
+    if (["main", "settings", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   } else if (autoDefeat) pauseView.show(autoDefeat);
   refreshStations();
