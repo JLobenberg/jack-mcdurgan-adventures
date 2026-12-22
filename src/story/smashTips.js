@@ -1,51 +1,6 @@
 import { insideRect } from "../sim/freight.js";
 
-const activeKey="jack.smash.player";
-export const playerName=value=>Array.from(String(value||"").normalize("NFC").replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,"").trim().replace(/\s+/g," ")).slice(0,20).join("");
-// Tab selection stays independent when two players have the game open.
-const volatile=new Map();
-export function tutorialPreference(browser) {
-  function read(key,tabFirst=false){
-    for(const name of tabFirst?["sessionStorage","localStorage"]:["localStorage","sessionStorage"]){
-      try{
-        const v=browser[name]?.getItem(key);
-        if(v!=null)return v;
-      }catch{/* Storage disabled. */}
-    }
-    return browser===globalThis.window ? volatile.get(key) : null;
-  }
-  function write(key,value){
-    if(browser===globalThis.window)volatile.set(key,value);
-    for(const name of ["localStorage","sessionStorage"]){
-      try{browser[name]?.setItem(key,value);}catch{/* Use the available store. */}
-    }
-  }
-  const name=playerName(read(activeKey,true));
-  const prefix=name?"jack.smash.profile."+name.toLowerCase()+".":"jack.smash.";
-  let choice=read(prefix+"tutorials");
-  const learned=new Set((read(prefix+"learned")||"").split(",").filter(Boolean));
-  return {
-    name,
-    get enabled(){return choice==="on"?true:choice==="off"?false:null;},
-    set(value){choice=value?"on":"off";write(prefix+"tutorials",choice);},
-    get count(){return learned.size;},
-    has(id){return learned.has(id);},
-    learn(id){
-      const latest=read(prefix+"learned");
-      if(latest)for(const key of latest.split(","))learned.add(key);
-      learned.add(id);
-      write(prefix+"learned",[...learned].join(","));
-    },
-    select(value){
-      const next=playerName(value);
-      if(!next)return false;
-      const first=!read(activeKey);
-      write(activeKey,next);
-      if(first && choice==="off")tutorialPreference(browser).set(false);
-      return true;
-    }
-  };
-}
+export {playerName, tutorialPreference} from "./smashProfiles.js";
 
 export const lessonKey=(id,fighter)=>id==="special"?id+"-"+fighter.id:id;
 

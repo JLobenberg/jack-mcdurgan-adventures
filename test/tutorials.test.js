@@ -574,3 +574,140 @@ test("aiming can be dismissed or fired through and stays out of other campaigns�
     assert.equal(story.get("lesson_wild_aim"),false);
   }
 });
+
+function profileStore(values={}){
+  const data=new Map(Object.entries(values));
+  return {
+    get length(){return data.size;},
+    key:i=>[...data.keys()][i],
+    getItem:key=>data.get(key)??null,
+    setItem:(key,value)=>data.set(key,value),
+    removeItem:key=>data.delete(key),
+    snapshot:()=>Object.fromEntries(data)
+  };
+}
+
+test("Smash profile registry preserves display spelling and only migrates exact legacy fields",()=>{
+  const unrelated={
+    "jack.smash.profile.fox.learned.backup":"old",
+    "jack.smash.profile.fox.notes":"leave",
+    "jack.smash.profile.fox.tail.tutorials":"off",
+    "jack.play.smash.0":"run",
+    "jack.save.adventure":"campaign",
+    "jack.smash.tutorials":"off",
+    "jack.smash.learned":"move",
+    "jack.smash.profile..learned":"empty"
+  };
+  const localStorage=profileStore({...unrelated,"jack.smash.player":"Bri\u0301d. <&>",
+    "jack.smash.profile.bríd. <&>.learned":"move,special-jack",
+    "jack.smash.profile.fox.tutorials":"on"});
+  const sessionStorage=profileStore({"jack.smash.profile.fox.learned":"heal"});
+  const open=()=>tutorialPreference({localStorage,sessionStorage});
+  assert.deepEqual(open().profiles().sort(),["Bríd. <&>","fox","fox.tail"]);
+  assert.equal(open().count,2);
+  open().select("FOX");
+  assert.equal(open().has("heal"),true);
+  open().select("BRÍD. <&>");
+  assert.equal(open().name,"Bríd. <&>");
+  assert.equal(open().remove("Fox"),true);
+  assert.equal(open().name,"Bríd. <&>");
+  for(const store of [localStorage,sessionStorage]){
+    assert.equal(store.getItem("jack.smash.profile.fox.tutorials"),null);
+    assert.equal(store.getItem("jack.smash.profile.fox.learned"),null);
+  }
+  for(const [key,value] of Object.entries(unrelated))assert.equal(localStorage.getItem(key),value);
+  assert.equal(open().remove(""),false);
+  assert.equal(open().reset("unknown"),false);
+});
+
+test("Smash reset and delete clear both copies without replaying stale tab or anonymous choices",()=>{
+  const localStorage=profileStore({"jack.smash.tutorials":"off"}), sessionStorage=profileStore();
+  const open=()=>tutorialPreference({localStorage,sessionStorage});
+  open().select("Otter");
+  open().set(true);
+  for(const key of ["move","attack","special-jack","special-melvin"])open().learn(key);
+  const stale=profileStore(sessionStorage.snapshot());
+  const tab=()=>tutorialPreference({localStorage,sessionStorage:stale});
+  assert.equal(tab().count,4);
+  assert.equal(open().reset("otter"),true);
+  for(const fresh of [open(),tab()]){
+    assert.equal(fresh.name,"Otter");
+    assert.equal(fresh.enabled,null);
+    assert.equal(fresh.count,0);
+    assert.equal(landingGuide(createStory(),fresh,fighters[0]).length,2);
+  }
+  open().set(false);
+  assert.equal(open().remove("OTTER"),true);
+  assert.equal(tab().name,"");
+  assert.deepEqual(open().profiles(),[]);
+  for(const store of [localStorage,sessionStorage])assert.equal(store.getItem("jack.smash.player"),null);
+  open().select("Otter");
+  assert.equal(open().enabled,null);
+  assert.equal(open().count,0);
+});
+
+test("Smash storage failures report an incomplete change and preserve prior settings",()=>{
+  const localStorage=profileStore(), sessionStorage=profileStore();
+  const open=()=>tutorialPreference({localStorage,sessionStorage});
+  open().select("Name");
+  open().learn("move");
+  open().set(true);
+  const before=[localStorage.snapshot(),sessionStorage.snapshot()];
+  const remove=sessionStorage.removeItem;
+  sessionStorage.removeItem=key=>{if(key.endsWith(".learned"))throw Error("blocked");remove(key);};
+  assert.equal(open().remove("Name"),false);
+  assert.deepEqual([localStorage.snapshot(),sessionStorage.snapshot()],before);
+  sessionStorage.removeItem=remove;
+  assert.equal(open().remove("Name"),true);
+  assert.equal(open().name,"");
+});
+
+test("Smash profile actions work in session-only and memory-only browsers",()=>{
+  for(const browser of [{get localStorage(){throw Error("blocked");},sessionStorage:profileStore()},{}]){
+    const open=()=>tutorialPreference(browser);
+    open().select("__proto__");
+    open().learn("defense");
+    open().set(true);
+    open().select("A.B");
+    open().set(false);
+    assert.equal(open().reset("__proto__"),true);
+    assert.equal(open().enabled,false);
+    assert.equal(open().remove("A.B"),true);
+    assert.equal(open().name,"");
+    assert.deepEqual(open().profiles(),["__proto__"]);
+    open().select("__PROTO__");
+    assert.equal(open().count,0);
+    assert.equal(open().enabled,null);
+  }
+});
+
+test("Smash read-only empty storage uses volatile profiles without reviving removed lessons",()=>{
+  const localStorage=profileStore();
+  localStorage.setItem=()=>{throw Error("full");};
+  const browser={localStorage}, open=()=>tutorialPreference(browser);
+  open().select("A");
+  open().set(false);
+  open().learn("attack");
+  open().select("B");
+  assert.deepEqual(open().profiles(),["A","B"]);
+  assert.equal(open().reset("A"),true);
+  open().select("A");
+  assert.equal(open().count,0);
+  assert.equal(open().enabled,null);
+  assert.equal(open().remove("A"),true);
+  assert.deepEqual(open().profiles(),["B"]);
+  assert.equal(open().name,"");
+});
+
+test("Smash deletion only clears matching active pointers when tabs have different selections",()=>{
+  const localStorage=profileStore(), sessionStorage=profileStore();
+  const open=()=>tutorialPreference({localStorage,sessionStorage});
+  open().select("One");
+  open().select("Two");
+  sessionStorage.setItem("jack.smash.player","One");
+  assert.equal(open().name,"One");
+  assert.equal(open().remove("Two"),true);
+  assert.equal(open().name,"One");
+  assert.equal(localStorage.getItem("jack.smash.player"),null);
+  assert.equal(sessionStorage.getItem("jack.smash.player"),"One");
+});
