@@ -9,7 +9,7 @@ import { buildEnemy } from "../src/sim/enemies.js";
 import { stepWaves, WAVE_DELAY } from "../src/sim/waves.js";
 import { createStory } from "../src/story/story.js";
 import { evaluateTriggers } from "../src/story/triggers.js";
-import { createPauseMenu } from "../src/ui/pauseMenu.js";
+import { createPauseMenu, defeatPresentation, nextCampaignEpitaph } from "../src/ui/pauseMenu.js";
 import { ROOMS } from "../src/data/rooms.js";
 import { CAMPAIGNS } from "../src/data/campaigns.js";
 
@@ -273,12 +273,15 @@ test("the defeat menu offers Retry Room and Return to Main Menu; the summary scr
   m.openDefeat();
   assert.deepEqual(m.view().items, ["Retry Room", "Return to Main Menu"]);
   assert.equal(m.view().big, "Defeated");
+  assert.equal(m.view().heading, "The cellar wins this round.");
   assert.equal(m.pick(0), "retry");
-  m.openDefeat();
+  m.openDefeat(nextCampaignEpitaph());
+  const line = m.view().heading;
   assert.equal(m.pick(1), null);
   assert.equal(m.view().screen, "confirm-exit");
   m.back();
   assert.equal(m.view().screen, "defeat");
+  assert.equal(m.view().heading, line);
   m.openSummary(["x"], "Dungeon Cleared");
   assert.equal(m.view().big, "Dungeon Cleared");
 });
@@ -549,5 +552,22 @@ test("every keg throw uses the full warning, spray and spill strips with one imp
       assert.equal(png.height, art.frameH);
       assert.deepEqual([...seen[name]], Array.from({length: art.cols}, (_, i) => i));
     }
+  }
+});
+
+test("Development deaths rotate through all Smash epitaphs without taking its retreat action", () => {
+  const campaign = createPauseMenu(), smash = createPauseMenu({smash:true});
+  const lines = Array.from({length:12}, nextCampaignEpitaph);
+  assert.equal(new Set(lines).size, 12);
+  assert.equal(nextCampaignEpitaph(), lines[0]);
+  for (const line of lines) {
+    campaign.openDefeat(line);
+    smash.openDefeat(line,"Landing");
+    for (const [k,v] of Object.entries(defeatPresentation(line))) {
+      assert.deepEqual(campaign.view()[k],v);
+      assert.deepEqual(smash.view()[k],v);
+    }
+    assert.equal(campaign.view().items[0],"Retry Room");
+    assert.equal(smash.view().items[0],"Return to Landing");
   }
 });

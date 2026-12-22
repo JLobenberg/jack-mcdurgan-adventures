@@ -83,10 +83,13 @@
   background: #f1d38a;
   border-color: #fff1c7;
 }
-#lesson {
-  zoom: .75;
+#lesson,
+#ledger-compass.collapsible:not([hidden]) {
   background: rgb(10 26 19 / 25%);
   text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 5px #000;
+}
+#lesson {
+  zoom: .75;
   position: relative;
   width: clamp(calc(80 * var(--unit)), calc(128 * var(--unit) - 48px), calc(108 * var(--unit)));
   z-index: 9;
@@ -198,6 +201,35 @@
   color: #ffe6ad;
   font: 700 calc(6.5 * var(--unit))/1.2 var(--game-font);
 }
+#ledger-compass.collapsible {
+  filter: drop-shadow(0 1px 2px #0009);
+}
+#ledger-compass.compact:not([hidden]) {
+  padding: .36em;
+  border-radius: 50%;
+}
+#upper-hud #ledger-compass.compact:not([hidden]) {
+  position: static;
+  transform: none;
+  flex: none;
+  max-width: none;
+}
+#ledger-compass.compact span { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #ledger-compass.collapsible:not([hidden]) {
+    transform-origin: top center;
+    animation: compass-expand .2s ease-out;
+  }
+  #ledger-compass.collapsible.compact:not([hidden]) {
+    animation: compass-settle .16s ease-out;
+  }
+}
+@keyframes compass-expand {
+  from { transform: translateX(-50%) scale(.8); opacity: .65; }
+}
+@keyframes compass-settle {
+  from { scale: 1.2; }
+}
 #ledger-compass i {
   width: 1.25em;
   height: 1.25em;
@@ -246,8 +278,41 @@
 #smash-intro kbd {font:inherit; font-size:.86em; border:1px solid currentColor; padding:0 .28em; margin-left:.3em; border-radius:.2em}
 #smash-intro p {white-space:pre-line}
 
-/* Keep the host visible and leave room for the two Smash options. */
 #ledger-compass.smash-route {left:33%}
-#stage.skinned:has(.smash-route) #pause .menu:has(.opt:nth-child(13)) .opt {
-  height:calc(11 * var(--u));
+
+#journal .quest-picker {
+  display: grid;
+  gap: .22em;
+  margin: .25em 0 .65em;
+}
+#journal .quest-picker button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  gap: .5em;
+}
+#journal .quest-picker .cursor {
+  outline: var(--unit) solid #ffefb9;
+  outline-offset: calc(-1 * var(--unit));
+}
+#journal .quest-picker strong {
+  font-size: .9em;
+}
+#journal .q .context {
+  margin: .15em 0 .3em;
+  color: #b4c6b6;
+  font-style: italic;
+}
+#journal .context + span {
+  border-top: var(--unit) solid #415c4d;
+  padding-top: .25em;
+  color: #edf7ea;
+}
+/* The barrel pickup often coincides with Jack’s first clear shot. */
+#stage:has(#lesson.brief:not([hidden])) #say {
+  top: 63%;
+}
+#stage:has(#lesson.brief:not([hidden])) #hint:not(:empty) {
+  top: 72%;
 }

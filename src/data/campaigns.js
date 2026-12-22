@@ -18,7 +18,7 @@ export const CAMPAIGNS = [
   // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs start in world/prologue.js.
   { id: "adventure", label: "Start the Adventure", start: "dry_meadow" },
   smashCampaign,
-  { id: "test", development: true, label: "Test Campaign", start: START_ROOM },
+  { id: "test", development: true, label: "Test Campaign 1", start: START_ROOM },
   // Dev shortcut: jump straight into the Brewery cellar combat test with a decent kit (own save slot, so it never
   // touches the Test Campaign). `initial` = story flags set on a fresh start: a pewter stein, stout and IPA unlocked, a little hops and water.
   { id: "combat", development: true, dungeon: true, label: "Combat Test", start: "brewery_dungeon_01",

@@ -162,7 +162,7 @@ test("restoring a save inside an unlocked gate keeps Jack in place", () => {
   assert.equal(gate.open, true);
 });
 
-import { adventureSlot, adventureRoute, LAST_ROUND, ORIGINAL } from "../src/save/slots.js";
+import { adventureSlot, adventureRoute, EXPANDED_ROUND, LAST_ROUND, ORIGINAL } from "../src/save/slots.js";
 import { createSlotMenu } from "../src/ui/slotMenu.js";
 import { storyRooms } from "../src/data/storyRooms.js";
 
@@ -330,10 +330,11 @@ test("shared Halls preserve each Adventure's route through travel, checkpoints, 
   const untagged=makeSave(start,story);
   storage.setItem(saveKey("adventure"),JSON.stringify(untagged));
   assert.ok(open(2).create("Fresh",untagged));
-  assert.equal(open(2).read().route,LAST_ROUND);
+  assert.equal(open(2).read().route,EXPANDED_ROUND);
+  storage.setItem(saveKey("adventure")+".3",JSON.stringify({...untagged,route:LAST_ROUND,runId:"existing"}));
   assert.equal(storage.getItem(saveKey("adventure")),JSON.stringify(untagged));
   assert.equal(adventureRoute({room:"wild_halls",story:{flags:{co_supper:true}}}),ORIGINAL);
-  for(const [id,route,destination] of [[1,ORIGINAL,"dry_root_v2"],[2,LAST_ROUND,"uw_1"]]){
+  for(const [id,route,destination] of [[1,ORIGINAL,"dry_root_v2"],[2,EXPANDED_ROUND,"uw_1"],[3,LAST_ROUND,"uw_1"]]){
     const slot=open(id);
     assert.equal(slot.route,route);
     const session=createSession("adventure."+id,slot.read().runId,storage);
@@ -341,6 +342,11 @@ test("shared Halls preserve each Adventure's route through travel, checkpoints, 
     const record=session.read().save;
     assert.equal(adventureRoute(record),route);
     const rooms=storyRooms(route,record);
+    if (route !== ORIGINAL) {
+      assert.equal(!!rooms.uw_1.interactables.find(i=>i.id==="tc4_tally"),route===EXPANDED_ROUND);
+      const later=storyRooms(route,{story:{flags:{co_friends:true,tc3_bitter_accepted:true}}});
+      assert.equal(later.dry_tap.npcs.some(n=>n.id==="mike-mcgurk"),route===EXPANDED_ROUND);
+    }
     assert.equal(rooms.dry_forest.exits.find(e=>e.id==="east").to.room,destination);
     const state=createState(rooms.wild_halls,propDefs);
     state.route=route;

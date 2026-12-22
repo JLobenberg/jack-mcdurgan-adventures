@@ -26,7 +26,7 @@ import { createSession } from "./save/session.js";
 import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
 import { createTutorialView } from "./ui/tutorialView.js";
-import { adventureSlot, SLOT_IDS, LAST_ROUND, ORIGINAL, adventureRoute } from "./save/slots.js";
+import { adventureSlot, SLOT_IDS, EXPANDED_ROUND, LAST_ROUND, ORIGINAL, adventureRoute } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
@@ -40,7 +40,7 @@ import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
 import { LAST_ROUND_START, CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
-import { createPauseMenu } from "./ui/pauseMenu.js";
+import { createPauseMenu, defeatPresentation, nextCampaignEpitaph } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
 import { createActionInput } from "./input/actions.js";
 import { createKeyboard } from "./input/keyboard.js";
@@ -71,6 +71,7 @@ import { restoreState, setMugTier, setDrink, topUp, capacity, buildPickups, mugD
 import { DRINKS, BREW_FILL } from "./data/items.js";
 import { PLAYER_MAX_HP, respawn, wavesCleared, ATTACKS } from "./sim/index.js";
 import { restoreVictories } from "./sim/state.js";
+import { pilotGoal, questSelection } from "./story/questSelection.js";
 import { journalStepKey, testJournalGoal } from "./story/journalGuidance.js";
 import { dryObjective } from "./story/dryValley.js";
 import { createJournal } from "./ui/journal.js";
@@ -103,8 +104,6 @@ if (shortcut && !chapterRun?.sessionOnly) await rejectChapter();
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
-const rivals = campaign.id === "test4" ? await import("./data/test4.js") :
-  campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
 const tasting = campaign.id === "test3" && params.get("slice") === "taste";
 const slotId = Number(params.get("slot"));
 const adventure = campaign.id === "adventure";
@@ -120,7 +119,7 @@ const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
 let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
-const devStory = campaign.id === "test2" || !!rivals;
+const devStory = ["test2", "test3", "test4"].includes(campaign.id);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
@@ -137,15 +136,20 @@ const permanent = newGame ? null : saves?.read();
 const session = chapterRun ? createSession(chapterRun.sessionId, chapterRun.run) :
   createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const route = adventure ? saves.route : rivals ? LAST_ROUND : ORIGINAL;
+const route = adventure ? saves.route : campaign.id === "test4" ? EXPANDED_ROUND :
+  campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
+const rivals = route === EXPANDED_ROUND ? await import("./data/test4.js") :
+  campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
 // A mismatched tab cannot change the named run's story.
 const checkpoint = playback?.checkpoint;
 const resume = adventure && checkpoint && adventureRoute(checkpoint.save) !== route ? null : checkpoint;
 const rawSave = playback?.replaced ? null : resume?.save ?? chapterRun?.seed ?? permanent;
-const round = route === LAST_ROUND ? rivals ?? lastRound : null;
+const round = rivals ?? (route === LAST_ROUND ? lastRound : null);
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
-const world = rivals ? rivals.buildWorld(seed,characters,portraits) : routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
+const world = adventure ? storyRooms(route, rawSave, characters, portraits) :
+  rivals ? rivals.buildWorld(seed,characters,portraits) :
+  routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
 const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
@@ -336,6 +340,8 @@ const dialogue = room.returnToSender ? rivals.wrapReturnToSenderDialogue(spoken,
   commit() {
     const save = makeSave(state, story);
     if (!save) return false;
+    // Adventure checkpoints stay in this tab until the player saves.
+    if (adventure) return !!saves.read() && session.write(save, music.introTime);
     if (saves && !saves.write(save) && !saves.isCurrent(save)) return false;
     if (!session.write(save, music.introTime)) {
       if (!saves) return false;
@@ -351,14 +357,23 @@ const resources = () => ({ supplyLabel: rivals?.supplyLabel, hops: countOf(state
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
-const objective = round ? (mode = padMode) => round.roundGoal(story,room,mode) : room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
+// Keep legacy slots on their original journal and recovery behavior.
+const updatedGameplay = !!campaign.development || route === EXPANDED_ROUND;
+const pilot = campaign.id === "test" && !testGoalKind;
+const storyGoal = pilot ? () => pilotGoal(quests, story) :
+  round ? (mode = padMode) => round.roundGoal(story,room,mode) :
+  room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
   originalStory ? () => dryObjective(story, room.id) :
     testGoalKind ? (mode = padMode) => testJournalGoal({room,story,kind:testGoalKind,
       complete:combatPilot && state.enemies.every(e=>e.hp<=0),padMode:mode}) : null;
+const objective = updatedGameplay && (storyRun || pilot) && storyGoal ? mode => questSelection(storyGoal(mode), story) : storyGoal;
 if (storyRun && started) recordVisit(story, room.id);
 const fieldGuide = createFieldGuide(state, story);
 let device = "keys";
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device, storyRun || room.plan ? state : null);
+const journalScope = !updatedGameplay ? null : adventure ? "adventure." + saves.id :
+  chapterRun ? "test4.chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
+const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed());
 let practice = null, skipHeld = null;
 function skipLesson() {
   if (!fieldGuide.skip()) return false;
@@ -376,12 +391,20 @@ const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
-const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,createSmashRoute(room,story)) :
-  storyRun && objective ? createObjectiveCompass(stageEl, world, room, story, objective) : null;
+const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(room,story)) :
+  (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state) : null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let celebrated = story.get("dry_done"), rumbleTime = 0;
-let journalStamp = journalStepKey(objective?.(false)), journalVersion = story.version;
+// Clear obsolete pins on load and whenever progress changes, before saving.
+// Merely inspecting a quest or drawing the compass never changes story state.
+function journalProgress() {
+  const goal = objective?.(false);
+  if (goal?.questPicker && story.get("tracked_side") && !goal.questPicker.active)
+    story.apply({ tracked_side: 0 });
+  return journalStepKey(goal);
+}
+let journalStamp = journalProgress(), journalVersion = story.version;
 let journalTracked = !!story.get("track_nell"), lastBoutClear = false;
 const enteringSmashFloor = smash && !story.get(room.plan.chambers.find(c=>c.label==="Landing").visit);
 let testJournalIntro = !!testGoalKind && (newGame || enteringSmashFloor);
@@ -390,7 +413,7 @@ function updateJournalProgress() {
   const hidden = pausedForUI() || !!practice || !!company?.active || state.player.defeated;
   const boutClear = combatPilot && state.enemies.every(e=>e.hp<=0);
   if (started && objective && (journalVersion !== story.version || lastBoutClear !== boutClear)) {
-    const next = journalStepKey(objective(false));
+    const next = journalProgress();
     const tracking = !!story.get("track_nell");
     if (next !== journalStamp && journalTracked === tracking) pendingJournal = true;
     journalStamp = next;
@@ -854,7 +877,7 @@ function titleAction(action) {
   if (action === "slots") {
     titleMenu = createSlotMenu({
       freshSave: () => {
-        const fresh = createState(storyRooms(LAST_ROUND)[PROLOGUE_START], propDefs);
+        const fresh = createState(storyRooms(EXPANDED_ROUND)[PROLOGUE_START], propDefs);
         fresh.player.loadout = createLoadout(2);
         return makeSave(fresh, createStory(LAST_ROUND_START));
       },
@@ -1132,6 +1155,7 @@ function aimList(facing = shootFacing()) {
   return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
     blastTuning(room,mugDef(loadout.mug)).range, d.radius,{muzzle:d.muzzle});
 }
+const hasAimTarget = updatedGameplay && storyRun ? () => aimList().length > 0 : null;
 function chooseAim(opts, id) { return opts.find(o => o.target.id === id) || opts[0]; }
 function rotateAim(direction, vertical = false) {
   const opts = aimList();
@@ -1423,6 +1447,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveN
 // Room feedback: on-screen cues, the "cleared" banner, and the Retry / Return menu after a defeat (rooms with `retryOnDefeat`).
 const cueDone = new Set(), cueInside = new Set();
 let wasCleared = room.clearFlag ? !!story.get(room.clearFlag) : false, defeatSince = 0;
+let autoDefeat = null;
 function roomFeedback(dt) {
   const cleared = room.clearFlag ? !!story.get(room.clearFlag) : false;
   if (cleared && !wasCleared && room.clearMessage) {
@@ -1436,6 +1461,13 @@ function roomFeedback(dt) {
     const here = inZone(state.player, c);
     if (here && !cueInside.has(c.id) && !cueDone.has(c.id)) { cueDone.add(c.id); hud.say(padMode ? c.pad : c.keys, 5200); }
     if (here) cueInside.add(c.id); else cueInside.delete(c.id);
+  }
+  // Automatic respawns keep ticking. Only choice-based defeats pause play.
+  if (updatedGameplay && !room.retryOnDefeat && state.player.defeated && !autoDefeat) {
+    autoDefeat = { ...defeatPresentation(nextCampaignEpitaph()), items: [] };
+  } else if (autoDefeat && !state.player.defeated) {
+    autoDefeat = null;
+    pauseView.hide();
   }
   if (room.retryOnDefeat && state.player.defeated && !pauseOpen && !leaving) {
     defeatSince += dt;
@@ -1455,7 +1487,7 @@ function roomFeedback(dt) {
           const enemies=checkpointBattle(state,next,registry[to.room]);
           session.write({...makeTransitionSave(revived,next,to),enemies},null);
         }
-      }else pauseMenu.openDefeat();
+      } else pauseMenu.openDefeat(updatedGameplay ? nextCampaignEpitaph() : undefined);
       pauseOpen=true;
     }
   } else if (!state.player.defeated) defeatSince = 0;
@@ -1580,7 +1612,7 @@ function frame(now) {
     const blocked = smashIntro?.open || !!daybreak || !!market || pauseOpen || journal.open || dialogue.isOpen || company?.active || leaving || document.hidden;
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
-    const lesson = fieldGuide.tick({ blocked, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });
+    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds, hasAimTarget, pack: invOpen && !market, picked, device, modes: loadout.drink !== "lager" });
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     const step = invOpen && padMode && lesson?.target === "item" ? lesson.id + ":" + lesson.position : "";
@@ -1599,9 +1631,9 @@ function frame(now) {
   if (pauseOpen) {
     const menu = pauseMenu.view();
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
-    if (["main", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
+    if (["main", "settings", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
-  }
+  } else if (autoDefeat) pauseView.show(autoDefeat);
   refreshStations();
   const near = daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
@@ -1624,7 +1656,7 @@ function frame(now) {
   if (stage) snap.company = stage.visual;
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
-  hud.render(snap.player, !(room.retryOnDefeat && pauseOpen)); // the Retry / Return menu replaces the banner
+  hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
   const partyVisible = started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);
   if (wallet) {

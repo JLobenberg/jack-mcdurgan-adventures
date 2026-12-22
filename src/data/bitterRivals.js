@@ -119,7 +119,7 @@ function lead(get,id){
 export function roundGoal(story,room,pad,tasteHint){
   const goal=round.roundGoal(story,room,pad);
   if(story.get("co_friends") && goal.sides)
-    goal.sides.unshift({title:"A Matter of Taste",text:tasteHint ?? lead(story.get,room.id),done:!!story.get("tc3_bitter_paid")});
+    goal.sides.unshift({id:"taste",title:"A Matter of Taste",text:tasteHint ?? lead(story.get,room.id),done:!!story.get("tc3_bitter_paid")});
   return goal;
 }
 

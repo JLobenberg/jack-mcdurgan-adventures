@@ -9,11 +9,12 @@ import { addItem, countOf } from "../sim/inventory.js";
 const key = (id) => "lesson_" + id;
 export function createTutorials(story, definitions = tutorials) {
   const status = (t) => story.get(key(t.id));
-  let active = null;
+  let active = null, brief = null;
   const pending = () => definitions.filter((t) => status(t) > 0).sort((a, b) => status(a) - status(b));
-  function discover(context) {
+  function discover(context, briefOnly = false) {
     for (const t of definitions) {
-      if (status(t) || !t.trigger(context)) continue;
+      if ((briefOnly && !t.seconds) || (brief && t.seconds) || status(t) || !t.trigger(context)) continue;
+      if (t.seconds) brief = { lesson:t, remaining:t.seconds };
       const order = Number(story.get("lesson_order")) + 1;
       story.apply({ lesson_order: order, [key(t.id)]: t.reference ? -1 : order });
     }
@@ -22,8 +23,21 @@ export function createTutorials(story, definitions = tutorials) {
     discover,
     update(c) {
       active = null;
-      if (!c.safe || c.blocked) return null;
-      discover(c);
+      if (c.blocked) return null;
+      // Timed field references can teach a live target without pausing combat.
+      // Discovery is persisted on display, so reloads never replay the card.
+      discover(c, !c.safe);
+      if (brief && !c.pack) {
+        const {lesson} = brief;
+        const step = lesson.steps[0];
+        brief.remaining -= c.elapsed ?? 0;
+        if (brief.remaining > 0 && !step.done(c)) {
+          active = lesson;
+          return {id:lesson.id, field:true, brief:true, title:lesson.title, position:1, total:1, text:textFor(step,c.device)};
+        }
+        brief = null;
+      }
+      if (!c.safe) return null;
       for (const t of pending()) {
         if (t.available && !t.available(c)) continue;
         // Passing an optional exercise without doing the move leaves a
@@ -63,6 +77,7 @@ export function createTutorials(story, definitions = tutorials) {
     skip() {
       if (!active) return false;
       story.apply({ [key(active.id)]: -2 });
+      if (brief?.lesson === active) brief = null;
       active = null;
       return true;
     },
@@ -166,6 +181,10 @@ export function createFieldGuide(state, story) {
       if (["wild_fork","wild_halls"].includes(state.room.id) && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
       const context = {
         room: state.room.id,
+        // All equipped vessels allow Beer Blast, including an empty mug.
+        blastReady: !p.defeated && !p.blocking && !p.attack && !p.knockTicks && !p.dodge && !(p.cooldowns.spill > 0),
+        fired: p.cooldowns.spill > 0,
+        defeated: p.defeated,
         flags: state.room.plan?.wild || state.room.dungeon?.style === "wild" ? story.snapshot() : null,
         meadow,
         mechanisms: state.room.id === "dry_root",

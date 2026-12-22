@@ -88,7 +88,7 @@ export function sideQuests(story) {
     if (cache) text = done ? "Stores recovered. Tell the publican what you found." :
       "West of the meadow, clear the hens and open the orchard chest.";
     if (story.get("cart_reported")) text = route ? "The publican recognized Nell’s repair." : "Melvin remembered the missing pretzel.";
-    quests.push({title:"Nell’s Rounds", text, done});
+    quests.push({id:"rounds",title:"Nell’s Rounds", text, done});
   }
   if (story.get("farm_help") || story.get("farm_paid")) {
     const paid = !!story.get("farm_paid"), deal = story.get("farm_haggle");
@@ -97,7 +97,7 @@ export function sideQuests(story) {
     const text = paid ? (pending ? "Gift pending · Make room in the backpack." : "Kit gave you " + reward + ".") :
       story.get("farm_clear") ? "Return to Kit in the southwest garden." :
       "Drive the hens out of Kit’s southwest garden." + (deal ? " Fee · two foam refills." : "");
-    quests.push({title:"Kit’s Seedlings", text, done:paid && !pending});
+    quests.push({id:"seedlings",title:"Kit’s Seedlings", text, done:paid && !pending});
   }
   return quests;
 }

@@ -1,5 +1,6 @@
-// Only loaded for Test 4. Extend the comparison director
-// without changing its encounters, save format or checkpoint rules.
+// Shared story content for new Adventure slots and Test 4. Chapter starts
+// and save policies are selected separately by the launcher.
+import { questSelection } from "../story/questSelection.js";
 import { installReturnToSender, mergeReturnToSenderGoal } from "./returnToSender.js";
 export { syncReturnToSenderStations, wrapReturnToSenderDialogue, returnToSenderLetterVisible } from "./returnToSender.js";
 import { brewerTable, tasteLead } from "./test4Taste.js";
@@ -129,7 +130,7 @@ export function roundGoal(story, room, pad) {
     if (story.get("round_water")) secured.push("Spring water");
     if (secured.length) goal.protectedIngredients = secured.join(" · ");
   }
-  return mergeReturnToSenderGoal(goal, story);
+  return questSelection(mergeReturnToSenderGoal(goal, story, null), story);
 }
 
 export const supplyLabel = "Backpack";
