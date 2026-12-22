@@ -168,7 +168,7 @@ export function createInventoryMenu(inv, ctx) {
         header, manage: manage && { ...manage, name:itemDef(manage.kind).name, active:actions[manage.focus] },
         releasable: !choice && !!cur && canRelease(cur.itemId),
         slots, cols: COLS, rows: inv.backpack.length / COLS,
-        tooltip: cur ? { name: itemDef(cur.itemId).name, text: itemDef(cur.itemId).tip, qty: cur.qty, usable: !!itemDef(cur.itemId).use } : null,
+        tooltip: cur ? { name: itemDef(cur.itemId).name, text: ctx?.supplyTips?.[cur.itemId] ?? itemDef(cur.itemId).tip, qty: cur.qty, usable: !!itemDef(cur.itemId).use } : null,
         message,
         choice: choice ? { options: choice.options.map((r) => ({ id: r.id, name: r.name })), index: choice.index } : null,
         keyItems: inv.keyItems.map((id) => ({ id, name: itemDef(id).name, tip: itemDef(id).tip, color: itemDef(id).color, mark: itemDef(id).mark, icon: iconCell(ICON_FOR, id) }))

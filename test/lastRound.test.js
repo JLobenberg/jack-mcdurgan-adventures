@@ -10,7 +10,7 @@ import {createSession} from "../src/save/session.js";
 import {createSaveStore,makeSave,makeTransitionSave,sanitizeSave,saveKey,listSaves,LAST_CAMPAIGN_KEY} from "../src/save/save.js";
 import {createStory} from "../src/story/story.js";
 import {createCompany} from "../src/story/company.js";
-import {passageOpen} from "../src/story/ledgerCompass.js";
+import {objectiveCue,passageOpen} from "../src/story/ledgerCompass.js";
 import {createDialogue} from "../src/dialogue/dialogue.js";
 import {evaluateTriggers} from "../src/story/triggers.js";
 import {createState,indexDefs,restoreState,wavesCleared,setMugTier,respawn} from "../src/sim/index.js";
@@ -22,7 +22,9 @@ import {findInteractable} from "../src/sim/interact.js";
 import {createMusic,startRegionMusic} from "../src/audio/music.js";
 import {PUB_MUSIC} from "../src/data/music.js";
 import * as test4 from "../src/data/test4.js";
-
+import * as test3 from "../src/data/bitterRivals.js";
+import {recordVisit,worldMap} from "../src/ui/maps.js";
+import {countOf,addItem,craft} from "../src/sim/inventory.js";
 
 const campaign=campaignById("test3");
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
@@ -73,7 +75,9 @@ test("draft save, Continue and confirmed reset leave paused Adventure and legacy
 test("The Last Round from the stranger's pint to Melvin's seat, with checkpoint reloads",()=>playRound());
 test("Test 4 preserves the full route, supper and the optional table after Continue",()=>playRound(test4));
 
-function playRound(profile){
+test("Test 4 carries the seal up both stairways and completes supper without the hoist",()=>playRound(test4,true));
+
+function playRound(profile,stairs=false){
   const campaignId=profile ? "test4" : "test3";
   const routeCampaign=campaignById(campaignId);
   const story=createStory(routeCampaign.initial);
@@ -123,6 +127,7 @@ function playRound(profile){
     assert.ok(passageOpen(e,story),id);
     const to=e.to || e.door || e.device.to;
     if(to.set) story.apply(to.set);
+    if(profile) recordVisit(story,to.room);
     const enemies=checkpointBattle(s,story,rooms[to.room]);
     enter(to.room,{...makeTransitionSave(s,story,to),enemies});
   }
@@ -162,10 +167,19 @@ function playRound(profile){
   travel("dry_office");at(12,8);finish("co_route");travel("door");travel("north");
   defeat("camp0","camp1");talk("forest-load","round_hops");
   assert.ok(!passageOpen(edge("east"),story));
-  talk("forest-shrine","round_water");travel("east");
+  talk("forest-shrine","round_water");
+  if(profile) assert.ok(!story.get("visited_underworks"));
+  travel("east");
+  if(profile) assert.equal(saves.read().story.flags.visited_underworks,true);
   assert.equal(s.room.id,"uw_1");assert.ok(walkable(s)(48,77));
   travel("south");travel("east");
-  use("uw_hook_26","uw_hook",...Array(4).fill("uw_cask"),"uw_wheel");
+  use("uw_hook_26","uw_hook",...Array(4).fill("uw_cask"));
+  if(profile){
+    assert.ok(story.get("uw_plate"));
+    assert.match(goal(story,s.room).local,/turn the Wheel/);
+    assert.doesNotMatch(goal(story,s.room).local,/push|hook/i);
+  }
+  use("uw_wheel");
   assert.ok(!passageOpen(edge("freight"),story));
   travel("Down");use("uw_a","uw_b","uw_c","uw_drain","uw_load_1");reload();
   assert.ok(!passageOpen(edge("Down"),story));
@@ -173,7 +187,18 @@ function playRound(profile){
   assert.equal(s.player.y,32);
   defeat("uw_foreman");travel("Down");
   use("oath_cask","oath_hook");reload();use("oath_wheel","oath_bell");
-  assert.ok(story.get("uw_oath"));defeat("uw_warden");travel("uw_hoist");
+  assert.ok(story.get("uw_oath"));defeat("uw_warden");
+  if(stairs){
+    reload();
+    assert.match(goal(story,s.room).local,/hoist/);
+    travel("Up");reload();
+    const returnGoal=goal(story,s.room);
+    assert.match(returnGoal.local,/Seal.*south.*stairs.*Floor I/);
+    const cue=objectiveCue(rooms,s.room,story,returnGoal);
+    assert.deepEqual([cue.x,cue.y,cue.room],[edge("Up").x,edge("Up").y,"uw_1"]);
+    travel("Up");
+    assert.match(goal(story,s.room).local,/pedestal/);
+  }else travel("uw_hoist");
   use("uw_complete");finish("co_manifest");reload();
   assert.ok(story.get("round_vessel"));travel("freight");travel("south");
   at(37,27);finish("co_brew");travel("north");talk("forest-shrine","round_offering");
@@ -346,4 +371,87 @@ test("Test 4 Continue and confirmed reset only touch their own durable and tab k
   assert.equal(pick(again,"Erase and start over"),"erase:test4");
   session.clear();saves.clear();
   assert.deepEqual(data,before);
+});
+
+test("Test 4 maps only the public Underworks entrance after crossing from the Woods",()=>{
+  const story=createStory({...test3.practiceStart,tc3_bitter_accepted:true});
+  const rooms=test4.buildWorld({story:story.toJSON()},{},new Map());
+  const map=(id,s=story)=>worldMap(s,id,rooms[id].worldSite);
+  const east=rooms.dry_forest.exits.find(e=>e.id==="east");
+  recordVisit(story,"dry_forest");
+  assert.ok(passageOpen(east,story));
+  const before=map("dry_forest");
+  assert.ok(!before.nodes.some(n=>n.key==="underworks"));
+  const next=createStory();
+  next.load(story.toJSON());
+  next.apply(east.to.set);
+  for(const id of ["uw_1","uw_2","uw_3","dry_forest","dry_tap"]){
+    const found=map(id,next);
+    assert.deepEqual(found.nodes.map(n=>n.key),[...before.nodes.map(n=>n.key),"underworks"]);
+    assert.equal(found.nodes.at(-1).current,id.startsWith("uw_"));
+    assert.equal(found.roads.filter(([a,b])=>a.key==="dry_forest" && b.key==="underworks").length,1);
+    assert.doesNotMatch(JSON.stringify(found),/Tasting|Vault|uw_[123]|Survey/);
+  }
+  assert.deepEqual(map("dry_forest"),before);
+  const baseline=test3.buildWorld({story:next.toJSON()},{},new Map());
+  for(const graph of [baseline,buildLastRound()]){
+    assert.equal(graph.uw_1.worldSite,undefined);
+    assert.equal(graph.dry_forest.exits.find(e=>e.id==="east").to.set,undefined);
+    assert.deepEqual(worldMap(next,"dry_forest",graph.dry_forest.worldSite),before);
+  }
+});
+
+test("Test 4 suggests only outstanding levers, leaving Test 3 and the compass intact",()=>{
+  const rooms=test4.buildWorld(null,{},new Map());
+  const comparison=test3.buildWorld(null,{},new Map());
+  const story=createStory({...test3.practiceStart,uw_plate:true,uw_cask:4});
+  const hint=()=>test4.roundGoal(story,rooms.uw_1).local;
+  assert.match(hint(),/Wheel.*Hook/);
+  assert.doesNotMatch(hint(),/push/i);
+  story.apply({uw_wheel:true});
+  assert.match(hint(),/Hook/);
+  assert.doesNotMatch(hint(),/Wheel|push/i);
+  story.apply({uw_hook:true,uw_twin:true});
+  assert.match(hint(),/stairs/);
+  story.apply({uw_regulator:true});
+  assert.match(test4.roundGoal(story,rooms.uw_2).local,/Regulator/);
+  story.apply({uw_seal:true});
+  assert.match(test3.roundGoal(story,comparison.uw_2).local,/Regulator/);
+  for(const id of ["uw_1","uw_2","uw_3"]){
+    const cue=(graph,profile)=>objectiveCue(graph,graph[id],story,profile.roundGoal(story,graph[id]));
+    assert.deepEqual(cue(rooms,test4),cue(comparison,test3));
+  }
+  story.apply({co_manifest:true});
+  assert.match(test4.roundGoal(story,rooms.uw_2).local,/Woods/);
+});
+
+test("Test 4 keeps recipe evidence independent of full, crafted and reloaded backpack stacks",()=>{
+  const room=test4.buildWorld(null,{},new Map()).dry_forest;
+  const state=createState(room,defs),inv=state.player.inventory;
+  const story=createStory({co_recipe:true});
+  const notes=()=>test4.roundGoal(story,room).protectedIngredients;
+  assert.ok(addItem(inv,"hops",2).ok && addItem(inv,"water",2).ok);
+  assert.equal(notes(),undefined);
+  story.apply({round_water:true});
+  assert.equal(notes(),"Spring water");
+  story.apply({round_hops:true});
+  const backpack=structuredClone(inv);
+  assert.equal(notes(),"Wild hops · Spring water");
+  assert.deepEqual(inv,backpack);
+  assert.equal(test3.roundGoal(story,room).protectedIngredients,undefined);
+  assert.ok(craft(inv,"hops","water").ok);
+  assert.ok(craft(inv,"hops","water").ok);
+  assert.ok(!craft(inv,"hops","water").ok);
+  assert.deepEqual(["hops","water","fresh_foam_refill"].map(k=>countOf(inv,k)),[0,0,2]);
+  for(let i=0;i<inv.backpack.length-1;i++) assert.ok(addItem(inv,"hops",10).ok);
+  assert.ok(!addItem(inv,"water").ok);
+  const raw=JSON.parse(JSON.stringify(makeSave(state,story)));
+  const clean=sanitizeSave(raw,room,5);
+  const restored=createState(room,defs);
+  restoreState(restored,clean);
+  story.load(clean.story);
+  assert.deepEqual(restored.player.inventory,inv);
+  assert.equal(notes(),"Wild hops · Spring water");
+  story.apply({co_brew:true});
+  assert.equal(notes(),undefined);
 });

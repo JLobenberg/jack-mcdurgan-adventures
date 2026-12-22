@@ -283,7 +283,7 @@ if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.
 Object.assign(conversations, room.conversations);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
 const dialogue = round && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
-const resources = () => ({ hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
+const resources = () => ({ supplyLabel: rivals?.supplyLabel, hops: countOf(state.player.inventory, "hops"), water: countOf(state.player.inventory, "water") }); // hops / water live in the backpack
 if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
@@ -810,6 +810,7 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
 let market = null, discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
+  supplyTips: rivals?.supplyTips,
   release: (stack, action) => releaseStack(state, stack, action),
   heal: amount => {
     const p = state.player;
