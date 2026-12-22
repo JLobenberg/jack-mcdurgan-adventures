@@ -10,7 +10,7 @@ import { createDialogueInput } from "./input/dialogue.js";
 import { sandboxRooms } from "./data/world/sandbox.js";
 import { BREWHAND_PILOT, brewhandPilotRooms } from "./data/world/brewhandPilot.js";
 import { BREWHAND_FORK, brewhandForkRooms } from "./data/world/brewhandFork.js";
-import { dungeonSmash } from "./data/world/dungeonSmash.js";
+import { smashRegistry, smashScenery, smashResults } from "./data/world/smashRun.js";
 import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
@@ -124,7 +124,7 @@ const round = route === LAST_ROUND ? rivals ?? lastRound : null;
 const originalStory = routed && !round;
 const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
 const world = rivals ? rivals.buildWorld(seed,characters,portraits) : routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-const registry = smash ? {smash:dungeonSmash(smashSeed)} : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+const registry = smash ? smashRegistry(smashSeed) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
 function syncShell(search) {
   if (window.parent !== window && window.frameElement?.id==="game-frame")
     window.parent.history.replaceState(null, "", window.parent.location.pathname + search);
@@ -147,6 +147,8 @@ const loaded = candidate ? sanitizeSave(rawSave, candidate, PLAYER_MAX_HP) : nul
 let started = newGame || (params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
+const baseWalkSpeed = state.player.speed;
+if (smash) Object.assign(scenery,smashScenery(room));
 if (adventure) state.route = route;
 if (started) beginSession();
 
@@ -342,7 +344,7 @@ function updateJournalProgress() {
       hud.journalNotice("Journal updated · " + shortcut, 2600);
     } else if (testJournalIntro) {
       testJournalIntro = false;
-      hud.journalNotice(smash ? "Hook west · Wheel east · Journal " + shortcut : "Journal for the next step · " + shortcut, smash ? 5000 : 2600);
+      hud.journalNotice(smash ? "Talk to the regular · Map in Journal " + shortcut : "Journal for the next step · " + shortcut, smash ? 5000 : 2600);
     }
   }
   hud.showJournalNotice(!hidden);
@@ -450,18 +452,10 @@ function interact(choice, space = false) {
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
     const message = useDevice(state,story,hit.target);
-    if (smash && device.flag==="smash_done" && previous!==story.version && story.get("smash_done")) {
-      const explored=room.plan.chambers.filter(c=>story.get(c.visit)).length;
-      const caches=["west_stash","east_stash"].filter(key=>story.get(key)).length;
+    if (smash && device.flag==="cap_done" && previous!==story.version && story.get("cap_done")) {
       saveNow();
       clearActions();
-      pauseMenu.openSummary([
-        "Jack’s tab is paid in full!",
-        "Rooms explored   "+explored+" / "+room.plan.chambers.length,
-        "Stores raided   "+caches+" / 2"+(story.get("smash_apron")?" · Apron recovered":""),
-        "Hearts left   "+state.player.hp+" / "+state.player.maxHp,
-        "Dungeon   "+smashSeed
-      ], "Dungeon Clear");
+      pauseMenu.openSummary(smashResults(registry,story,state.player,smashSeed),"Dungeon Clear");
       pauseOpen=true;
     }
     if (message) hud.say(message,room.plan ? 4100 : 2300);
@@ -674,7 +668,7 @@ function goToRoom(to) {
   // Play the threshold chord while the departing frame still has an
   // unlocked audio context. A new frame may need another user gesture.
   if (to.set?.wild_crossed) stage.sound("join");
-  leave(campaignUrl("skiptitle=1&playing=1"), true, to);
+  leave(campaignUrl("skiptitle=1&playing=1"+(smash ? "&seed="+smashSeed : "")), true, to);
 }
 
 // Walk-in zones: a conversation and/or a move to another room (see room data). A zone with `when`
@@ -1364,6 +1358,10 @@ function frame(now) {
   const alpha = clock.advance(playSeconds, (dt) => {
     if (mechanisms && !state.player.defeated) tickMechanisms(state,story);
     if (rivals && room.id === "uw_1") rivals.tendVault(state);
+    if (smash) {
+      state.player.speed=baseWalkSpeed*(story.get("smash_speed") ? 1.25 : 1);
+      state.player.smashGuard=story.get("smash_guard") ? 2 : 0;
+    }
     step(state, actions.consume(held), dt);
   });
 

@@ -16,6 +16,8 @@ export async function paintMasonry(ctx,plan,kit) {
   const tiles=["floor-a","floor-b","floor-c","wall-repeat","wall-left-end","wall-right-end"].map(n=>image(underkeep(n)));
   const atlas=image("./assets/art-staging/environmental-batch-5/tiles/cellar-atlas.png");
   await Promise.all([...tiles,atlas].map(decodeFloorImage));
+  const decor=plan.smashTheme && image("./assets/sprites/smash/"+plan.smashTheme+".png");
+  if(decor) await decodeFloorImage(decor);
   const {rows}=plan;
   const grid={w:rows[0].length,h:rows.length,cells:rows};
   const corners=[[3,1,-1,"ne"],[6,1,1,"se"],[12,-1,1,"sw"],[9,-1,-1,"nw"]];
@@ -56,10 +58,22 @@ export async function paintMasonry(ctx,plan,kit) {
   for(const c of plan.chambers) {
     const [l,t,r,b]=c.rect;
     const light=ctx.createRadialGradient((l+r)*8,(t+b)*8,4,(l+r)*8,(t+b)*8,Math.max(r-l,b-t)*9);
-    light.addColorStop(0,plan.number===2 && !plan.wild?"#32938926":"#ffbf6726");
+    const accent=plan.smashTheme==="grove"?"#19cb9950":plan.smashTheme==="foundry"?"#ec612644":null;
+    light.addColorStop(0,accent || (plan.number===2 && !plan.wild?"#32938926":"#ffbf6726"));
     light.addColorStop(1,"#0a07142e");
     ctx.fillStyle=light;
     for(let y=t;y<b;y++) for(let x=l;x<r;x++) if(rows[y][x]===".") ctx.fillRect(x*16,y*16,16,16);
+  }
+  if(decor) for(const {rect:[l,t,r,b]} of plan.chambers) {
+    // Room corners stay outside approach lanes and the cart tracks.
+    for(const [x,y] of [[l+1,b-3],[r-3,t+1],[l+1,t+1]]){
+      const glow=ctx.createRadialGradient(x*16+16,y*16+16,2,x*16+16,y*16+16,48);
+      glow.addColorStop(0,plan.smashTheme==="grove"?"#68ffe98a":"#ff99008a");
+      glow.addColorStop(1,"#00000000");
+      ctx.fillStyle=glow;
+      ctx.fillRect(x*16-32,y*16-32,96,96);
+      ctx.drawImage(decor,x*16,y*16);
+    }
   }
   // Paint shallow roots into the ground pass once, below actors and props.
   for (const [x,y] of plan.roots || []) {

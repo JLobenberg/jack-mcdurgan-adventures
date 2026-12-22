@@ -379,6 +379,9 @@ export function createRenderer(canvas, room, opts = {}) {
     charge.mesh.renderOrder=LAYER.OVERHEAD-1;
     scene.add(charge.mesh);
   }
+  const crown = tilted && room.id==="smash_cap" && createEffectStrip(
+    "./assets/sprites/smash/crown.png",2,24/PIXELS_PER_UNIT,spriteWorldHeight(14),{key:false}).make();
+  if (crown) scene.add(crown.mesh);
   const pipes=tilted ? pipeSources(room) : [];
   function pipeStrip(name,frames) {
     return createEffectStrip("./assets/sprites/combat/"+name+".png",frames,24/PIXELS_PER_UNIT,spriteWorldHeight(32),{key:false});
@@ -680,6 +683,7 @@ export function createRenderer(canvas, room, opts = {}) {
         m.current.visible = m.shadow.visible = m.bar.group.visible = false;
       }
       if (charge) charge.mesh.visible=false;
+      if (crown) crown.mesh.visible=false;
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
@@ -761,6 +765,14 @@ export function createRenderer(canvas, room, opts = {}) {
         m.bar.group.visible = showBar;
         if (showBar) {
           m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH) * e.scale) + 0.15, ey);
+          if (crown && e.id===room.bossReward.id) {
+            crown.mesh.visible=true;
+            crown.setFrame(e.sealCast ? 1 : 0);
+            const {x,z}=m.current.position;
+            crown.mesh.position.set(x,m.bar.group.position.y-spriteWorldHeight(6),z);
+            crown.mesh.renderOrder=sortOrder(ey,true)+1;
+            m.bar.group.position.y+=spriteWorldHeight(5);
+          }
           m.bar.fill.scale.x = Math.max(0.001, e.hp / e.maxHp);
           m.bar.fill.position.x = -(1 - m.bar.fill.scale.x) * 0.4;
           m.bar.group.traverse((o) => { if (o.isMesh) o.renderOrder = sortOrder(ey, true) + 5; });

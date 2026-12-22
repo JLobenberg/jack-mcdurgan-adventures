@@ -184,3 +184,101 @@ test("Fixed pipe art excludes the opening, Root Cellar and Foreman ground strike
   assert.ok(h.active && !h.pipe && !h.bolt);
   assert.equal(enemyPose({kind:"lobber",attack:{phase:"windup",progress:0}},0,0,0).sheet,"throw");
 });
+
+import {smashRegistry,smashResults,smashScenery} from "../src/data/world/smashRun.js";
+import {resolveConversation} from "../src/dialogue/dialogue.js";
+
+test("34 distinct chambers, six rotating visitors and one first round per run",()=>{
+  const hosts=new Set();
+  for(let seed=0;seed<100;seed++){
+    const registry=smashRegistry(seed), rooms=Object.values(registry);
+    const story=createStory(smashCampaign.initial);
+    const host=rooms[0].npcs[0];
+    hosts.add(host.id);
+    const menu=resolveConversation(rooms[0].conversations[host.id],story).lines.at(-1);
+    assert.equal(menu.choices.length,2);
+    story.apply(menu.choices[seed%2].set);
+    assert.equal(story.get("smash_speed"),seed%2===0);
+    assert.equal(story.get("smash_guard"),seed%2===1);
+    assert.equal(new Set(rooms.flatMap(r=>Object.keys(smashScenery(r)))).size,6);
+    assert.equal(new Set(rooms.flatMap(r=>r.plan.chambers.map(c=>c.visit))).size,34);
+    for(const r of rooms){
+      const reach=walkable(createState(r));
+      for(const npc of r.npcs){
+        assert.ok(reach(npc.x,npc.y+1),seed+" "+npc.id);
+        const lines=[0,1,2].map(i=>resolveConversation(r.conversations[npc.id],story,i).lines[0]);
+        assert.equal(new Set(lines).size,3);
+      }
+    }
+  }
+  assert.equal(hosts.size,6);
+});
+
+test("Foundry and Glowcap objectives, tunes, gates and prizes are reachable in either order",()=>{
+  for(let seed=0;seed<100;seed++){
+    const registry=smashRegistry(seed), story=createStory(smashCampaign.initial);
+    for(const r of [registry.smash_rail,registry.smash_cap]){
+      const s=createState(r), done=r.dungeon.completion;
+      installMechanisms(s,story);
+      function tick(){
+        tickMechanisms(s,story);
+        for(const g of s.gates)g.open=!!story.get(g.openWhen);
+      }
+      function use(id){
+        useDevice(s,story,s.interactables.find(t=>t.id===id));
+        tick();
+      }
+      tick();
+      const reach=walkable(s);
+      for(const t of s.interactables)if(t.id!==done)assert.ok(reach(t.x,t.y+1),seed+" "+t.id);
+      assert.ok(reach(38,74));
+      assert.ok(!reach(63,14));
+      const seq=r.plan.sequence;
+      use(seq.prefix+seq.order[1]);
+      assert.ok(!story.get(seq.flag));
+      for(const symbol of seq.order)use(seq.prefix+symbol);
+      assert.ok(story.get(seq.flag));
+      const goals=r.plan.goals.slice();
+      if(seed%2)goals.reverse();
+      for(const g of goals){
+        assert.ok(!story.get(r.plan.checkpoint.flag));
+        use(g.flag);
+      }
+      assert.ok(story.get(r.plan.checkpoint.flag));
+      const unlocked=walkable(s);
+      assert.ok(unlocked(63,8));
+      if(r.id==="smash_rail")assert.ok(unlocked(70,8));
+      use(done);
+      assert.ok(!story.get(done));
+      s.enemies.find(e=>e.id===r.bossReward.id).hp=0;
+      tick();
+      use(done);
+      assert.ok(story.get(done));
+    }
+    assert.match(smashResults(registry,story,{hp:1,maxHp:5},seed).join(" "),/2 \/ 2/);
+  }
+});
+
+test("Dispatch disables all six animated outlets and Spore King casts seal bolts",()=>{
+  const {smash_rail:rail,smash_cap:cap}=smashRegistry(320);
+  const story=createStory({rail_open:true,cap_open:true});
+  const s=createState(rail);
+  installMechanisms(s,story);
+  assert.equal(pipeSources(rail).length,6);
+  s.tick=170;
+  tickMechanisms(s,story);
+  assert.ok(snapshot(s).hazards.some(h=>h.pipe));
+  useDevice(s,story,s.interactables.find(t=>t.id==="rail_off"));
+  tickMechanisms(s,story);
+  assert.ok(!snapshot(s).hazards.some(h=>h.pipe));
+  const grotto=createState(roomForCombatProfile(cap));
+  installMechanisms(grotto,story);
+  tickMechanisms(grotto,story);
+  const boss=grotto.enemies.find(e=>e.boss==="warden");
+  Object.assign(grotto.player,{x:63,y:19});
+  boss.rootTimer=15;
+  stepEnemies(grotto,1/60);
+  assert.equal(snapshot(grotto).enemies.find(e=>e.id===boss.id).sealCast,"windup");
+  for(let i=0;i<14;i++)stepEnemies(grotto,1/60);
+  assert.equal(snapshot(grotto).hazards.filter(h=>h.bolt).length,2);
+});
