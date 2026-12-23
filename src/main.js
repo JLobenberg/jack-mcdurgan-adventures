@@ -412,7 +412,7 @@ const guidedGoal = mode => {
   if(fifth)goal.puzzleHelp=rivals.puzzleHelp(room,story.get,state.player);
   return goal;
 };
-const objective = updatedGameplay && (storyRun || pilot) && storyGoal ? mode => questSelection(guidedGoal(mode), story) : storyGoal;
+const objective = (routed || pilot) && storyGoal ? mode => questSelection(guidedGoal(mode), story) : storyGoal;
 if (storyRun && started) recordVisit(story, room.id);
 // Test 4 shares the expanded world. Only named Adventure slots opt into this UI.
 const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
@@ -450,7 +450,7 @@ let celebrated = story.get("dry_done"), rumbleTime = 0;
 // Merely inspecting a quest or drawing the compass never changes story state.
 function journalProgress() {
   const goal = objective?.(false);
-  if (goal?.questPicker && story.get("tracked_side") && !goal.questPicker.active)
+  if (goal?.questPicker && story.get("tracked_side") > 0 && !goal.questPicker.active)
     story.apply({ tracked_side: 0 });
   return journalStepKey(goal);
 }
@@ -1746,7 +1746,7 @@ function frame(now) {
     lessons.draw(lesson, device, invOpen, showShortcuts,
       slot, picked && picked !== lesson?.item && !lesson?.combining, canSwitch);
   }
-  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market || (fifth && !rivals.safe(state)));
+  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market || (fifth && !rivals.safe(state)), now, journal.open);
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {
     const v = titleMenu.view();

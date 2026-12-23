@@ -305,12 +305,37 @@
   text-align: left;
   gap: .5em;
 }
-#journal .quest-picker .cursor {
-  outline: var(--unit) solid #ffefb9;
-  outline-offset: calc(-1 * var(--unit));
+#stage #journal .quest-picker button[data-quest] {
+  font-size: max(12px, calc(7 * var(--unit)));
+  min-height: max(24px, calc(13 * var(--unit)));
+}
+#stage #journal .quest-picker button[aria-pressed=false]:hover {
+  color: #fff2cb;
+  outline: 1px solid #e5bd79;
+  outline-offset: -1px;
+}
+#stage.tavern-ui #journal .quest-picker button[aria-pressed=false]:hover::before {
+  border-image-source: var(--tav-compact);
+}
+#journal .quest-picker button.cursor {
+  outline: max(2px, var(--unit)) solid #fff1bd;
+  outline-offset: min(-2px, calc(-1 * var(--unit)));
 }
 #journal .quest-picker strong {
-  font-size: .9em;
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  font-size: 1em;
+  white-space: nowrap;
+}
+/* Three leaves and a stem, including on devices without a clover glyph. */
+#journal .quest-picker strong i {
+  width: 1.2em;
+  height: 1.2em;
+  background: radial-gradient(circle at 50% 26%, #15552e 24%, transparent 26%),
+              radial-gradient(circle at 25% 57%, #15552e 23%, transparent 25%),
+              radial-gradient(circle at 75% 57%, #15552e 23%, transparent 25%),
+              linear-gradient(#15552e, #15552e) center bottom / 13% 60% no-repeat;
 }
 #journal .q .context {
   margin: .15em 0 .3em;
@@ -357,4 +382,25 @@
   position: absolute;
   top: calc(100% + 8 * var(--unit));
   right: 0;
+}
+
+/* The journal raises the real compass above the shade and leaves the tabs clear. */
+#stage #ledger-compass.journal-preview:not([hidden]) {
+  z-index: 31;
+  top: calc(2 * var(--unit));
+  left: 50%;
+  flex-direction: row;
+  max-width: 84%;
+  font-size: max(11px, calc(7 * var(--unit)));
+  line-height: 1.1;
+  padding: .25em .7em;
+  background: #13271f;
+}
+#stage:has(.journal-preview:not([hidden])) #journal.show {
+  top: calc(50% + max(13px, 9 * var(--unit)));
+  max-height: calc(96% - max(26px, 18 * var(--unit)));
+}
+#stage #journal:has(.quest-picker) footer {
+  font-size: max(9px, calc(6.5 * var(--unit)));
+  margin-top: .45em;
 }

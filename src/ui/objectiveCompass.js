@@ -58,7 +58,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     reduced.addEventListener("change", settle);
     slide.onfinish = settle;
   }
-  let journalPending = false, questLabel = "";
+  let journalPending = false, questLabel = "", previewStatus;
   return {
     journalClosed() {
       journalPending = true;
@@ -71,7 +71,8 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       lastVisible = null;
       try { storage?.setItem(preference, enabled ? "on" : "off"); } catch { /* optional */ }
     },
-    draw(player, obscured, now = performance.now()) {
+    draw(player, obscured, now = performance.now(), journalOpen = false) {
+      const preview = campaign && !route && journalOpen;
       const target = guidance?.(player);
       if (version !== story.version || (guidance && target !== cue)) {
         version = story.version;
@@ -99,22 +100,43 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
           lastVisible = null;
           root.classList.toggle("collapsible", !!next);
         }
-        if (!cue) root.removeAttribute("aria-label");
+        if (!cue) {
+          root.removeAttribute("aria-label");
+          previewStatus = null;
+        }
         if (label.textContent !== (cue?.label || "")) label.textContent = cue?.label || "";
       }
-      const hidden = !enabled || !cue || !!obscured || !!player.defeated;
+      // Preview the same route above the journal, even with the field HUD off.
+      // Do not spend the post-journal timer while the player is reading.
+      if (campaign && !route) root.classList.toggle("journal-preview", preview);
+      const hidden = !!player.defeated || (!preview && (!enabled || !cue || !!obscured));
       if (root.hidden !== hidden) root.hidden = hidden;
       if (root.hidden) {
         settle();
         lastVisible = null;
         return;
       }
-      if (journalPending) {
+      if (preview) {
+        lastVisible = null;
+        if (compact) setCompact(false);
+        if (!cue) {
+          if (!previewStatus) {
+            const picker = objective(false)?.questPicker;
+            const pinned = picker?.choices.some(q => q.trackingId === picker.active);
+            previewStatus = pinned ? "No bearing available" : "No quest tracked";
+            label.textContent = previewStatus;
+            root.setAttribute("aria-label", previewStatus);
+            needle.classList.toggle("local", true);
+            needle.style.transform = "";
+          }
+          return;
+        }
+      } else if (journalPending) {
         journalPending = false;
         remaining = 5000;
         lastVisible = null;
       }
-      if (updateKey) {
+      if (updateKey && !preview) {
         if (lastVisible !== null) remaining -= now - lastVisible;
         lastVisible = now;
         if (compact !== (remaining <= 0)) setCompact(remaining <= 0);

@@ -62,10 +62,16 @@ test("keyboard, pad commands and individual clicks switch the journal pin withou
   journal.toggle();
   assert.deepEqual(goal().questPicker.choices.map(q=>q.trackingId), [0,2,4,3]);
   journal.input("ArrowDown");
+  assert.deepEqual(story.snapshot(),before);
+  assert.equal(goal().questPicker.active,0);
+  assert.match(panel.children.at(-2).innerHTML,/data-quest="2" aria-pressed="false" class="cursor"/);
+  journal.input("Enter");
   assert.equal(goal().questPicker.active, 2);
   assert.equal(cue("dry_village").label, "Logging camp");
   device = "pad";
   journal.input("ArrowDown");
+  assert.equal(goal().questPicker.active,2);
+  journal.input("Enter");
   assert.equal(goal().questPicker.active, 4);
   journal.toggle(); journal.toggle();
   assert.match(panel.children.at(-2).innerHTML, /data-quest="4" aria-pressed="true"/);
@@ -80,10 +86,27 @@ test("keyboard, pad commands and individual clicks switch the journal pin withou
   loaded.load(sanitizeSave(JSON.parse(JSON.stringify(save)), rooms.dry_forest, 5).story);
   assert.equal(roundGoal(loaded,rooms.dry_forest).questPicker.active, 3);
   click(3);
-  assert.equal(goal().questPicker.active, 0);
+  assert.equal(goal().questPicker.active, null);
+  assert.equal(cue("dry_village"),null);
+  assert.doesNotMatch(panel.children.at(-2).innerHTML, /Tracked/);
+  journal.toggle(); journal.toggle();
+  journal.input("ArrowDown");
+  assert.equal(goal().questPicker.active,null);
+  const untracked = {...save,story:story.toJSON()};
+  loaded.load(sanitizeSave(untracked,rooms.dry_forest,5).story);
+  assert.equal(roundGoal(loaded,rooms.dry_forest).questPicker.active,null);
   click(2);
   click(0);
   assert.deepEqual(story.snapshot(), {...before,tracked_side:0});
+  click(0);
+  assert.equal(goal().questPicker.active,null);
+  assert.equal(cue("dry_village"),null);
+  story.apply({round_cask_member:true});
+  click(3); // no longer available
+  assert.equal(goal().questPicker.active,null);
+  click(0);
+  assert.equal(goal().questPicker.active,0);
+  assert.match(panel.children.at(-2).innerHTML,/aria-hidden="true"><\/i>Tracked/);
 });
 
 test("Cask follows remaining samples, seller and payout, then falls back to main", () => {

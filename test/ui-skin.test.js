@@ -204,7 +204,7 @@ test("the frame and dialogue modules request the same revision through a Pages s
   const entry = new URL(game.match(/await import\("([^"]+\/main\.js[^"]*)"\)/)[1], base);
   assert.equal(entry.searchParams.get("v"), revision);
   for (const module of ["ui/skin", "ui/dialogueView", "ui/portraits", "dialogue/dialogue",
-    "data/test5/performance", "render/melvinMemory"]) {
+    "data/test5/performance", "render/melvinMemory", "ui/journal", "ui/objectiveCompass", "story/questSelection"]) {
     const path = "./src/" + module + ".js";
     assert.ok(imports[path], path);
     const request = new URL(imports[path], base);

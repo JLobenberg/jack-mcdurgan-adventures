@@ -3,6 +3,9 @@
 import { freightAccess } from "../data/lastRound.js";
 import { fillText } from "./story.js";
 
+// An explicit opt-out survives room loads and is distinct from an expired pin.
+export const NO_QUEST = -1;
+
 function target(room, id, label) {
   return {room, id, label, target:id};
 }
@@ -115,10 +118,11 @@ export function questSelection(goal, story) {
     return { ...q, trackingId:route.trackingId, navigation };
   });
   const choices = sides.filter(q => q.trackingId && q.navigation && !q.done);
-  const active = choices.find(q => q.trackingId === story.get("tracked_side"));
+  const pin = story.get("tracked_side");
+  const active = choices.find(q => q.trackingId === pin);
   const nell = !!(goal.trackLedger || goal.trackDock);
-  if (goal.navigation || nell) choices.unshift({trackingId:0, title:goal.title.replace(/^MAIN · /,"")});
-  const main = nell && !story.get("track_nell") ? null : 0;
-  return { ...goal, sides, navigation:active?.navigation ?? goal.navigation,
+  if (!goal.complete && (goal.navigation || nell)) choices.unshift({trackingId:0, title:goal.title.replace(/^MAIN · /,"")});
+  const main = pin === NO_QUEST || (nell && !story.get("track_nell")) ? null : 0;
+  return { ...goal, sides, navigation:pin === NO_QUEST ? null : active?.navigation ?? goal.navigation,
     questPicker:{ choices, nell, active:active?.trackingId ?? main } };
 }

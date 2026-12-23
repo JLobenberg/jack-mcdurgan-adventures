@@ -643,3 +643,39 @@ test("standalone tools and custom Smash bearings keep the original compass and a
     assert.match(root.getAttribute("aria-label"),route ? /^Rescue · Head/ : /^West cask · Head/);
   }
 });
+
+test("campaign journal previews the current bearing on every open and respects an explicit untrack", () => {
+  const stage = compassStage(), room = round.dry_village;
+  const story = createStory({...bridge, co_publican:true, co_friends:true, round_tasting:true});
+  const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room),
+    {room, gates:[]}, null, {adventure:true});
+  const [root] = stage.children, [needle, caption] = root.children;
+  const draw = (ms, journal=false) => compass.draw({x:24,y:20}, journal, ms, journal);
+  draw(0); draw(4000);
+  assert.ok(root.classList.compact);
+  for (const t of [5000,17000]) {
+    draw(t,true); draw(t+6000,true);
+    assert.ok(!root.hidden && !root.classList.compact && root.classList["journal-preview"]);
+    assert.match(root.getAttribute("aria-label"), /^Main quest/);
+    compass.journalClosed(); draw(t+6100); draw(t+11099);
+    assert.ok(!root.hidden && !root.classList.compact);
+    draw(t+11100);
+    assert.ok(root.classList.compact);
+  }
+  compass.toggle();
+  draw(30000);
+  assert.ok(root.hidden);
+  draw(31000,true);
+  assert.ok(!root.hidden && !root.classList.compact && !compass.enabled);
+  story.apply({tracked_side:3}); draw(32000,true);
+  assert.match(root.getAttribute("aria-label"),/^Side quest/);
+  story.apply({tracked_side:-1}); draw(33000,true);
+  assert.ok(needle.classList.local && !needle.style.transform);
+  assert.equal(caption.textContent, "No quest tracked");
+  compass.journalClosed(); compass.toggle(); draw(34000);
+  assert.ok(root.hidden);
+  draw(35000,true);
+  assert.equal(root.getAttribute("aria-label"), "No quest tracked");
+  story.apply({tracked_side:0}); draw(36000,true);
+  assert.match(root.getAttribute("aria-label"), /^Main quest/);
+});
