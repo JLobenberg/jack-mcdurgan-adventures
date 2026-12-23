@@ -303,8 +303,10 @@ if (canShowCombatOutlines) collisionLegend.dataset.mode = shootTest ? "shoot" : 
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
 const story = createStory();
-const portraitFor = !skin["--portrait-img"] ? () => undefined :
+const portraitLookup = !skin["--portrait-img"] ? () => undefined :
   smash ? speaker => portraits.get(speaker) : await loadDialoguePortraits(state, story, portraits);
+const portraitFor = speaker => portraitLookup(speaker === "Publican" &&
+  params.get("campaign")==="test5" && room.id==="wild_halls" && story.get("t5_scene_wild_pint") ? "Irish publican" : speaker);
 let measureName = null, paginateText = null;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -546,8 +548,12 @@ const puffSheet = companyArt["mr-farty-pants-fart"];
 const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pants") &&
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
   createRoamingView(stageEl,state,story,puffSheet,music,portraits);
-const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
+const c01Pending = fifth && rivals.needsC01(params.get("campaign"),room,story);
+const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
+  deferOpening:c01Pending && !started,
+  openingThud:()=>machinerySfx?.play("clunk"),
+  openingView: started && c01Pending ? await (await import("./render/c01.js")).loadC01(stageEl) : null,
   state,story,conversations,dialogue,stage,music,
   // Scene snapshots follow the same policy as travel. Named slots only
   // change on explicit Save. The disposable chapter has no durable store.
@@ -982,7 +988,9 @@ function titleAction(action) {
   if (verb === "erase" || verb === "continue" || verb === "new") {
     if (blockedContinue && id === campaign.id && verb !== "erase") return warnUnreadable();
     sfx.play("campaignstart");
-    if (verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
+    // Even a same-campaign Continue must pass through the C01 decode barrier.
+    const needsBoot = id === "test5" && fifth && rivals.needsC01(id,room,story);
+    if (!needsBoot && verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
       started = true;
       beginSession();
       titleView.hide();
@@ -1778,6 +1786,12 @@ function frame(now) {
   { const s = dialogueSound(dialogueWasOpen, dialogue.isOpen); dialogueWasOpen = dialogue.isOpen; if (s) sfx.play(s); }
   if (music.muted) wardenSfx?.stop();
   music.update(frameSeconds, pauseOpen ? 0.5 : 1);
+  // The pub owns the full frame. Keep input, dialogue and music above
+  // running, but don't render a hidden dungeon or repaint its HUD.
+  if (started && c01Pending && company.scene === "wild_pint") {
+    requestAnimationFrame(frame);
+    return;
+  }
   // Only the world behind these menus is frozen. Keep input, menu labels
   // and audio at full speed. Refresh occasionally for late-loading art.
   if (!started || pauseOpen) {

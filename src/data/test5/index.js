@@ -5,6 +5,7 @@ import { evidence } from "./sides.js";
 export { supplyLabel, supplyTips, tendVault, returnToSenderLetterVisible, upgradeTest3Health, watchRoundCheckpoints } from "../test4.js";
 export { safe } from "./scenes.js";
 export { createInserts, createWorldDetails } from "../../render/test5.js";
+export { needsC01 } from "./c01.js";
 export { createPerformance } from "./performance.js";
 
 const station=(room,id,x,y,prompt,w=1.5,d=.85)=>{

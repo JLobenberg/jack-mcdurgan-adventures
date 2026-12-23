@@ -4,6 +4,7 @@ import { buildEnemies } from "../../sim/enemies.js";
 import { DROP_SECONDS, pieBanter } from "../companyLines.js";
 import { PUB_MUSIC } from "../music.js";
 import { startRegionMusic } from "../../audio/music.js";
+import { createC01, openingLines, scriptVersion, migrateC01 } from "./c01.js";
 import { director } from "../test4.js";
 
 const duration={blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
@@ -19,8 +20,17 @@ function pose(key,i){
 
 // One node at a time through the normal page layout and choice UI. Story
 // mutations and the next unfinished node share one serialized snapshot.
-export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{}}){
+export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,deferOpening=false}){
   const g=story.get, room=state.room;
+  const c01=openingView && createC01({
+    view:openingView, sound:id=>id==="thud" ? openingThud() : stage.sound(id),
+    onEnd:()=>music?.playlist(room.musicPlaylist)
+  });
+  const draft=id=>c01 && id==="wild_pint";
+  function script(id){
+    const entry=sceneBook(story)[id];
+    return draft(id) ? {...entry,rows:openingLines} : entry;
+  }
   const pending=Object.keys(story.snapshot()).find(k=>k.startsWith("t5_scene_")&&g(k));
   let key=null,index=0,scene,row,age=0,confirmed=false;
   let reveal=room.id==="dry_arrival"&&g("wild_crossed")&&!g("wild_reveal")?0:null;
@@ -55,6 +65,10 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       conversations.t5_performance={lines:[{speaker:name,text,...(choices?{choices:choices.map(c=>({text:c.text}))}:{})}]};
       dialogue.open("t5_performance");
     }
+    if(draft(key)){
+      c01.start(index,resuming);
+      return;
+    }
     if(key==="mend"&&(!index||resuming))music?.play(PUB_MUSIC);
     const [action,frame]=pose(key,index);
     if(!resuming){
@@ -69,6 +83,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const old=key;
     const before=registration&&story.toJSON();
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
+      ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
       story.load(before);
@@ -78,7 +93,11 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       return "closed";
     }
     if(old&&old!==next){
-      stage.end(old);
+      if(draft(old)){
+        c01.end();
+        // Cover the checkpoint frame before the normal wild_wake fade.
+        stage.pose("wild_wake",0,0);
+      }else stage.end(old);
       if(old==="mend"&&music)startRegionMusic(music,room);
       if(old==="publican")state.player.facing={x:0,y:-1};
       const join=old==="meeting"?"affliction":old;
@@ -96,7 +115,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     if (!next) state.t5Burping=false;
     key=next;index=beat;
     if(key){
-      if(old!==key||beat===0)scene=sceneBook(story)[key];
+      if(old!==key||beat===0)scene=script(key);
       renderBeat(false);
     }else draw(null);
     if(!registration)persist();
@@ -127,7 +146,10 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       if(!key)return choice===undefined?dialogue.advance():dialogue.chooseIndex(choice);
       if(!dialogue.isOpen)return "idle";
       const page=dialogue.view(), selected=choice??page.choices?.selected;
-      if(key==="wild_pint"&&index===13&&page.complete&&!page.hasMore&&age<DROP_SECONDS){
+      if(draft(key)&&page.complete&&!page.hasMore&&!c01.ready){
+        c01.confirm();return "idle";
+      }
+      if(!c01&&key==="wild_pint"&&index===13&&page.complete&&!page.hasMore&&age<DROP_SECONDS){
         confirmed=true;return "idle";
       }
       const result=choice===undefined?dialogue.advance():dialogue.chooseIndex(choice);
@@ -147,6 +169,10 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
         if(auto)move(auto);
       }
       if(!key){stage.pose(null,0,0);draw(null);return;}
+      if(draft(key)){
+        if(c01.update(dt))api.advance();
+        return;
+      }
       age+=dt;
       const [action,frame]=pose(key,index);
       if(row[0]==="memory"){
@@ -164,12 +190,14 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       else if(row.length===1&&age>=(duration[row[0]]??1.35))finishBeat();
     }
   };
-  if(pending){
+  if(pending && !(deferOpening && pending==="t5_scene_wild_pint")){
     key=pending.slice(9);
-    scene=sceneBook(story)[key];
+    const migrated=draft(key) && migrateC01(story);
+    scene=script(key);
     index=Number(g("t5_beat"));
     if(scene?.rows[index]){
       renderBeat(true);
+      if(migrated)persist();
       // Older saves have only a page number. Replay that beat from its
       // beginning rather than assuming the old and new page breaks agree.
       if(g("t5_page")){

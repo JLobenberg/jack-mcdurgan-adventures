@@ -17,6 +17,8 @@
     #stage .player-name:focus { outline: calc(var(--s) * 1px) solid #fff2cb; }
     #stage { position: relative; --s: 1; width: 384px; height: 216px; flex: none; }
     .opening { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; pointer-events:none; z-index:4; }
+    #stage.c01-active > :is(#game, #upper-hud, #abilities, #mug, #hearts, #say, #chapter, #hint, #ledger-compass, #shortcuts) { visibility: hidden; }
+    #stage.c01-fall > #dialogue { visibility: hidden; }
     #stage.t5-cut > :is(#upper-hud, #abilities, #mug, #hearts, #chapter, #hint, #ledger-compass) { visibility: hidden; }
     #stage.remembering > :is(#upper-hud, #abilities, #mug, #hearts, #say, #chapter, #hint) { visibility: hidden; }
     .skip-reveal { position:absolute; bottom:4%; right:4%; z-index:6; color:#ffe4a0;
@@ -503,36 +505,40 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/audio/music.js": "./src/audio/music.js?v=steady-music-1",
-        "./src/render/test5.js": "./src/render/test5.js?v=steady-music-1",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=steady-music-1",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=steady-music-1",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=steady-music-1",
-        "./src/ui/titleView.js": "./src/ui/titleView.js?v=steady-music-1",
-        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=steady-music-1",
-        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=steady-music-1",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=steady-music-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=steady-music-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=steady-music-1",
-        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=steady-music-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=steady-music-1",
-        "./src/sim/market.js": "./src/sim/market.js?v=steady-music-1",
-        "./src/ui/market.js": "./src/ui/market.js?v=steady-music-1",
-        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=steady-music-1",
-        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=steady-music-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=steady-music-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=steady-music-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=steady-music-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=steady-music-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=steady-music-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=steady-music-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=steady-music-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=steady-music-1"
+        "./src/audio/music.js": "./src/audio/music.js?v=dev-c01-pub-1",
+        "./src/render/c01Art.js": "./src/render/c01Art.js?v=dev-c01-pub-1",
+        "./src/render/c01.js": "./src/render/c01.js?v=dev-c01-pub-1",
+        "./src/data/test5/c01.js": "./src/data/test5/c01.js?v=dev-c01-pub-1",
+        "./src/render/companyStage.js": "./src/render/companyStage.js?v=dev-c01-pub-1",
+        "./src/render/test5.js": "./src/render/test5.js?v=dev-c01-pub-1",
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=dev-c01-pub-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=dev-c01-pub-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=dev-c01-pub-1",
+        "./src/ui/titleView.js": "./src/ui/titleView.js?v=dev-c01-pub-1",
+        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=dev-c01-pub-1",
+        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=dev-c01-pub-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=dev-c01-pub-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=dev-c01-pub-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=dev-c01-pub-1",
+        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=dev-c01-pub-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=dev-c01-pub-1",
+        "./src/sim/market.js": "./src/sim/market.js?v=dev-c01-pub-1",
+        "./src/ui/market.js": "./src/ui/market.js?v=dev-c01-pub-1",
+        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=dev-c01-pub-1",
+        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=dev-c01-pub-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=dev-c01-pub-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=dev-c01-pub-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=dev-c01-pub-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=dev-c01-pub-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=dev-c01-pub-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=dev-c01-pub-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=dev-c01-pub-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=dev-c01-pub-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=steady-music-1">
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=steady-music-1">
+  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=dev-c01-pub-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=dev-c01-pub-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -610,7 +616,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=steady-music-1");
+        await import("./src/main.js?v=dev-c01-pub-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);
