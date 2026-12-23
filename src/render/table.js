@@ -21,7 +21,9 @@ const records={
 };
 const pictures=new Set(["pies","provisions","publican","nest","offer","joint","fitting","trickle","lift",
   "brew","pour","present","challenge","supper","register","mend","verdict","dockets","foils"]);
-export function tableau(layer,ctx,reduced){
+export function tableau(layer,ctx,reduced,warmPub=false){
+  // Request the Dry Tap plates on room entry, before the player reaches the counter.
+  if(warmPub){sheet("rooms");sheet("props");}
   let last="";
   return beat=>{
     const key=beat?.key?.replace(/^read_/,""),i=beat?.index;
@@ -30,7 +32,7 @@ export function tableau(layer,ctx,reduced){
        key==="publican"&&i>=6&&i!==8&&i!==9&&i!==15&&cue!=="address"){
       last="";return false;
     }
-    const rooms=sheet("rooms"),props=sheet("props"),cast=sheet("cast");
+    const rooms=sheet("rooms"),props=sheet("props"),cast=key==="publican"?null:sheet("cast");
     const works=["joint","fitting","trickle","offer","mend"].includes(key)?sheet("works"):null;
     const lift=key==="lift"||key==="pour"?sheet("lift"):null;
     if([rooms,props,cast,works,lift].some(a=>a&&(!a.complete||a.naturalWidth!==1254)))return false;

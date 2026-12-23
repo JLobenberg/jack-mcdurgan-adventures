@@ -830,9 +830,13 @@ test("idle story inserts do no canvas or class work between scenes and 115-tick 
     draw({key:"supper",index:0});
     draw({key:"register",index:0});
     draw(null);draw(null);
-    draw({key:"wild_pint",index:1});
-    draw(null);
-    assert.deepEqual(calls,["cut","show","clear","clear","end","hide","show","clear","hide"]);
+    assert.deepEqual(calls.splice(0),["cut","show","clear","clear","end","hide"]);
+    for(const key of ["wild_pint","publican"]){
+      for(let index=0;index<16;index++)draw({key,index});
+      draw(null);
+      assert.equal(hidden,true);
+      assert.deepEqual(calls,[]);
+    }
   } finally {
     Object.assign(globalThis,{document,matchMedia,Image});
   }
@@ -1144,5 +1148,29 @@ test("table inserts load lazily, use authored labels and reuse a held frame",()=
     assert.ok(paint({key:"foils",index:1}));
     assert.equal(labels.at(-1),"185");
     assert.equal(images.length,3);
+  }finally{globalThis.Image=old;}
+});
+
+test("Dry Tap preloads only its plates and paints the waiting beat as soon as both arrive",async()=>{
+  const {tableau}=await import("../src/render/table.js?pub-cache");
+  const images=[],draws=[];
+  const ctx=new Proxy({drawImage:img=>draws.push(img)},{get:(obj,k)=>obj[k]||(()=>{})});
+  const layer={hidden:true,width:384};
+  const old=globalThis.Image;
+  try{
+    globalThis.Image=class{constructor(){images.push(this);}};
+    const paint=tableau(layer,ctx,false,true);
+    const row={key:"publican",index:0,age:0};
+    assert.deepEqual(images.map(img=>img.src),["./assets/table/rooms.png","./assets/table/props.png"]);
+    for(const img of images){
+      assert.equal(paint(row),false);
+      assert.ok(layer.hidden);
+      assert.equal(draws.length,0);
+      Object.assign(img,{complete:true,naturalWidth:1254});
+    }
+    assert.ok(paint(row));
+    assert.equal(draws[0],images[0]);
+    assert.equal(layer.hidden,false);
+    assert.equal(images.length,2);
   }finally{globalThis.Image=old;}
 });

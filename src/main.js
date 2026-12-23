@@ -619,12 +619,17 @@ const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pan
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
   createRoamingView(stageEl,state,story,puffSheet,music,portraits);
 const c01Pending = fifth && rivals.needsC01(campaign.id,room,story);
+// Reserve the frame before importing or decoding the pub. Only attach
+// the shared stage (needed for the wake fade) once its replacement is ready.
+const showPub = started && c01Pending;
+if (showPub) stageEl.classList.add("c01-active");
+const openingView = showPub ? await (await import("./render/c01.js")).loadC01(stageEl) : null;
 const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
   openingLessons:true, notes,
   deferOpening:c01Pending && !started,
   openingThud:()=>machinerySfx?.play("clunk"),
-  openingView: started && c01Pending ? await (await import("./render/c01.js")).loadC01(stageEl) : null,
+  openingView,
   state,story,conversations,dialogue,stage,music,
   commit: saveProgress,
   notify:(text,ms)=>hud.say(text,ms),

@@ -69,15 +69,6 @@ export function createInserts(root,state,story){
     frame(192-w/2,44,w,84,ink);rect(193-w/2,45,w-2,82,gold);rect(195-w/2,47,w-6,78,"#4b2a28");
     for(let y=52;y<122;y+=13)rect(197-w/2,y,w-10,1,"#67372d");
   }
-  function wedding(u){
-    frame(131,92,41,17,oak);
-    for(const x of [135,151]){
-      frame(x,84-u*10,10,6,cream);rect(x+7,82-u*10,4,5,paper);
-    }
-    frame(181-u*14,89,24,14,paper);seal(193-u*14,96);
-    const x=224+u*15;
-    frame(x,76,20,27,oak);for(const y of [80,96])rect(x-1,y,22,3,gold);
-  }
   function river(u,low=false){
     rect(113,89,158,34,"#264f44");rect(111,98,161,26,"#463226");
     for(const x of [113,242]){rect(x,49,28,50,ink);rect(x+4,49,18,51,"#6f4530");}
@@ -89,7 +80,7 @@ export function createInserts(root,state,story){
   }
   const initials=(x,y)=>{for(let i=0;i<11;i++)rect(x+2*i,y-i%3,2,3,ink);};
   let signal,started,cut=false;
-  const paint=tableau(layer,ctx,reduced);
+  const paint=tableau(layer,ctx,reduced,state.room?.id==="dry_tap"&&!story?.get("co_publican"));
   return beat=>{
     if(beat?.signal){signal=beat.signal;started=state.tick;return;}
     const key=beat?.key;
@@ -98,7 +89,13 @@ export function createInserts(root,state,story){
       cut=nextCut;
       root.classList.toggle("t5-cut",cut);
     }
-    if(paint(beat))return;
+    // The full opening has its own renderer. At the Dry Tap leave the
+    // dialogue over the room until the illustration is ready, even on resume.
+    if(key!=="wild_pint" && paint(beat))return;
+    if(key==="wild_pint" || key==="publican"){
+      if(!layer.hidden)layer.hidden=true;
+      return;
+    }
     if(layer.width!==384){layer.width=384;layer.height=216;ctx.imageSmoothingEnabled=false;}
     // Leave the idle canvas alone. The next visible frame clears it before painting.
     if(!key&&(!signal||state.tick-started>=115)){
@@ -119,16 +116,8 @@ export function createInserts(root,state,story){
     const cue=row.length===1?row[0]:"";
     const stinger=key==="register"&&i>0;
     const u=reduced?1:Math.min(1,age*1.4);
-    if(key==="wild_pint"&&i<8){
-      seat(89-18*(i?1:u),134);
-      const x=38+Math.min(5,i+u)*13;
-      frame(x,76,35,46,oak);for(const y of [80,106])rect(x-2,y,39,5,gold);
-      rect(x+5,92,8,9,paper);
-      if(i>=4)cast(3,312,134+(i===7?3:0),0,2);
-    }else if(key==="publican"&&i<6){
-      inset();wedding(Math.min(1,(i+u)/4));if(i===5)page(192,80,"GOODS ONLY");
-    }else if(cue==="address"||key==="publican"&&i===15){
-      inset();page(192,85,cue==="address"?"Ireland":"Inspection");initials(167,96);
+    if(cue==="address"){
+      inset();page(192,85,"Ireland");initials(167,96);
     }else if(key==="pies"){
       inset();counter(130,84+(i<5?3:0));seat(228,103);
       for(const x of [157,189])bread(x,79);
