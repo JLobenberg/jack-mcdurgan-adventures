@@ -185,6 +185,7 @@
     #inventory .market .choice { justify-content: center; }
     #inventory .market .choice button { padding: .45em .9em; }
     #inventory .market .goods { display: grid; gap: calc(2 * var(--unit)); margin: .6em 0; }
+    #inventory .market .goods.sales { max-height: calc(91 * var(--unit)); overflow-y: auto; overscroll-behavior: contain; }
     #inventory .market .goods button {
       display: flex; align-items: center; gap: .6em; justify-content: center;
       background: #102219; color: #fff1c7; border: var(--unit) solid #4c694f;
@@ -502,28 +503,30 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=key-items-1",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=key-items-1",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=key-items-1",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=key-items-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=key-items-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=key-items-1",
-        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=key-items-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=key-items-1",
-        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=key-items-1",
-        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=key-items-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=key-items-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=key-items-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=key-items-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=key-items-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=key-items-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=key-items-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=key-items-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=key-items-1"
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=shop-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=shop-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=shop-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=shop-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=shop-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=shop-1",
+        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=shop-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=shop-1",
+        "./src/sim/market.js": "./src/sim/market.js?v=shop-1",
+        "./src/ui/market.js": "./src/ui/market.js?v=shop-1",
+        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=shop-1",
+        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=shop-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=shop-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=shop-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=shop-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=shop-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=shop-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=shop-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=shop-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=shop-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=key-items-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=shop-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -601,7 +604,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=key-items-1");
+        await import("./src/main.js?v=shop-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

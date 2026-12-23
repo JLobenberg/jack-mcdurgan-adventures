@@ -44,7 +44,13 @@ export function createInventoryView(stage, { onMarket, onKeys, onStack, onWeapon
     show(v, header, keys, device) {
       shown = true; el.classList.add("show");
       if (v.market) {
+        const scroll = el.querySelector(".goods")?.scrollTop ?? 0;
         el.innerHTML = marketHtml(v.market,device,iconHtml);
+        const list = el.querySelector(".goods.sales");
+        if (list) {
+          if (device === "mouse" && scroll) list.scrollTop = scroll;
+          else list.querySelector(".cur")?.scrollIntoView({block:"nearest"});
+        }
         return;
       }
       const prefix = (key, pad) => device === "mouse" ? "" : (device === "pad" ? pad : key) + " · ";

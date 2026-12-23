@@ -1,6 +1,6 @@
 import { currencyName } from "../data/currency.js";
 import { addItem, canAdd, countOf, removeItem } from "./inventory.js";
-import { itemDef, BACKPACK_SLOTS, REINFORCED_SLOTS } from "../data/inventory_items.js";
+import { ITEMS, itemDef, BACKPACK_SLOTS, REINFORCED_SLOTS } from "../data/inventory_items.js";
 
 // The wallet and payment receipts use the existing per-run story snapshot.
 // Never replay a quest effect or pay for an enemy, pickup, drop or room visit.
@@ -26,48 +26,53 @@ export function settlePayments(story) {
   return amount;
 }
 
-// Neither renewable ingredients nor their foam recipe can be sold. Stout
-// requires finite peat. Keep the last yeast for baking and all tutorial food.
+// A price guide, never shop stock. Common supplies sell for one coin.
+// Crafting yields no more than selling the ingredients separately.
+const payouts = new Map([
+  ["spiced_peat",2], ["stout_charge_flask",2], ["chamomile_flask",2],
+  ["iron_band",3], ["brass_tap",3], ["oak_stave",2],
+  ["jameson_shot",3], ["cellar_apron",4]
+]);
 export const stock = {
   Buy: [
     { id:"water", price:2 }, { id:"pub_pretzel", price:3 },
     { id:"yeast_clump", price:3 }, { id:"fresh_foam_refill", price:4 }
   ],
-  Sell: [
-    { id:"spiced_peat", price:2 }, { id:"stout_charge_flask", price:2 },
-    { id:"yeast_clump", price:1, reserve:1 }
-  ],
+  Sell: ITEMS.filter(item => !item.keyItem).map(({id}) => ({id,price:payouts.get(id) ?? 1})),
   Upgrade: [{ id:"reinforced", price:18 }]
 };
 
-export function quote(inv, story, tab, id) {
+export function quote(inv, story, tab, id, qty = 1) {
   const row = Object.hasOwn(stock, tab) && stock[tab].find(r => r.id === id);
   if (!row) return { error:"Unavailable at this stall." };
   const coins = balance(story), capacity = inv.backpack.length;
   const upgrade = tab === "Upgrade", sale = tab === "Sell";
+  if (!Number.isSafeInteger(qty) || qty < 1 || (!sale && qty !== 1))
+    return { error:"Invalid quantity." };
   const name = upgrade ? "Reinforced Backpack" : itemDef(id).name;
   const held = countOf(inv,id);
-  const after = coins + (sale ? row.price : -row.price);
+  const price = row.price * qty;
+  const after = coins + (sale ? price : -price);
   let error = "";
   if (upgrade && capacity !== BACKPACK_SLOTS) error = "Already reinforced.";
   else if (sale && !held) error = "None to sell.";
-  else if (sale && held <= (row.reserve ?? 0)) error = "Keep your last Yeast Clump for baking.";
+  else if (sale && qty > held) error = "Not enough in your backpack.";
   else if (after < 0) error = "Need " + (-after) + " more " + currencyName(-after) + ".";
   else if (after >= 1e6) error = "Your wallet is full.";
   else if (tab === "Buy" && !canAdd(inv,id)) error = "Backpack full. Free a slot first.";
-  return { name, held, price:row.price, after, error };
+  return { id, name, held, qty, price, after, error };
 }
 
-export function trade(inv, story, tab, id) {
-  const offer = quote(inv, story, tab, id);
+export function trade(inv, story, tab, id, qty = 1) {
+  const offer = quote(inv, story, tab, id, qty);
   if (offer.error) return { ok:false, message:offer.error };
   if (tab === "Upgrade") {
     inv.backpack.push(...Array(REINFORCED_SLOTS - BACKPACK_SLOTS).fill(null));
-  } else if (tab === "Buy" ? !addItem(inv,id).ok : !removeItem(inv,id)) {
+  } else if (tab === "Buy" ? !addItem(inv,id).ok : !removeItem(inv,id,qty)) {
     return { ok:false, message:"Your backpack changed. Try again." };
   }
   story.apply({ schnitzel_coin:offer.after });
   const message = tab === "Upgrade" ? `Reinforced Backpack fitted · ${REINFORCED_SLOTS} slots` :
-    (tab === "Buy" ? "Bought " : "Sold ") + offer.name + " ×1";
+    (tab === "Buy" ? "Bought " : "Sold ") + offer.name + " ×" + qty;
   return { ok:true, message };
 }

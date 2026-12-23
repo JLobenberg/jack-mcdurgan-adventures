@@ -1,3 +1,4 @@
+import { RECIPES } from "../src/data/recipes.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { balance, settlePayments, trade, stock } from "../src/sim/market.js";
@@ -109,28 +110,121 @@ test("tier expands before slot readback, survives travel, crafting, drop, reclai
     assert.equal(sanitizeInventory({packTier:tier,backpack:inv.backpack}).backpack.length,10);
 });
 
-test("sell list excludes renewable drops, foam, tutorial reserves, gear and progression goods", () => {
-  const story=createStory(), inv=createInventory();
+test("every held ordinary item sells at the market without changing purchase or upgrade stock", () => {
+  const fixed = structuredClone(stock);
+  for (const {id,keyItem} of ITEMS) {
+    const story=createStory(), inv=createInventory();
+    settlePayments(story);
+    addItem(inv,id);
+    const menu=createMarket(inv,story,()=>{},()=>{});
+    menu.select("Sell");
+    const {rows}=menu.view();
+    if (keyItem) {
+      assert.deepEqual(rows,[]);
+      assert.equal(trade(inv,story,"Sell",id).ok,false,id);
+      assert.deepEqual(inv.keyItems,[id]);
+      assert.equal(balance(story),12);
+      continue;
+    }
+    assert.deepEqual(rows.map(r=>r.id),[id]);
+    const price=rows[0].price;
+    assert.ok(Number.isInteger(price) && price>0);
+    menu.select(id);
+    menu.select("yes");
+    assert.equal(balance(story),12+price,id);
+    assert.equal(countOf(inv,id),0);
+    assert.deepEqual(menu.view().rows,[]);
+    assert.deepEqual(stock,fixed);
+    menu.select("Buy");
+    assert.deepEqual(menu.view().rows.map(r=>r.id),fixed.Buy.map(r=>r.id));
+  }
+});
+
+test("selling purchases or crafting with purchased supplies never turns a profit",()=>{
+  const price=id=>stock.Sell.find(r=>r.id===id).price;
+  for (const row of stock.Buy) assert.ok(price(row.id)<row.price);
+  for (const {inputs,output,category} of RECIPES) {
+    if (category==="weapon_upgrade") continue;
+    const value=inputs.reduce((sum,i)=>sum+price(i.itemId)*i.qty,0);
+    assert.ok(price(output.itemId)*output.qty<=value,output.itemId);
+  }
+});
+
+test("sell across stacks, preview changes, default to Cancel, save once and reload without touching quest supplies",()=>{
+  const s=createState(room),inv=s.player.inventory;
+  const story=createStory({round_hops:true,round_water:true,round_vessel:true,tc3_bitter_book:true});
   settlePayments(story);
-  for (const {id} of ITEMS) {
-    if (["spiced_peat","stout_charge_flask","yeast_clump"].includes(id)) continue;
-    const bag=createInventory();
-    addItem(bag,id);
-    const before=structuredClone(bag);
-    assert.equal(trade(bag,story,"Sell",id).ok,false,id);
-    assert.deepEqual(bag,before);
-  }
-  assert.equal(balance(story),12);
-  for (const buy of stock.Buy) {
-    const sale=stock.Sell.find(row=>row.id===buy.id);
-    if (sale) assert.ok(sale.price < buy.price);
-  }
-  addItem(inv,"yeast_clump");
-  assert.equal(trade(inv,story,"Sell","yeast_clump").ok,false);
-  trade(inv,story,"Buy","yeast_clump");
-  assert.ok(trade(inv,story,"Sell","yeast_clump").ok);
-  assert.equal(countOf(inv,"yeast_clump"),1);
-  assert.equal(balance(story),10);
+  addItem(inv,"hops",13);
+  addItem(inv,"mason_ledger");
+  addItem(inv,"water",1);
+  let saves=0;
+  const m=createMarket(inv,story,()=>{},()=>saves++);
+  const press=(...keys)=>keys.forEach(k=>m.input(k));
+  press("ArrowRight","Enter","ArrowDown");
+  assert.equal(m.view().pending.qty,1);
+  press("ArrowRight","ArrowUp");
+  assert.equal(m.view().yes,false);
+  press("Enter");
+  assert.equal(saves,0);
+  press("Enter",...Array(10).fill("ArrowUp"));
+  assert.equal(m.view().pending.qty,11);
+  assert.match(marketHtml(m.view(),"pad",()=>""),/In pack 13 → 2/);
+  press("ArrowRight","Enter");
+  m.select("yes");
+  assert.equal(saves,1);
+  const restored=read(makeSave(s,story));
+  assert.equal(balance(restored.story),23);
+  assert.equal(countOf(restored.inv,"hops"),2);
+  assert.equal(countOf(restored.inv,"water"),1);
+  assert.deepEqual(restored.inv.keyItems,["mason_ledger"]);
+  for (const flag of ["round_hops","round_water","round_vessel","tc3_bitter_book"])
+    assert.equal(restored.story.get(flag),true);
+  press("ArrowUp","Enter","ArrowRight","Enter");
+  assert.equal(m.view().cursor,0);
+  assert.equal(m.view().rows[0].id,"hops");
+  press("Enter","ArrowUp","ArrowUp");
+  assert.equal(m.view().pending.qty,2);
+  press("ArrowRight","Enter","ArrowDown","ArrowUp","Enter");
+  assert.equal(m.view().cursor,0);
+  assert.match(marketHtml(m.view(),"keys",()=>""),/Nothing to sell/);
+  assert.equal(saves,3);
+});
+
+test("stale sales never switch to an adjacent row, an altered quantity or a new balance",()=>{
+  const inv=createInventory(),story=createStory();
+  addItem(inv,"water",3);
+  addItem(inv,"iron_band",1);
+  const m=createMarket(inv,story,()=>{},()=>assert.fail("stale trade saved"));
+  m.select("Sell");
+  m.select(0);
+  inv.backpack[0].qty=2;
+  m.select("yes");
+  assert.equal(countOf(inv,"water"),2);
+  m.select(0);
+  inv.backpack[0]=null;
+  assert.equal(m.view().pending.id,"water");
+  m.select("yes");
+  assert.equal(countOf(inv,"iron_band"),1);
+  m.select(0);
+  story.apply({schnitzel_coin:1});
+  m.select("yes");
+  assert.equal(balance(story),1);
+  assert.equal(countOf(inv,"iron_band"),1);
+});
+
+test("invalid quantities, equipped vessels and over-cap sales are atomic",()=>{
+  const inv=createInventory(), story=createStory({schnitzel_coin:999998});
+  addItem(inv,"water",4);
+  for(const n of [null,-1,0,1.5,NaN,Infinity,"2",2,5])
+    assert.equal(trade(inv,story,"Sell","water",n).ok,false);
+  assert.equal(trade(inv,story,"Sell","wooden_tankard").ok,false);
+  assert.equal(trade(inv,story,"Buy","water",2).ok,false);
+  assert.equal(countOf(inv,"water"),4);
+  assert.equal(balance(story),999998);
+  assert.ok(trade(inv,story,"Sell","water").ok);
+  assert.equal(balance(story),999999);
+  assert.equal(trade(inv,story,"Sell","water").ok,false);
+  assert.equal(countOf(inv,"water"),3);
 });
 
 test("market confirmation starts on Cancel, rechecks stock and commits a sale once", () => {

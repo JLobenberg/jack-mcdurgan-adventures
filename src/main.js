@@ -605,6 +605,7 @@ function interact(choice, space = false) {
     if (device.market) {
       invMenu.reset();
       market = createMarket(state.player.inventory, story, closeInventory, () => {
+        state.player.guard = Math.min(state.player.guard,guardCapacity(state.player));
         saveNow();
         sfx.play("select");
       });
