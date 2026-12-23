@@ -101,6 +101,9 @@ export const lines = {
     ["Jack", "I can brew beer in me pocket. That particular bastard’s beyond me."],
     ["Jack", "If that pint brought me here, maybe another could get me home. Who’d know the recipe?"],
     ["Publican", "Mr. Farty Pants. His family brewed it. Eastern Lane, cottage by the washing."],
+    ["Jack", "Come again… Mr. Farty Pants? Is this a joke?"],
+    ["Publican", "(Snickers.) It's… an endearing nickname. Go talk with him. All things in due time."],
+    ["Jack", "Ah, grand. As if me day hadn't been strange enough already."],
   ],
   entrance: [
     ["Mr. Farty Pants", "McGuffin’s the name. John McGuffin!"],

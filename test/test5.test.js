@@ -1174,3 +1174,24 @@ test("Dry Tap preloads only its plates and paints the waiting beat as soon as bo
     assert.equal(images.length,2);
   }finally{globalThis.Image=old;}
 });
+
+test("Dry Tap directions resume in place and complete only after Jack’s last reply",()=>{
+  const state=createState(game.buildWorld(chapters.tap.save).dry_tap,defs);
+  for(const start of [18,19,20,21]){
+    const story=createStory({t5_scene_publican:true,t5_beat:start,t5_intro_version:1});
+    const conversations={},dialogue=createDialogue({story,conversations});
+    const scene=game.createPerformance({state,story,conversations,dialogue,
+      stage:{pose(){},cue(){},end(){}},commit:()=>true,notify(){}});
+    for(let i=start;i<=21;i++){
+      assert.equal(scene.beat,i);
+      assert.ok(!story.get("co_publican"));
+      const line=conversations.t5_performance.lines[0];
+      assert.match(line.text,[/Eastern Lane/,/Is this a joke/,/endearing nickname/,/strange enough already/][i-18]);
+      assert.equal(line.speaker,i%2 ? "Jack" : "Publican");
+      dialogue.update(30);
+      scene.advance();
+    }
+    assert.ok(story.get("co_publican"));
+    assert.ok(!scene.active);
+  }
+});
