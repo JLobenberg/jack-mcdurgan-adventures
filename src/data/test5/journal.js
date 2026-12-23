@@ -6,11 +6,11 @@ const chapters = {
   co_assist: "Melvin, a remarkably civil dead man, recognised the hare on the lead seal Jack kept from the sample. He thinks the publican at the Dry Tap can identify the brew.",
   co_publican: "Melvin got Jack across the bridge. The brewery seal tucked under the tankard handle is still Jack’s only link to that last pint in Ireland.",
   co_friends: "The roads home are closed. The publican recognised the Returning Hare, and Mr. Farty Pants’ family brewed it. Could another pint take Jack back?",
-  co_recipe: "Blackmalt would pay Farty’s bills in exchange for Granny’s recipes. Farty will try brewing the Hare once before he sells. The hens have the book.",
-  co_route: "Granny’s recipe calls for the old serving jug. Melvin thinks the freight number in her book can tell them where it went.",
-  round_hops: "Granny’s recipe calls for wild hops, woodland spring water and the family jug. Brewing it could get Jack home and save Farty’s collection house.",
+  co_recipe: "Jack hopes the Hare can get him home. Blackmalt would pay Farty’s bills for Granny’s recipes, but Farty wants to keep her collection house open. The hens have the book.",
+  co_route: "Granny served the Hare from a special jug. Melvin remembers how to trace its number in the freight register. He’d like to know why.",
+  round_hops: "Getting Granny’s jug up on the public lift would disprove Coddington’s finding. The friends also need wild hops and spring water to brew the Hare for a fresh delivery to the Dry Tap.",
   round_water: "Farty’s got the wild hops. Granny specified water from a spring deep in the Rotten Woods. Apparently, ordinary water would be taking liberties.",
-  co_manifest: "Granny’s jug is stranded on the old freight lift. Getting it running would challenge the commissioner’s finding and let Farty serve the Hare.",
+  co_manifest: "A working public lift would disprove Coddington’s report. The friends need it to bring up Granny’s jug. They’ll still have to deliver the Hare in public and feed the bearers.",
   co_brew: "Melvin’s signature proves the jug was delivered years ago. To save the collection house, the friends must brew the Hare and prove they can deliver it today.",
   round_offering: "The Returning Hare is ready. Jack is desperate for a taste, but he gave the spring’s Custodian his word about the first pour.",
   co_supper: "The old receipt wasn’t enough. A delivery at the public counter and supper for the bearers could keep Granny’s collection house in business.",
@@ -19,10 +19,10 @@ const chapters = {
 const register = [
   "Mayor McWuzzle found the old freight register. Melvin seems considerably more familiar with the filing system than the mayor.",
   "The register links Granny’s jug to the Great Freight Lift. Its receiver is listed as deceased. Melvin wants to see the signature.",
-  "Granny supplied the Dry Tap and fed the people who carried her deliveries. Keeping that custom alive could save the family business.",
+  "The Dry Tap took Granny’s beer at the public counter and the bearers got supper. A fresh receipt and supper today would let the village challenge disposal.",
   "Commercial freight can leave by special warrant. The mayor has confirmed that Jack does not qualify as freight.",
   "The commissioner declared the Great Freight Lift permanently inoperable. Something about the paperwork bothers Jack.",
-  "The lift was declared broken before its inspection even took place. The mayor is keeping the original. Farty has grounds to object."
+  "Coddington declared the public lift beyond repair before tomorrow’s inspection. A working lift could prove him wrong. An old receipt alone won’t prove service today."
 ];
 
 function labyrinth(g, room, x) {

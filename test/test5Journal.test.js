@@ -256,3 +256,18 @@ test("Objective notices wait for gameplay, combine changes and ignore pins, hint
   assert.equal(tick(false,26500),null);
   assert.equal(objectiveUpdates(story,read,world.dry_forest)(false,0),null);
 });
+
+test("the freight case unfolds in order and reviews preserve the original evidence",()=>{
+  const base={...chapters.woods.save.story.flags,co_route:false,t5_search:true};
+  const read=n=>entry({...base,t5_leaf:n}).prose;
+  assert.doesNotMatch(read(0),/receiver|supper|inspection/i);
+  assert.match(read(1),/signature/);
+  assert.match(read(2),/receipt and supper today/);
+  assert.match(read(4),/permanently inoperable/);
+  assert.match(read(5),/before tomorrow’s inspection/);
+  const book=sceneBook(createStory(base));
+  for(const id of ["inward","outward","warrant","finding","appointment"]){
+    assert.deepEqual(book[id].rows,book["read_"+id].rows);
+  }
+  assert.match(book.route.rows.find(([name])=>name==="Jack")[1],/lift.*jug.*brew.*deliver.*feed/);
+});

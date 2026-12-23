@@ -39,7 +39,7 @@ export function sceneBook(story) {
   note("margin","Remove dismantling charge. The brass alone will cover it. A.B.","Blackmalt");
   note("home",g("co_brew")?"Mind you keep her upright.":"I’d like that table full again.","Mr. Farty Pants");
   note("early_office","If you’ve come about the roads, the answer’s still no.","Mayor McWuzzle");
-  note("office",g("co_supper")?"Disposal suspended. Inquiry pending. I’ve put the certificate somewhere very unsafe.":"Working machinery would spoil his report. You’ll still need a delivery today.","Mayor McWuzzle");
+  note("office",g("co_supper")?"Disposal suspended. Inquiry pending. I’ve put the certificate somewhere very unsafe.":"A working lift spoils his report. Get today’s receipt at the Dry Tap. Feed the bearers.","Mayor McWuzzle");
   talk("circular",lines.circular);
   talk("mayor",lines.mayor,{t5_search:true},"desk_menu");
   const index=Number(g("t5_leaf"));
