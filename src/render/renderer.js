@@ -25,7 +25,7 @@ import { createAmbient } from "./ambient.js";
 import { isCellar, hedgeArt } from "./environment.js";
 import { createGround } from "./ground.js";
 import { COLS, ROWS, ROW, facingToRow, jackDiagonalRow, createStride, gripPose, gripLayers } from "./anim.js";
-import { boltPose, sealHand, vesselBolt, actionSheets, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
+import { boltPose, sealHand, vesselBolt, actionSheets, directionalAction, enemyPose, kegFlight, kegBurst, kegPose, kegTarget, kegSpill, kegSpray, kegLayers, pickupArt } from "./enemyArt.js";
 import { LAYER, sortOrder } from "./layers.js";
 import { ICON_ATLAS, ICON_FOR, iconCell } from "../data/inventory_icons.js";
 import { PICKUP_ITEMS } from "../data/inventory_items.js";
@@ -739,8 +739,9 @@ export function createRenderer(canvas, room, opts = {}) {
           if (source && !hand) {
             if (e.kind === "lobber") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
             else {
-              const name = e.sprite || e.kind;
-              if (actionSheets[name]) addPose(m, name);
+              m.directional = directionalAction(e);
+              if (m.directional) addPose(m, m.directional);
+              else if (e.sprite === "chicken") addPose(m, "chicken");
             }
           }
           m.stride = createStride(0.32); m.row = ROW.south;
@@ -783,7 +784,7 @@ export function createRenderer(canvas, room, opts = {}) {
             charge.mesh.scale.setScalar(.4+.6*progress);
             charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
           }
-          const pose = enemyPose(e, m.row, stride, snap.tick);
+          const pose = enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
           const action = pose.sheet === "brewhand" ? m : m.poses[pose.sheet];
           const useAction = !!action?.loaded;
           const spr = useAction ? action : m;
@@ -793,8 +794,11 @@ export function createRenderer(canvas, room, opts = {}) {
           const fallen = dead && e.kind === "lobber" && useAction;
           const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : e.duelOpening ? 0xc5fff0 : flash ? (e.duel ? 0xfff2c7 : 0xff3030) : tint);
-          if (!flash && !dead && (!useAction || e.sealCast || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
-          mesh.scale.set(pose.flip && useAction ? -1 : 1, dead && !fallen ? 0.2 : useAction ? 1 : 1 + lift * 0.4, 1);
+          if (!flash && !dead && (!useAction || m.directional || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
+          // The extra canvas around a matching attack is transparent padding.
+          // Keep the same pixels per unit and foot anchor, even before it loads.
+          const heightScale = useAction || m.directional ? 1 : 1 + lift * 0.4;
+          mesh.scale.set(pose.flip && useAction ? -1 : 1, dead && !fallen ? 0.2 : heightScale, 1);
           mesh.scale.multiplyScalar(e.scale);
           // Brewhand has one walking pose. Give each planted foot a small rise.
           const bob = e.kind === "brewhand" && stride % 2 ? 1 / PIXELS_PER_UNIT : 0;

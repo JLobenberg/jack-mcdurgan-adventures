@@ -572,7 +572,7 @@ test("Development deaths rotate through all Smash epitaphs without taking its re
   }
 });
 
-test("grunt and undead keep their directional base across melee, stagger and seal casting", () => {
+test("missing sprite identities retain their directional base across melee, stagger and seal casting", () => {
   for (const kind of ["grunt", "shambler", "guardian"]) {
     for (const [row, facing] of [{x:0,y:1}, {x:0,y:-1}, {x:-1,y:0}, {x:1,y:0}].entries()) {
       const e = {kind, facing};

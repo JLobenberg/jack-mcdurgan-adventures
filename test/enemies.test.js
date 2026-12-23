@@ -166,7 +166,7 @@ test("each melee kind commits at windup, strikes and recoils on the same cardina
         const row = facingToRow(view.facing);
         const pose = enemyPose(view, row, 0, i);
         if (["grunt", "shambler", "guardian"].includes(kind))
-          assert.deepEqual(pose, {row, col:phase === "active" ? 2 : 0});
+          assert.deepEqual(pose, {sheet:view.sprite, row, col:phase === "active" ? 2 : 1});
         else if (x) assert.equal(pose.flip, x < 0);
         else if (kind !== "brewhand") assert.equal(pose.row, y > 0 ? 0 : 1);
       }

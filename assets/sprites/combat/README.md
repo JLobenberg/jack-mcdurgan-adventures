@@ -23,3 +23,9 @@ These are presentation assets only; retain current sim collision, damage, cooldo
 `tankard-scale-preview.png` compares the identical mug texture at rest and rotated next to the original Jack concept sprite, not finished player animation. Actual game player dimensions must be used when setting the scale.
 
 See `src/render/renderer.js`, `src/sim/projectiles.js`, `src/sim/fx.js` and `src/sim/attacks.js` for integration.
+
+### Grunt and Shambler attacks
+
+`grunt-actions.png` has 32 × 40 frames anchored at (16, 40). `shambler-actions.png` has 40 × 40 frames anchored at (20, 40). Both sheets use three columns (recovery, windup, active) and four rows (south, north, west, east). Render at the same pixel scale as the walk cycle, without mirroring. The extra space accommodates the strike.
+
+Guardians using the Shambler body use its windup and active frames while charging and releasing a seal. Brewhands and the Foreman keep their own strip. The simulation controls all timing.

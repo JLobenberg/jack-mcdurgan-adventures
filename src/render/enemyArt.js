@@ -7,8 +7,8 @@ export const actionSheets = {
   hurt: sheet("./assets/sprites/keg-lobber-hurt.png", 24, 32, 4),
   defeated: sheet("./assets/sprites/keg-lobber-defeated.png", 24, 32, 1),
   brewhand: combat("brewhand", 48, 48),
-  // Grunt and shambler attack strips depict different actors. Until matching
-  // art lands, use their own directional sheet (including guardian casts).
+  grunt: sheet("./assets/sprites/combat/grunt-actions.png", 32, 40, 3, 4),
+  shambler: sheet("./assets/sprites/combat/shambler-actions.png", 40, 40, 3, 4),
   chicken: combat("chicken", 32, 32)
 };
 export const kegFlight = sheet("./assets/sprites/keg-projectile.png", 16, 16, 4);
@@ -29,9 +29,23 @@ export function kegLayers(h) {
 
 export const pickupArt = { hops: valley + "/effects/hops.png", water: valley + "/effects/water.png" };
 
-export function enemyPose(e, row, walk, tick) {
-  if (e.sealCast) return {row, col:e.sealCast === "release" ? 2 : 1};
+// Brewhands also have sprite "shambler" in the simulation, but wear their own art.
+export function directionalAction(e) {
+  if (e.kind === "grunt" && e.sprite === "grunt") return "grunt";
+  if ((e.kind === "guardian" || e.kind === "shambler") && e.sprite === "shambler") return "shambler";
+  return null;
+}
+
+export function enemyPose(e, row, walk, tick, directionalReady = true) {
   const attack = e.attack;
+  if (e.sealCast || e.kind === "grunt" || e.kind === "guardian" || e.kind === "shambler") {
+    if (!e.sealCast && !attack) return { col:walk, row };
+    const sheet = directionalReady && directionalAction(e);
+    const col = e.sealCast ? (e.sealCast === "release" ? 2 : 1) :
+      attack.phase === "active" ? 2 : attack.phase === "windup" && sheet ? 1 : 0;
+    // The original directional fallback uses columns 0/2 for melee and 1/2 for casts.
+    return sheet ? { sheet, row, col } : { row, col };
+  }
   if (e.kind === "lobber") {
     if (e.mode === "dead") return { sheet: "defeated", col: 0, row: 0 };
     if (e.mode === "stun") return { sheet: "hurt", col: row, row: 0 };
@@ -42,7 +56,7 @@ export function enemyPose(e, row, walk, tick) {
     return { col: Math.floor(tick / 15) % 5, row };
   }
   // The Valley attack strips face right. Keep directional walking where available.
-  const kind = ({ swarmer: "chicken", rooster: "chicken", guardian: "shambler" })[e.kind] || e.kind;
+  const kind = ({ swarmer: "chicken", rooster: "chicken" })[e.kind] || e.kind;
   // Side-on strips would point east during vertical strikes. Plant, step,
   // then settle in the directional sheet. Brewhand has no matching vertical art.
   if (attack && (!actionSheets[kind] || (!e.facing.x && kind !== "brewhand"))) {

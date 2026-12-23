@@ -140,6 +140,7 @@ for (const room of [dungeonSmash(320),underworks.rooms[2]]) {
       const actor=()=>snapshot(s).enemies.find(e=>e.id===boss.id);
       stepEnemies(s,1/60);
       assert.equal(actor().sealCast,"windup");
+      assert.deepEqual(enemyPose(actor(),row,0,0),{sheet:"shambler",row,col:1});
       for(let i=0;i<14;i++)stepEnemies(s,1/60);
       const marks=()=>snapshot(s).hazards.filter(h=>h.bolt);
       assert.equal(marks().length,boss.hp<=boss.maxHp/2?3:2);
@@ -148,7 +149,7 @@ for (const room of [dungeonSmash(320),underworks.rooms[2]]) {
       assert.equal(actor().sealCast,"release");
       const pose=enemyPose(actor(),row,0,0);
       assert.equal(pose.col,2);
-      assert.equal(pose.sheet,undefined);
+      assert.equal(pose.sheet,"shambler");
       assert.equal(pose.row,row);
       boss.mode="stun"; assert.ok(!actor().sealCast);
       const hp=s.player.hp;
