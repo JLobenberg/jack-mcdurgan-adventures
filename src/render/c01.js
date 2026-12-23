@@ -6,6 +6,9 @@ import { artRoot, sheets, floorSheets, floor, cells, marks, carry, walk, approac
 const clamp = t=>Math.min(1,Math.max(0,t));
 const ease = u=>clamp(u)**2*(3-2*clamp(u));
 const mix = (a,b,u)=>a.map((x,i)=>Math.round(x+(b[i]-x)*clamp(u)));
+// Keep the base on the counter at both ends of the body grip.
+const uprightGrip = [32,47];
+const graspBase = add(hand("jack_grasp",marks.jack),sub(cells.props.pint_luminous.anchor,uprightGrip));
 const cycle = (frames,t,ms)=>frames[Math.floor(t/ms)%frames.length];
 
 function publican(i,t,still) {
@@ -90,7 +93,7 @@ export function shot(i,t,still=false) {
   const sample = i<9 || (i===9 && t<550) ? null :
     i<12 || (i===12 && t<1890) ? "stranger" :
     (i===12 && t<2390) || (i===14 && t>=280) ? "bar" : "jack";
-  return {pub,guest,pose,ordinary,sample,pickup:i===12 ? mix(counter,[192,84],ease((t-2240)/150)) : null,
+  return {pub,guest,pose,ordinary,sample,pickup:i===12 ? mix(counter,add(graspBase,[6,0]),ease((t-2240)/150)) : null,
     barrel:i>=2 || (i===1 && t>=1830),
     flame:!still && t%490>=220 ? "hearth_b" : "hearth_a",
     steady:i===8 && guest[0]==="offer_grip",
@@ -122,9 +125,14 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
     const [x,y]=hand(grip,at);
     ctx.save();ctx.translate(x,y);
     if(ordinary && tilted)ctx.rotate(-.42);
-    draw(prop,[0,0],1,ordinary ? handle : prop.handle);
+    // Jack wraps his fingers over the glass. Tip the rim toward his mouth
+    // without flipping the handle to the other side during the sip.
+    const wrap=!ordinary && grip!=="stranger_grip";
+    const anchor=wrap ? (tilted ? [39,51] : uprightGrip) : prop.handle;
+    if(wrap && tilted)ctx.rotate(-.58);
+    draw(prop,[0,0],1,ordinary ? handle : anchor);
     ctx.restore();
-    draw(cells.grips[grip],at);
+    draw(cells.grips[grip],wrap ? add(at,tilted ? [-2,0] : [-3,0]) : at);
   }
   function body(pose,at,belt,target=ctx) {
     const cell=poses[pose]??cells.jack[pose];
@@ -212,7 +220,7 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
       held(pose==="raise_drink"?"jack_drink":"jack_grasp",add(marks.jack,[pull,0]),ordinary==="hand");
     if(sample==="stranger")held("stranger_grip",guest[1]);
     if(sample==="bar"){
-      draw(cells.props.pint_luminous,pickup ?? mix([186,84],marks.sample,slide));
+      draw(cells.props.pint_luminous,pickup ?? mix(graspBase,marks.sample,slide));
     }
     if(pose==="reach" && sample!=="bar")draw(cells.grips.jack_reach,marks.jack);
   }

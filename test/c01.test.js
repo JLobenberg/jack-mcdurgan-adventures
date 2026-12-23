@@ -463,7 +463,7 @@ test("C01 receives the pint behind the glass and releases it onto the counter be
     assert.notEqual(shot(12,t).pose,"reach");
     assert.equal(shot(12,t).sample,"stranger");
   }
-  for(const [t,x] of [[280,186],[450,211],[620,236]]){
+  for(const [t,x] of [[280,196],[450,216],[620,236]]){
     const list=draw(14,t);
     assert.equal(list.find(([id,sx,sy])=>id==="props"&&sx===64&&sy===0)[5],x-32);
     assert.ok(!list.some(([id])=>id==="grips"));
@@ -501,7 +501,22 @@ test("Current slots migrate an unfinished pub once and discard stale opening cue
   }
 });
 
-test("Jack waits for a clear bar, slides the pint by its handle, then drops into the shaft",()=>{
+test("Jack wraps the single sample with the front fingers on pickup, sip and hold",()=>{
+  for(const still of [false,true]){
+    const draw=trace(still);
+    for(const [t,x,dx] of [[2390,97,-32],[2540,91,-32],[2600,92,-39],[3100,91,-32]]){
+      const list=draw(12,t);
+      const cups=list.filter(([id,sx,sy])=>id==="props"&&sx>0&&sy===0);
+      assert.equal(cups.length,1);
+      assert.equal(cups[0][5],dx);
+      const fingers=list.find(([id])=>id==="grips");
+      assert.ok(list.indexOf(fingers)>list.indexOf(cups[0]));
+      assert.equal(fingers[5],x);
+    }
+  }
+});
+
+test("Jack waits for a clear bar, slides the pint by its body, then drops into the shaft",()=>{
   for(const still of [false,true]){
     for(let t=1890;t<2240;t+=10){
       const f=shot(12,t,still);
@@ -509,7 +524,7 @@ test("Jack waits for a clear bar, slides the pint by its handle, then drops into
       assert.deepEqual(f.pickup,[208,84]);
       if(f.pose==="reach")assert.notEqual(f.guest[0],"offer_release");
     }
-    assert.equal(shot(12,2389,still).pickup[0],186+shot(12,2390,still).pull);
+    assert.equal(shot(12,2389,still).pickup[0],196+shot(12,2390,still).pull);
     assert.equal(shot(14,2410,still).shaft!==null,!still);
   }
 });

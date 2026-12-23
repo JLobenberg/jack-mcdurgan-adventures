@@ -40,7 +40,7 @@ export const openingLines = [
   ["Jack", "OHOHOHO! Years of dedicated research, my good man."],
   ["Publican", "Hold on. That didn't come out of my tap."],
   ["Stranger", "A sample from a private cask. Just the thing for a man opening his own pub. Though perhaps even you might find it a little strong."],
-  ["Jack", "Too strong? For Jack McDurgan? Give it here, man!"],
+  ["Jack", "Ah, go ’way outta that! Don’t be daft. Too strong? For Jack McDurgan? Give it here, will ye?"],
   ["Stranger", "I trust you'll enjoy the journey."],
   ["Jack", "The journey? OHOHO! There's not a man alive could drink Jack McDurgan under the—"]
 ];
