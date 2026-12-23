@@ -161,7 +161,7 @@ export function buildShadow() {
 export function buildPropSprite(def, cache, worldH) {
   let texture = cache.get(def.id);
   if (!texture) {
-    texture = new THREE.TextureLoader().load(def.url);
+    texture = def.canvas ? new THREE.CanvasTexture(def.canvas) : new THREE.TextureLoader().load(def.url);
     texture.magFilter = THREE.NearestFilter;
     texture.minFilter = THREE.NearestFilter;
     texture.generateMipmaps = false;

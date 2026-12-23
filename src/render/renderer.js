@@ -54,7 +54,7 @@ export function createRenderer(canvas, room, opts = {}) {
   sun.position.set(-0.4, 1, 0.6);
   scene.add(sun);
 
-  const ground = createGround(room, terrainDef, atlasUrl, propDefs, environment);
+  const ground = createGround(room, terrainDef, atlasUrl, propDefs, environment, opts.valleyArt);
   scene.add(ground.mesh);
   const ambient = tilted && createAmbient(scene, room, environment.loops);
   const kit=environment.underworks?.defs;
@@ -102,7 +102,7 @@ export function createRenderer(canvas, room, opts = {}) {
       // Keep explicit quest art, the original ID, footprint and door destinations.
       const staged = def.placeholder && environment.replacements[p.id];
       const hedge = def.placeholder && hedgeArt(room, p);
-      const art = scenery[p.art || sceneryFor[p.id]] || environment.cellar?.[p.art] || environment.woodland[hedge] || propDefs[staged] || def;
+      const art = opts.valleyArt?.prop(p, def) || scenery[p.art || sceneryFor[p.id]] || environment.cellar?.[p.art] || environment.woodland[hedge] || propDefs[staged] || def;
       if (p.pulse || (room.id === "clearing_01" && !p.art && p.id === "rock-small-a" && p.x === 11.5)) {
         // The standing stone and this placeholder have identical blocking footprints.
         ambient.add("celtic-stone-pulse-a", p.x, p.y);

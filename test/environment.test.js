@@ -81,3 +81,35 @@ test("Jack's old yellow pint is absent from every carrying frame", () => {
       for (let y = 19; y <= 25; y++) assert.equal(data[4 * ((row * 32 + y) * width + x) + 3], 0);
     }
 });
+
+test("valley scenery is cached and leaves the campaign maps and quest props intact", async () => {
+  const { createValleyArt } = await import("../src/render/valleyArt.js");
+  const { buildWorld } = await import("../src/data/test5/index.js");
+  const defs = JSON.parse(readFileSync("assets/props/manifest.json")).props;
+  const canvas = () => ({ getContext: () => ({ fillRect(){}, translate(){}, scale(){} }) });
+  for (const room of Object.values(buildWorld())) {
+    const before = JSON.stringify(room);
+    const art = createValleyArt(room, canvas);
+    if (room.id !== "dry_fields" && room.id !== "dry_forest") {
+      assert.equal(art, null);
+      continue;
+    }
+    assert.equal(createValleyArt({...room,test5:false},canvas),null);
+    const grid = surfaceGrid(room);
+    art.ground({...canvas().getContext(),canvas:{},getImageData:()=>({data:[]}),putImageData(){}},grid);
+    assert.deepEqual(grid,surfaceGrid(room));
+    const cache = new Set();
+    for (const p of room.props) {
+      const def = defs.find(d=>d.id===p.id);
+      const replacement = art.prop(p,def);
+      if (p.art || !/^(tree-|fence-h-a)/.test(p.id)) assert.equal(replacement,null);
+      if (replacement) {
+        cache.add(replacement);
+        assert.equal(art.prop(p,def),replacement);
+        if (p.id.startsWith("tree-")) assert.deepEqual(replacement.size,def.size);
+      }
+    }
+    assert.ok(cache.size && cache.size<=8);
+    assert.equal(JSON.stringify(room),before);
+  }
+});

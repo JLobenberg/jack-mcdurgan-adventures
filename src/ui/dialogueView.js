@@ -97,6 +97,7 @@ export function createDialogueView(stage, { onAdvance, onMove, portraitFor, hero
             const row = document.createElement("div");
             row.dataset.index = i;
             row.className = "opt" + (i === ch.selected ? " sel" : "");
+            if (ch.read?.[i]) row.className += " read";
             const icon = document.createElement("i");
             const label = document.createElement("span");
             label.textContent = text;

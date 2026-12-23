@@ -92,6 +92,26 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
   const revealed = () => (lines ? Math.min(chars().length, Math.floor(elapsed * charsPerSecond)) : 0);
   const complete = () => lines !== null && revealed() >= chars().length;
 
+  // Build IDs before pagination and visibility filtering. Repeat menus reuse
+  // these options, even when another choice has disappeared since the last visit.
+  const read = new Set();
+  function pages(raw, scope, dynamic = false) {
+    const nodes = normalizeNodes(raw, speakerName);
+    nodes.forEach((node, i) => {
+      if (!node.options) return;
+      node.options = node.options.map((opt, j) => {
+        const identity = JSON.stringify(dynamic
+          ? [scope, opt.text] // authored scene ID survives a changed prompt or omitted topic
+          : [scope, i, node.speaker, node.text, j, opt.text]);
+        let hash = 2166136261;
+        for (let n = 0; n < identity.length; n++)
+          hash = Math.imul(hash ^ identity.charCodeAt(n), 16777619);
+        return { ...opt, readKey: "choice_read_" + (hash >>> 0).toString(36) };
+      });
+    });
+    return expandNodes(nodes, paginate);
+  }
+
   // Entering a node: work out which options are visible right now (their `when` is read here).
   const enter = (i, instant = false) => {
     index = i;
@@ -108,8 +128,10 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
   const choose = (i) => {
     const opt = menu.options[i];
     const node = lines[index];
+    if (story) story.apply({ [opt.readKey]: true });
+    else read.add(opt.readKey);
     if (opt.set && story) story.apply(opt.set);
-    let inserted = opt.lines ? expandNodes(normalizeNodes(opt.lines, speakerName), paginate) : [];
+    let inserted = opt.lines ? pages(opt.lines, opt.readKey) : [];
     if (opt.again) inserted = [...inserted, { ...node, instant: true }];
     const rest = opt.end ? [] : lines.slice(index + 1);
     lines = [...lines.slice(0, index + 1), ...inserted, ...rest];
@@ -128,7 +150,8 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
       const picked = resolveConversation(conv, story, visits);
       if (!picked) return false;
       speakerName = speaker;
-      lines = expandNodes(normalizeNodes(picked.lines, speaker), paginate);
+      const variant = conv.variants?.findIndex(v => v.lines === picked.lines || v.cycle?.includes(picked.lines));
+      lines = pages(picked.lines, [id, speaker, conv.choiceScope, variant], !!conv.choiceScope);
       onFinish = picked.set;
       enter(0);
       return true;
@@ -178,7 +201,8 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
         text: chars().slice(0, revealed()).join(""),
         complete: done,
         hasMore: !menu && index + 1 < lines.length, // show a "more" arrow when true and complete
-        choices: done && menu ? { options: menu.options.map((o) => o.text), selected: menu.selected } : null,
+        choices: done && menu ? { options: menu.options.map((o) => o.text), selected: menu.selected,
+          read: menu.options.map(o => story ? !!story.get(o.readKey) : read.has(o.readKey)) } : null,
         index, total: lines.length
       };
     }

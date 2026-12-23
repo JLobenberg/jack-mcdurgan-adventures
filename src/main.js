@@ -227,7 +227,11 @@ if (started) beginSession();
 const view = params.get("view") || "tilted";
 const debug = params.get("debug") === "1"; // ?debug=1 shows footprints
 if(room.plan) environment.underworks=await loadUnderworksArt(room.plan.number,room.plan.wild);
+const valleyArt = fifth && ["dry_fields", "dry_forest"].includes(room.id)
+  ? await import("./render/valleyArt.js?v=valley-art-1").then(m => m.createValleyArt(room)).catch(() => null)
+  : null;
 const renderer = createRenderer(canvas, room, {
+  valleyArt,
   createWorldDetails:fifth ? rivals.createWorldDetails : null,
   createLetterProps: room.returnToSender ? (await import("./render/returnToSenderVisual.js")).createLetterProps : null,
   companyArt, view, propDefs, scenery, environment, terrainDef, atlasUrl, debug, sheet, characters,

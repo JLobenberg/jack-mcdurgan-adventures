@@ -27,7 +27,7 @@ function woodlandRoads(atlas) {
   return sheet;
 }
 
-export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
+export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
   const { bounds } = room;
   const w = bounds.maxX - bounds.minX;
   const h = bounds.maxY - bounds.minY;
@@ -107,8 +107,10 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env) {
         if (track) ctx.drawImage(track, x * TILE, y * TILE);
       });
       paintEdges(ctx, room);
+      art?.ground(ctx, grid);
+      if (room.edges && art?.trees) paintTreeline(ctx, room, art.trees);
       texture.needsUpdate = true;
-      if (room.edges) {
+      if (room.edges && !art?.trees) {
         const trees = ["valley-oak", "valley-alder"].map((id) => {
           const tree = new Image();
           tree.src = propDefs[id].url;

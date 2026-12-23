@@ -265,3 +265,41 @@ test("visible touch and numbered choices are explicit, and closing with Space ca
   time += 300;
   assert.ok(input.allowWorldPress(true));
 });
+
+test("read choices survive saves, filtering and pagination without crossing NPCs", () => {
+  const story = createStory();
+  const c = {lines:[{text:"Ask?",choices:[{text:"Other",when:{done:false}},
+    {text:"Why?",set:{done:true},lines:["Because."],again:true}]}]};
+  const start = (id, state, paginate) => {
+    const d = createDialogue({story:state, conversations:{first:c, second:c}, paginate});
+    d.open(id,"Keeper"); d.update(60);
+    return d;
+  };
+  let d = start("first",story);
+  d.moveChoice(1);
+  assert.deepEqual(d.view().choices.read,[false,false]);
+  d.advance();
+  d.update(60); d.advance();
+  assert.deepEqual(d.view().choices.read,[true]);
+  const restored = createStory();
+  restored.load(JSON.parse(JSON.stringify(story.toJSON())));
+  d = start("first",restored, text => text==="Ask?" ? ["Ask","?"] : [text]);
+  d.advance(); d.update(60);
+  assert.deepEqual(d.view().choices.read,[true]);
+  assert.equal(d.chooseIndex(0),"chose");
+  d.update(60);
+  assert.equal(d.view().text,"Because.");
+  assert.deepEqual(start("second",restored).view().choices.read,[false]);
+});
+
+test("changing the list of Jake's available topics keeps read state on the right topic", () => {
+  const conv = {choiceScope:"topics",lines:[{text:"Jake",choices:[{text:"Opinion"},{text:"Who?"}]}]};
+  const d = createDialogue({story:createStory(), conversations:{scene:conv}});
+  d.open("scene"); d.update(60); d.chooseIndex(1);
+  conv.lines[0].choices.shift();
+  d.open("scene"); d.update(60);
+  assert.deepEqual(d.view().choices.read,[true]);
+  conv.choiceScope="elsewhere";
+  d.open("scene"); d.update(60);
+  assert.deepEqual(d.view().choices.read,[false]);
+});

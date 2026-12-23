@@ -109,7 +109,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const last=index===scene.rows.length-1;
     const choices=last&&scene.choices;
     if(row.length>1){
-      conversations.t5_performance={lines:[{speaker:name,text,...(choices?{choices:choices.map(c=>({text:c.text}))}:{})}]};
+      conversations.t5_performance={choiceScope:key,lines:[{speaker:name,text,...(choices?{choices:choices.map(c=>({text:c.text}))}:{})}]};
       dialogue.open("t5_performance");
     }
     if(draft(key)){
