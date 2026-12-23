@@ -66,6 +66,9 @@
     /* Leave the newly revealed move list and shortcut rows clear on touch screens. */
     #stage.first-lessons #shoot-controls:not([hidden]) { bottom: 28%; }
     #stage.first-lessons #shoot-move:not([hidden]) { bottom: 22%; }
+    @media (pointer:coarse) {
+      #stage.first-lessons:has(#lesson.brief:not([hidden])) #say { top: 27%; padding: 0 26%; }
+    }
     #shoot-controls button { touch-action:none; min-width:38px; min-height:40px; border-radius:6px;
       border:1px solid #e4c276; color:#ffe4a0; background:#112822; cursor:pointer; }
     #combat-collision-legend { position:absolute; top:max(44px,7%); right:2%; z-index:3; pointer-events:none;
