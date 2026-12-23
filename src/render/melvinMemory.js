@@ -6,10 +6,10 @@ const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const walkStart = 1.35;
 const impact = walkStart + 8.2;
-// The original scene holds the landed keg. The Last Round cuts to black
-// on impact, so its shadow and descent must read before the thump.
+// Keep the legacy timing. The interrupted toast gets a visible descent
+// even when rendering at the game's slowest simulated frame rate.
 const dropDuration = 0.05;
-const cutDropDuration = 0.15;
+const toastDropDuration = 0.4;
 const landing = impact + 0.64;
 const owStart = landing + 1.16;
 const owEnd = owStart + 2;
@@ -21,15 +21,15 @@ export function memoryBeat(t, last, fifth=false) {
   const text = t < impact ? (fifth?[lastPint[0],"I’ve never been so happy in all my li—"]:lastPint).map((line, i) => {
     // Hold the complete toast for two seconds before the next sentence.
     const start = i ? 6.15 : 1.9;
-    const finish = i ? impact - 0.18 : 4.15;
+    const finish = i ? impact - (fifth ? 0.32 : 0.18) : 4.15;
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
-  }).join("\n").trim() : !fifth && t >= owStart && t < owEnd ? "Oww." : "";
-  const cues = [[0.58, "thought"], [impact, "thump"], ...fifth?[]:[[landing, "clink"]]];
-  const fall = clamp(1 + (t - impact) / (fifth ? cutDropDuration : dropDuration));
+  }).join("\n").trim() : t >= owStart && t < owEnd ? "Oww." : "";
+  const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
+  const fall = clamp(1 + (t - impact) / (fifth ? toastDropDuration : dropDuration));
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
     fall,
-    shadow: fifth ? ease(1 + (t - impact) / 0.42) : fall,
+    shadow: fifth ? ease(1 + (t - impact) / 1.15) : fall,
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }
@@ -162,14 +162,10 @@ export function createMemory(canvas, sound) {
     ctx.fillRect(0, 0, 384, 14);
     ctx.fillRect(0, 202, 384, 14);
   }
-  return (t, beat, fifth=false) => {
+  return (t, beat) => {
     for (const cue of beat.sounds) sound(cue);
     ctx.clearRect(0, 0, 384, 216);
-    if (t >= (fifth ? impact+1.3 : memoryEnd)) return null;
-    if (fifth && t >= impact) {
-      ctx.fillStyle="#080711";ctx.fillRect(0,0,384,216);
-      return 1;
-    }
+    if (t >= memoryEnd) return null;
     const zoom = ease(t / 0.65) * ease((memoryEnd - t) / 0.75);
     const iris = ease((t - 1) / 0.48) * ease((memoryEnd - 0.75 - t) / 0.46);
     ctx.globalAlpha = zoom;

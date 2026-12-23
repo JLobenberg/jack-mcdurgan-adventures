@@ -217,7 +217,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       const beat = memoryBeat(t, lastMemoryTime, state.room.test5);
       lastMemoryTime = t;
       this.visual.memory = beat;
-      const amount = recall(t, beat, state.room.test5);
+      const amount = recall(t, beat);
       canvas.hidden = amount === null;
       root.classList.toggle("remembering", !canvas.hidden);
       if (canvas.hidden) return true;
@@ -261,6 +261,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
       title.style.opacity = String(clamp((t - 2.15) * 2) * (1 - clamp((t - 3.95) / .65)));
     },
     end(key) {
+      if (key === "walk" || key === "assist") root.classList.remove("bridge-talk");
       if (key === "reveal") {
         root.classList.remove("remembering");
         title?.remove();
@@ -403,27 +404,31 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
           v.mug = -0.12 - 0.28 * Math.max(...knocks.map(at => Math.max(0, 1 - Math.abs(t - at) * 9)));
         }
       }
-      // The arrival point sits behind the dialogue panel at the south edge.
-      // Stage both speakers above it without moving the simulation.
-      if (key === "walk") {
+      // Near the south bank, move the panel instead of teleporting the
+      // actors. Keep the camera following the same point as in combat.
+      const bridge = room.test5 && (key === "walk" || key === "assist");
+      if (bridge) {
+        root.classList.toggle("bridge-talk", p.y > 15.75);
+        if (party.length) v.facing = toward(p, party[0]);
+      } else if (key === "walk") {
         v.dx = 0.75;
         if (lines.walk[i][2]?.offer) v.mug = 0.36 * Math.sin(Math.PI * clamp(t / 0.8));
         v.dy = Math.min(0, 15.75 - p.y);
         v.facing = { x: -1, y: 0 };
       }
-      if (key === "assist") v.facing = { x: -1, y: 0 };
+      if (!bridge && key === "assist") v.facing = { x: -1, y: 0 };
       if (key === "tap") v.facing = toward(p, { x: 14, y: 14 });
       if (key)
         for (const [index, c] of v.actors.slice(0, party.length).entries()) {
           // Fan out for dialogue so all three faces remain readable at the bar and desk.
-          if (room.indoor || meal || key === "walk" || key === "assist" || key === "knocking") {
+          if (!bridge && (room.indoor || meal || key === "walk" || key === "assist" || key === "knocking")) {
             c.x = p.x + (index ? 1.8 : -1.8);
             c.y = p.y + (key === "walk" ? v.dy : 0) + 0.24;
             if (meal) c.x = p.x + (p.x < 38 ? -1.65 : 1.65);
           }
           c.moving = false;
           c.swing = 0;
-          c.facing = room.indoor ? north : key === "walk" ? { x: 1, y: 0 } : toward(c, p);
+          c.facing = room.indoor ? north : !bridge && key === "walk" ? { x: 1, y: 0 } : toward(c, p);
           if (key === "publican" && i === 7) c.height = 1 + 0.12 * bob;
         }
       if (key === "leaf" || meal || key === "business") {

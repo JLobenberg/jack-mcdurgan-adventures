@@ -7,7 +7,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as game from "../src/data/test5/index.js";
-import { sceneBook } from "../src/data/test5/scenes.js";
+import { nextScene, sceneBook } from "../src/data/test5/scenes.js";
 import { chapters } from "../src/data/test5/chapters.js";
 import { chapterLaunchUrl,resolveChapter } from "../src/data/test4ChapterRouting.js";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
@@ -496,11 +496,11 @@ test("Test 5 • release of a disabled bank is cancelled even after telegraph",(
   for(let i=0;i<60;i++)stepHazards(s);
   assert.ok(!s.events.some(v=>v.type==="wardenSteam"));
 });
-test("Bridge Road • the keg and its shadow read before the Last Round blackout, even at low frame rates",()=>{
-  for(const fps of [10,15,20,24,30,60]){
+test("Bridge Road • the falling keg, landed hold and Oww survive slow frames",()=>{
+  for(const fps of [4,10,15,20,24,30,60]){
     for(const offset of [0,.25,.5,.75]){
       const frames=[];
-      for(let i=0;i<fps;i++){
+      for(let i=-fps;i<6*fps;i++){
         const t=9+(i+offset)/fps;
         frames.push(memoryBeat(t,t-1/fps,true));
       }
@@ -510,7 +510,10 @@ test("Bridge Road • the keg and its shadow read before the Last Round blackout
       assert.ok(shadow>=0 && shadow<keg && keg<hit, `${fps} fps, offset ${offset}`);
       assert.match(frames[keg].page.text,/li—$/);
       assert.equal(frames[hit].page.open,false);
-      assert.deepEqual(frames.flatMap(f=>f.sounds),["thump"]);
+      assert.deepEqual(frames.flatMap(f=>f.sounds),["thump","clink"]);
+      assert.ok(frames.slice(hit,hit+fps).every(f=>f.fall===1 && !f.page.open));
+      assert.ok(frames.filter(f=>f.page.text==="Oww."&&f.fall===1).length>=2*fps-1);
+      assert.equal(frames.at(-1).page.open,false);
     }
   }
   assert.equal(memoryBeat(9.46,9.4).shadow,0);
@@ -527,7 +530,7 @@ test("Test 5 • no forced scene or gate in danger, no memory thump on resume",(
   e.engaged=false;
   assert.ok(game.safe(s));
   assert.deepEqual(memoryBeat(9.6,9.4,true).sounds,["thump"]);
-  assert.deepEqual(memoryBeat(10.6,9.6,true).sounds,[]);
+  assert.deepEqual(memoryBeat(10.6,9.6,true).sounds,["clink"]);
 });
 for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • opening field prompts change by device and do not stack",()=>{
   const a=run(null,false,named);a.auto("wild_pint");a.auto("wild_wake");
@@ -945,4 +948,37 @@ test("Test 5 switches village doors when the journal selection changes",()=>{
   village.walk(21,18,"dry_office");
   village.story.apply({tracked_side:3});
   village.walk(21,18,"dry_tap");
+});
+
+import { createCompanyStage } from "../src/render/companyStage.js";
+test("Bridge Road holds the real party marks through the walk, elbow recovery and assist",()=>{
+  const room=game.buildWorld(chapters.tap.save).dry_crossing;
+  const story=createStory({co_walk:true,co_help:true,co_affliction:true});
+  const state=createState(room,defs);
+  state.enemies=[];
+  state.party=[{id:"melvin",x:17.3,y:10.4,swing:4}];
+  assert.equal(nextScene(state,story),undefined);
+  state.party[0].swing=0;
+  assert.equal(nextScene(state,story),"assist");
+  const root={append(){},classList:{toggle(){},remove(){}}};
+  let stage;
+  try {
+    globalThis.document={createElement:()=>({style:{}})};
+    globalThis.window={addEventListener(){}};
+    stage=createCompanyStage(root,state,story,{},null);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.window;
+  }
+  for(const key of ["walk","assist"]){
+    Object.assign(state.player,{x:16,y:key==="walk"?19:11});
+    const before=structuredClone(state.party);
+    for(const name of [null,key,null]){
+      stage.pose(name,0,0);
+      const pose=stage.visual;
+      assert.ok(!pose.dx && !pose.dy && !pose.panX && !pose.panY);
+      assert.deepEqual(pose.actors.filter(c=>!c.hidden).map(c=>[c.id,c.x,c.y]),[["melvin",17.3,10.4]]);
+      assert.deepEqual(state.party,before);
+    }
+  }
 });

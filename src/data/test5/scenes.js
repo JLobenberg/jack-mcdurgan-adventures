@@ -111,7 +111,8 @@ export function nextScene(state,story) {
       break;
     case "dry_crossing":
       if(!g("co_walk"))return "walk";
-      if(g("co_help")&&!g("co_assist"))return "assist";
+      // Finish the elbow lunge before freezing the party for speech.
+      if(g("co_help")&&!g("co_assist")&&!state.party?.some(c=>c.swing>0))return "assist";
       break;
     case "dry_village":
       if(!g("co_tap")&&!g("co_publican")&&near(14,14,5))return "tap";

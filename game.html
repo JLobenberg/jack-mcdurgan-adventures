@@ -338,6 +338,7 @@
       content: ""; position: absolute; inset: calc(var(--u) * 5); background: var(--voice); pointer-events: none;
     }
     #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 3.75) calc(var(--u) * 5); }
+    #stage.bridge-talk:not(.remembering) #dialogue { top: calc(46 * var(--unit)); bottom: auto; }
     /* Timed flashback captions share dialogue type but sit above the walk. */
     #stage.skinned.remembering #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); }
     @media (min-width: 1152px) and (min-height: 648px) {
