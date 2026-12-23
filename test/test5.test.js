@@ -1015,3 +1015,96 @@ test("Bridge Road • 24 fps valley poses leave speech and sound on elapsed time
   assert.equal(beat(11.351).page.text,"Oww.");
   assert.equal(memoryBeat(9.54,9.53).visualTime,9.54);
 });
+
+test("John McGuffin introduces his nickname around the existing cottage blast and save beats",()=>{
+  const book=sceneBook(createStory(initial));
+  const {rows,next}=book.entrance;
+  assert.deepEqual(rows.map(([name])=>name),
+    ["Mr. Farty Pants","Mr. Farty Pants","blast","Melvin","Mr. Farty Pants",
+     "Jack","Mr. Farty Pants","blast","Mr. Farty Pants","Jack"]);
+  assert.match(rows[0][1],/John McGuffin/);
+  assert.match(rows[1][1],/pints.*make me—$/);
+  assert.deepEqual(rows[2],["blast"]);
+  assert.match(rows[5][1],/John McBanjaxed/);
+  assert.match(rows[4][1],/locals.*Farty Pants.*Mr\. Pants for short/);
+  assert.deepEqual(rows[7],["blast"]);
+  assert.match(rows[6][1],/banjaxed, dear fellow!/);
+  assert.deepEqual(book.pies.rows.slice(0,4).map(row=>row[1]),[
+    "A pie each, gentlemen?", "I may have lost me appetite in the last two minutes.",
+    "I can’t smell a thing, Jack. Judging by your face, I’m rather glad.", "Anyway, we’re after the Returning Hare."
+  ]);
+  assert.equal(rows[8][1],"OHOHOHOHO!");
+  assert.equal(rows[9][1],"Ah, never mind. On with it, then!");
+  assert.equal(next,"pies");
+  assert.equal(book.pies.next,"friends");
+});
+
+test("cottage release starts the cloud, burst and one short sound together and honors mute",()=>{
+  const sheet=JSON.parse(readFileSync("assets/art-staging/character-animation-batch-7-fart/manifest.json")).sheets[0];
+  const state=createState(game.buildWorld(chapters.tap.save).dry_village,defs);
+  state.party=[{id:"melvin",x:35,y:27}];
+  const plays=[],music={muted:false};
+  try {
+    globalThis.document={createElement:()=>({style:{}}),addEventListener(){}};
+    globalThis.window={addEventListener(){}};
+    globalThis.Audio=class {
+      constructor(url){this.url=url;}
+      play(){plays.push([this.url,this.volume]);}
+      pause(){}
+    };
+    const stage=createCompanyStage({append(){}},state,createStory({}),music,null,{[sheet.id]:sheet});
+    const pose=t=>{
+      stage.pose("pies",22,t);
+      return stage.visual.actors.find(c=>c.id==="pants");
+    };
+    stage.cue("pies",22);
+    assert.equal(pose(.449).entranceBurst,undefined);
+    assert.equal(plays.length,0);
+    const release=pose(.45);
+    assert.equal(release.cloud,0);
+    assert.equal(release.entranceBurst,0);
+    assert.equal(pose(.75).entranceBurst,3);
+    assert.equal(pose(1.45).entranceBurst,undefined);
+    assert.deepEqual(plays,[["./assets/audio/sfx/farty-pants/fart-regular-2.wav?v=6ca12293",1]]);
+    stage.cue("pies",22);
+    assert.equal(pose(.45).entranceBurst,0);
+    pose(.55);
+    assert.equal(plays.length,2);
+    music.muted=true;
+    stage.cue("pies",22);
+    assert.equal(pose(.45).entranceBurst,0);
+    assert.equal(plays.length,2);
+  } finally {
+    delete globalThis.Audio;
+    delete globalThis.document;
+    delete globalThis.window;
+  }
+});
+
+test("cottage checkpoints map old rows once and never replay a saved blast",()=>{
+  const state=createState(game.buildWorld(chapters.tap.save).dry_village,defs);
+  const cues=[];
+  function resume(data){
+    const story=createStory(data), conversations={};
+    const dialogue=createDialogue({story,conversations});
+    const scene=game.createPerformance({state,story,conversations,dialogue,
+      stage:{pose(){},cue:(...args)=>cues.push(args)},commit:()=>true,notify(){}});
+    return {story,scene};
+  }
+  for(const [key,mapping] of Object.entries({
+    entrance:[0,1,2,3,3,4],pies:[0,2,3,4,5,6,7,8,9,10,11]
+  }))mapping.forEach((beat,old)=>{
+    const {story}=resume({["t5_scene_"+key]:true,t5_beat:old,t5_page:1,t5_read:24});
+    assert.equal(story.get("t5_beat"),beat);
+    assert.equal(story.get("t5_page"),0);
+    assert.equal(story.get("t5_cottage_version"),1);
+    assert.equal(resume(story.toJSON().flags).story.get("t5_beat"),beat);
+  });
+  for(const beat of [2,7]){
+    const {story,scene}=resume({t5_scene_entrance:true,t5_cottage_version:1,t5_beat:beat});
+    assert.equal(cues.length,0);
+    scene.update(1.6,false);
+    assert.equal(story.get("t5_beat"),beat+1);
+    assert.deepEqual(cues.splice(0),[["pies",beat===7?4:0]]);
+  }
+});

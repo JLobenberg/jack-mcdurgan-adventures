@@ -47,6 +47,8 @@ Extra touches: Melvin's lore line after the wall is checked (`melvin_lore`), Far
 - Both quests' paying-out and the wording are placeholders for the story side to rewrite; keep the ids and flags (or tell the engine side if they change).
 
 ## Continuity flag (log before Act 3 locks)
+**Current Adventure and Test 5.** John McGuffin loves his pints. The wind they give him earned him the local nickname “Farty Pants”, or “Mr. Pants” for short. He introduces himself by name at the cottage. His party and dialogue label remains “Mr. Farty Pants”.
+
 The v0.2 doc frames **Mr. Farty Pants** as a banished courtier / boss at Castle Fartyshire. In `clearing_01` he is a jovial local eccentric beside the eastern cottage. For the proof of concept he plays as an early patron, and his surname is deflected as "an unfortunate acoustic legacy". Decide before Act 3 whether this is an impostor, a cousin, or a pre-banishment flashback.
 
 ## Saving

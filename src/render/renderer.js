@@ -141,6 +141,10 @@ export function createRenderer(canvas, room, opts = {}) {
   const gas = fart?.effects;
   const cloud = tilted && gas && buildSpriteSheetMesh(gas.file, ...gas.frameSize, gas.frameCount, 1);
   if (cloud) scene.add(cloud.mesh);
+  const entranceStrip = cloud && room.test5 && room.id === "dry_village" &&
+    createEffectStrip("./assets/sprites/smash/farty-burst.png", 10, 4, 4, {flat:true, key:false});
+  const entranceBurst = entranceStrip && entranceStrip.make();
+  if (entranceBurst) scene.add(entranceBurst.mesh);
   // All six poofs share the release cloud's texture and frame.
   const poofs = cloud && room.rescuePocket ? room.rescuePocket.birds.map(() => {
     const mesh = cloud.mesh.clone();
@@ -1130,6 +1134,7 @@ export function createRenderer(canvas, room, opts = {}) {
       }
 
       if (cloud) cloud.mesh.visible = false;
+      if (entranceBurst) entranceBurst.mesh.visible = false;
       for (const c of pose.actors || []) {
         const actor = npcSprites.get(c.id);
         if (!actor) continue;
@@ -1155,6 +1160,12 @@ export function createRenderer(canvas, room, opts = {}) {
         sh.position.set(ax, 0.02, ay);
         spr.mesh.renderOrder = sortOrder(ay, true);
         const row = facingToRow(c.facing, ROW.south);
+        if (entranceStrip?.loaded && c.entranceBurst != null) {
+          entranceBurst.setFrame(c.entranceBurst);
+          entranceBurst.mesh.position.set(ax, 0.07, ay);
+          entranceBurst.mesh.renderOrder = spr.mesh.renderOrder - 1;
+          entranceBurst.mesh.visible = true;
+        }
         if (cloud?.loaded && c.cloud != null) {
           const puff = cloudPose(fart, row, c.cloud);
           cloud.setFrame(c.cloud, 0);

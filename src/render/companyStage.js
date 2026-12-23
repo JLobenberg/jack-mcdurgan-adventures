@@ -142,11 +142,11 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   let title, skip, lastReveal = 0;
   const opening = !externalPub && ["wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
-  const voice = fart && createFartySfx({
-    releaseFile: state.room.test5 ? "assets/audio/sfx/farty-pants/fart-heavy.wav" : fart.audio.existingDiscreet,
-    isMuted: () => music.muted,
-    isHidden: () => document.hidden
-  });
+  const voiceOptions = { isMuted: () => music.muted, isHidden: () => document.hidden };
+  const voice = fart && (state.room.test5
+    ? createSfx({ ...voiceOptions, volume: 1, baseUrl: "./assets/audio/sfx/farty-pants",
+        sounds: { release: { file: "fart-regular-2.wav", revision: "6ca12293" } } })
+    : createFartySfx({ ...voiceOptions, releaseFile: fart.audio.existingDiscreet }));
   if (voice) {
     document.addEventListener("visibilitychange", () => { if (document.hidden) voice.stop(); });
     window.addEventListener("pagehide", voice.stop);
@@ -378,7 +378,10 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
           if (key === "pies") {
             if (i === 5) c.x += Math.sign(c.facing.x) * 0.45 * bob;
             if (gag) {
-              Object.assign(c, gag?.(t));
+              Object.assign(c, gag(t));
+              // Anchor the playable character’s burst to the same release as the cloud and sound.
+              const elapsed = Math.round(t * 1000) - fart.releaseAtMs;
+              if (room.test5 && elapsed >= 0 && elapsed < 1000) c.entranceBurst = Math.floor(elapsed / 100);
               v.facing = toward(p, party[0]);
             }
           }

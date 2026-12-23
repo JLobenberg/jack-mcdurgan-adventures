@@ -9,11 +9,22 @@ import { director } from "../test4.js";
 
 const duration={blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
 const sceneFlag=k=>"t5_scene_"+k;
-function pose(key,i){
+const cottageScene = key => key==="entrance" || key==="pies";
+function migrateCottage(story,key){
+  if(!cottageScene(key) || story.get("t5_cottage_version"))return false;
+  // Keep the original blast silent on resume. Both old reactions resume
+  // after it. Preserve the original table cues following the new pie reply.
+  const old=Number(story.get("t5_beat"));
+  const beat=key==="entrance" ? [0,1,2,3,3,4][old] : old+(old>0?1:0);
+  story.apply({t5_cottage_version:1,t5_beat:beat??0,t5_page:0,t5_read:0});
+  return true;
+}
+function pose(key,i,row){
   if(key==="wild_pint")return [key,Math.max(0,i-8)];
   if(key==="meeting")return director.staging.tc4_meeting.pose(i);
-  if(key==="entrance")return ["pies",i===2?17+pieBanter.length:i===5?4:0];
-  if(key==="pies")return [key,Math.min(9,i)];
+  if(key==="entrance")return ["pies",row[0]==="blast"?17+pieBanter.length:i===4||i===8?4:0];
+  // Hold the offer pose for Jack’s reply, then resume the original choreography.
+  if(key==="pies")return [key,Math.max(0,Math.min(9,i-1))];
   if(key==="walk")return [key,Math.min(2,i)];
   return [key,i];
 }
@@ -117,7 +128,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       return;
     }
     if(key==="mend"&&(!index||resuming))music?.play(PUB_MUSIC);
-    const [action,frame]=pose(key,index);
+    const [action,frame]=pose(key,index,row);
     if(!resuming){
       if(key!=="wild_pint"||index>=8)stage.cue(action,frame);
       if(name==="bell")stage.sound("resonance");
@@ -132,6 +143,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
       ...(halls && draft(old) && old!==next ? {t5_c01_first_pending:true,t5_lessons:true} : {}),
       ...(next==="c01_tankard" ? {t5_c01_first_pending:false,t5_c01_first_spoken:true} : {}),
+      ...(cottageScene(next)?{t5_cottage_version:1}:{}),
       ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
@@ -235,7 +247,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
         return;
       }
       age+=dt;
-      const [action,frame]=pose(key,index);
+      const [action,frame]=pose(key,index,row);
       if(row[0]==="memory"){
         const prior=Number(g("t5_memory_ms")), ms=Math.floor(age*1000);
         // Save at sound boundaries as well as every second of the walk.
@@ -253,7 +265,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   };
   if(pending && !(deferOpening && pending==="t5_scene_wild_pint")){
     key=pending.slice(9);
-    const migrated=draft(key) && migrateC01(story);
+    const migrated=draft(key) ? migrateC01(story) : migrateCottage(story,key);
     scene=script(key);
     index=Number(g("t5_beat"));
     if(scene?.rows[index]){
