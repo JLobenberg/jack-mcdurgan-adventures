@@ -1157,7 +1157,7 @@ const invView = createInventoryView(stageEl, {
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
 });
 function resumeLesson(){
-  if (firstFight.resume()==="heal"){
+  if (firstFight.resume(keyboard.getIntent().block || !!travelInput?.block)==="heal"){
     openInventory();
     const slot=state.player.inventory.backpack.findIndex(s=>s?.itemId==="pub_pretzel");
     if(slot>=0)invMenu.setCursor(slot);

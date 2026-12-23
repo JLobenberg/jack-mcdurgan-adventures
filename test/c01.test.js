@@ -570,27 +570,37 @@ test("The new speech waits for actual closing movement, not the pry flag or line
   c.update(.1,false);assert.equal(c.scene,"c01_tankard");
   assert.ok(!story.get("t5_c01_first_pending"));
 });
-test("Progress requires each real contact in order, survives reload, and releases only the practice zombie",()=>{
-  const flags={t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true};
-  const {state,story,guide}=trainingGame(flags);
-  const e=state.enemies[0],id=e.id;
+test("Each move counts on execution away from the zombie, then waits 90 gameplay ticks",()=>{
+  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true});
+  const e=state.enemies[0];
+  e.x=e.y=14;
   const moves=["dodge","block","attack","ranged","splash"];
-  for(const [n,ev] of [{type:"evade"},{type:"block",broke:false},
-    {type:"hit",splash:false},{type:"hit",ranged:true},{type:"hit",splash:true}].entries()){
+  const play=(intent={})=>{
+    step(state,guide.prepare({moveX:0,moveY:0,...intent}),1/60);
+    guide.events(state.events.splice(0));
+  };
+  for(const [n,action] of moves.entries()){
     assert.ok(guide.paused() && guide.hint(false).paused);
-    guide.events([{...ev,id}]);
+    guide.events([{type:"dodge"},{type:"swing"}]);
     assert.equal(Number(story.get("t5_moves")),n);
-    guide.resume();
-    assert.ok(!guide.paused());
-    guide.prepare({});
+    guide.resume(action==="block");
+    play({block:true});
+    play();
     assert.equal(e.lessonFloor,1);
     assert.deepEqual(moves.filter(guide.allowed),moves.slice(0,n+1));
-    guide.events([{...ev,id:"other"},{type:"block",broke:true,id},{type:"swing",id}]);
+    guide.events([{type:"hit",id:e.id},{type:"evade",id:e.id},{type:"block",id:e.id,broke:false}]);
     assert.equal(Number(story.get("t5_moves")),n);
-    guide.events([{...ev,id}]);
+    play(action==="block"?{block:true}:{press:{action}});
     assert.equal(story.get("t5_moves"),n+1);
     const restored=trainingGame(story.snapshot());
     assert.deepEqual(moves.filter(restored.guide.allowed),moves.slice(0,n+2));
+    if(n<4){
+      for(let t=0;t<90;t++){
+        assert.ok(!guide.paused() && !guide.allowed(moves[n+1]));
+        play({block:true});
+      }
+      assert.ok(guide.paused());
+    }
   }
   assert.equal(e.lessonFloor,undefined);
   story.apply({t5_c01_first_resolved:true,t5_pack_tip:true});
@@ -602,7 +612,7 @@ test("Progress requires each real contact in order, survives reload, and release
   assert.equal(guide.hint(false),null);
   assert.ok(guide.allowed("Brew"));
 });
-test("Repeated live swings cannot end practice and a dry Foam miss can be retried",()=>{
+test("Repeated swings cannot bypass lessons and a dry practice Foam cast still counts",()=>{
   const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_prior_moves:1,t5_moves:2});
   guide.resume();
   const e=state.enemies[0],p=state.player;
@@ -616,7 +626,8 @@ test("Repeated live swings cannot end practice and a dry Foam miss can be retrie
   e.y=12;
   step(state,guide.prepare({press:{action:"splash"}}),1/60);
   assert.equal(p.attack.kind,"splash");
-  assert.equal(story.get("t5_moves"),4);
+  guide.events(state.events.splice(0));
+  assert.equal(story.get("t5_moves"),5);
 });
 test("The first zombie can actually be guarded, followed by a lethal Smack",()=>{
   const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_moves:4});
@@ -644,14 +655,15 @@ test("A new run cannot lose the pending encounter by saving past the first scout
 
 test("A one-heart attack-first save keeps Smack and resumes its missing lessons once each",()=>{
   let flags={t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_moves:1};
-  for(const [title,event] of [["Dodge",{type:"evade"}],["Block",{type:"block",broke:false}],
-    ["Beer Blast",{type:"hit",ranged:true}],["Foam Splash",{type:"hit",splash:true}]]){
+  for(const [title,event] of [["Dodge",{type:"dodge"}],["Block",{}],
+    ["Beer Blast",{type:"swing",ranged:true}],["Foam Splash",{type:"swing",splash:true}]]){
     const {state,story}=trainingGame(flags);
     const guide=createFirstFight(state,story,true,1);
     assert.ok(guide.allowed("attack") && guide.hint(true).title.endsWith(title));
     guide.resume();guide.prepare({});
     assert.equal(state.enemies[0].hp,1);
-    guide.events([{...event,id:"wl_first"}]);
+    state.player.blocking=title==="Block";
+    guide.events([event]);
     flags=story.snapshot();
   }
   assert.equal(flags.t5_moves,5);
@@ -686,6 +698,6 @@ test("A dash escaping a threatened blow during windup counts after immunity and 
     }
     assert.equal(story.get("t5_moves"),1);
     assert.equal(state.player.hp,5);
-    assert.ok(guide.paused());
+    assert.ok(!guide.paused());
   }
 });

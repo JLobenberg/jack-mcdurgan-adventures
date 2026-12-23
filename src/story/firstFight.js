@@ -1,11 +1,11 @@
 // HUD indices and saves from the original drill use attack-first order.
 const original=["attack","ranged","splash","dodge","block"];
 const moves=[
-  ["dodge","Dodge","Space","B","Dodge back when it winds up. Return if you lose sight of it."],
-  ["block","Block","Shift","LB","Turn to face the zombie, then hold guard until it hits."],
-  ["attack","Smack","Z","X","Release guard. Face the zombie and hit it up close."],
-  ["ranged","Beer Blast","X","RB","Face the zombie. Press and release to land a shot."],
-  ["splash","Foam Splash","C","RT","Get close and hit it with Foam. Practice misses cost nothing."]
+  ["dodge","Dodge","Space","B","Move and dodge in any direction."],
+  ["block","Block","Shift","LB","Hold to raise your guard."],
+  ["attack","Smack","Z","X","Release guard and swing your tankard."],
+  ["ranged","Beer Blast","X","RB","Press and release to fire a shot."],
+  ["splash","Foam Splash","C","RT","Cast Foam around you."]
 ];
 export function createFirstFight(state, story, current, savedHp) {
   const g=story.get;
@@ -20,6 +20,9 @@ export function createFirstFight(state, story, current, savedHp) {
   const lesson=()=>remaining[cursor()-prior];
   const spoken=()=>g("t5_c01_first_spoken") && !g("t5_scene_c01_tankard");
   const fighting=()=>enabled() && spoken() && !g("t5_c01_first_resolved");
+  // Save credit immediately. Only the next prompt waits 1.5 seconds of play.
+  let nextAt=0;
+  const waiting=()=>state.tick<nextAt;
   const allowed=action=>{
     if(!opted())return true;
     if(action==="Backpack")return g("t5_pack_open") || !!g("lesson_heal");
@@ -27,16 +30,19 @@ export function createFirstFight(state, story, current, savedHp) {
     if(!enabled())return true;
     if(action==="Journal")return g("t5_notes_known") || g("t5_c01_first_resolved");
     const index=remaining.findIndex(([key])=>key===action);
-    return index<0 || g("t5_c01_first_resolved") || (spoken() && index+prior<=cursor());
+    return index<0 || g("t5_c01_first_resolved") || (spoken() && index+prior<=cursor()-(waiting()?1:0));
   };
   let target, acknowledged=-1, supply=null, releaseGuard=false;
-  const needsPractice=()=>fighting() && !!lesson() && acknowledged!==cursor();
+  const needsPractice=()=>fighting() && !waiting() && !!lesson() && acknowledged!==cursor();
   const paused=()=>!state.player.defeated && (!!supply || needsPractice());
-  function resume(){
+  function resume(guardHeld=false){
     if(!paused())return;
     const action=supply;
     if(action)supply=null;
-    else acknowledged=cursor();
+    else {
+      acknowledged=cursor();
+      if(lesson()[0]==="block")releaseGuard=guardHeld;
+    }
     return action;
   }
   function prepare(intent){
@@ -52,7 +58,7 @@ export function createFirstFight(state, story, current, savedHp) {
         savedHp=undefined;
       }
     } else if(target)delete target.lessonFloor;
-    state.practiceFoam=fighting() && lesson()?.[0]==="splash";
+    state.practiceFoam=fighting() && !waiting() && lesson()?.[0]==="splash";
     if(!lesson())return intent;
     const filtered={...intent};
     for(const [key] of moves)if(!allowed(key))filtered[key]=false;
@@ -62,14 +68,15 @@ export function createFirstFight(state, story, current, savedHp) {
     return filtered;
   }
   function events(list){
-    if(!fighting() || paused() || !target || !lesson())return;
+    if(!fighting() || waiting() || paused() || !target || !lesson())return;
     const n=cursor(), key=lesson()[0];
-    const success=list.some(e=>e.id===target.id && !e.dummy && (
-      key==="block" ? e.type==="block" && e.broke===false :
-      key==="dodge" ? e.type==="evade" :
-      e.type==="hit" && (key==="splash" ? e.splash : key==="ranged" ? e.ranged : !e.ranged && e.splash===false)));
+    // Only accepted actions emit dodge/swing. Guard is a held simulation state.
+    const success=key==="block" ? !releaseGuard && state.player.blocking :
+      list.some(e=>key==="dodge" ? e.type==="dodge" :
+        e.type==="swing" && (key==="splash" ? e.splash : key==="ranged" ? e.ranged : !e.ranged && !e.splash));
     if(!success)return;
-    releaseGuard=key==="block";
+    if(n<4)nextAt=state.tick+90;
+    if(key==="block")releaseGuard=true;
     if(key==="splash"){
       state.player.loadout.fill=Math.max(0,state.player.loadout.fill-2);
       state.practiceFoam=false;
@@ -83,6 +90,7 @@ export function createFirstFight(state, story, current, savedHp) {
     if(!opted() || !g("co_wake"))return null;
     const p=state.player;
     const brief={field:true,brief:true,required:true};
+    if(fighting() && waiting())return {...brief,id:"done_"+cursor(),title:remaining[cursor()-prior-1][1],text:"Done!"};
     if(!needsPractice() && !supply){
       if(p.hp>0 && p.hp<=p.maxHp/2 && !g("lesson_heal")){
         supply="heal";
@@ -99,7 +107,7 @@ export function createFirstFight(state, story, current, savedHp) {
       text:(pad?"LT":"R")+" · Brew two charges with one Hops and one Water.",button:"Continue"};
     if(!fighting())return null;
     const row=lesson();
-    return {...brief,id:"first_"+cursor(),paused:paused(),button:"Practice",
+    return {...brief,id:"first_"+cursor(),paused:paused(),button:"OK",
       title:row?(paused()? (cursor()+1)+"/5 · ":"")+row[1]:"Finish the fight",
       text:row ? row[pad?3:2]+" · "+row[4] : (pad?"X":"Z")+" · Smack the zombie."};
   }
