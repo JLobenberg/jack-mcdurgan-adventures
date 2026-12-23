@@ -322,12 +322,6 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         // Pose only. Keep the real facing, guard, weapon and attack state.
         v.facing = { x: -1, y: 0 };
         const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        // Keep both actors in frame. On small screens Jack stands in
-        // the clear space beside the existing dialogue nameplate.
-        const compact = root.clientHeight < 360;
-        v.panX = compact ? -10 : 0;
-        v.panY = compact ? 0 : -2.2;
-        v.focus = { x: p.x, y: p.y, amount: compact ? -0.12 : -0.1 };
         v.mug = still ? 0.34 : 0.48 * Math.sin(Math.PI * clamp(t / 0.9));
       }
       if (key === "gravy") {

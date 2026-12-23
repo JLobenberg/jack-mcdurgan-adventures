@@ -145,7 +145,7 @@ test("C01 native compositor orders the grate, actor and single prop with the rig
 
 test("C01 switches to one upright belt tankard beneath the stowing hand and tracks old and new poses",()=>{
   const draw=trace(), {belt_tankard:b,stow_grip_front:h,stow_tankard:j}=extra.poses;
-  assert.deepEqual([480,660,820,1080].map(t=>shot(12,t).pose),["reach","grasp","stow_tankard","delight"]);
+  assert.deepEqual([480,660,820,1080].map(t=>shot(12,t).pose),["reach","grasp","stow_tankard","idle"]);
   const start=draw(12,660);
   assert.ok(start.some(([id,x,y])=>id==="at"&&x===196&&y===70));
   assert.ok(!start.some(([id])=>id===b.sheet));
@@ -156,8 +156,8 @@ test("C01 switches to one upright belt tankard beneath the stowing hand and trac
     [b.sheet,0,0,32,36,131,90,32,36],
     [h.sheet,0,0,26,23,134,82,26,23]
   ]);
-  for(const [i,t,x,y] of [[12,1150,133,91],[12,1500,133,91],[12,1950,136,90],[12,2550,131,91],
-    [14,610,132,92],[14,1100,130,92],[14,1420,133,125],[14,1640,135,120]]){
+  for(const [i,t,x,y] of [[12,1150,133,90],[12,1500,136,90],[12,1950,136,90],[12,2550,131,91],
+    [14,610,132,92],[14,1100,130,92],[14,1420,133,93],[14,1640,133,113],[14,1800,135,142]]){
     const frame=draw(i,t);
     assert.deepEqual(frame.filter(([id])=>id===b.sheet),[[b.sheet,0,0,32,36,x,y,32,36]]);
     assert.ok(!frame.some(([id,x,y])=>id===h.sheet||(id==="props"&&x===0&&y===0)));
@@ -175,9 +175,10 @@ test("C01 reveals both floor plates in register before removing the stool and sh
     assert.deepEqual(rims.map(a=>a[0]),["rear","front"]);
     assert.deepEqual(rims[0].slice(1),rims[1].slice(1));
     const [,sx,sy,w,h,x,y]=rims[0];
-    assert.deepEqual([x-sx,y-sy],[76,134]);
-    if(t===880)assert.deepEqual([x,y,w,h],[131,159,66,3]);
-    if(t===995)assert.ok(w>66&&w<176&&h>3&&h<56);
+    assert.deepEqual([sx,sy,w,h],[0,0,176,56]);
+    assert.equal(x+rims[0][7]/2,164);
+    if(t===880)assert.deepEqual([x,y,...rims[0].slice(7)],[131,159,66,3]);
+    if(t===995)assert.ok(rims[0][7]>66&&rims[0][7]<176&&rims[0][8]>3&&rims[0][8]<56);
     if(t===1040)assert.deepEqual([x,y,w,h],[76,134,176,56]);
     assert.equal(frame.some(([id])=>id==="stool"),t===1040);
     assert.equal(frame.some(([id,text])=>id==="fillText"&&text==="JACK!"),t===1040);
@@ -186,7 +187,7 @@ test("C01 reveals both floor plates in register before removing the stool and sh
   assert.ok(!shot(14,1640).shout);
 });
 
-test("C01 backs away before the reach, clips the dressed actor and cuts to silhouette even with reduced motion",()=>{
+test("C01 backs away before the reach, clips the dressed actor through the foreground lip until blackout",()=>{
   for(const still of [true,false]){
     const draw=trace(still);
     for(const [t,pose,x] of [[560,"retract",275],[650,"walk_b",286],[800,"retract",300],[1039,"retract",300]]){
@@ -198,7 +199,7 @@ test("C01 backs away before the reach, clips the dressed actor and cuts to silho
     const room=draw(14,1420);
     const {startled_reach:p,fall_flail:j,belt_tankard:b}=extra.poses;
     assert.deepEqual(room.find(([id])=>id===p.sheet),[p.sheet,0,0,160,160,-18,1,160,160]);
-    assert.ok(room.some(([id,x,y,w,h,u,v])=>id==="props"&&x===64&&y===0&&u===189&&v===23));
+    assert.ok(room.some(([id,x,y,w,h,u,v])=>id==="props"&&x===64&&y===0&&u===204&&v===23));
     assert.deepEqual(room[1],["stool",142,107]);
     assert.deepEqual(room.slice(0,20).map(a=>a[0]),[
       "background","stool","props","hearth_front","rear","props",p.sheet,"stranger","props",
@@ -208,9 +209,11 @@ test("C01 backs away before the reach, clips the dressed actor and cuts to silho
     assert.deepEqual(room[17],["mask",76,134]);
     assert.deepEqual(room[20],["front",0,0,176,56,76,134,176,56]);
     assert.deepEqual(room.at(-2),["fillText","JACK!",102,29]);
-    const cut=draw(14,1640);
-    assert.deepEqual(cut.map(a=>a[0]),["fillRect","save",j.sheet,b.sheet,"restore"]);
-    assert.deepEqual(cut[2].slice(1),[160,192,160,192,84,18,160,192]);
+    const late=draw(14,2000);
+    assert.ok(late.some(([id])=>id==="mask"));
+    assert.equal(late.find(([id])=>id===j.sheet)[2],192);
+    assert.equal(late.find(([id])=>id===j.sheet)[1],still?0:160);
+    assert.equal(late.find(([id])=>id===b.sheet)[6],still?129:197);
     assert.equal(shot(14,3050,still).fade,1);
   }
 });
@@ -448,4 +451,17 @@ test("A Smack finish has priority during a lesson caption and closes the encount
   game.c.firstVictory(firstContact("ranged"));
   assert.equal(game.notices.length,2);
   assert.match(game.notices.at(-1)[0],/more than a pint/);
+});
+
+test("C01 receives the pint behind the glass and releases it onto the counter before stumbling",()=>{
+  const draw=trace();
+  for(let t=1250;t<1890;t+=25){
+    assert.notEqual(shot(12,t).pose,"reach");
+    assert.equal(shot(12,t).sample,"stranger");
+  }
+  for(const [t,x] of [[280,186],[450,211],[620,236]]){
+    const list=draw(14,t);
+    assert.equal(list.find(([id,sx,sy])=>id==="props"&&sx===64&&sy===0)[5],x-32);
+    assert.ok(!list.some(([id])=>id==="grips"));
+  }
 });

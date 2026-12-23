@@ -47,7 +47,7 @@ function stranger(i,t,still) {
   return ["retract",marks.offer];
 }
 
-function jack(i,t) {
+function jack(i,t,still) {
   switch (i) {
     case 1:return t<850 ? "gesture_left" : "gesture_right";
     case 2:return "nod";
@@ -58,16 +58,16 @@ function jack(i,t) {
     case 7:case 10:return "nod";
     case 11:return "delight";
     case 12:return t<480 ? "boast" : t<660 ? "reach" : t<820 ? "grasp" :
-      t<1080 ? "stow_tankard" : t<1250 ? "delight" : t<1890 ? "reach" : t<2370 ? "grasp" :
+      t<1080 ? "stow_tankard" : t<1500 ? "idle" : t<2370 ? "grasp" :
       t<3070 ? "raise_drink" : "grasp";
     case 13:return "grasp";
-    case 14:return t<280 ? "grasp" : t<560 ? "reach" : t<1040 ? "swallow_interrupt" :
-      t<1180 ? "loss_of_support" : t<1640 ? "fall_feet_first" : "fall_flail";
+    case 14:return t<410 ? "grasp" : t<560 ? "reach" : t<1040 ? "swallow_interrupt" :
+      t<1340 ? "loss_of_support" : t<1660 || still ? "fall_feet_first" : "fall_flail";
     default:return "idle";
   }
 }
 
-// Both rims reveal through one integer crop. The native artwork stays fixed.
+// Expand both rims together so the splintered ends are visible throughout.
 export function aperture(t,still) {
   if(t<880 || (still && t<1040))return null;
   if(t>=1040)return [...floor.origin,176,56];
@@ -79,7 +79,7 @@ export function aperture(t,still) {
 // A shot is a function of one beat and one clock. The two vessels have
 // independent, mutually exclusive locations. The carry cels include the keg.
 export function shot(i,t,still=false) {
-  const pub=publican(i,t,still), guest=stranger(i,t,still), pose=jack(i,t);
+  const pub=publican(i,t,still), guest=stranger(i,t,still), pose=jack(i,t,still);
   const ordinary = i<12 ? (i===4 && ["grasp","raise_drink"].includes(pose) ? "hand" : "bar") :
     i>12 || t>=820 ? "belt" : t>=660 ? "hand" : "bar";
   const sample = i<9 || (i===9 && t<550) ? null :
@@ -91,9 +91,11 @@ export function shot(i,t,still=false) {
     opening:i===14 ? aperture(t,still) : null,
     gap:i===14 && t>=1040,
     shout:i===14 && t>=1040 && t<1640,
-    dark:i===14 ? ease((t-1040)/600) : 0,
-    fall:i===14 && !still ? clamp((t-1180)/240) : 0,
-    drop:i===14 && !still ? clamp((t-1970)/960) : 0,
+    // Slide the released pint along the bar, clear of the flailing hand.
+    slide:i===14 && t>=280 && !still ? ease((t-280)/340) : 1,
+    dark:i===14 ? ease((t-1850)/950) : 0,
+    fall:i===14 && !still ? clamp((t-1340)/860) : 0,
+
     fade:i===14 ? ease((t-(still?1970:2540))/(still?1080:510)) : 0};
 }
 
@@ -146,7 +148,7 @@ export function createC01Painter(ctx,images,extra,still) {
     ctx.drawImage(actor.canvas,0,0);
   }
   function plate(image,[x,y,w,h]) {
-    ctx.drawImage(image,x-floor.origin[0],y-floor.origin[1],w,h,x,y,w,h);
+    ctx.drawImage(image,0,0,176,56,x,y,w,h);
   }
   function collapse(frame) {
     const {pub,guest,pose,fall}=frame;
@@ -155,7 +157,12 @@ export function createC01Painter(ctx,images,extra,still) {
     draw(cells.stranger[guest[0]],guest[1]);
     draw(cells.props.pint_luminous,marks.sample);
     if(pose==="loss_of_support")body(pose,marks.jack,true);
-    else descend(pose,still ? 190 : 157+Math.round(33*fall*fall));
+    else {
+      // Keep both fall cels on the same waist trajectory across the pose swap.
+      const cell=poses[pose];
+      const waistY=still ? 132 : 94+Math.round(180*fall*fall);
+      descend(pose,waistY+cell.anchor[1]-waist[pose][1]);
+    }
   }
   function cry() {
     ctx.save();
@@ -185,7 +192,7 @@ export function createC01Painter(ctx,images,extra,still) {
     }
     if(shout)cry();
   }
-  function cast({pub,guest,pose,ordinary,sample,barrel,steady}) {
+  function cast({pub,guest,pose,ordinary,sample,barrel,steady,slide}) {
     if(barrel)draw(cells.props.barrel_released,marks.barrel);
     const actors=[[pub[1][1],()=>draw(poses[pub[0]]??cells.publican[pub[0]],pub[1])]];
     if(guest)actors.push([guest[1][1],()=>draw(cells.stranger[guest[0]],guest[1],guest[2])]);
@@ -196,24 +203,17 @@ export function createC01Painter(ctx,images,extra,still) {
     if(ordinary==="hand" || sample==="jack")
       held(pose==="raise_drink"?"jack_drink":"jack_grasp",marks.jack,ordinary==="hand");
     if(sample==="stranger")held("stranger_grip",guest[1]);
-    if(sample==="bar")draw(cells.props.pint_luminous,marks.sample);
-    if(pose==="reach")draw(cells.grips.jack_reach,marks.jack);
+    if(sample==="bar")draw(cells.props.pint_luminous,mix([186,84],marks.sample,slide));
+    if(pose==="reach" && sample!=="bar")draw(cells.grips.jack_reach,marks.jack);
   }
   let prior;
   return (i,t)=>{
     const frame=shot(i,t,still);
-    const {pose,drop,fade}=frame;
+    const {fade}=frame;
     const stamp=fade===1 ? "black" : JSON.stringify(frame);
     if(stamp===prior)return;
     prior=stamp;
-    if(pose==="fall_flail"){
-      ctx.fillStyle="#383349";
-      ctx.fillRect(0,0,384,216);
-      ctx.save();
-      ctx.filter="brightness(0.09)";
-      body(pose,[164,184+Math.round(154*drop*drop)],true);
-      ctx.restore();
-    }else room(frame);
+    room(frame);
     if(fade){
       ctx.fillStyle="rgba(0,0,0,"+fade+")";
       ctx.fillRect(0,0,384,216);
