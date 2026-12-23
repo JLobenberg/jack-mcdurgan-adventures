@@ -157,7 +157,7 @@ test("C01 switches to one upright belt tankard beneath the stowing hand and trac
     [h.sheet,0,0,26,23,134,82,26,23]
   ]);
   for(const [i,t,x,y] of [[12,1150,133,90],[12,1500,136,90],[12,1950,136,90],[12,2550,131,91],
-    [14,610,132,92],[14,1100,130,92],[14,1420,133,93],[14,1640,133,113],[14,1800,135,142]]){
+    [14,610,132,92],[14,1100,130,92],[14,1420,133,91],[14,1640,133,112],[14,1800,135,142]]){
     const frame=draw(i,t);
     assert.deepEqual(frame.filter(([id])=>id===b.sheet),[[b.sheet,0,0,32,36,x,y,32,36]]);
     assert.ok(!frame.some(([id,x,y])=>id===h.sheet||(id==="props"&&x===0&&y===0)));
@@ -213,7 +213,7 @@ test("C01 backs away before the reach, clips the dressed actor through the foreg
     assert.ok(late.some(([id])=>id==="mask"));
     assert.equal(late.find(([id])=>id===j.sheet)[2],192);
     assert.equal(late.find(([id])=>id===j.sheet)[1],still?0:160);
-    assert.equal(late.find(([id])=>id===b.sheet)[6],still?129:197);
+    assert.equal(late.find(([id])=>id===b.sheet)[6],still?129:186);
     assert.equal(shot(14,3050,still).fade,1);
   }
 });
@@ -464,4 +464,13 @@ test("C01 receives the pint behind the glass and releases it onto the counter be
     assert.equal(list.find(([id,sx,sy])=>id==="props"&&sx===64&&sy===0)[5],x-32);
     assert.ok(!list.some(([id])=>id==="grips"));
   }
+});
+
+test("Jack descends at 24 fps without stepping the blackout or reduced motion",()=>{
+  const poses=Array.from({length:600},(_,i)=>shot(14,1340+i).fall);
+  assert.equal(new Set(poses).size,15);
+  assert.equal(shot(14,1661).pose,"fall_feet_first");
+  assert.equal(shot(14,1674).pose,"fall_flail");
+  assert.ok(shot(14,2601).fade>shot(14,2600).fade);
+  assert.equal(shot(14,1750,true).fall,0);
 });

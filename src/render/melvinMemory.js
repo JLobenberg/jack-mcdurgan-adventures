@@ -1,3 +1,4 @@
+import { poseTime } from "./cutsceneTime.js";
 import { frameColumn, ROW } from "./anim.js";
 import { lastPint } from "../data/companyLines.js";
 import { handle } from "./tankard.js";
@@ -25,11 +26,12 @@ export function memoryBeat(t, last, fifth=false) {
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
   }).join("\n").trim() : t >= owStart && t < owEnd ? "Oww." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], [landing, "clink"]];
-  const fall = clamp(1 + (t - impact) / (fifth ? toastDropDuration : dropDuration));
+  const visualTime = fifth ? poseTime(t, t >= landing ? landing : impact) : t;
+  const fall = clamp(1 + (visualTime - impact) / (fifth ? toastDropDuration : dropDuration));
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
-    fall,
-    shadow: fifth ? ease(1 + (t - impact) / 1.15) : fall,
+    visualTime, fall,
+    shadow: fifth ? ease(1 + (visualTime - impact) / 1.15) : fall,
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }
@@ -187,7 +189,7 @@ export function createMemory(canvas, sound) {
       ctx.beginPath();
       ctx.arc(268 - 76 * iris, 51 + 57 * iris, 235 * iris + 5, 0, Math.PI * 2);
       ctx.clip();
-      valley(t, beat);
+      valley(beat.visualTime, beat);
       ctx.restore();
     }
     return zoom;

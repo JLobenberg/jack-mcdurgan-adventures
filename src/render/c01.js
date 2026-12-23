@@ -1,3 +1,4 @@
+import { poseTime } from "./cutsceneTime.js";
 import { getJson, decodeImage } from "../areaLoad.js";
 import { artRoot, sheets, floorSheets, floor, cells, marks, carry, walk, approach, contact, hand, add, sub, supplemental } from "./c01Art.js";
 
@@ -79,7 +80,10 @@ export function aperture(t,still) {
 // A shot is a function of one beat and one clock. The two vessels have
 // independent, mutually exclusive locations. The carry cels include the keg.
 export function shot(i,t,still=false) {
-  const pub=publican(i,t,still), guest=stranger(i,t,still), pose=jack(i,t,still);
+  const pub=publican(i,t,still), guest=stranger(i,t,still);
+  const poseTimeMs=i===14 && !still && t>=1340
+    ? 1000*poseTime(t/1000,1.34) : t;
+  const pose=jack(i,poseTimeMs,still);
   const ordinary = i<12 ? (i===4 && ["grasp","raise_drink"].includes(pose) ? "hand" : "bar") :
     i>12 || t>=820 ? "belt" : t>=660 ? "hand" : "bar";
   const sample = i<9 || (i===9 && t<550) ? null :
@@ -94,7 +98,7 @@ export function shot(i,t,still=false) {
     // Slide the released pint along the bar, clear of the flailing hand.
     slide:i===14 && t>=280 && !still ? ease((t-280)/340) : 1,
     dark:i===14 ? ease((t-1850)/950) : 0,
-    fall:i===14 && !still ? clamp((t-1340)/860) : 0,
+    fall:i===14 && !still ? clamp((poseTimeMs-1340)/860) : 0,
 
     fade:i===14 ? ease((t-(still?1970:2540))/(still?1080:510)) : 0};
 }

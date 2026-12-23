@@ -982,3 +982,15 @@ test("Bridge Road holds the real party marks through the walk, elbow recovery an
     }
   }
 });
+
+test("Bridge Road • 24 fps valley poses leave speech and sound on elapsed time",()=>{
+  const beat=t=>memoryBeat(t,t-.001,true);
+  assert.equal(new Set(Array.from({length:1000},(_,i)=>beat(8+i/1000).visualTime)).size,25);
+  assert.equal(beat(9.53).fall,beat(9.54).fall);
+  assert.equal(beat(9.55).fall,1);
+  assert.deepEqual(beat(9.55).sounds,["thump"]);
+  assert.deepEqual(beat(10.19).sounds,["clink"]);
+  assert.equal(beat(11.349).page.open,false);
+  assert.equal(beat(11.351).page.text,"Oww.");
+  assert.equal(memoryBeat(9.54,9.53).visualTime,9.54);
+});
