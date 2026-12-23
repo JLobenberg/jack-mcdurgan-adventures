@@ -20,26 +20,69 @@ function load(src,w,h) {
   return ()=>image.naturalWidth===w && image.naturalHeight===h ? image : null;
 }
 
-// All motion follows the final dialogue line's clock, including pause and replay.
-export function createDescent(ctx,back,mug) {
- const stranger=load("sprites/opening-stranger",80,40);
- const body=load("art-staging/character-animation-batch-7/sprites/jack-fall",96,32);
+// Both openings use the same stone layers, independently of Jack's sprite.
+export function createShaft() {
  const archImage=load("art-staging/dark-dungeon-starter/underkeep-arch",32,32);
  const wallImage=load("art-staging/dark-dungeon-starter/underkeep-wall-repeat",16,32);
  const column=load("art-staging/forgotten-underworks/B-architecture/png/under-load-bearing-pillar",32,64);
- const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
- const room=can(), layer=can();
- room.getContext("2d").drawImage(back,64,0,256,144,0,0,W,H);
- let fall,farArch,midArch,nearPillar,nearWall;
- function prepare() {
-   if(fall) return true;
+ function tinted(im,c){const a=can(im.width,im.height),g=a.getContext("2d");g.drawImage(im,0,0);g.globalCompositeOperation="source-atop";box(g,0,0,im.width,im.height,c);return a}
+ function drawArch(g,img,cx,y,s){const w=Math.round(img.width*s),h=Math.round(img.height*s);g.drawImage(img,Math.round(cx-w/2),Math.round(y),w,h)}
+ let farArch,midArch,nearPillar,nearWall;
+ function ready(){
+   if(farArch)return true;
    const arch=archImage(), pillar=column(), wall=wallImage();
-   if(!arch || !pillar || !wall || !body() || !mug.naturalWidth) return false;
-   fall=body();
+   if(!arch || !pillar || !wall)return false;
    farArch=tinted(arch,"rgba(10,16,24,.50)");
    midArch=tinted(arch,"rgba(8,12,18,.18)");
    nearPillar=tinted(pillar,"rgba(6,8,14,.31)");
    nearWall=tinted(wall,"rgba(6,8,14,.35)");
+   return true;
+ }
+ function draw(g,u){
+  box(g,0,0,W,H,"#101720");box(g,63,0,258,H,"#161f2a");box(g,126,0,132,H,"#10151e");
+  // Three depth bands rising relative to falling Jack. Discrete shaded layers
+  // preserve pixel clusters and clear hero silhouette.
+  for(let i=-2;i<4;i++){
+   const y=Math.round(i*82+146-u*129);
+   drawArch(g,farArch,192,y,2.6);
+  }
+  for(let i=-1;i<3;i++){
+   const y=Math.round(i*180+185-u*275);
+   drawArch(g,midArch,192,y,5.5);
+  }
+  // Side wall and column silhouettes create foreground occlusion, but clear
+  // central fall lane. Existing stone art; no new corridor asset.
+  for(let i=-2;i<6;i++){
+   const y=Math.round(i*96+118-u*365);
+   g.drawImage(nearWall,0,y,56,112);g.drawImage(nearWall,328,y,56,112);
+  }
+  for(let i=-1;i<3;i++){
+   const y=Math.round(i*228+215-u*430);
+   g.drawImage(nearPillar,15,y,79,158);g.drawImage(nearPillar,290,y-44,79,158);
+  }
+  // A few restrained, square warm flecks recede and disappear; NOT attack FX.
+  for(let i=0;i<7;i++){
+   const q=clamp(u*1.6+i*.04);let x=146+((i*23)%86),y=151-i*16-q*105;
+   if(y>0&&q<.92)box(g,x,y,2,2,i%2?"#9a733f":"#d0ab63")
+  }
+ }
+ draw.ready=ready;
+ return draw;
+}
+
+// All motion follows the final dialogue line's clock, including pause and replay.
+export function createDescent(ctx,back,mug) {
+ const stranger=load("sprites/opening-stranger",80,40);
+ const body=load("art-staging/character-animation-batch-7/sprites/jack-fall",96,32);
+ const backdrop=createShaft();
+ const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+ const room=can(), layer=can();
+ room.getContext("2d").drawImage(back,64,0,256,144,0,0,W,H);
+ let fall;
+ function prepare() {
+   if(fall) return true;
+   if(!backdrop.ready() || !body() || !mug.naturalWidth) return false;
+   fall=body();
    return true;
  }
  function mugOnGrip(g,x,y,ang,s){
@@ -79,8 +122,6 @@ export function createDescent(ctx,back,mug) {
    }
   }
  }
- function tinted(im,c){const a=can(im.width,im.height),g=a.getContext("2d");g.drawImage(im,0,0);g.globalCompositeOperation="source-atop";box(g,0,0,im.width,im.height,c);return a}
- function drawArch(g,img,cx,y,s){const w=Math.round(img.width*s),h=Math.round(img.height*s);g.drawImage(img,Math.round(cx-w/2),Math.round(y),w,h)}
  const grips=[[26,15],[23,18],[28,13]];
  function fallingJack(g,frame,cx,cy,s,angle){
   g.save();g.translate(Math.round(cx),Math.round(cy));g.rotate(angle);g.scale(s,s);g.drawImage(fall,frame*32,0,32,32,-16,-16,32,32);
@@ -88,32 +129,7 @@ export function createDescent(ctx,back,mug) {
  }
  function shaft(t){
   const a=layer,g=a.getContext("2d"),u=clamp((t-1.30)/1.65);
-  box(g,0,0,W,H,"#101720");box(g,63,0,258,H,"#161f2a");box(g,126,0,132,H,"#10151e");
-  // Three depth bands rising relative to falling Jack. Discrete shaded layers
-  // preserve pixel clusters and clear hero silhouette.
-  for(let i=-2;i<4;i++){
-   const y=Math.round(i*82+146-u*129);
-   drawArch(g,farArch,192,y,2.6);
-  }
-  for(let i=-1;i<3;i++){
-   const y=Math.round(i*180+185-u*275);
-   drawArch(g,midArch,192,y,5.5);
-  }
-  // Side wall and column silhouettes create foreground occlusion, but clear
-  // central fall lane. Existing stone art; no new corridor asset.
-  for(let i=-2;i<6;i++){
-   const y=Math.round(i*96+118-u*365);
-   g.drawImage(nearWall,0,y,56,112);g.drawImage(nearWall,328,y,56,112);
-  }
-  for(let i=-1;i<3;i++){
-   const y=Math.round(i*228+215-u*430);
-   g.drawImage(nearPillar,15,y,79,158);g.drawImage(nearPillar,290,y-44,79,158);
-  }
-  // A few restrained, square warm flecks recede and disappear; NOT attack FX.
-  for(let i=0;i<7;i++){
-   const q=clamp(u*1.6+i*.04);let x=146+((i*23)%86),y=151-i*16-q*105;
-   if(y>0&&q<.92)box(g,x,y,2,2,i%2?"#9a733f":"#d0ab63")
-  }
+  backdrop(g,u);
   const frame=u<.24?0:u<.67?1:2;
   const scale=lerp(2.3,1.32,u);
   fallingJack(g,frame,lerp(176,194,u)+Math.sin(u*Math.PI)*13,lerp(81,137,u),scale,lerp(-.17,-Math.PI*.92,ease(u)));

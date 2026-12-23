@@ -330,6 +330,7 @@ if (isSkinned(skin)) {
     // The opening has a responsive, single-beat box. Let CSS reflow
     // the whole line even if the phone rotates mid-speech.
     if (c01Pending && story.get("t5_scene_wild_pint")) return [text];
+    if (fifth && story.get("t5_scene_wild_wake") && text.includes("blockhead")) return [text];
     const rect = portraitFor(speaker) ? inset : box;
     return paginate(text, measure, rect.width - 5, rect.maxLines);
   };
@@ -1758,6 +1759,7 @@ function frame(now) {
 
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   if (!menuOpen()) dialogue.update(frameSeconds);
+  if (fifth && room.id==="wild_halls") stageEl.classList.toggle("blockhead",company?.scene==="wild_wake" && story.get("t5_beat")===2);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
   if (!paused && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);

@@ -53,9 +53,10 @@ export function hand(name,at) {
   const {anchor,hand} = cells.grips[name];
   return add(at,sub(hand,anchor));
 }
-// The stranger leans in with the glass, keeping it registered all the
-// way from [232,69] to [196,70]. The prop never flies between hands.
-export const contact = add(marks.offer,sub(hand("jack_grasp",marks.jack),hand("stranger_grip",marks.offer)));
+// The glass rests on the counter while the stranger withdraws.
+export const counter = [208,84];
+export const contact = add(counter,sub(cells.props.pint_luminous.handle,cells.props.pint_luminous.anchor));
+export const setDown = sub(contact,hand("stranger_grip",[0,0]));
 
 const point = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger);
 const inside = (p,[w,h]) => point(p) && p[0]>=0 && p[1]>=0 && p[0]<w && p[1]<h;

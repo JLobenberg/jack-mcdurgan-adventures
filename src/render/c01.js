@@ -1,6 +1,7 @@
+import { createShaft } from "./descent.js";
 import { poseTime } from "./cutsceneTime.js";
 import { getJson, decodeImage } from "../areaLoad.js";
-import { artRoot, sheets, floorSheets, floor, cells, marks, carry, walk, approach, contact, hand, add, sub, supplemental } from "./c01Art.js";
+import { artRoot, sheets, floorSheets, floor, cells, marks, carry, walk, approach, counter, setDown, hand, add, sub, supplemental } from "./c01Art.js";
 
 const clamp = t=>Math.min(1,Math.max(0,t));
 const ease = u=>clamp(u)**2*(3-2*clamp(u));
@@ -38,9 +39,9 @@ function stranger(i,t,still) {
   if (i===9 && t<550) return ["listen",still ? present : mix(marks.offer,present,ease(t/550))];
   if (i<12) return ["offer_grip",present];
   if (i===12 && t<1250) return ["offer_grip",mix(present,marks.offer,still ? +(t>=820) : ease((t-660)/420))];
-  if (i===12 && t<1890) return ["offer_grip",mix(marks.offer,contact,still ? +(t>=1640) : ease((t-1250)/490))];
-  if (i===12 && t<2140) return ["offer_release",contact];
-  if (i===12 && t<2610 && !still) return ["retract",mix(contact,marks.offer,ease((t-2140)/470))];
+  if (i===12 && t<1890) return ["offer_grip",mix(marks.offer,setDown,still ? +(t>=1800) : ease((t-1250)/640))];
+  if (i===12 && t<1990) return ["offer_release",setDown];
+  if (i===12 && t<2220 && !still) return ["retract",mix(setDown,marks.offer,ease((t-1990)/230))];
   // Hold the same facing as he backs away. The publican reacts only
   // after the stranger is stationary again.
   if (i===14 && t>=800) return ["retract",[300,159]];
@@ -59,7 +60,7 @@ function jack(i,t,still) {
     case 7:case 10:return "nod";
     case 11:return "delight";
     case 12:return t<480 ? "boast" : t<660 ? "reach" : t<820 ? "grasp" :
-      t<1080 ? "stow_tankard" : t<1500 ? "idle" : t<2370 ? "grasp" :
+      t<1080 ? "stow_tankard" : t<2190 ? "idle" : t<2390 ? "reach" : t<2570 ? "grasp" :
       t<3070 ? "raise_drink" : "grasp";
     case 13:return "grasp";
     case 14:return t<410 ? "grasp" : t<560 ? "reach" : t<1040 ? "swallow_interrupt" :
@@ -87,8 +88,9 @@ export function shot(i,t,still=false) {
   const ordinary = i<12 ? (i===4 && ["grasp","raise_drink"].includes(pose) ? "hand" : "bar") :
     i>12 || t>=820 ? "belt" : t>=660 ? "hand" : "bar";
   const sample = i<9 || (i===9 && t<550) ? null :
-    i<12 || (i===12 && t<1890) ? "stranger" : i===14 && t>=280 ? "bar" : "jack";
-  return {pub,guest,pose,ordinary,sample,
+    i<12 || (i===12 && t<1890) ? "stranger" :
+    (i===12 && t<2390) || (i===14 && t>=280) ? "bar" : "jack";
+  return {pub,guest,pose,ordinary,sample,pickup:i===12 ? mix(counter,[192,84],ease((t-2240)/150)) : null,
     barrel:i>=2 || (i===1 && t>=1830),
     flame:!still && t%490>=220 ? "hearth_b" : "hearth_a",
     steady:i===8 && guest[0]==="offer_grip",
@@ -96,14 +98,16 @@ export function shot(i,t,still=false) {
     gap:i===14 && t>=1040,
     shout:i===14 && t>=1040 && t<1640,
     // Slide the released pint along the bar, clear of the flailing hand.
+    pull:i===12 && sample==="jack" ? Math.round(6*(1-ease((t-2390)/150))) : 0,
     slide:i===14 && t>=280 && !still ? ease((t-280)/340) : 1,
+    shaft:i===14 && !still && t>=2010 ? clamp((poseTimeMs-1340-16*1000/24)/980) : null,
     dark:i===14 ? ease((t-1850)/950) : 0,
     fall:i===14 && !still ? clamp((poseTimeMs-1340)/860) : 0,
 
     fade:i===14 ? ease((t-(still?1970:2540))/(still?1080:510)) : 0};
 }
 
-export function createC01Painter(ctx,images,extra,still) {
+export function createC01Painter(ctx,images,extra,still,backdrop) {
   ctx.imageSmoothingEnabled=false;
   const {poses,handle,waist,stowHand}=extra;
   function draw(cell,at,scale=1,anchor=cell.anchor,target=ctx) {
@@ -196,7 +200,7 @@ export function createC01Painter(ctx,images,extra,still) {
     }
     if(shout)cry();
   }
-  function cast({pub,guest,pose,ordinary,sample,barrel,steady,slide}) {
+  function cast({pub,guest,pose,ordinary,sample,barrel,steady,slide,pickup,pull}) {
     if(barrel)draw(cells.props.barrel_released,marks.barrel);
     const actors=[[pub[1][1],()=>draw(poses[pub[0]]??cells.publican[pub[0]],pub[1])]];
     if(guest)actors.push([guest[1][1],()=>draw(cells.stranger[guest[0]],guest[1],guest[2])]);
@@ -205,19 +209,29 @@ export function createC01Painter(ctx,images,extra,still) {
     if(ordinary==="bar")draw(cells.props.tankard_ordinary,marks.tankard);
     if(steady)draw(cells.grips.stranger_grip,guest[1]);
     if(ordinary==="hand" || sample==="jack")
-      held(pose==="raise_drink"?"jack_drink":"jack_grasp",marks.jack,ordinary==="hand");
+      held(pose==="raise_drink"?"jack_drink":"jack_grasp",add(marks.jack,[pull,0]),ordinary==="hand");
     if(sample==="stranger")held("stranger_grip",guest[1]);
-    if(sample==="bar")draw(cells.props.pint_luminous,mix([186,84],marks.sample,slide));
+    if(sample==="bar"){
+      draw(cells.props.pint_luminous,pickup ?? mix([186,84],marks.sample,slide));
+    }
     if(pose==="reach" && sample!=="bar")draw(cells.grips.jack_reach,marks.jack);
   }
-  let prior;
+  let prior,showShaft;
   return (i,t)=>{
     const frame=shot(i,t,still);
     const {fade}=frame;
     const stamp=fade===1 ? "black" : JSON.stringify(frame);
     if(stamp===prior)return;
     prior=stamp;
-    room(frame);
+    if(frame.shaft!==null)showShaft ??= !!backdrop?.ready();
+    if(frame.shaft!==null && showShaft){
+      // Match cut from the floor lip to the same dressed flail cel below it.
+      const u=frame.shaft;
+      backdrop(ctx,u);
+      const [x,y]=mix([164,72],[192,128],u);
+      const cell=poses[frame.pose];
+      body(frame.pose,add([x,y],sub(cell.anchor,[80,96])),true);
+    }else room(frame);
     if(fade){
       ctx.fillStyle="rgba(0,0,0,"+fade+")";
       ctx.fillRect(0,0,384,216);
@@ -228,6 +242,7 @@ export function createC01Painter(ctx,images,extra,still) {
 // Keep the existing room loader in charge until every plate, cel and
 // supplement decodes. No artist stand-ins or partial scene in the game.
 export async function loadC01(root) {
+  const backdrop=createShaft();
   const url=file=>new URL(artRoot+file+new URL(import.meta.url).search,import.meta.url);
   const extra=supplemental(await getJson(url("supplement.json")));
   const images={};
@@ -242,7 +257,7 @@ export async function loadC01(root) {
   canvas.width=384;canvas.height=216;canvas.className="opening c01";
   let falling=false;
   let paint=createC01Painter(canvas.getContext("2d",{alpha:false}),images,extra,
-    matchMedia("(prefers-reduced-motion: reduce)").matches);
+    matchMedia("(prefers-reduced-motion: reduce)").matches,backdrop);
   return {
     paint(i,t) {
       // Once the last page has been acknowledged, clear the sightline

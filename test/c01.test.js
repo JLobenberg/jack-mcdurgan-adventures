@@ -7,7 +7,7 @@ import { createDialogue } from "../src/dialogue/dialogue.js";
 import { lines } from "../src/data/test5/lines.js";
 import { createPerformance } from "../src/data/test5/performance.js";
 import { needsC01, restoreOpening, openingLines, scriptVersion, migrateC01 } from "../src/data/test5/c01.js";
-import { sheets, floorSheets, cells, marks, contact, hand, supplemental } from "../src/render/c01Art.js";
+import { sheets, floorSheets, cells, marks, contact, setDown, hand, supplemental } from "../src/render/c01Art.js";
 import { shot, createC01Painter } from "../src/render/c01.js";
 
 test("C01 is shared only by current Adventure and Test 5",()=>{
@@ -58,7 +58,7 @@ test("C01 atlas cells are native and their hand overlays solve the full 36px tra
   assert.deepEqual(hand("stranger_grip",marks.offer),[232,69]);
   assert.deepEqual(hand("jack_grasp",marks.jack),[196,70]);
   assert.deepEqual(hand("jack_drink",marks.jack),[187,49]);
-  assert.deepEqual(hand("stranger_grip",contact),hand("jack_grasp",marks.jack));
+  assert.deepEqual(hand("stranger_grip",setDown),contact);
   assert.deepEqual(cells.props.pint_luminous.handle,[42,47]);
   assert.deepEqual(cells.props.pint_luminous_tilted.handle,[43,47]);
 });
@@ -100,8 +100,9 @@ test("C01 never duplicates the carry barrel, never introduces a stranger through
       if(f.fall)assert.equal(f.ordinary,"belt");
       if(still)assert.equal(f.fall,0);
     }
-    assert.deepEqual(shot(12,1889,still).guest[1],contact);
-    assert.equal(shot(12,1890,still).sample,"jack");
+    assert.deepEqual(shot(12,1889,still).guest[1],setDown);
+    assert.equal(shot(12,1890,still).sample,"bar");
+    assert.equal(shot(12,2390,still).sample,"jack");
     assert.equal(shot(12,2600,still).pose,"raise_drink");
     assert.equal(shot(14,3450,still).fade,1);
   }
@@ -133,7 +134,7 @@ test("C01 the stranger steadies the original mug once without a second prop",()=
 
 test("C01 native compositor orders the grate, actor and single prop with the right grip, then sleeps on holds",()=>{
   const draw=trace();
-  for(const [t,owner,x,y] of [[1100,"stranger_grip",232,69],[1800,"stranger_grip",196,70],[1890,"jack_grasp",196,70],[2500,"jack_drink",187,49]]){
+  for(const [t,owner,x,y] of [[1100,"stranger_grip",232,69],[1889,"stranger_grip",218,70],[2540,"jack_grasp",196,70],[2600,"jack_drink",187,49]]){
     const list=draw(12,t);
     assert.deepEqual(list.slice(0,3).map(row=>row[0]),["background","props","hearth_front"]);
     assert.equal(list.filter(([id])=>id==="stranger").length,1);
@@ -158,7 +159,7 @@ test("C01 switches to one upright belt tankard beneath the stowing hand and trac
     [b.sheet,0,0,32,36,131,90,32,36],
     [h.sheet,0,0,26,23,134,82,26,23]
   ]);
-  for(const [i,t,x,y] of [[12,1150,133,90],[12,1500,136,90],[12,1950,136,90],[12,2550,131,91],
+  for(const [i,t,x,y] of [[12,1150,133,90],[12,1500,133,90],[12,1950,133,90],[12,2550,136,90],
     [14,610,132,92],[14,1100,130,92],[14,1420,133,91],[14,1640,133,112],[14,1800,135,142]]){
     const frame=draw(i,t);
     assert.deepEqual(frame.filter(([id])=>id===b.sheet),[[b.sheet,0,0,32,36,x,y,32,36]]);
@@ -272,6 +273,7 @@ for(const draft of [false,true])test((draft?"Current Adventure and Test 5":"Orig
   c.advance();c.advance();
   assert.equal(dialogue.view().text,lines.wild_wake[1][1]);
   c.advance();
+  if(draft){c.advance();assert.match(dialogue.view().text,/blockhead.*blocky appearance/);c.advance();}
   assert.ok(story.get("co_wake"));
 });
 
@@ -496,5 +498,18 @@ test("Current slots migrate an unfinished pub once and discard stale opening cue
       assert.equal(advanced.get(flag),false);
     assert.equal(advanced.get("lesson_t5_threat"),-2);
     assert.equal(advanced.get("tracked_side"),4);
+  }
+});
+
+test("Jack waits for a clear bar, slides the pint by its handle, then drops into the shaft",()=>{
+  for(const still of [false,true]){
+    for(let t=1890;t<2240;t+=10){
+      const f=shot(12,t,still);
+      assert.equal(f.sample,"bar");
+      assert.deepEqual(f.pickup,[208,84]);
+      if(f.pose==="reach")assert.notEqual(f.guest[0],"offer_release");
+    }
+    assert.equal(shot(12,2389,still).pickup[0],186+shot(12,2390,still).pull);
+    assert.equal(shot(14,2410,still).shaft!==null,!still);
   }
 });

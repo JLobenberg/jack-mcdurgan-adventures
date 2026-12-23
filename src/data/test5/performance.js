@@ -54,7 +54,8 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     ]};
     const entry=sceneBook(story)[id];
     if(halls && id==="wild_wake" && g("t5_c01_first_pending"))return {...entry,rows:[
-      ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1]
+      ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1],
+      ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"]
     ]};
     return draft(id) ? {...entry,rows:openingLines} : entry;
   }
