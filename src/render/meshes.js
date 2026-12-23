@@ -48,9 +48,12 @@ export function buildPlayer(radius) {
 
 // Display size is independent of the sheet grid. Alternate poses use the
 // standing character's dimensions even when the source frames are larger.
-export function buildSpriteSheetMesh(url, widthPx, heightPx, cols, rows) {
-  let loaded = false;
-  const texture = new THREE.TextureLoader().load(url, () => { loaded = true; });
+export function buildSpriteSheetMesh(source, widthPx, heightPx, cols, rows) {
+  // A predecoded base shares pixels, never the per-actor UV offsets.
+  let loaded = typeof source !== "string";
+  const texture = loaded ? new THREE.Texture(source) :
+    new THREE.TextureLoader().load(source, () => { loaded = true; });
+  if (loaded) texture.needsUpdate = true;
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;

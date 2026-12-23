@@ -1,3 +1,4 @@
+import { decodeFloorImage } from "../areaLoad.js";
 import { pipeSources, pipePose } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {cacheSkins,paintReservoir,artFrame} from "./underworksArt.js";
@@ -252,6 +253,20 @@ export function createRenderer(canvas, room, opts = {}) {
   // the sim says they are doing: green chasing, yellow windup (the telegraph), red striking,
   // white staggered, grey flat when defeated.
   const enemyMeshes = new Map();
+  // Decode each affected identity once, before simulation starts. Brewhands
+  // (including the Foreman) stand in frame 0 of their own combat strip.
+  const bases = new Map();
+  const roster = [...(room.enemies || []), ...(room.ordinary?.members || []),
+    ...(room.waves || []).flatMap(w => w.enemies)];
+  const baseFiles = {grunt:characters.grunt, shambler:characters.shambler,
+    guardian:characters.shambler, brewhand:actionSheets.brewhand.file};
+  const files = new Set(tilted ? roster.map(e => baseFiles[e.kind]).filter(Boolean) : []);
+  const basesReady = [...files].map(async file => {
+    const image = new Image();
+    image.src = file;
+    try { bases.set(file, await decodeFloorImage(image)); }
+    catch { bases.set(file, null); } // visible enemy geometry if both requests fail
+  });
   function duelMark() {
     const mark = new THREE.Group();
     const material = new THREE.MeshBasicMaterial({color:0xffdf72, side:THREE.DoubleSide,
@@ -609,7 +624,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const projected = new THREE.Vector3();
   const npcRow = new Map(); // current row per NPC (for diagonal hysteresis)
   return {
-    ready: ground.ready,
+    ready: Promise.all([ground.ready, ...basesReady]),
     // Normalized screen position just above the character, after camera follow and shake.
     npcLabelPosition(npc) {
       const height = tilted ? spriteWorldHeight(frame.frameH + 2) : 0;
@@ -712,16 +727,19 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
-          const url = tilted && e.sprite ? characters[e.sprite] : null;
-          m = url
-            ? buildSpriteSheetMesh(url, frame.frameW, frame.frameH, COLS, ROWS)
+          const hand = e.kind === "brewhand" ? actionSheets.brewhand : null;
+          const url = tilted && (hand ? hand.file : characters[e.sprite]);
+          const source = bases.has(url) ? bases.get(url) : url;
+          const grid = hand || frame;
+          m = source
+            ? buildSpriteSheetMesh(source, grid.frameW, grid.frameH, hand?.cols ?? COLS, hand?.rows ?? ROWS)
             : { mesh: buildObstacle({ kind: "enemy", x: 0, y: 0, w: e.radius * 2, h: e.radius * 2 }), loaded: true, box: true };
           m.current = m.mesh;
           m.poses = {};
-          if (url) {
+          if (source && !hand) {
             if (e.kind === "lobber") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
             else {
-              const name = e.kind === "brewhand" ? e.kind : e.sprite || e.kind;
+              const name = e.sprite || e.kind;
               if (actionSheets[name]) addPose(m, name);
             }
           }
@@ -766,16 +784,17 @@ export function createRenderer(canvas, room, opts = {}) {
             charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
           }
           const pose = enemyPose(e, m.row, stride, snap.tick);
-          const action = m.poses[pose.sheet];
-          const spr = action?.loaded ? action : m;
-          if (spr === m && pose.sheet) spr.setFrame(0, m.row);
+          const action = pose.sheet === "brewhand" ? m : m.poses[pose.sheet];
+          const useAction = !!action?.loaded;
+          const spr = useAction ? action : m;
+          if (!useAction && pose.sheet) spr.setFrame(0, m.row);
           else spr.setFrame(pose.col, pose.row);
           const mesh = m.current = spr.mesh;
-          const fallen = dead && e.kind === "lobber" && spr !== m;
+          const fallen = dead && e.kind === "lobber" && useAction;
           const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : e.duelOpening ? 0xc5fff0 : flash ? (e.duel ? 0xfff2c7 : 0xff3030) : tint);
-          if (!flash && !dead && (spr === m || e.sealCast || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
-          mesh.scale.set(pose.flip && spr !== m ? -1 : 1, dead && !fallen ? 0.2 : spr === m ? 1 + lift * 0.4 : 1, 1);
+          if (!flash && !dead && (!useAction || e.sealCast || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
+          mesh.scale.set(pose.flip && useAction ? -1 : 1, dead && !fallen ? 0.2 : useAction ? 1 : 1 + lift * 0.4, 1);
           mesh.scale.multiplyScalar(e.scale);
           // Brewhand has one walking pose. Give each planted foot a small rise.
           const bob = e.kind === "brewhand" && stride % 2 ? 1 / PIXELS_PER_UNIT : 0;

@@ -499,22 +499,25 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=park-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=park-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=park-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=park-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=park-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=park-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=park-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=park-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=park-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=park-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=park-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=park-1"
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=park-2",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=park-2",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=park-2",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=park-2",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=park-2",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=park-2",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=park-2",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=park-2",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=park-2",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=park-2",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=park-2",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=park-2",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=park-2",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=park-2",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=park-2"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=park-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=park-2">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -592,7 +595,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=park-1");
+        await import("./src/main.js?v=park-2");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

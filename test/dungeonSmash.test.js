@@ -148,7 +148,8 @@ for (const room of [dungeonSmash(320),underworks.rooms[2]]) {
       assert.equal(actor().sealCast,"release");
       const pose=enemyPose(actor(),row,0,0);
       assert.equal(pose.col,2);
-      assert.equal(pose.sheet,row<2?undefined:"shambler");
+      assert.equal(pose.sheet,undefined);
+      assert.equal(pose.row,row);
       boss.mode="stun"; assert.ok(!actor().sealCast);
       const hp=s.player.hp;
       Object.assign(s.player,{x:(hit.x+boss.x)/2,y:(hit.y+boss.y)/2});

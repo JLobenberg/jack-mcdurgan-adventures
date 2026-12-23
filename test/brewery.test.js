@@ -477,7 +477,7 @@ test("the lobber uses all six throw frames, directional hurt and a separate defe
 });
 
 test("Valley combat art mirrors left and preserves directional walking", () => {
-  for (const kind of ["grunt", "chicken", "swarmer", "shambler", "brewhand"]) {
+  for (const kind of ["chicken", "swarmer", "brewhand"]) {
     const e = { kind, facing: { x: -1, y: 0 }, attack: { phase: "active" } };
     assert.deepEqual(enemyPose(e, 2, 3, 0), { sheet: kind === "swarmer" ? "chicken" : kind, col: 2, row: 0, flip: true });
     e.attack = null;
@@ -569,5 +569,23 @@ test("Development deaths rotate through all Smash epitaphs without taking its re
     }
     assert.equal(campaign.view().items[0],"Retry Room");
     assert.equal(smash.view().items[0],"Return to Landing");
+  }
+});
+
+test("grunt and undead keep their directional base across melee, stagger and seal casting", () => {
+  for (const kind of ["grunt", "shambler", "guardian"]) {
+    for (const [row, facing] of [{x:0,y:1}, {x:0,y:-1}, {x:-1,y:0}, {x:1,y:0}].entries()) {
+      const e = {kind, facing};
+      for (const phase of ["windup", "active", "recovery"]) {
+        assert.deepEqual(enemyPose({...e, attack:{phase}}, row, 3, 0),
+          {row, col:phase === "active" ? 2 : 0});
+      }
+      assert.deepEqual(enemyPose({...e, mode:"stun"}, row, 0, 0), {row,col:0});
+      assert.deepEqual(enemyPose(e, row, 3, 0), {row,col:3});
+      if (kind === "guardian") {
+        assert.deepEqual(enemyPose({...e,sealCast:"windup"}, row, 0, 0), {row,col:1});
+        assert.deepEqual(enemyPose({...e,sealCast:"release"}, row, 0, 0), {row,col:2});
+      }
+    }
   }
 });

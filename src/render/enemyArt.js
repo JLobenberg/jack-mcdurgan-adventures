@@ -7,8 +7,8 @@ export const actionSheets = {
   hurt: sheet("./assets/sprites/keg-lobber-hurt.png", 24, 32, 4),
   defeated: sheet("./assets/sprites/keg-lobber-defeated.png", 24, 32, 1),
   brewhand: combat("brewhand", 48, 48),
-  grunt: combat("grunt", 32, 40),
-  shambler: combat("shambler", 40, 40),
+  // Grunt and shambler attack strips depict different actors. Until matching
+  // art lands, use their own directional sheet (including guardian casts).
   chicken: combat("chicken", 32, 32)
 };
 export const kegFlight = sheet("./assets/sprites/keg-projectile.png", 16, 16, 4);
@@ -30,11 +30,7 @@ export function kegLayers(h) {
 export const pickupArt = { hops: valley + "/effects/hops.png", water: valley + "/effects/water.png" };
 
 export function enemyPose(e, row, walk, tick) {
-  if (e.sealCast) {
-    const release=e.sealCast==="release";
-    if (row<2) return {row,col:release?2:1};
-    return {sheet:"shambler",row:0,col:release?2:1,flip:row===2};
-  }
+  if (e.sealCast) return {row, col:e.sealCast === "release" ? 2 : 1};
   const attack = e.attack;
   if (e.kind === "lobber") {
     if (e.mode === "dead") return { sheet: "defeated", col: 0, row: 0 };
@@ -49,7 +45,7 @@ export function enemyPose(e, row, walk, tick) {
   const kind = ({ swarmer: "chicken", rooster: "chicken", guardian: "shambler" })[e.kind] || e.kind;
   // Side-on strips would point east during vertical strikes. Plant, step,
   // then settle in the directional sheet. Brewhand has no matching vertical art.
-  if (attack && !e.facing.x && kind !== "brewhand") {
+  if (attack && (!actionSheets[kind] || (!e.facing.x && kind !== "brewhand"))) {
     return { row, col: attack.phase === "active" ? 2 : 0 };
   }
   if (actionSheets[kind] && (attack || kind === "brewhand")) {
