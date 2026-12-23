@@ -69,10 +69,10 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const old=key;
     const before=registration&&story.toJSON();
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
-      ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_memory_ms:0});
+      ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
       story.load(before);
-      story.apply({[sceneFlag(old)]:false,t5_beat:0,t5_page:0});
+      story.apply({[sceneFlag(old)]:false,t5_beat:0,t5_page:0,t5_read:0});
       key=null;stage.end(old);draw(null);
       notify("Letter still unsent. Check browser storage and try again.",4200);
       return "closed";
@@ -132,7 +132,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       }
       const result=choice===undefined?dialogue.advance():dialogue.chooseIndex(choice);
       if(result==="closed")return finishBeat(selected);
-      if(result==="next"){story.apply({t5_page:dialogue.view().index});persist();}
+      if(result==="next"){story.apply({t5_page:dialogue.view().index,t5_read:dialogue.pageOffset});persist();}
       return result;
     },
     update(dt,blocked){
@@ -170,7 +170,12 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     index=Number(g("t5_beat"));
     if(scene?.rows[index]){
       renderBeat(true);
-      for(let i=0;i<g("t5_page")&&dialogue.view().hasMore;i++){dialogue.update(60);dialogue.advance();}
+      // Older saves have only a page number. Replay that beat from its
+      // beginning rather than assuming the old and new page breaks agree.
+      if(g("t5_page")){
+        dialogue.resumePage(g("t5_read"));
+        story.apply({t5_page:dialogue.view().index??0,t5_read:dialogue.pageOffset});
+      }
     }else key=null;
   }
   return api;

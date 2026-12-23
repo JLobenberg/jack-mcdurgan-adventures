@@ -85,6 +85,9 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
   let menu = null;      // { options: [raw option...], selected } for the current node, or null
   let speakerName = "";
 
+  // A checkpoint in a single authored beat must survive a different line
+  // width (or missing portrait). Ignore spaces and inserted line breaks.
+  const lengthOf = page => page.text.replace(/\s/g, "").length;
   const chars = () => [...lines[index].text]; // spread: counts characters, not UTF-16 units
   const revealed = () => (lines ? Math.min(chars().length, Math.floor(elapsed * charsPerSecond)) : 0);
   const complete = () => lines !== null && revealed() >= chars().length;
@@ -131,6 +134,17 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
       return true;
     },
     close() { lines = null; onFinish = null; index = 0; elapsed = 0; menu = null; },
+    get pageOffset() {
+      return lines ? lines.slice(0, index).reduce((total, page) => total + lengthOf(page), 0) : 0;
+    },
+    resumePage(offset) {
+      if (!lines || !Number.isSafeInteger(offset) || offset <= 0) return;
+      let i = 0;
+      while (i < lines.length - 1 && !lines[i].options && offset >= lengthOf(lines[i])) {
+        offset -= lengthOf(lines[i++]);
+      }
+      if (offset < lengthOf(lines[i])) enter(i);
+    },
     // The interact key. Returns what happened: "idle" | "typed" | "next" | "chose" | "closed".
     advance() {
       if (!lines) return "idle";

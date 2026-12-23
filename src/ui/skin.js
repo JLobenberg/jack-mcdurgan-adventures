@@ -4,33 +4,46 @@
 
 const nine = (a) => (Array.isArray(a) && a.length === 4 ? a : [7, 7, 7, 7]);
 
+// The frame already spans 95% of the picture. Grow vertically and take the
+// larger portrait and margins out of the available line width.
+const grow = n => n * 1.25;
+function textRect(frame, portrait) {
+  const [x, y, width, height] = (portrait && frame.textRectWithPortrait) || frame.textRect;
+  const right = frame.size[0] - x - width;
+  return [grow(x), grow(y), frame.size[0] - grow(x + right), grow(height)];
+}
+
 export function skinVars(ui, resolveUrl) {
   if (!ui || !ui.frame) return {};
   const v = {};
   const set = (k, val) => { v[`--${k}`] = String(val); };
   const img = (k, file) => { v[`--${k}`] = `url("${resolveUrl(file)}")`; };
+  const setRect = (prefix, rect) => {
+    ["tx", "ty", "tw", "th"].forEach((key, i) => set(prefix + key, rect[i]));
+  };
   const f = ui.frame;
-  img("frame-img", f.file); set("frame-w", f.size[0]); set("frame-h", f.size[1]);
-  [["tx", 0], ["ty", 1], ["tw", 2], ["th", 3]].forEach(([k, i]) => set(k, f.textRect[i]));
-  set("ind-x", f.indicatorPosition[0]); set("ind-y", f.indicatorPosition[1]);
+  img("frame-img", f.file); set("frame-w", f.size[0]); set("frame-h", grow(f.size[1]));
+  setRect("", textRect(f, false));
+  set("ind-x", f.indicatorPosition[0]); set("ind-y", grow(f.indicatorPosition[1]));
   set("frame-bottom", 8); // margin under the frame, in picture px (the art places it 8 px up)
   const portrait = ui.portraitFrame;
   if (portrait && f.textRectWithPortrait) {
     img("portrait-img", portrait.file);
-    const [x, y] = portrait.positionRelativeToFrame;
-    const [w, h] = portrait.size;
-    const [left, top, width, height] = portrait.portraitRect;
+    const [x, y] = portrait.positionRelativeToFrame.map(grow);
+    const [w, h] = portrait.size.map(grow);
+    const [left, top, width, height] = portrait.portraitRect.map(grow);
     set("portrait-x", x); set("portrait-y", y);
     set("portrait-w", w); set("portrait-h", h);
     set("face-x", left); set("face-y", top);
     set("face-w", width); set("face-h", height);
-    ["tx", "ty", "tw", "th"].forEach((key, i) => set("portrait-" + key, f.textRectWithPortrait[i]));
+    setRect("portrait-", textRect(f, true));
   }
   const n = ui.nameplate;
   if (n) {
-    img("np-img", n.file); set("np-w", n.size[0]); set("np-h", n.size[1]);
-    set("np-x", n.positionRelativeToFrame[0]); set("np-y", n.positionRelativeToFrame[1]);
-    [["np-tx", 0], ["np-ty", 1], ["np-tw", 2], ["np-th", 3]].forEach(([k, i]) => set(k, n.textRect[i]));
+    img("np-img", n.file); set("np-w", grow(n.size[0])); set("np-h", grow(n.size[1]));
+    set("np-x", grow(n.positionRelativeToFrame[0])); set("np-y", grow(n.positionRelativeToFrame[1]));
+    set("np-scale", 1.45);
+    setRect("np-", n.textRect.map(grow));
   }
   const p = ui.prompt;
   if (p) {
@@ -58,8 +71,8 @@ export function skinVars(ui, resolveUrl) {
   }
   v["--text-color"] = ui.colors?.text || "#fff1c7";
   v["--speaker-color"] = ui.colors?.speaker || "#f1d38a";
-  v["--font-px"] = String(ui.recommendedFont?.sizePx || 8);
-  v["--line-px"] = String(ui.recommendedFont?.lineHeightPx || 10);
+  v["--font-px"] = String(grow(ui.recommendedFont?.sizePx || 8));
+  v["--line-px"] = String(grow(ui.recommendedFont?.lineHeightPx || 10));
   return v;
 }
 
@@ -67,8 +80,8 @@ export const isSkinned = (vars) => Boolean(vars["--frame-img"]);
 
 // Text-area numbers the paginator needs: width in picture px and how many lines fit.
 export function textBox(ui, withPortrait = false) {
-  const rect = (withPortrait && ui.frame.textRectWithPortrait) || ui.frame.textRect;
-  const line = ui.recommendedFont?.lineHeightPx || 10;
+  const rect = textRect(ui.frame, withPortrait);
+  const line = grow(ui.recommendedFont?.lineHeightPx || 10);
   const fit = Math.max(1, Math.floor(rect[3] / line));
   return { width: rect[2], maxLines: Math.min(ui.recommendedFont?.maxVisibleLines || fit, fit) };
 }

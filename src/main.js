@@ -305,11 +305,11 @@ const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, docum
 const story = createStory();
 const portraitFor = !skin["--portrait-img"] ? () => undefined :
   smash ? speaker => portraits.get(speaker) : await loadDialoguePortraits(state, story, portraits);
-let measure = null, paginateText = null, nameWidth = 0;
+let measureName = null, paginateText = null;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
   stageEl.classList.add("skinned");
-  const px = uiManifest.recommendedFont?.sizePx || 8;
+  const px = skin["--font-px"];
   // Use the same typeface and weight as the live text, including fallback fonts.
   const styles = getComputedStyle(stageEl);
   const font = styles.getPropertyValue("--game-font");
@@ -318,14 +318,16 @@ if (isSkinned(skin)) {
   try { await document.fonts.load(readingFont); } catch { /* system fallback */ }
   const ctx = document.createElement("canvas").getContext("2d");
   ctx.font = readingFont;
-  measure = (str) => ctx.measureText(str).width;
+  const measure = (str) => ctx.measureText(str).width;
+  const names = document.createElement("canvas").getContext("2d");
+  names.font = `800 ${px}px ${font}`;
+  measureName = str => names.measureText(str).width;
   const box = textBox(uiManifest);
   const inset = textBox(uiManifest, true);
   paginateText = (text, speaker) => {
     const rect = portraitFor(speaker) ? inset : box;
     return paginate(text, measure, rect.width - 5, rect.maxLines);
   };
-  nameWidth = uiManifest.nameplate ? uiManifest.nameplate.textRect[2] : 0;
 }
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
 // Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
@@ -509,7 +511,10 @@ function updateAdventure(dt) {
 }
 const dialogueInput = createDialogueInput();
 const dialogueView = createDialogueView(stageEl, {
-  hero:fighter?.name, portraitFor, measure, nameWidth, optionPad: 14 + 8 + 2 + 6,
+  hero:fighter?.name, portraitFor, measureName, skin,
+  onMove(delta) {
+    if (started && !pauseOpen && !journal.open && !invOpen && dialogue.choosing) moveChoice(delta);
+  },
   onAdvance(index) {
     if (started && !pauseOpen && !journal.open && !invOpen && dialogue.isOpen &&
         (!dialogue.choosing || index !== undefined)) interact(index);

@@ -76,28 +76,28 @@
     #stage:has(#inventory.show) #hint { visibility: hidden; }
     #roam-caption:not([hidden]) {
       position: absolute; left: 50%; bottom: calc(9 * var(--unit)); transform: translateX(-50%);
-      width: calc(215 * var(--unit)); display: flex; gap: calc(4 * var(--unit)); align-items: center;
+      width: calc(268.75 * var(--unit)); display: flex; gap: calc(5 * var(--unit)); align-items: center;
       background: #702529; color: #fff8df; border: var(--unit) solid #dfa956;
-      box-shadow: 0 0 0 var(--unit) #20170e; padding: calc(3 * var(--unit));
-      font: var(--reading-weight) calc(7 * var(--unit))/1.3 var(--game-font);
+      box-shadow: 0 0 0 var(--unit) #20170e; padding: calc(3.75 * var(--unit));
+      font: var(--reading-weight) calc(8.75 * var(--unit))/1.3 var(--game-font);
       pointer-events: none;
     }
     #roam-caption[data-voice="jack"] { background: #134b35; }
     #roam-caption strong { display: block; color: #ffdf90; }
-    #roam-caption img { width: calc(23 * var(--unit)); height: calc(23 * var(--unit)); object-fit: cover; }
+    #roam-caption img { width: calc(28.75 * var(--unit)); height: calc(28.75 * var(--unit)); object-fit: cover; }
     #stage:has(#roam-caption:not([hidden])) #chapter { visibility: hidden; }
     #hint:not(:empty) { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); z-index: 3;
       color: #fff1c7; background: #1a120fe6; padding: calc(var(--s) * 3px); text-align: center;
       font: var(--reading-weight) calc(var(--s) * 6px) var(--game-font); pointer-events: none; }
     /* Dialogue box and "E: talk" prompt: bottom of the picture, sized in picture pixels. */
     #dialogue { display: none; position: absolute; left: calc(var(--s) * 8px); right: calc(var(--s) * 8px);
-                bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 34px); box-sizing: border-box;
+                bottom: calc(var(--s) * 8px); min-height: calc(var(--s) * 42.5px); box-sizing: border-box;
                 padding: calc(var(--s) * 5px) calc(var(--s) * 6px); background: var(--voice); color: #f2f7f2;
                 border: calc(var(--s) * 1px) solid #cfe3cf; box-shadow: 0 0 0 calc(var(--s) * 1px) #162216;
-                font: var(--reading-weight) calc(var(--s) * 6px) / 1.35 var(--game-font); cursor: pointer; }
+                font: var(--reading-weight) calc(var(--s) * 7.5px) / 1.35 var(--game-font); cursor: pointer; }
     #dialogue[data-voice="jack"] { --voice: #145336; }
     #dialogue[data-voice="other"] { --voice: #79252b; }
-    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -12px); font-size: calc(var(--s) * 9px);
+    #dialogue .name { position: absolute; left: calc(var(--s) * 6px); top: calc(var(--s) * -15px); font-size: calc(var(--s) * 11.25px);
                       padding: calc(var(--s) * 1px) calc(var(--s) * 4px); background: var(--voice); color: #fff1c7;
                       font-weight: bold; }
     /* Keep the dialogue advance marker steady; a blinking marker was distracting. */
@@ -324,7 +324,7 @@
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     #stage.skinned { --u: calc(var(--s) * 1px); }
     /* Scale the frame, text, portraits and choices together. Keep the frame inside the stage. */
-    #stage.skinned #dialogue { --u: clamp(calc(.403125 * var(--unit)), 1.75px, calc(1.2 * var(--unit))); display: none; background: var(--frame-img) 0 0 / 100% 100% no-repeat; border: 0; box-shadow: none;
+    #stage.skinned #dialogue { --u: clamp(calc(.403125 * var(--unit)), 1.75px, calc(1.2 * var(--unit))); display: none; background: none; border: 0 solid; border-image: var(--frame-img) 9 fill / calc(var(--u) * 9) stretch; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: var(--reading-weight) calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) var(--game-font); color: var(--text-color);
@@ -332,14 +332,15 @@
     #stage.skinned #dialogue::before, #stage.skinned #dialogue .name::before {
       content: ""; position: absolute; inset: calc(var(--u) * 5); background: var(--voice); pointer-events: none;
     }
-    #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 2) calc(var(--u) * 4); }
-    /* The flashback captions sit at the top and keep their existing scale. */
+    #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 3.75) calc(var(--u) * 5); }
+    /* Timed flashback captions share dialogue type but sit above the walk. */
     #stage.skinned.remembering #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); }
     @media (min-width: 1152px) and (min-height: 648px) {
       #stage.remembering #dialogue { scale: .75; transform-origin: center top; }
     }
-    #stage.remembering #dialogue { top: calc(var(--s) * 19px); bottom: auto; pointer-events: none; }
-    #stage.remembering #dialogue .text { white-space: pre-wrap; }
+    #stage.remembering #dialogue { top: calc(var(--s) * 32px); bottom: auto; pointer-events: none; }
+    #stage.skinned.remembering #dialogue .text {
+      white-space: pre-wrap; margin-top: calc(-1 * var(--u)); padding-block: var(--u); }
     #stage.remembering #dialogue .portrait img { filter: sepia(1); }
     #dialogue .portrait { display: none; }
     #stage.skinned #dialogue.illustrated {
@@ -356,12 +357,22 @@
     }
     #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
       width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
-    #stage.skinned #dialogue .name { transform: scale(1.45); transform-origin: left bottom; font-size: calc(var(--u) * var(--font-px)); position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
+    #stage.skinned #dialogue .name { transform: scale(var(--np-scale)); transform-origin: left bottom; font-size: calc(var(--u) * var(--font-px)); position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
       width: calc(var(--u) * var(--np-w)); height: calc(var(--u) * var(--np-h)); bottom: auto;
-      background: var(--np-img) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; font-weight: 800; }
+      background: none; border: 0 solid; border-image: var(--np-img) 8 fill / calc(var(--u) * 10) stretch; image-rendering: pixelated; font-weight: 800; }
     #stage.skinned #dialogue .name span { position: absolute; left: calc(var(--u) * var(--np-tx)); top: calc(var(--u) * var(--np-ty));
-      width: calc(var(--u) * var(--np-tw)); height: calc(var(--u) * var(--np-th)); display: flex; align-items: center;
+      right: calc(var(--u) * var(--np-tx)); height: calc(var(--u) * var(--np-th)); display: flex; align-items: center;
       justify-content: center; white-space: nowrap; color: var(--speaker-color); line-height: 1; }
+    /* Keep the caption above Melvin’s head and clear of the fullscreen button. */
+    @media (max-width: 1151px), (max-height: 647px) {
+      #stage.skinned.remembering #dialogue { top: calc(4 * var(--unit)); height: calc(65 * var(--u)); }
+      #stage.skinned.remembering #dialogue .name {
+        transform: none; top: calc(-2 * var(--u)); left: calc(6 * var(--u)); width: calc(63 * var(--u)); }
+      #stage.skinned.remembering #dialogue .portrait {
+        top: calc(18 * var(--u)); transform-origin: center top; transform: scale(.8); }
+      #stage.skinned.remembering #dialogue .text {
+        left: calc(70 * var(--u)); top: calc(8 * var(--u)); width: min(calc(219 * var(--u)), calc(250 * var(--u) - 48px)); }
+    }
     /* Continue arrow: two atlas cells, swapped every continueFrameMs. End diamond: one cell. */
     #stage.skinned #dialogue .more { position: absolute; left: calc(var(--u) * var(--ind-x)); top: calc(var(--u) * var(--ind-y)); right: auto; bottom: auto;
       width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); font-size: 0; image-rendering: pixelated;
@@ -372,19 +383,19 @@
     #stage.skinned #dialogue .choices { background: none; border-style: solid; box-sizing: border-box; padding: 0; image-rendering: pixelated;
       border-width: calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l));
       border-image: var(--cf-img) var(--cf-t) var(--cf-r) var(--cf-b) var(--cf-l) fill / calc(var(--u) * var(--cf-t)) calc(var(--u) * var(--cf-r)) calc(var(--u) * var(--cf-b)) calc(var(--u) * var(--cf-l)) stretch;
-      bottom: calc(100% + var(--u) * 1); right: calc(var(--u) * 4); font: var(--reading-weight) calc(var(--u) * var(--font-px)) / 1 var(--game-font);
-      font-synthesis: none; color: var(--text-color); }
-    #stage.skinned #dialogue .choices .opt { height: max(24px, calc(var(--u) * var(--line-px))); }
-    /* Keep long deduction menus above the nameplate and clear of fullscreen
-       even at the native 384 × 216 stage size. */
-    #stage.skinned.t5 #dialogue .choices,
-    #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) {
-      bottom: calc(100% + 20 * var(--u)); right: calc(42 * var(--unit));
-    }
-    #stage.skinned.t5 #dialogue .choices .opt,
-    #stage.skinned #dialogue .choices:has(.opt:nth-child(6)) .opt {
-      height: min(calc(14 * var(--unit)), max(24px, calc(var(--u) * var(--line-px))));
-    }
+      bottom: calc(100% + 27 * var(--u)); right: max(calc(4 * var(--u)), calc(46px - 8 * var(--unit)));
+      width: max-content; max-width: min(96%, calc(252 * var(--unit)));
+      /* Reserve the upper 28 stage pixels and the speaker plate. */
+      --choice-room: calc(188 * var(--unit) - (var(--frame-bottom) + var(--frame-h) + 27) * var(--u));
+      max-height: var(--choice-room);
+      white-space: normal; overflow-wrap: anywhere; font: inherit; color: var(--text-color); }
+    #stage.skinned #dialogue .choices .opt { height: auto; min-height: calc(14 * var(--u)); line-height: 1.1; }
+    #dialogue .choices .opt[hidden] { display: none; }
+    #stage.skinned #dialogue .choices.paged { width: min(96%, calc(252 * var(--unit))); height: var(--choice-room); padding-right: calc(22 * var(--u)); }
+    #dialogue .choices button { position: absolute; right: 0; height: 50%; width: calc(20 * var(--u)); border: 0;
+      padding: 0; font: inherit; font-size: .85em; color: var(--speaker-color); background: #102820; cursor: pointer; }
+    #dialogue .choices button:first-of-type { top: 0; }
+    #dialogue .choices button:last-of-type { bottom: 0; }
     #stage.skinned #dialogue .choices .opt i { width: calc(var(--u) * var(--icon-w)); height: calc(var(--u) * var(--icon-h)); margin-right: calc(var(--u) * 2); }
     #stage.skinned #dialogue .choices .opt.sel i { background: var(--icons-img) calc(var(--u) * var(--icon-w) * var(--choice-cell) * -1) 0 / calc(var(--u) * var(--icons-atlas-w)) 100% no-repeat; }
     #stage.skinned #dialogue .choices .opt.sel i::before { content: none; }

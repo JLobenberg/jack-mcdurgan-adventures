@@ -14,16 +14,25 @@ const m5 = (s) => [...s].length * 5; // fake measure: 5 px per character
 test("skinVars maps the art manifest to CSS variables", () => {
   const v = skinVars(ui, url);
   assert.equal(v["--frame-img"], 'url("http://x/dialogue-frame.png")');
-  assert.deepEqual([v["--frame-w"], v["--frame-h"], v["--tx"], v["--ty"], v["--tw"], v["--th"]], ["304", "64", "12", "12", "280", "40"]);
-  assert.deepEqual([v["--np-x"], v["--np-y"]], ["10", "-12"]);
+  assert.deepEqual([v["--frame-w"], v["--frame-h"], v["--tx"], v["--ty"], v["--tw"], v["--th"]], ["304", "80", "15", "15", "274", "50"]);
+  assert.deepEqual([v["--np-x"], v["--np-y"]], ["12.5", "-15"]);
+  assert.deepEqual(["font-px", "line-px", "np-w", "np-h", "portrait-w", "portrait-h", "face-w", "face-h"]
+    .map(key => Number(v["--" + key])), [12.5, 16.25, 150, 22.5, 52.5, 52.5, 40, 40]);
+  for (const portrait of [false, true]) {
+    const prefix = portrait ? "--portrait-" : "--";
+    const box = textBox(ui, portrait);
+    assert.equal(box.width, Number(v[prefix + "tw"]));
+    assert.equal(Number(v[prefix + "tx"]) + box.width, Number(v["--frame-w"]) - 15);
+    assert.ok(box.maxLines * v["--line-px"] <= v[prefix + "th"]);
+  }
   assert.equal(v["--text-color"], "#fff1c7");
   assert.equal(v["--cont-ms"], "350");
   assert.equal(v["--end-cell"], "2");
   assert.ok(isSkinned(v));
   assert.deepEqual(skinVars(null, url), {}, "no manifest -> plain built-in look");
 });
-test("textBox: 280 px wide, 3 lines of 13 px fit in 40 px", () => {
-  assert.deepEqual(textBox(ui), { width: 280, maxLines: 3 });
+test("textBox: 274 px wide, 3 lines of 16.25 px fit in 50 px", () => {
+  assert.deepEqual(textBox(ui), { width: 274, maxLines: 3 });
 });
 
 test("wrapping keeps every word, breaks on width, and honours explicit newlines", () => {
@@ -54,6 +63,31 @@ test("dialogue with a paginator: long lines become pages that advance like lines
   }
   assert.ok(pages.length > 2 && pages.at(-1) === "short");
   assert.ok(pages.every((p) => p.split("\n").length <= 2));
+});
+
+test("resume a paginated beat without advancing choices or skipping unread words after reflow", () => {
+  const open = pages => {
+    const d = createDialogue({ conversations: { c: { lines: [
+      { text: "one two three four", choices: [{ text: "Done" }] }
+    ] } }, paginate: () => pages });
+    d.open("c");
+    return d;
+  };
+  const original = open(["one\ntwo", "three four"]);
+  original.update(60);
+  original.advance();
+  assert.equal(original.pageOffset, 6);
+  for (const [pages, cursor, expected] of [
+    [["one two", "three four"], 6, 1], [["one", "two three", "four"], 6, 1],
+    [["one two three", "four"], 6, 0], [["one", "two", "three", "four"], 6, 2],
+    [["one", "two three four"], false, 0], [["one", "two three four"], 99, 0]
+  ]) {
+    const d = open(pages);
+    d.resumePage(cursor);
+    assert.equal(d.view().index, expected);
+    assert.equal(d.view().text, "");
+    assert.equal(d.choosing, false);
+  }
 });
 
 // ---- checker rules
@@ -99,7 +133,7 @@ test("only manifest speakers get portraits, with the supplied frame and text ins
   const vars = skinVars(ui, url);
   assert.equal(vars["--portrait-img"], 'url("http://x/portrait-frame.png")');
   assert.equal(vars["--pf-img"], 'url("http://x/prompt-frame.png")');
-  assert.deepEqual(textBox(ui, true), { width: 236, maxLines: 3 });
+  assert.deepEqual(textBox(ui, true), { width: 219, maxLines: 3 });
 });
 
 test("portrait pages keep the speaker and defer choices to the last page", () => {
