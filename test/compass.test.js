@@ -584,3 +584,62 @@ test("Adventure respects a tracked investigation, closed gates and independent U
   works.apply({uw_regulator:true});
   works.follow(entry, /Lower lift/);
 });
+
+test("campaign compass follows the active quest in both route styles, without resetting on incidental changes", () => {
+  for (const adventure of [true, false]) {
+    const stage = compassStage(), room = round.dry_village;
+    const story = createStory({...bridge, co_publican:true, co_friends:true, tracked_side:3});
+    const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room),
+      {room, gates:[]}, null, {adventure, campaign:true});
+    const [root] = stage.children, player = {x:24,y:20};
+    const check = (ms, side, label) => {
+      compass.draw(player, false, ms);
+      assert.equal(root.classList["side-quest"], side);
+      assert.match(root.getAttribute("aria-label"), label);
+    };
+    check(0, false, /^Main quest/); // An unaccepted lead cannot color a main cue.
+    story.apply({round_tasting:true, tracked_side:0});
+    check(500, false, /^Main quest/);
+    story.apply({tracked_side:3});
+    check(600, true, /^Side quest · West cask/);
+    check(4600, true, /^Side quest/);
+    assert.ok(root.classList.compact);
+    story.apply({schnitzel_coin:3});
+    check(4700, true, /^Side quest/);
+    assert.ok(root.classList.compact);
+    story.apply({round_cask_member:true});
+    check(4800, false, /^Main quest/);
+    assert.ok(!root.classList.compact);
+  }
+});
+
+test("Adventure retains side identification for a local investigation and clears it on the main puzzle", () => {
+  const {rooms,room,state,story,objective,apply,follow} = adventureFloor("uw_1", {tc3_bitter_accepted:true,tracked_side:2});
+  const stage = compassStage();
+  const compass = createObjectiveCompass(stage,rooms,room,story,objective,state,null,{adventure:true});
+  const [root] = stage.children;
+  compass.draw(room.playerStart,false,0);
+  assert.match(root.getAttribute("aria-label"), /^Side quest · Search the vault · Head/);
+  const vault = follow(room.playerStart,/Search the vault/);
+  compass.draw(vault,false,4100);
+  assert.ok(root.classList.compact && root.children[0].classList.local && root.classList["side-quest"]);
+  assert.match(root.getAttribute("aria-label"), /^Side quest · Search the vault · Search this area$/);
+  apply({tracked_side:0});
+  compass.draw(vault,false,4200);
+  assert.equal(root.classList["side-quest"],false);
+  assert.match(root.getAttribute("aria-label"), /^Main quest · Twin Gate/);
+});
+
+test("standalone tools and custom Smash bearings keep the original compass and accessible description", () => {
+  const room = round.dry_village;
+  const story = createStory({...bridge, co_publican:true, co_friends:true, round_tasting:true, tracked_side:3});
+  for (const route of [null, () => ({stage:"side:3",label:"Rescue",x:8,y:12})]) {
+    const stage = compassStage();
+    const compass = createObjectiveCompass(stage, round, room, story, () => test4Goal(story, room),
+      {room, gates:[]}, route);
+    compass.draw({x:24,y:20},false,0);
+    const [root] = stage.children;
+    assert.ok(!root.classList["side-quest"]);
+    assert.match(root.getAttribute("aria-label"),route ? /^Rescue · Head/ : /^West cask · Head/);
+  }
+});

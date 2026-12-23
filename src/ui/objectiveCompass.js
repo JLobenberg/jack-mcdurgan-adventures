@@ -6,7 +6,7 @@ const expandedMs = 4000;
 const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
-export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false } = {}) {
+export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false, campaign = adventure } = {}) {
   const guidance = route || (adventure ? createAdventureRoute(rooms, state, story, objective) : null);
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
@@ -58,7 +58,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     reduced.addEventListener("change", settle);
     slide.onfinish = settle;
   }
-  let journalPending = false;
+  let journalPending = false, questLabel = "";
   return {
     journalClosed() {
       journalPending = true;
@@ -77,6 +77,13 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         version = story.version;
         const goal = guidance ? null : objective(false);
         cue = guidance ? target : objectiveCue(rooms, room, story, goal);
+        // Adventure retains the cue key as its stage even when the route
+        // becomes a local search. A mere lead or a completed pin has no side key.
+        if (campaign && !route) {
+          const side = (cue?.stage ?? cue?.key ?? "").startsWith("side:");
+          root.classList.toggle("side-quest", side);
+          questLabel = side ? "Side quest · " : "Main quest · ";
+        }
         waypoint = goal?.questPicker && !room.plan?.wild && cue && !cue.search && state?.gates.length
           ? questWaypoint(state, cue) : null;
         // An objective may advance without changing rooms.
@@ -121,7 +128,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         needle.style.transform = "rotate(" + angle + "rad)";
         description = "Head " + directions[(Math.round(angle * 4 / Math.PI) + 8) % 8];
       } else needle.style.transform = "";
-      const name = cue.label + " · " + description;
+      const name = questLabel + cue.label + " · " + description;
       if (root.getAttribute("aria-label") !== name) root.setAttribute("aria-label", name);
     }
   };
