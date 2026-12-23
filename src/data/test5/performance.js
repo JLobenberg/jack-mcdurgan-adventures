@@ -10,6 +10,16 @@ import { director } from "../test4.js";
 const duration={blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
 const sceneFlag=k=>"t5_scene_"+k;
 const cottageScene = key => key==="entrance" || key==="pies";
+const introScene=key=>key==="meeting"||key==="publican";
+function migrateIntro(story,key){
+  if(!introScene(key)||story.get("t5_intro_version"))return false;
+  const old=Number(story.get("t5_beat"));
+  // Old inspection and directions resume at their matching beats.
+  const beat=key==="meeting" ? [0,1,2,3,4,5,6,7,9,12][old] : old;
+  const changed=key==="meeting" ? old>=5 : [8,9,17].includes(old);
+  story.apply({t5_intro_version:1,t5_beat:beat??0,...(changed?{t5_page:0,t5_read:0}:{})});
+  return true;
+}
 function migrateCottage(story,key){
   if(!cottageScene(key) || story.get("t5_cottage_version"))return false;
   // Keep the original blast silent on resume. Both old reactions resume
@@ -21,7 +31,7 @@ function migrateCottage(story,key){
 }
 function pose(key,i,row){
   if(key==="wild_pint")return [key,Math.max(0,i-8)];
-  if(key==="meeting")return director.staging.tc4_meeting.pose(i);
+  if(key==="meeting")return director.staging.tc4_meeting.pose(i>=7 && i<=9 ? i-1 : i);
   if(key==="entrance")return ["pies",row[0]==="blast"?17+pieBanter.length:i===4||i===8?4:0];
   // Hold the offer pose for Jack’s reply, then resume the original choreography.
   if(key==="pies")return [key,Math.max(0,Math.min(9,i-1))];
@@ -66,7 +76,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const entry=sceneBook(story)[id];
     if(halls && id==="wild_wake" && g("t5_c01_first_pending"))return {...entry,rows:[
       ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1],
-      ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"]
+      ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"],entry.rows[2]
     ]};
     return draft(id) ? {...entry,rows:openingLines} : entry;
   }
@@ -143,6 +153,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
       ...(halls && draft(old) && old!==next ? {t5_c01_first_pending:true,t5_lessons:true} : {}),
       ...(next==="c01_tankard" ? {t5_c01_first_pending:false,t5_c01_first_spoken:true} : {}),
+      ...(introScene(next)?{t5_intro_version:1}:{}),
       ...(cottageScene(next)?{t5_cottage_version:1}:{}),
       ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
@@ -265,7 +276,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   };
   if(pending && !(deferOpening && pending==="t5_scene_wild_pint")){
     key=pending.slice(9);
-    const migrated=draft(key) ? migrateC01(story) : migrateCottage(story,key);
+    const migrated=draft(key) ? migrateC01(story) : migrateIntro(story,key)||migrateCottage(story,key);
     scene=script(key);
     index=Number(g("t5_beat"));
     if(scene?.rows[index]){

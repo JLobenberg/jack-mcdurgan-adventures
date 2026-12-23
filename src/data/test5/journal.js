@@ -3,8 +3,8 @@
 const chapters = {
   co_first: "Jack needs to find his way back to Ireland. A particularly disagreeable chicken stands between him and the road out of Barstool Meadow.",
   co_seal: "Jack needs directions, a drink and preferably an explanation. Somebody rummaging in the bushes might manage one of the three.",
-  co_assist: "Melvin, a remarkably civil dead man, recognised the seal on Jack’s tankard. He thinks the publican at the Dry Tap can identify the brew.",
-  co_publican: "Melvin got Jack across the bridge. The mark on the tankard is still Jack’s only link to that last pint in Ireland.",
+  co_assist: "Melvin, a remarkably civil dead man, recognised the hare on the lead seal Jack kept from the sample. He thinks the publican at the Dry Tap can identify the brew.",
+  co_publican: "Melvin got Jack across the bridge. The brewery seal tucked under the tankard handle is still Jack’s only link to that last pint in Ireland.",
   co_friends: "The roads home are closed. The publican recognised the Returning Hare, and Mr. Farty Pants’ family brewed it. Could another pint take Jack back?",
   co_recipe: "Blackmalt would pay Farty’s bills in exchange for Granny’s recipes. Farty will try brewing the Hare once before he sells. The hens have the book.",
   co_route: "Granny’s recipe calls for the old serving jug. Melvin thinks the freight number in her book can tell them where it went.",

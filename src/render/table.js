@@ -1,3 +1,4 @@
+import { hareSeal } from "./hareSeal.js";
 // Inset illustrations only. Scene progression and the words in dialogue
 // remain owned by the performance director. Missing sheets use the old art.
 const sheets=new Map();
@@ -26,7 +27,7 @@ export function tableau(layer,ctx,reduced){
     const key=beat?.key?.replace(/^read_/,""),i=beat?.index;
     const row=beat?.row||[],cue=row.length===1?row[0]:"";
     if(!(pictures.has(key)||records[key]||key?.startsWith("award_")||key?.startsWith("jake_"))||
-       key==="publican"&&i>=6&&i!==15&&cue!=="address"){
+       key==="publican"&&i>=6&&i!==8&&i!==9&&i!==15&&cue!=="address"){
       last="";return false;
     }
     const rooms=sheet("rooms"),props=sheet("props"),cast=sheet("cast");
@@ -71,7 +72,9 @@ export function tableau(layer,ctx,reduced){
       if(!sign&&w>=90)prop(1,x+w*.21,y+28,17);
       if(sign==="Melvin")prop(2,x+22,y+14,12);
     }
-    if(key==="publican"&&i<6){
+    if(key==="publican"&&(i===8||i===9)){
+      ctx.shadowBlur=12;ctx.shadowOffsetY=8;ctx.drawImage(hareSeal(),156,34,72,81);
+    }else if(key==="publican"&&i<6){
       const t=Math.min(1,(i+u)/4);
       prop(8,113,111-t*9,78);prop(10,191-t*12,109,70);prop(9,255+16*t,117,85);
       if(i===5)page(185,"GOODS ONLY");

@@ -21,22 +21,22 @@ test("C01 is shared only by current Adventure and Test 5",()=>{
   assert.ok(!needsC01("test5",room,createStory({co_pint:true})));
 });
 
-test("C01 has 15 lines while the original pub and wake remain intact",()=>{
+test("C01 has 16 lines while the original pub and wake remain intact",()=>{
   assert.equal(lines.wild_pint.length,14);
   assert.match(lines.wild_pint[0][1],/^In my place/);
   assert.match(lines.wild_pint[10][1],/horse/);
-  assert.equal(openingLines.length,15);
-  assert.equal(openingLines.map(([name])=>name[0]).join(""),"PJPJPPJSPJPSJSJ");
+  assert.equal(openingLines.length,16);
+  assert.equal(openingLines.map(([name])=>name[0]).join(""),"PJPJPPJSPJPSJJSJ");
   assert.match(openingLines[6][1],/knot on it/);
-  assert.match(openingLines[14][1],/under the—$/);
-  assert.equal(lines.wild_wake.length,2);
+  assert.match(openingLines[15][1],/under the—$/);
+  assert.equal(lines.wild_wake.length,3);
 });
 
 test("C01 migrates all 14 old positions exactly once, retaining unrelated flags",()=>{
-  for(const [i,next] of [0,1,1,5,5,5,6,6,7,7,7,11,12,14].entries()){
+  for(const [i,next] of [0,1,1,5,5,5,6,6,7,7,7,11,12,15].entries()){
     const story=createStory({t5_scene_wild_pint:true,t5_beat:i,t5_page:1,t5_read:40,wl_seen_hub:true});
     assert.ok(migrateC01(story));
-    assert.deepEqual(story.snapshot(),{t5_scene_wild_pint:true,t5_beat:next,t5_page:0,t5_read:0,wl_seen_hub:true,t5_c01_version:2});
+    assert.deepEqual(story.snapshot(),{t5_scene_wild_pint:true,t5_beat:next,t5_page:0,t5_read:0,wl_seen_hub:true,t5_c01_version:3});
     story.apply({t5_page:1,t5_read:24});
     assert.ok(!migrateC01(story));
     assert.equal(story.get("t5_read"),24);
@@ -117,7 +117,7 @@ function trace(still=false){
   const buffer={...ctx,canvas:"actor",set globalCompositeOperation(mode){draws.push([mode]);}};
   ctx.canvas={ownerDocument:{createElement:()=>({getContext:()=>buffer})}};
   const render=createC01Painter(ctx,images,extra,still);
-  return (i,t)=>{render(i,t);return draws.splice(0);};
+  return (i,t)=>{if(i===12&&t>2220)render(13,t-1220);else render(i>12?i+1:i,t);return draws.splice(0);};
 }
 
 test("C01 the stranger steadies the original mug once without a second prop",()=>{
@@ -243,9 +243,9 @@ for(const draft of [false,true])test((draft?"Current Adventure and Test 5":"Orig
     assert.equal(c.advance(),"typed");
     assert.equal(dialogue.view().speaker,name);
     assert.equal(dialogue.view().text,text);
-    if(draft && i===14){
+    if(draft && i===15){
       c.update(90,false);
-      assert.deepEqual(shots.at(-1),[14,0]);
+      assert.deepEqual(shots.at(-1),[15,0]);
     }
     if(c.advance()==="idle"){
       for(let n=0;n<10;n++)assert.equal(c.advance(),"idle");
@@ -274,6 +274,7 @@ for(const draft of [false,true])test((draft?"Current Adventure and Test 5":"Orig
   assert.equal(dialogue.view().text,lines.wild_wake[1][1]);
   c.advance();
   if(draft){c.advance();assert.match(dialogue.view().text,/blockhead.*blocky appearance/);c.advance();}
+  c.advance();assert.match(dialogue.view().text,/way home to Ireland/);c.advance();
   assert.ok(story.get("co_wake"));
 });
 
@@ -282,7 +283,7 @@ test("C01 split pages preserve script position and cannot start a fall from page
   const pages=text=>[text.slice(0,24),text.slice(24)];
   const a=run(true,flags,pages);
   a.dialogue.update(2);assert.equal(a.c.advance(),"next");
-  a.c.update(10,false);assert.deepEqual(a.shots.at(-1),[14,0]);
+  a.c.update(10,false);assert.deepEqual(a.shots.at(-1),[15,0]);
   const b=run(true,a.checkpoints.at(-1),pages);
   assert.equal(b.dialogue.view().index,1);
   b.dialogue.update(2);b.c.advance();b.c.update(4,false);
@@ -712,4 +713,37 @@ test("touch supply instructions follow the actual pause buttons",()=>{
   assert.match(guide.hint(false,true).text,/^Tap Continue, then ☰ → Brew/);
   assert.match(guide.hint(true).text,/^LT/);
   assert.equal(guide.resume(),"refill");
+});
+
+test("seal inspection leaves every v2 checkpoint on the same words",()=>{
+  for(let i=0;i<15;i++){
+    const story=createStory({t5_beat:i,t5_c01_version:2,t5_page:1,t5_read:12});
+    assert.ok(migrateC01(story));
+    assert.equal(story.get("t5_beat"),i+(i>=13?1:0));
+    assert.equal(story.get("t5_read"),12);
+    assert.equal(migrateC01(story),false);
+  }
+});
+
+test("the hare passes from the stationary sample to Jack’s grip, then travels on his belt",()=>{
+  const images=Object.fromEntries(Object.keys({...sheets,...floorSheets,...extra.files}).map(k=>[k,k]));
+  for(const reduced of [false,true]){
+    const log=[];
+    const ctx={save(){},restore(){},translate(){},rotate(){},drawImage(...args){log.push(args);}};
+    const paint=createC01Painter(ctx,images,extra,reduced,null,"seal");
+    for(const [beat,t,x] of [[12,2220,196],[13,550,185],[13,800,null],[13,1500,null],[14,0,null],[15,500,null]]){
+      log.length=0;
+      paint(beat,t);
+      const tags=log.filter(a=>a[0]==="seal"&&a[3]===12);
+      assert.equal(tags.length,1);
+      if(x!==null)assert.equal(tags[0][1],x);
+      else assert.ok(tags[0][1]<160);
+      if(t===550){
+        assert.ok(log.indexOf(tags[0])<log.findIndex(a=>a[0]==="grips"));
+        assert.ok(log.some(a=>a[0]==="seal"&&a[3]===64));
+      }
+      paint(beat,t);
+      assert.equal(log.filter(a=>a[0]==="seal"&&a[3]===12).length,1);
+    }
+  }
 });

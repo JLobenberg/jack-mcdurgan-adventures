@@ -41,26 +41,33 @@ export const openingLines = [
   ["Publican", "Hold on. That didn't come out of my tap."],
   ["Stranger", "A sample from a private cask. Just the thing for a man opening his own pub. Though perhaps even you might find it a little strong."],
   ["Jack", "Ah, go ’way outta that! Don’t be daft. Too strong? For Jack McDurgan? Give it here, will ye?"],
+  ["Jack", "I’ll keep that. If it’s any good, I’ll want the name for me own pub."],
   ["Stranger", "I trust you'll enjoy the journey."],
   ["Jack", "The journey? OHOHO! There's not a man alive could drink Jack McDurgan under the—"]
 ];
 
-export const scriptVersion = 2;
+export const scriptVersion = 3;
 // Resume at an equivalent exchange, never at an offset into rewritten text.
 // The horse boast no longer exists. Rejoin at the stranger's introduction.
 const fromOriginal = [0,1,1,5,5,5,6,6,7,7,7,11,12,14];
 export function migrateC01(story) {
   const beat = story.get("t5_beat"), version = story.get("t5_c01_version");
   if (version === scriptVersion && Number.isInteger(beat) && openingLines[beat]) return false;
-  const mapped = !version || version === 1 ? fromOriginal[beat] : undefined;
+  const previous = version === 2 && Number.isInteger(beat) && beat >= 0 && beat <= 14;
+  const old = previous ? beat : !version || version === 1 ? fromOriginal[beat] : undefined;
+  const mapped = old >= 13 ? old + 1 : old;
+  if (previous) {
+    story.apply({t5_c01_version:scriptVersion,t5_beat:mapped});
+    return true;
+  }
   story.apply({t5_c01_version:scriptVersion,t5_beat:mapped ?? 0,t5_page:0,t5_read:0});
   return true;
 }
 
 // Milliseconds on the current spoken beat. Early confirmation is latched
 // until an action completes. No page turn restarts an animation.
-const holds = [1200,2780,740,550,1950,450,1900,1600,450,1050,450,0,3390,500,3450];
-const cues = {1:[1830,"thud"], 4:[1580,"clink"], 12:[1890,"clink"], 14:[3100,"thud"]};
+const holds = [1200,2780,740,550,1950,450,1900,1600,450,1050,450,0,2220,2170,500,3450];
+const cues = {1:[1830,"thud"], 4:[1580,"clink"], 12:[1890,"clink"], 15:[3100,"thud"]};
 export function createC01({view, sound, onEnd}) {
   let beat = null, ms = 0, confirmed = false, restoring = false;
   const paint = () => view.paint(beat, ms);
@@ -78,11 +85,11 @@ export function createC01({view, sound, onEnd}) {
       if (beat === null) return false;
       // Keep the room warm while reading the final boast. The player's
       // last advance releases the fall, including on a paginated line.
-      if (beat === 14 && !confirmed) return false;
+      if (beat === 15 && !confirmed) return false;
       const prev = ms;
-      ms = Math.min(holds[beat], ms + dt*1000);
+      ms = Math.min(beat===13 && !confirmed ? 550 : holds[beat], ms + dt*1000);
       const cue = cues[beat];
-      if (cue && prev < cue[0] && ms >= cue[0] && (!restoring || beat === 14)) sound(cue[1]);
+      if (cue && prev < cue[0] && ms >= cue[0] && (!restoring || beat === 15)) sound(cue[1]);
       if (prev !== ms) paint();
       return confirmed && this.ready;
     },

@@ -1081,6 +1081,19 @@ test("cottage release starts the cloud, burst and one short sound together and h
   }
 });
 
+test("old meeting and Dry Tap saves resume on matching beats once",()=>{
+  const state=createState(game.buildWorld(chapters.tap.save).dry_village,defs);
+  for(const [key,count] of [["meeting",10],["publican",19]])for(let i=0;i<count;i++){
+    const story=createStory({["t5_scene_"+key]:true,t5_beat:i});
+    for(let n=0;n<2;n++){
+      const conversations={},dialogue=createDialogue({story,conversations});
+      game.createPerformance({state,story,conversations,dialogue,stage:{pose(){},cue(){}},commit:()=>true,notify(){}});
+      assert.equal(story.get("t5_beat"),key==="meeting"?[0,1,2,3,4,5,6,7,9,12][i]:i);
+      assert.equal(story.get("t5_intro_version"),1);
+    }
+  }
+});
+
 test("cottage checkpoints map old rows once and never replay a saved blast",()=>{
   const state=createState(game.buildWorld(chapters.tap.save).dry_village,defs);
   const cues=[];

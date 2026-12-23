@@ -1,3 +1,4 @@
+import { hareSeal } from "./hareSeal.js";
 import { createShaft } from "./descent.js";
 import { poseTime } from "./cutsceneTime.js";
 import { getJson, decodeImage } from "../areaLoad.js";
@@ -110,7 +111,11 @@ export function shot(i,t,still=false) {
     fade:i===14 ? ease((t-(still?1970:2540))/(still?1080:510)) : 0};
 }
 
-export function createC01Painter(ctx,images,extra,still,backdrop) {
+export function createC01Painter(ctx,images,extra,still,backdrop,seal) {
+  let attached=false;
+  function tag(x,y,target=ctx){
+    if(seal)target.drawImage(seal,x-6,y-7,12,14);
+  }
   ctx.imageSmoothingEnabled=false;
   const {poses,handle,waist,stowHand}=extra;
   function draw(cell,at,scale=1,anchor=cell.anchor,target=ctx) {
@@ -131,6 +136,7 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
     const anchor=wrap ? (tilted ? [39,51] : uprightGrip) : prop.handle;
     if(wrap && tilted)ctx.rotate(-.58);
     draw(prop,[0,0],1,ordinary ? handle : anchor);
+    if(!ordinary&&!wrap)tag(-16,5);
     ctx.restore();
     draw(cells.grips[grip],wrap ? add(at,tilted ? [-2,0] : [-3,0]) : at);
   }
@@ -140,6 +146,7 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
     if(!belt)return;
     const origin=sub(at,cell.anchor);
     draw(poses.belt_tankard,add(origin,waist[pose]),1,poses.belt_tankard.anchor,target);
+    if(attached)tag(...add(add(origin,waist[pose]),[3,8]),target);
     if(pose==="stow_tankard")draw(poses.stow_grip_front,add(origin,stowHand),1,[0,0],target);
   }
   // Only the actor is masked. Restrict destination-in to the part below
@@ -208,7 +215,7 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
     }
     if(shout)cry();
   }
-  function cast({pub,guest,pose,ordinary,sample,barrel,steady,slide,pickup,pull}) {
+  function cast({pub,guest,pose,ordinary,sample,barrel,steady,slide,pickup,pull,inspect}) {
     if(barrel)draw(cells.props.barrel_released,marks.barrel);
     const actors=[[pub[1][1],()=>draw(poses[pub[0]]??cells.publican[pub[0]],pub[1])]];
     if(guest)actors.push([guest[1][1],()=>draw(cells.stranger[guest[0]],guest[1],guest[2])]);
@@ -222,11 +229,28 @@ export function createC01Painter(ctx,images,extra,still,backdrop) {
     if(sample==="bar"){
       draw(cells.props.pint_luminous,pickup ?? mix(graspBase,marks.sample,slide));
     }
+    if(sample==="bar"&&!attached){
+      if(inspect&&pose==="grasp"){
+        tag(191,81);
+        draw(cells.grips.jack_grasp,marks.jack);
+        ctx.drawImage(seal,315,24,64,72);
+      }else{
+        tag(202,75);
+        if(pose==="reach")draw(cells.grips.jack_reach,marks.jack);
+      }
+    }
     if(pose==="reach" && sample!=="bar")draw(cells.grips.jack_reach,marks.jack);
   }
   let prior,showShaft;
   return (i,t)=>{
-    const frame=shot(i,t,still);
+    // Split the original set-down and lift around the inspection.
+    const inspecting=i===13 && t<1000;
+    const frame=i===13 ? shot(12,2220+Math.max(0,t-1000),still) : shot(i>13?i-1:i,t,still);
+    attached=i>13 || (i===13 && t>=720);
+    if(i===12 && t>=2190)frame.pose="idle";
+    if(inspecting)frame.pose=t<180?"reach":t<720?"grasp":"stow_tankard";
+    frame.inspect=inspecting;
+    frame.attached=attached;
     const {fade}=frame;
     const stamp=fade===1 ? "black" : JSON.stringify(frame);
     if(stamp===prior)return;
@@ -263,14 +287,13 @@ export async function loadC01(root) {
   }));
   const canvas=document.createElement("canvas");
   canvas.width=384;canvas.height=216;canvas.className="opening c01";
-  let falling=false;
+
   let paint=createC01Painter(canvas.getContext("2d",{alpha:false}),images,extra,
-    matchMedia("(prefers-reduced-motion: reduce)").matches,backdrop);
+    matchMedia("(prefers-reduced-motion: reduce)").matches,backdrop,hareSeal());
   return {
     paint(i,t) {
-      // Once the last page has been acknowledged, clear the sightline
-      // to the belt and the space beneath the stool. Do not move the box.
-      if(i===14 && t>0 && !falling){falling=true;root.classList.add("c01-fall");}
+      // Reveal Jack’s belt only after the player releases the inspection or fall.
+      root.classList.toggle("c01-fall",(i===13 && t>550)||(i===15 && t>0));
       paint(i,t);
       if(!canvas.isConnected){root.classList.add("c01-active");root.append(canvas);}
     },
