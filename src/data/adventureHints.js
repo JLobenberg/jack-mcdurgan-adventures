@@ -4,11 +4,13 @@ const opening = c => c.room === "wild_halls" && c.flags?.co_wake && !c.flags.wil
 const hints = {
   wl_arrival: {
     when: c => opening(c) && !c.flags.wild_broken,
+    touch: "Drag the thumbstick. Tap Use to interact.",
     keys: "Move with the arrows. E interacts, Z swings your tankard and X fires Beer Blast.",
     pad: "Move with LS or the D-pad. A interacts, X swings your tankard and RB fires Beer Blast."
   },
   wild_aim: {
     when: c => opening(c) && c.flags.wild_moved && c.blastReady,
+    touch: "Hold Blast, tap the target arrows and release to fire. Hold Block or tap Dodge.",
     keys: "Hold X, aim with the arrows and release to fire. Shift blocks frontal hits. Space dodges.",
     pad: "Hold RB, aim with the D-pad and release to fire. LB blocks frontal hits. B dodges."
   },
@@ -20,16 +22,19 @@ const hints = {
   },
   refill: {
     when: c => c.needsDrink && c.materials,
+    touch: "Tap ☰ → Brew with one Hops and one Water. Foam spends two charges.",
     keys: "R brews two charges from one Hops and one Water. C spends two on Foam Splash.",
     pad: "LT brews two charges from one Hops and one Water. RT spends two on Foam Splash."
   },
   bake: {
     when: c => c.baking,
+    touch: "Tap ☰ → Backpack. Combine a Yeast Clump with Water to bake two Pub Pretzels.",
     keys: "In the backpack (I), combine a Yeast Clump with Water to bake two Pub Pretzels.",
     pad: "Click RS for the backpack. Combine a Yeast Clump with Water to bake two Pub Pretzels."
   },
   equip: {
     when: c => c.canEquip,
+    touch: "Tap ☰ → Backpack → Weapons, then tap a vessel to equip it.",
     keys: "I opens the backpack. Move up to Weapons. Press Enter to open it, then Enter to equip.",
     pad: "Click RS for the backpack. Move up to Weapons. Press A to open it, then A to equip."
   },
@@ -40,9 +45,9 @@ const hints = {
 };
 
 const firstSteps = {
-  wl_arrival:{when:c=>opening(c)&&!c.flags.wild_moved,keys:"Move • Arrow keys",pad:"Move • LS or D-pad"},
-  t5_inspect:{when:c=>opening(c)&&c.flags.wild_moved&&!c.flags.wild_broken,keys:"Inspect • E",pad:"Inspect • A"},
-  t5_threat:{when:c=>c.firstThreat,keys:"Tankard • Z   Dodge • Space",pad:"Tankard • X   Dodge • B"},
+  wl_arrival:{when:c=>opening(c)&&!c.flags.wild_moved,touch:"Drag the thumbstick",keys:"Move • Arrow keys",pad:"Move • LS or D-pad"},
+  t5_inspect:{when:c=>opening(c)&&c.flags.wild_moved&&!c.flags.wild_broken,touch:"Face the barrels and tap Use",keys:"Inspect • E",pad:"Inspect • A"},
+  t5_threat:{when:c=>c.firstThreat,touch:"Tap Smack or Dodge",keys:"Tankard • Z   Dodge • Space",pad:"Tankard • X   Dodge • B"},
   wild_aim:{...hints.wild_aim,when:c=>c.flags?.t5_fired&&c.blastReady}
 };
 export function adventureHints(tutorials, status, fifth=false) {

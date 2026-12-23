@@ -7,9 +7,12 @@ export const categories = {
   craft: "Crafting and upgrades",
   drinks: "Drink modes and special abilities"
 };
-export const textFor = (step, device) => step[device] || step.keys;
+export const textFor = (step, device) => device==="touch"
+  ? step.touch || (step.mouse || step.keys).replaceAll("Click Backpack","Tap ☰ → Backpack").replaceAll("Click","Tap").replaceAll("click","tap").replace("Backpack below","Backpack")
+  : step[device] || step.keys;
 export const tankardTip = pad => "Press " + (pad ? "X" : "Z") + " to smash the enemy with your Tankard.";
 export const defense = {
+  touch: "Tap Smack to swing your Tankard. Tap Dodge to evade.",
   keys: tankardTip(false) + " Press Space to dodge.",
   pad: tankardTip(true) + " Press B to dodge."
 };
@@ -17,27 +20,27 @@ export const defense = {
 // Each demonstration needs a confirmed contact or evasion in the opening encounter.
 export const drills = [
   {
-    move: "attack", title: "Tankard Smack", target: "#abilities",
+    move: "attack", touch: "Face the chicken and tap Smack.", title: "Tankard Smack", target: "#abilities",
     keys: "Face the chicken with the arrows. " + tankardTip(false),
     pad: "Face the chicken with the left stick. " + tankardTip(true)
   },
   {
-    move: "ranged", title: "Beer Blast", target: "#abilities",
+    move: "ranged", touch: "Face the bird and tap Blast. Wait for the bar to refill.", title: "Beer Blast", target: "#abilities",
     keys: "Aim with the arrows and hit the bird with X. Shots cost no beer. Let the Blast bar refill between shots.",
     pad: "Aim with the left stick and hit the bird with RB. Shots cost no beer. Let the Blast bar refill."
   },
   {
-    move: "block", title: "Block a peck", target: "#abilities",
+    move: "block", touch: "Face the bird and hold Block. Release to recover guard.", title: "Block a peck", target: "#abilities",
     keys: "Face the bird, then hold Shift to raise your mug. It blocks frontal hits. Release to recover guard.",
     pad: "Face the bird, then hold LB to raise your mug. It blocks frontal hits. Release to recover guard."
   },
   {
-    move: "dodge", title: "Dodge", target: "#abilities",
+    move: "dodge", touch: "Release Block. Tap Dodge when the bird turns yellow.", title: "Dodge", target: "#abilities",
     keys: "Guard breaks at zero. Release Shift. When the bird turns yellow again, press Space to dodge in place.",
     pad: "Guard breaks at zero. Release LB. When the bird turns yellow again, press B to dodge in place."
   },
   {
-    move: "splash", title: "Foam Splash", target: "#mug",
+    move: "splash", touch: "Tap Foam when enemies are close. Costs two charges.", title: "Foam Splash", target: "#mug",
     keys: "Let it come close. Press C to shove enemies on all sides. Costs two charges. Brew more with hops and water.",
     pad: "Let it come close. Press RT to shove enemies on all sides. Costs two charges. Brew more with hops and water."
   }
@@ -51,41 +54,41 @@ function fieldLesson(id, category, title, room, steps) {
     trigger: c => c.room === room,
     available: c => c.room === room && !c.pack,
     retire: c => room === "wild_halls" ? c.flags?.wl_seen_hub : room === "wild_fork" && c.flags?.wild_fork_clear,
-    steps: steps.map(([flag, keys, pad]) => ({ keys, pad, done: c => !!c.flags?.[flag] }))
+    steps: steps.map(([flag, keys, pad, touch]) => ({ keys, pad, touch, done: c => !!c.flags?.[flag] }))
   };
 }
 
 const fieldLessons = [
   fieldLesson("wl_arrival","movement","Awakening","wild_halls",[
-    ["wild_moved","Arrows to walk. Face an object and press E to inspect.","Move with LS. Face an object and press A to inspect."],
-    ["wild_broken","Face the middle barrel. Press Z to smash it with your Tankard. Walk over loot to collect it.","Face the middle barrel. Press X to smash it with your Tankard. Walk over loot to collect it."],
-    ["wild_raised","Face the blow and hold Shift to guard.","Face the blow and hold LB to guard."],
-    ["wild_dodged","Move and press Space to dodge. X fires Beer Blast.","Move and press B to dodge. RB fires Beer Blast."]
+    ["wild_moved","Arrows to walk. Face an object and press E to inspect.","Move with LS. Face an object and press A to inspect.", "Drag the thumbstick. Face an object and tap Use."],
+    ["wild_broken","Face the middle barrel. Press Z to smash it with your Tankard. Walk over loot to collect it.","Face the middle barrel. Press X to smash it with your Tankard. Walk over loot to collect it.", "Face the barrels. Tap Use to pry them apart. Walk over loot to collect it."],
+    ["wild_raised","Face the blow and hold Shift to guard.","Face the blow and hold LB to guard.", "Face the blow and hold Block."],
+    ["wild_dodged","Move and press Space to dodge. X fires Beer Blast.","Move and press B to dodge. RB fires Beer Blast.", "Move and tap Dodge. Tap Blast to shoot."]
   ]),
   fieldLesson("wild_steps", "movement", "On your feet", "wild_grove", [
     ["wild_moved", "Walk with the arrows. Follow the worn path north.",
-      "Walk with the left stick or D-pad. Follow the worn path north."],
-    ["wild_stone", "Face the glowing stone and press E.", "Face the glowing stone and press A."]
+      "Walk with the left stick or D-pad. Follow the worn path north.", "Drag the thumbstick to walk north."],
+    ["wild_stone", "Face the glowing stone and press E.", "Face the glowing stone and press A.", "Face the glowing stone and tap Use."]
   ]),
   fieldLesson("wild_swing", "combat", "Open a breach", "wild_pass", [
     ["wild_broken", "Stand close, face the cask and press Z to smash it with your Tankard.",
-      "Stand close, face the cask and press X to smash it with your Tankard."],
+      "Stand close, face the cask and press X to smash it with your Tankard.", "Face the cask and tap Smack."],
     ["wild_clear", "Face the sentry. X fires Beer Blast at range for free. " + tankardTip(false),
-      "Face the sentry. RB fires Beer Blast for free. " + tankardTip(true)]
+      "Face the sentry. RB fires Beer Blast for free. " + tankardTip(true), "Face the sentry. Tap Blast or Smack."]
   ]),
   fieldLesson("wild_guarding", "combat", "Meet a blow", "wild_fork", [
     ["wild_raised", "Hold Shift to raise your mug. Face the blow. Release to recover guard.",
-      "Hold LB to raise your mug. Face the blow. Release to recover guard."],
-    ["wild_dodged", "Move and press Space to dodge through a windup.", "Move and press B to dodge through a windup."]
+      "Hold LB to raise your mug. Face the blow. Release to recover guard.", "Hold Block. Release to recover guard."],
+    ["wild_dodged", "Move and press Space to dodge through a windup.", "Move and press B to dodge through a windup.", "Move and tap Dodge through a windup."]
   ]),
   fieldLesson("wild_foam", "drinks", "Foam Splash", "wild_fork", [
     ["wild_splash", "C shoves nearby enemies for two charges. Collect hops and water, then brew with R.",
-      "RT shoves nearby enemies for two charges. Collect hops and water, then brew with LT."]
+      "RT shoves nearby enemies for two charges. Collect hops and water, then brew with LT.", "Tap Foam to shove nearby enemies. Tap ☰ → Brew with hops and water."]
   ]),
   fieldLesson("wild_rail", "movement", "Counterweight", "wild_court", [
     ["wild_plate", "Face the cask. Press E to push it one notch. Follow it to the blue plate.",
-      "Face the cask. Press A to push it one notch. Follow it to the blue plate."],
-    ["wild_lever", "Face the brass handle east of the rail and press E.", "Face the brass handle east of the rail and press A."]
+      "Face the cask. Press A to push it one notch. Follow it to the blue plate.", "Face the cask and tap Use. Follow it to the blue plate."],
+    ["wild_lever", "Face the brass handle east of the rail and press E.", "Face the brass handle east of the rail and press A.", "Face the brass handle east of the rail and tap Use."]
   ])
 ];
 
@@ -97,6 +100,7 @@ export const tutorials = [
     id:"wild_aim", category:"combat", title:"Aim Beer Blast", field:true, reference:true, seconds:8,
     trigger:c=>c.flags?.co_wake && !c.flags.wild_crossed && !c.pack && c.blastReady && c.hasAimTarget?.(),
     steps:[{
+      touch:"Hold Blast, tap the arrows to change target and release to fire.",
       keys:"Hold X to aim. Use ← → to cycle targets. Release X to fire. Tap X for the nearest foe in line.",
       pad:"Hold RB to aim. D-pad ← → cycles targets. Release RB to fire. Tap RB for the nearest foe in line.",
       done:c=>c.fired || c.defeated
@@ -105,14 +109,15 @@ export const tutorials = [
   {
     id:"wl_map",category:"movement",title:"Survey maps",field:true,
     trigger:c=>c.flags?.wl_survey,available:c=>c.flags?.wl_survey && !c.pack,
-    steps:[{keys:"Tab opens the journal. Use ← and → to compare floor maps. Gold marks your position.",
+    steps:[{touch:"Tap ☰ → Journal and tap the map tabs. Gold marks your position.",
+      keys:"Tab opens the journal. Use ← and → to compare floor maps. Gold marks your position.",
       pad:"Press View for the journal. D-pad left and right switch floor maps. Gold marks your position.",
       done:c=>c.flags?.wl_map_read}]
   },
   {
     id:"wl_puzzles",category:"movement",title:"Ancient mechanisms",field:true,
     trigger:c=>c.flags?.wl_seen_hub,available:c=>c.flags?.wl_seen_hub && !c.pack,
-    steps:[{keys:"Face a mechanism and press E. Follow engraved lines and check the lights above locked doors.",
+    steps:[{touch:"Face a mechanism and tap Use. Follow engraved lines and check the lights above locked doors.",keys:"Face a mechanism and press E. Follow engraved lines and check the lights above locked doors.",
       pad:"Face a mechanism and press A. Follow engraved lines and check the lights above locked doors.",
       done:c=>c.flags?.wl_handle || c.flags?.wl_weight || c.flags?.wl_tried_fire || c.flags?.wl_echo}]
   },
@@ -122,6 +127,7 @@ export const tutorials = [
     // reviewable reference for both new slots and legacy pending lessons.
     reference: true, trigger: c => c.mechanisms, available: () => false,
     steps: [{
+      touch: "Face the plan and tap Use to read it. Tap Use at the pump handles to the north.",
       keys: "Face the cellar plan and press E to read it. Use E on the pump handles to the north. Open gates stay open.",
       pad: "Face the cellar plan and press A to read it. Use A on the pump handles to the north. Open gates stay open.",
       done: c => c.readPlan
@@ -166,6 +172,7 @@ export const tutorials = [
     trigger: (c) => c.moved,
     steps: [
       {
+        touch: "Drag the thumbstick. Face someone or something nearby and tap Use.",
         keys: "Move with the arrows. Face someone or something nearby and press E to interact.",
         pad: "Move with the stick or D-pad. Face someone or something nearby and press A to interact."
       }
@@ -180,6 +187,7 @@ export const tutorials = [
     steps: [
       defense,
       {
+        touch: "Hold Block facing an attacker. Release to recover guard.",
         keys: "Hold Shift facing an attacker to block. Lower your guard to let it recover.",
         pad: "Hold LB facing an attacker to block. Lower your guard to let it recover."
       }
@@ -222,6 +230,7 @@ export const tutorials = [
     trigger: (c) => c.modes,
     steps: [
       {
+        touch: "Tap ☰ → Drink to cycle unlocked drinks. Check the mug display.",
         keys: "Press Q to cycle through unlocked drinks or use their number keys. The mug display shows the active drink.",
         pad: "Press Y to cycle through unlocked drinks. Check the mug display for the active drink."
       }

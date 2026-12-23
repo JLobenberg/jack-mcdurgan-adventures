@@ -49,15 +49,30 @@ const forDevice = (index) => bindings.filter((row) => row[index]).map((row) => [
 export const CONTROLS = forDevice(1);
 export const PAD_CONTROLS = forDevice(2);
 
-// "keys" or "pad": which scheme the on-screen text shows. main.js flips it when the player switches device.
+const TOUCH_CONTROLS = [
+  ["Walk / face", "Drag the thumbstick", "Exploration"],
+  ["Interact / continue", "Tap Use, then tap the dialogue or a choice"],
+  ["Check tankard", "☰ → Check"],
+  ["Smack / Dodge", "Tap the move", "Combat"],
+  ["Blast", "Tap to shoot or hold, tap target arrows and release"],
+  ["Guard", "Face the enemy and hold Block"],
+  ["Area attack", "Tap Foam or your special skill"],
+  ["Brew / change drink", "☰ → Brew or Drink", "Menus"],
+  ["Inventory", "☰ → Backpack · Tap twice to use"],
+  ["Weapons", "Backpack → Weapons · Tap to equip"],
+  ["Notes / quests", "☰ → Journal · Tap a quest to track it"],
+  ["Settings / save", "☰ → Pause"]
+];
+
+// Last active device: which scheme the on-screen text shows. main.js flips it when the player switches device.
 let mode = "keys";
 export const setControlsMode = (m) => {
-  mode = m === "pad" ? "pad" : "keys";
+  mode = m === "touch" ? "touch" : m === "pad" ? "pad" : "keys";
 };
 // The key to name in prompts: "E" with a keyboard, "A" with a pad.
-export const talkKey = () => (mode === "pad" ? "A" : "E");
+export const talkKey = () => mode==="touch"?"Use":(mode === "pad" ? "A" : "E");
 
-export const controlRows = () => (mode === "pad" ? PAD_CONTROLS : CONTROLS);
+export const controlRows = () => mode==="touch"?TOUCH_CONTROLS:(mode === "pad" ? PAD_CONTROLS : CONTROLS);
 export const controlsHeading = () =>
-  mode === "pad" ? "Controller · D-pad up / down to scroll" : "Keyboard · Up / Down or mouse wheel to scroll";
+  mode==="touch"?"Touch · Swipe to scroll":mode === "pad" ? "Controller · D-pad up / down to scroll" : "Keyboard · Up / Down or mouse wheel to scroll";
 export const controlsLines = () => controlRows().map(([what, keys]) => `${what}: ${keys}`);

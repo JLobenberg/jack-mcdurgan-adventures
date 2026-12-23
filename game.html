@@ -522,6 +522,32 @@
     #stage .menu-overlay.left .keys { display: block; }
     #stage .menu-overlay .big { font-weight: 900; }
     #stage .menu-overlay .opt, #stage .menu-overlay h3 { font-weight: 800; }
+      #thumbs { position:fixed; inset:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); pointer-events:none; z-index:9; --key:clamp(42px,12vh,58px); user-select:none; -webkit-user-select:none; }
+    #thumbs button,#thumbs #shoot-move { pointer-events:auto; touch-action:none; border:1px solid #e7be77; color:#fff0c6; background:#14291fea; box-shadow:0 2px 0 #301c12,inset 0 0 0 2px #71482e; font:bold clamp(12px,3.3vh,16px) var(--game-font); padding:0; border-radius:40%; min-height:var(--key); }
+    #thumbs button:active { background:#925923; }
+    #thumbs #shoot-controls { display:grid; bottom:0;right:0;gap:5px;grid-template-columns:repeat(3,calc(var(--key)*1.2));grid-template-rows:repeat(3,var(--key)); }
+    #thumbs [data-touch=attack]{grid-area:3/2}
+    #thumbs [data-touch=block]{grid-area:3/1}
+    #thumbs [data-touch=dodge]{grid-area:3/3}
+    #thumbs [data-touch=splash]{grid-area:2/1;overflow-wrap:anywhere;line-height:1}
+    #thumbs [data-fire]{grid-area:2/2}
+    #thumbs [data-touch=use]{grid-area:2/3;background-color:#694123}
+    #thumbs [data-touch=menu]{position:absolute;left:0;bottom:calc(2.6 * var(--key));width:var(--key);font-size:20px}
+    #thumbs>div:last-child{position:absolute;bottom:calc(2.6 * var(--key));left:calc(var(--key) + 6px);max-width:72%;background:#191411;border-radius:8px}
+    #thumbs>div:last-child button{padding:0 10px;border-radius:8px}
+    #thumbs #shoot-move { left:0;bottom:0;grid-template:1fr / 1fr;width:calc(2.35 * var(--key));height:calc(2.35 * var(--key));border-radius:50%;background:#14291f99;font-size:0 }
+    #shoot-move::after { grid-area:1/1; content:""; width:41%;height:41%;border-radius:50%;background:#f5c878b8;border:2px solid #ffdf98;transform:translate(var(--dx,0),var(--dy,0)) }
+    .thumb-play #stage :is(#abilities,#shortcuts){visibility:hidden}
+    @media(pointer:coarse) and (orientation:portrait) {
+      body::after{content:"Rotate for landscape controls";position:fixed;top:9%;color:#f5d89c;pointer-events:none}
+    }
+    @media(pointer:coarse) and (orientation:landscape){
+      #stage #lesson button, #stage #journal nav button, #stage #inventory [data-close]{min-height:30px;min-width:32px}
+      #stage #pause .keys{visibility:hidden}
+      #stage .menu-overlay:not(.left) .menu{max-height:60dvh;overflow-y:auto;max-width:90vw}
+      #stage .menu-overlay:not(.left) .menu .opt{min-height:32px;font-size:max(13px,1em);white-space:normal;height:auto}
+      #stage .menu-overlay .note:not(.scroll){font-size:max(12px,1em)}
+    }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
   <!-- Match the iframe revision in index.html for the changed dialogue imports. -->
@@ -529,61 +555,66 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/audio/music.js": "./src/audio/music.js?v=journal-scroll-1",
-        "./src/render/c01Art.js": "./src/render/c01Art.js?v=journal-scroll-1",
-        "./src/render/cutsceneTime.js": "./src/render/cutsceneTime.js?v=journal-scroll-1",
-        "./src/render/descent.js": "./src/render/descent.js?v=journal-scroll-1",
-        "./src/render/c01.js": "./src/render/c01.js?v=journal-scroll-1",
-        "./src/data/test5/c01.js": "./src/data/test5/c01.js?v=journal-scroll-1",
-        "./src/render/companyStage.js": "./src/render/companyStage.js?v=journal-scroll-1",
-        "./src/render/test5.js": "./src/render/test5.js?v=journal-scroll-1",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=journal-scroll-1",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=journal-scroll-1",
-        "./src/render/ground.js": "./src/render/ground.js?v=journal-scroll-1",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=journal-scroll-1",
-        "./src/ui/titleView.js": "./src/ui/titleView.js?v=journal-scroll-1",
-        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=journal-scroll-1",
-        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=journal-scroll-1",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=journal-scroll-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=journal-scroll-1",
-        "./src/ui/controls.js": "./src/ui/controls.js?v=journal-scroll-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=journal-scroll-1",
-        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=journal-scroll-1",
-        "./src/story/ledgerCompass.js": "./src/story/ledgerCompass.js?v=journal-scroll-1",
-        "./src/story/questWaypoint.js": "./src/story/questWaypoint.js?v=journal-scroll-1",
-        "./src/data/test5/route.js": "./src/data/test5/route.js?v=journal-scroll-1",
-        "./src/story/firstFight.js": "./src/story/firstFight.js?v=journal-scroll-1",
-        "./src/ui/hud.js": "./src/ui/hud.js?v=journal-scroll-1",
-        "./src/ui/tutorialView.js": "./src/ui/tutorialView.js?v=journal-scroll-1",
-        "./src/sim/step.js": "./src/sim/step.js?v=journal-scroll-1",
-        "./src/sim/attacks.js": "./src/sim/attacks.js?v=journal-scroll-1",
-        "./src/sim/actions.js": "./src/sim/actions.js?v=journal-scroll-1",
-        "./src/sim/projectiles.js": "./src/sim/projectiles.js?v=journal-scroll-1",
-        "./src/story/tutorials.js": "./src/story/tutorials.js?v=journal-scroll-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=journal-scroll-1",
-        "./src/sim/market.js": "./src/sim/market.js?v=journal-scroll-1",
-        "./src/sim/enemies.js": "./src/sim/enemies.js?v=journal-scroll-1",
-        "./src/sim/damage.js": "./src/sim/damage.js?v=journal-scroll-1",
-        "./src/ui/market.js": "./src/ui/market.js?v=journal-scroll-1",
-        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=journal-scroll-1",
-        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=journal-scroll-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=journal-scroll-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=journal-scroll-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=journal-scroll-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=journal-scroll-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=journal-scroll-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=journal-scroll-1",
-        "./src/data/test5/journal.js": "./src/data/test5/journal.js?v=journal-scroll-1",
-        "./src/data/test5/fieldNotes.js": "./src/data/test5/fieldNotes.js?v=journal-scroll-1",
-        "./src/data/test5/lines.js": "./src/data/test5/lines.js?v=journal-scroll-1",
-        "./src/data/test5/scenes.js": "./src/data/test5/scenes.js?v=journal-scroll-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=journal-scroll-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=journal-scroll-1"
+        "./src/data/tutorials.js": "./src/data/tutorials.js?v=thumbs-1",
+        "./src/data/adventureHints.js": "./src/data/adventureHints.js?v=thumbs-1",
+        "./src/data/smashLessons.js": "./src/data/smashLessons.js?v=thumbs-1",
+        "./src/ui/smashIntro.js": "./src/ui/smashIntro.js?v=thumbs-1",
+        "./src/input/touch.js": "./src/input/touch.js?v=thumbs-1",
+        "./src/audio/music.js": "./src/audio/music.js?v=thumbs-1",
+        "./src/render/c01Art.js": "./src/render/c01Art.js?v=thumbs-1",
+        "./src/render/cutsceneTime.js": "./src/render/cutsceneTime.js?v=thumbs-1",
+        "./src/render/descent.js": "./src/render/descent.js?v=thumbs-1",
+        "./src/render/c01.js": "./src/render/c01.js?v=thumbs-1",
+        "./src/data/test5/c01.js": "./src/data/test5/c01.js?v=thumbs-1",
+        "./src/render/companyStage.js": "./src/render/companyStage.js?v=thumbs-1",
+        "./src/render/test5.js": "./src/render/test5.js?v=thumbs-1",
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=thumbs-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=thumbs-1",
+        "./src/render/ground.js": "./src/render/ground.js?v=thumbs-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=thumbs-1",
+        "./src/ui/titleView.js": "./src/ui/titleView.js?v=thumbs-1",
+        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=thumbs-1",
+        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=thumbs-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=thumbs-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=thumbs-1",
+        "./src/ui/controls.js": "./src/ui/controls.js?v=thumbs-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=thumbs-1",
+        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=thumbs-1",
+        "./src/story/ledgerCompass.js": "./src/story/ledgerCompass.js?v=thumbs-1",
+        "./src/story/questWaypoint.js": "./src/story/questWaypoint.js?v=thumbs-1",
+        "./src/data/test5/route.js": "./src/data/test5/route.js?v=thumbs-1",
+        "./src/story/firstFight.js": "./src/story/firstFight.js?v=thumbs-1",
+        "./src/ui/hud.js": "./src/ui/hud.js?v=thumbs-1",
+        "./src/ui/tutorialView.js": "./src/ui/tutorialView.js?v=thumbs-1",
+        "./src/sim/step.js": "./src/sim/step.js?v=thumbs-1",
+        "./src/sim/attacks.js": "./src/sim/attacks.js?v=thumbs-1",
+        "./src/sim/actions.js": "./src/sim/actions.js?v=thumbs-1",
+        "./src/sim/projectiles.js": "./src/sim/projectiles.js?v=thumbs-1",
+        "./src/story/tutorials.js": "./src/story/tutorials.js?v=thumbs-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=thumbs-1",
+        "./src/sim/market.js": "./src/sim/market.js?v=thumbs-1",
+        "./src/sim/enemies.js": "./src/sim/enemies.js?v=thumbs-1",
+        "./src/sim/damage.js": "./src/sim/damage.js?v=thumbs-1",
+        "./src/ui/market.js": "./src/ui/market.js?v=thumbs-1",
+        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=thumbs-1",
+        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=thumbs-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=thumbs-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=thumbs-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=thumbs-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=thumbs-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=thumbs-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=thumbs-1",
+        "./src/data/test5/journal.js": "./src/data/test5/journal.js?v=thumbs-1",
+        "./src/data/test5/fieldNotes.js": "./src/data/test5/fieldNotes.js?v=thumbs-1",
+        "./src/data/test5/lines.js": "./src/data/test5/lines.js?v=thumbs-1",
+        "./src/data/test5/scenes.js": "./src/data/test5/scenes.js?v=thumbs-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=thumbs-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=thumbs-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=journal-scroll-1">
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=journal-scroll-1">
+  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=thumbs-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=thumbs-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -600,7 +631,7 @@
       <span class="projectile">Beer shot + flown path</span>
     </div>
     <div id="shoot-aim-marker" aria-hidden="true" hidden></div>
-    <div id="shoot-move" aria-label="Eight-direction movement" hidden>✥</div>
+    <div id="shoot-move" aria-label="Eight-direction movement" hidden></div>
     <div id="shoot-controls" hidden>
       <button type="button" data-turn="-1" aria-label="Turn or cycle left">←</button>
       <button type="button" data-fire aria-label="Tap to fire or hold to aim">Blast</button>
@@ -661,7 +692,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=journal-scroll-1");
+        await import("./src/main.js?v=thumbs-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

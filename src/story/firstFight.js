@@ -86,7 +86,7 @@ export function createFirstFight(state, story, current, savedHp) {
       ...(key==="ranged" && {lesson_wild_aim:-1}),...(key==="splash" && {lesson_wild_foam:-1}),
       ...(n===4 && {wild_raised:true,lesson_wl_arrival:-1,lesson_wild_guarding:-1})});
   }
-  function hint(pad){
+  function hint(pad,touch=false){
     if(!opted() || !g("co_wake"))return null;
     const p=state.player;
     const brief={field:true,brief:true,required:true};
@@ -101,15 +101,15 @@ export function createFirstFight(state, story, current, savedHp) {
       }
     }
     if(supply==="heal")return {...brief,id:supply,paused:true,title:"Low hearts · Backpack",
-      text:(pad?"Click RS":"I")+" opens your Backpack. Select a Pub Pretzel and press "+(pad?"A":"Enter")+" twice to restore up to two hearts.",
+      text:touch?"Tap ☰ → Backpack. Tap a Pub Pretzel twice to eat it.":(pad?"Click RS":"I")+" opens your Backpack. Select a Pub Pretzel and press "+(pad?"A":"Enter")+" twice to restore up to two hearts.",
       button:"Open Backpack"};
     if(supply==="refill")return {...brief,id:supply,paused:true,title:"Foam needs two charges",
-      text:(pad?"LT":"R")+" · Brew two charges with one Hops and one Water.",button:"Continue"};
+      text:(touch?"☰ → Brew":pad?"LT":"R")+" · Brew two charges with one Hops and one Water.",button:"Continue"};
     if(!fighting())return null;
     const row=lesson();
     return {...brief,id:"first_"+cursor(),paused:paused(),button:"OK",
       title:row?(paused()? (cursor()+1)+"/5 · ":"")+row[1]:"Finish the fight",
-      text:row ? row[pad?3:2]+" · "+row[4] : (pad?"X":"Z")+" · Smack the zombie."};
+      text:touch?(row?["Drag the thumbstick and tap Dodge.","Hold Block to raise your guard.","Release Block and tap Smack.","Tap Blast to fire a shot.","Tap Foam to splash around you."][cursor()]:"Tap Smack to hit the zombie."):row ? row[pad?3:2]+" · "+row[4] : (pad?"X":"Z")+" · Smack the zombie."};
   }
   return {allowed,prepare,events,hint,enabled,paused,resume,get supply(){return supply;},visible:i=>allowed(original[i])};
 }

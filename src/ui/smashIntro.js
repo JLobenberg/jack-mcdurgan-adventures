@@ -5,6 +5,7 @@ import { lessonIcon } from "./tutorialView.js";
 
 // Only one card at a time. The story card is independent of the tip preference.
 export function createSmashIntro(stage, fighter, job, pad, topic, preference, learned, skipRun) {
+  let touch=false;
   const asking=topic==="ask", note=topic==="story";
   let page=0;
   const panel=document.createElement("section");
@@ -44,7 +45,7 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference, le
       lines=smashBackstory(job,fighter);
     }else{
       ({title,item}=topic[page]);
-      lines=landingLines(topic[page].ids,fighter,pad);
+      lines=landingLines(topic[page].ids,fighter,pad,touch);
     }
     find("header span").textContent=asking?"Before you start":note?"A note from Nell":"Field guide · "+(page+1)+" / "+topic.length;
     find("h2").textContent=title;
@@ -53,10 +54,10 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference, le
     for(const button of [primary,secondary].filter(Boolean)){
       button.classList.toggle("chosen",button===selected);
       const k=button.querySelector("kbd");
-      k.hidden=asking && button!==selected;
+      k.hidden=touch || asking && button!==selected;
       k.textContent=button===selected?(pad?"A":"Enter"):(pad?"B":"K");
     }
-    if(disable)disable.querySelector("kbd").textContent=pad?"Start":"Esc";
+    if(disable)disable.querySelector("kbd").textContent=touch?"":pad?"Start":"Esc";
   }
   function act(action){
     if(!open || !action)return;
@@ -104,9 +105,9 @@ export function createSmashIntro(stage, fighter, job, pad, topic, preference, le
   draw();
   return {
     get open(){return open;},
-    input(isPad,presses){
+    input(isPad,presses,isTouch=false){
       if(!open)return;
-      if(isPad!==pad){pad=isPad;draw();}
+      if(isPad!==pad||touch!==isTouch){touch=isTouch;pad=isPad;draw();}
       const bindings=asking?{left:"left",up:"left",right:"right",down:"right",a:"confirm"}:
         {a:"confirm",b:"skip",start:note?"skip":"all"};
       act(bindings[presses.find(b=>bindings[b])]);

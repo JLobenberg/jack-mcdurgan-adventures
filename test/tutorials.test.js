@@ -820,3 +820,17 @@ test("Test 5 shows First defence on the first safe frame after Jack chooses his 
   state.enemies[0].mode="idle";
   assert.equal(tick({afterTankard:true}),null);
 });
+
+test("touch lesson pages use the visible buttons while hardware prompts stay distinct",async()=>{
+  const {tutorials,textFor}=await import("../src/data/tutorials.js");
+  const {smashLessons,landingLines}=await import("../src/data/smashLessons.js");
+  const fighter={name:"Jack",skill:"Foam",detail:"Splash"};
+  const pages=tutorials.flatMap(t=>t.steps.map(s=>textFor(s,"touch")));
+  pages.push(...smashLessons(fighter,{title:"Task",goal:"Explore"},"touch").flatMap(t=>t.lines),
+    ...landingLines(["move","attack","defense","modes","pack","craft","special"],fighter,false,true));
+  for(const line of pages)assert.doesNotMatch(line,/\b(undefined|D-pad|Shift|Space|Tab|Enter|Esc|RB|LB|LT|RT|RS|LS|Z|X|C|E|I)\b/);
+  const aim=tutorials.find(t=>t.id==="wild_aim").steps[0];
+  assert.match(textFor(aim,"touch"),/Hold Blast/);
+  assert.match(textFor(aim,"keys"),/Hold X/);
+  assert.match(textFor(aim,"pad"),/Hold RB/);
+});

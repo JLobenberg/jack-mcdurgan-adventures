@@ -151,8 +151,8 @@ export function createJournal(
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"
-          : device() === "mouse"
-            ? "Click a tab to switch maps"
+          : ["touch","mouse"].includes(device())
+            ? "Select a tab to switch maps"
             : "← → Tabs   Esc Back");
     else if (device() === "pad") {
       if (tab === "quests") footer.textContent =
@@ -162,7 +162,7 @@ export function createJournal(
         ? "↑ ↓ Scroll   LB/RB Page   B List   ← → Tabs" + (filter ? "   A All tutorials" : "")
         : "↑ ↓ Select   A Read   ← → Tabs   LB/RB Page   B Back";
       else footer.textContent = "↑ ↓ Scroll   ← → Tabs   B Back";
-    } else if (device() === "mouse") {
+    } else if (["touch","mouse"].includes(device())) {
       footer.textContent = tab === "notes" ? "Choose a note to reread it. Scroll either page." :
         tab !== "quests" ? "Choose a tab or lesson to read it." :
         el.querySelector("[data-quest]") ? "Select a quest to track it. Select it again to untrack." : "Click a tab to switch pages";
@@ -284,7 +284,7 @@ export function createJournal(
         const heading = number === 0 ? "Prologue · The Mysterious Pint" :
           mapState?.room.lastRound ? "Act I · The Last Round" : "Act I · The Unlikely Company";
         const tracking = !!story.get("track_nell");
-        const shortcut = device() === "pad" ? "A · " : device() === "mouse" ? "" : "T · ";
+        const shortcut = device() === "pad" ? "A · " : ["touch","mouse"].includes(device()) ? "" : "T · ";
         const track = !questPicker && (goal.trackLedger || goal.trackDock)
           ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${goal.trackDock ? "dock" : "ledger"}</button>` : "";
         const buttons = questButtons(questPicker);

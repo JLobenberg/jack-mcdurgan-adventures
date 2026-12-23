@@ -99,11 +99,11 @@ export function createTutorialView(root, { allowed = () => true, upperHud, resum
       card.classList.toggle("field", !!lesson.field);
       card.classList.toggle("brief", !!lesson.brief);
       card.classList.toggle("beside", inventory);
-      const cancel = device === "pad" ? "LB" : device === "mouse" ? "Clear pick" : "Esc";
+      const cancel = device === "pad" ? "LB" : (device === "mouse" || device==="touch") ? "Clear pick" : "Esc";
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
-      const key = device === "pad" ? (lesson.move || lesson.field ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
-      const button = lesson.paused ? `<button data-resume>${device==="pad"?"A":"Enter"} · ${lesson.button}</button>` : lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
+      const key = device === "pad" ? (lesson.move || lesson.field ? "Hold A · " : "B · ") : (device === "mouse" || device==="touch") ? "" : "K · ";
+      const button = lesson.paused ? `<button data-resume>${device==="pad"?"A":device==="touch"?"Tap":"Enter"} · ${lesson.button}</button>` : lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
         ? ""
         : "<button data-pack>Backpack</button>";
       const counter = lesson.brief ? "" : " · " + lesson.position + "/" + lesson.total;

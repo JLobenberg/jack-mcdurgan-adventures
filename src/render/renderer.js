@@ -609,8 +609,8 @@ export function createRenderer(canvas, room, opts = {}) {
   const stage = canvas.parentElement;
   let shownW = 0, shownH = 0;
   const DISPLAY_KEY = "jack-mcdurgan.display"; // "auto" (whole-number pixels, a little more world) or "stretch" (exact view, filled by a fractional scale)
-  let displayMode = "auto";
-  try { if (localStorage.getItem(DISPLAY_KEY) === "stretch") displayMode = "stretch"; } catch (e) { /* storage blocked: stay on auto */ }
+  let displayMode = window.matchMedia("(pointer:coarse) and (max-height: 540px), (pointer:coarse) and (max-width: 540px)").matches ? "stretch" : "auto";
+  try { const saved = localStorage.getItem(DISPLAY_KEY); if (saved === "stretch" || saved === "auto") displayMode = saved; } catch (e) { /* storage blocked: stay on auto */ }
   function fit() {
     const { scale, width, height, internalW, internalH } = computeView(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1, displayMode);
     if (internalW !== shownW || internalH !== shownH) {

@@ -55,6 +55,7 @@ import { createMusic, startRegionMusic } from "./audio/music.js";
 import { installTitleArt } from "./ui/titleArt.js";
 import { createRumble } from "./input/rumble.js";
 import { createSfx, createWritingCue, dialogueSound, COMBAT_SFX, combatCues, WARDEN_SFX, wardenCue } from "./audio/sfx.js";
+import { createTouch } from "./input/touch.js";
 import { createGamepad, mergeIntent } from "./input/gamepad.js";
 import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
@@ -432,7 +433,9 @@ const firstFight=createFirstFight(state,story,fifth && !chapterRun,loaded?.enemi
 const allowed=firstFight.allowed;
 if (fifth && !chapterRun && room.id==="wild_halls" && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
-let device = "keys";
+const touchScreen = matchMedia("(pointer:coarse)");
+let device = touchScreen.matches ? "touch" : "keys";
+setControlsMode(device);
 const journalScope = !updatedGameplay ? null : adventure ? saves.scope :
   chapterRun ? campaign.id + ".chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
 const notes = fifth ? rivals.createNotes(world, story, {chapter:chapterRun, loaded}) : null;
@@ -504,7 +507,7 @@ function updateJournalProgress() {
       testJournalIntro=true;
       pendingJournal=false;
     }
-    const shortcut = padMode ? "View" : "Tab";
+    const shortcut = device==="touch"?"☰ → Journal":padMode ? "View" : "Tab";
     if (storyRun && !endpointShown && story.get("dock_trail")) {
       endpointShown = true;
       pendingJournal = false;
@@ -514,7 +517,7 @@ function updateJournalProgress() {
       if(firstFight.enabled())testJournalIntro=false;
       story.apply({t5_notes_pending:false});
       saveNotes();
-      hud.journalNotice("Journal updated! New Field Notes available. Reread clues about puzzles and the valley here.", 5600);
+      hud.journalNotice(device==="touch"?"Tap ☰ → Journal → Field Notes to reread clues.":"Journal updated! New Field Notes available. Reread clues about puzzles and the valley here.", 5600);
     } else if (pendingJournal) {
       pendingJournal = false;
       testJournalIntro = false;
@@ -736,7 +739,7 @@ function promptFor(hit) {
   const action = (fifth && rivals.talkPrompt(target,story)) || (hit.kind === "npc"
     ? rivals?.talkPrompt?.(target, story) ?? "talk to " + target.name
     : target.prompt || "inspect");
-  return `${talkKey()}: ${action}`;
+  return `${device === "touch" ? "Use" : talkKey()}: ${action}`;
 }
 // ---- The mug: drinks, brewing, pickups, taps ---------------------------------------------------------
 const drinkUnlocked = (id) => id === "lager" || !!story.get("drink_" + id);
@@ -1205,7 +1208,7 @@ function drawInventory() {
   if (market) {
     const v = { market:market.view() };
     const sig = JSON.stringify([v,device]);
-    if (sig !== invDrawn) { invDrawn = sig; invView.show(v, null, null, device); }
+    if (sig !== invDrawn) { invDrawn = sig; invView.show(v, null, null, device==="touch"?"mouse":device); }
     return;
   }
   const v = invMenu.view();
@@ -1219,9 +1222,9 @@ function drawInventory() {
   };
   if (hasEconomy) header.coins = balance(story);
   if (!v.choice) header.alternate = otherVessel(loadout)?.name;
-  const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
+  const keys = device==="touch" ? "Tap twice to use · Tap a blue partner to craft" : device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
   const sig = JSON.stringify([v, header, keys, device]);
-  if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device); }
+  if (sig !== invDrawn) { invDrawn = sig; invView.show(v, header, keys, device==="touch"?"mouse":device); }
 }
 function pauseAction(action) {
   if (sandbox && action === "erase-lab") {
@@ -1312,7 +1315,7 @@ const shootControls = document.getElementById("shoot-controls");
 const shootFire = shootControls.querySelector("[data-fire]");
 const shootMove = document.getElementById("shoot-move");
 const touchMove = {moveX:0,moveY:0};
-let touchStick = null;
+let touchStick = null, finger = null;
 const shootFacing = () => state.player.facing;
 const canShoot = () => allowed("ranged") && !pausedForUI() && !state.player.defeated;
 function aimList(facing = shootFacing()) {
@@ -1339,7 +1342,7 @@ function releaseShot(source, direction) {
   actions.press("ranged",{}, { shotDirection });
 }
 {
-  let finger = null;
+
   shootFire.addEventListener("pointerdown", e => {
     if (finger !== null || e.button !== 0 || !canShoot()) return;
     e.preventDefault(); finger = e.pointerId;
@@ -1358,6 +1361,8 @@ function releaseShot(source, direction) {
     const radius = Math.hypot(x,y), edge = radius*Math.sin(Math.PI/8);
     touchMove.moveX = radius > 8 && Math.abs(x) > edge ? Math.sign(x) : 0;
     touchMove.moveY = radius > 8 && Math.abs(y) > edge ? Math.sign(y) : 0;
+    shootMove.style.setProperty("--dx",touchMove.moveX*52+"%");
+    shootMove.style.setProperty("--dy",touchMove.moveY*52+"%");
   }
   shootMove.addEventListener("pointerdown",e=>{
     if (touchStick !== null || e.button !== 0 || pausedForUI()) return;
@@ -1366,6 +1371,7 @@ function releaseShot(source, direction) {
   shootMove.addEventListener("pointermove",e=>{ if (e.pointerId === touchStick) moveTouch(e); });
   for (const type of ["pointerup","pointercancel","lostpointercapture"]) shootMove.addEventListener(type,e=>{
     if (e.pointerId !== touchStick) return;
+    shootMove.style.removeProperty("--dx");shootMove.style.removeProperty("--dy");
     touchStick=null; touchMove.moveX=touchMove.moveY=0;
   });
   for (const button of shootControls.querySelectorAll("[data-turn]")) button.addEventListener("pointerdown",e=>{
@@ -1383,7 +1389,7 @@ function releaseShot(source, direction) {
 // Don't carry the fighter confirmation into the host conversation.
 if(smash && newGame){
   gamepad.poll(0);
-  setInputMode(gamepad.connected);
+  if(gamepad.connected && !touchScreen.matches)setInputMode(true);
 }
 let smashIntro = null, nextTipAt = 0;
 let openingPending = smash && newGame;
@@ -1409,7 +1415,7 @@ function checkSmashTips(){
   if(!tips.enabled || story.get("smash_skip_tips") || state.tick<nextTipAt || shoot.active || hud.speaking || hud.showingNotice)return;
   const id=nextSmashTip(state,story,tips);
   if(id){
-    hud.journalNotice(smashHint(id,padMode),5000);
+    hud.journalNotice(smashHint(id,padMode,device==="touch"),5000);
     story.apply({[tipFlag(id)]:true});
     nextTipAt=state.tick+720;
     saveNow();
@@ -1417,9 +1423,22 @@ function checkSmashTips(){
 }
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
 const pausedForUI = () => firstFight.paused() || (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
-function clearActions() {
-  shoot.cancel();
+const touchControls=createTouch({stick:shootMove,cluster:shootControls,intent:touchMove,
+  allowed:id=>id==="Drink"?DRINKS.some(d=>d.id!=="lager"&&drinkUnlocked(d.id)):allowed(id),
+  blocked:pausedForUI,command:padPress,skill:fighter?.skill,cancel:clearTouch,
+  press(action){
+    if(action==="dodge"&&!dialogueInput.allowWorldPress(true))return;
+    shoot.cancel();actions.press(action,touchMove);
+  }
+});
+
+function clearTouch() {
+  finger=null;touchControls.clear();
+  shoot.cancel("touch");
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
+}
+function clearActions() {
+  clearTouch();shoot.cancel();
   actions.clear();
   state.player.queuedAction = null;
   if (room.eightWayTankard) state.player.tankardSteering = null;
@@ -1531,14 +1550,12 @@ musicDoc.addEventListener("visibilitychange", onVisibility);
 window.addEventListener("pagehide", () => musicDoc.removeEventListener("visibilitychange", onVisibility));
 
 // Which device the on-screen text talks about. Any key press switches to keys, any pad input to the pad.
-function setInputMode(pad, mouse = false) {
-  device = pad ? "pad" : mouse ? "mouse" : "keys";
-  if (pad === padMode) return;
-  padMode = pad; setControlsMode(pad ? "pad" : "keys");
+function setInputMode(pad, mouse = false, touch = false) {
+  device = touch ? "touch" : pad ? "pad" : mouse ? "mouse" : "keys";
+  padMode = pad; setControlsMode(device);
 }
 window.addEventListener("keydown", () => setInputMode(false), true);
-window.addEventListener("pointermove", () => setInputMode(false, true), true);
-window.addEventListener("click", () => setInputMode(false, true), true);
+for(const type of ["pointerdown","pointermove"])window.addEventListener(type,e=>setInputMode(false,true,e.pointerType==="touch" && touchScreen.matches),true);
 // ---- Gamepad: button presses become the same actions the keys trigger ---------------------------------
 function cycleDrink(dir) {
   const ids = DRINKS.map((d) => d.id);
@@ -1741,7 +1758,7 @@ function frame(now) {
   if (selectingLesson) {
     pad.intent.moveX = pad.intent.moveY = 0;
   }
-  if(smashIntro?.open) smashIntro.input(padMode,pad.presses);
+  if(smashIntro?.open) smashIntro.input(padMode,pad.presses,device==="touch");
   else if (!daybreak) {
     // A name confirmation or cancellation must not move the returning slot list.
     if (!started && pad.presses.length && titleMenu.view().nameInput !== undefined)
@@ -1820,11 +1837,11 @@ function frame(now) {
   updatePassageLine();
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
-    setHidden(shootControls, paused || !canShoot());
-    setHidden(shootMove, paused || state.player.defeated);
+    touchControls.update(paused || state.player.defeated,device!=="touch",aiming);
+
     setHidden(chapter, !aiming);
     if (aiming) {
-      const touch = !padMode && matchMedia("(pointer:coarse)").matches;
+      const touch = device === "touch";
       const key = padMode ? "RB" : touch ? "Blast" : "X";
       const select = padMode ? "D-pad" : touch ? "Target buttons" : "Arrows";
       chapter.textContent = select + " to aim · Release " + key + " to fire";
@@ -1839,7 +1856,7 @@ function frame(now) {
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const canSwitch = DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id));
-    const lesson = (!blocked && !invOpen && !state.player.defeated && firstFight.hint(padMode,frameSeconds)) || fieldGuide.tick({ blocked, elapsed:frameSeconds,
+    const lesson = (!blocked && !invOpen && !state.player.defeated && firstFight.hint(padMode,device === "touch")) || fieldGuide.tick({ blocked, elapsed:frameSeconds,
       deferThreat:fifth && story.get("t5_c01_first_pending"),
       afterTankard:fifth && story.get("t5_c01_first_spoken"), hasAimTarget, pack: invOpen && !market, picked, device,
       modes: loadout.drink !== "lager", canSwitch, aiming: shoot.active, busy: hud.speaking || hud.showingNotice });
@@ -1858,11 +1875,11 @@ function frame(now) {
   if (!started) {
     const v = titleMenu.view();
     if (padMode && v.nameInput !== undefined) v.padName = true;
-    titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
+    titleView.show(device==="touch" && v.footer ? {...v,footer:"Tap to select"} : padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) {
     const menu = pauseMenu.view();
     if (adventure && menu.screen === "main") menu.small = `Slot ${saves.id} · ${saves.name}`;
-    if (["main", "settings", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
+    if (["main", "settings", "confirm-exit", "summary", "defeat"].includes(menu.screen)) menu.footer = device==="touch"?"Tap to select · Swipe to scroll":padMode ? "D-pad   Navigate\nA   Select\nB   Back" : "Up / Down   Navigate\nEnter   Select\nEsc   Back";
     pauseView.show(menu);
   } else if (autoDefeat) pauseView.show(autoDefeat);
   refreshStations();
@@ -1928,9 +1945,9 @@ function frame(now) {
     { key: padMode ? "RT" : "C", name: fighter?.skill || "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
     { key: padMode ? (lessons.visible && !lessons.field && !practice ? "–" : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
-  ].filter((_,i)=>firstFight.visible(i)));
+  ].filter((_,i)=>firstFight.visible(i)).map(a=>device==="touch"?{...a,key:""}:a));
   hud.renderLoadout({ showBlast:allowed("ranged"),showPack:allowed("Backpack"),name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
-    DRINKS.map((d, i) => ({ key: padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
+    DRINKS.map((d, i) => ({ key: device==="touch"||padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, menuOpen() || (paused && !company?.active) ? 0 : frameSeconds);
   if (!aimMark.hidden) {
     const picked = chooseAim(aimList(),shoot.selected);
