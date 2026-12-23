@@ -387,3 +387,65 @@ test("Test 5 holds the publican clear of Jack and the mug until the reply",()=>{
     assert.equal(shot(1,1830,still).barrel,true);
   }
 });
+
+const firstLesson={co_wake:true,t5_c01_first_spoken:true,lesson_t5_threat:-1};
+function firstContact(action,{grace=false,early=false,pilot=true}={}){
+  const state=createState({id:"wild_halls",test5:true,playerStart:{x:5,y:5},
+    bounds:{minX:0,minY:0,maxX:15,maxY:15},props:[],
+    enemies:[{id:"wl_first",kind:"shambler",x:5,y:6.1,hp:4}]},{});
+  if(pilot)state.lessonTarget="wl_first";
+  if(grace)state.player.invuln=60;
+  for(let i=0;i<48;i++){
+    const press=action==="block" || i===(action==="dodge"&&!early?30:0);
+    step(state,{moveX:0,moveY:0,[action]:press},1/60);
+  }
+  return state.events;
+}
+test("First defence rewards only a confirmed guard, evaded contact or Beer Blast hit, once per save",()=>{
+  for(const [action,line] of [["block","Not a scratch! Finest craftsmanship."],
+    ["dodge","Graceful as a swan, me."],["ranged","And they told me not to waste good beer!"]]){
+    const game=run(false,firstLesson,null,true);
+    const events=firstContact(action);
+    game.c.firstVictory(events);
+    game.state.tick=200;
+    game.c.firstVictory(events);
+    assert.deepEqual(game.notices,[["Jack · "+line,2400]]);
+    assert.equal(game.checkpoints.length,1);
+    assert.ok(!game.c.active && !game.dialogue.isOpen);
+    const resume=run(false,game.checkpoints[0],null,true);
+    resume.c.firstVictory(events);
+    assert.deepEqual(resume.notices,[]);
+  }
+});
+test("Misses, immunity, guard breaks, off-target hits and advanced saves earn no lesson praise",()=>{
+  const game=run(false,firstLesson,null,true);
+  for(const events of [firstContact("dodge",{early:true}),firstContact("dodge",{grace:true}),
+    firstContact("dodge",{pilot:false}),firstContact("block",{pilot:false}),
+    [{type:"dodge"},{type:"spill"},{type:"impact"},{type:"block",broke:true,id:"wl_first"},
+    {type:"hit",dummy:true,ranged:true,id:"wl_first"},{type:"hit",ranged:true,id:"other"}]]){
+    game.c.firstVictory(events);
+  }
+  assert.deepEqual(game.notices,[]);
+  for(const flags of [{lesson_t5_threat:0},{lesson_t5_threat:-2},{wl_seen_hub:true},
+    {wild_crossed:true},{t5_c01_first_resolved:true},{t5_c01_first_spoken:false}]){
+    const other=run(false,{...firstLesson,...flags},null,true);
+    other.c.firstVictory(firstContact("ranged"));
+    assert.deepEqual(other.notices,[]);
+  }
+  const adventure=run(false,firstLesson,null,false);
+  adventure.c.firstVictory(firstContact("ranged"));
+  assert.equal(adventure.state.lessonTarget,undefined);
+  assert.deepEqual(adventure.notices,[]);
+});
+test("A Smack finish has priority during a lesson caption and closes the encounter",()=>{
+  const game=run(false,firstLesson,null,true);
+  game.state.tick=0;
+  game.c.firstVictory(firstContact("block"));
+  game.state.tick=60;
+  game.c.firstVictory(firstContact("dodge"));
+  game.c.firstVictory([firstBlow("attack")]);
+  game.state.tick=250;
+  game.c.firstVictory(firstContact("ranged"));
+  assert.equal(game.notices.length,2);
+  assert.match(game.notices.at(-1)[0],/more than a pint/);
+});

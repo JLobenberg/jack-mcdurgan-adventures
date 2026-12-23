@@ -402,7 +402,8 @@ export function stepEnemies(state, dt) {
           const clash = e.duel && p.dodgeI <= 0 && p.invuln <= 0 &&
             guardUp(p) && guardFacing(p, fromX, fromY) && p.guard > a.guardCost && p.guardT <= DUEL_GUARD_WINDOW;
           // The normal damage resolver supplies guard cost, recoil, and audio.
-          const hurt = hurtPlayer(state, a.damage, fromX, fromY, { guardCost: a.guardCost });
+          const sourceId = state.lessonTarget === e.id ? e.id : undefined;
+          const hurt = hurtPlayer(state, a.damage, fromX, fromY, { guardCost: a.guardCost, sourceId });
           if (e.duel && hurt) e.duelEvade = false;
           if (clash) {
             e.duelOpening = true;

@@ -540,18 +540,25 @@ tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
 });
 const hasEconomy = room.plan || (storyRun && room.cast);
+// Keep the lesson outside the centered row. The parked compass inserts
+// itself before the wallet and continues to measure its own slide.
+const partyRow = testFiveShortcut ? document.createElement("div") : upperHud;
+if (testFiveShortcut) {
+  partyRow.className = "test5-status";
+  upperHud.append(partyRow);
+}
 const wallet = hasEconomy || routed || pilot ? document.createElement("span") : null;
 if (wallet) {
   wallet.className = "coin wallet";
   wallet.setAttribute("role", "img");
   wallet.hidden = true;
-  upperHud.append(wallet);
+  partyRow.append(wallet);
   if (!room.plan || room.plan.rootV2) settlePayments(story);
 }
 let paidVersion = story.version;
 // Solo test rooms have no cast. They still use Jack's portrait and party controls.
 const partyCast = room.cast ?? [];
-const renderParty = createPartyHud(upperHud, partyCast, portraits, () => {
+const renderParty = createPartyHud(partyRow, partyCast, portraits, () => {
   if (pausedForUI() || state.player.defeated) return;
   openPause();
   pauseMenu.openParty();

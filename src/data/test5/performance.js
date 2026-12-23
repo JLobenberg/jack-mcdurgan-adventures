@@ -28,6 +28,26 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   });
   const draft=id=>c01 && id==="wild_pint";
   const halls=pilot && room.test5 && room.id==="wild_halls";
+  if (halls) state.lessonTarget = "wl_first";
+  let nextRemark = 0;
+  function lessonRemark(events) {
+    if (g("lesson_t5_threat") !== -1 || state.player.defeated || key || dialogue.isOpen ||
+        state.tick < nextRemark || events.some(e=>e.type==="hurt")) return;
+    const earned = events.filter(e=>e.id==="wl_first" && !e.dummy);
+    const lines = [
+      ["blast","And they told me not to waste good beer!",e=>e.type==="hit" && e.ranged],
+      ["block","Not a scratch! Finest craftsmanship.",e=>e.type==="block" && e.broke===false],
+      ["evade","Graceful as a swan, me.",e=>e.type==="evade"]
+    ];
+    for (const [id,text,match] of lines) {
+      const flag = "t5_first_" + id;
+      if (g(flag) || !earned.some(match)) continue;
+      story.apply({[flag]:true});
+      notify("Jack · " + text, 2400);
+      nextRemark = state.tick + 150;
+      return true;
+    }
+  }
   function script(id){
     if(halls && id==="c01_tankard")return {rows:[
       ["Jack","Ah, shite. Not a sword to me name. Well, me trusty tankard will have to do!"]
@@ -150,18 +170,15 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     return move(option?option.next:scene.next,0,{...scene.set,...option?.set},option?.next==="deposit");
   }
   const api={
-    // Consume the actual killing blow once, after the same tick's drops.
-    // A ranged or Foam finish closes the opportunity without a quip.
+    // The killing Smack takes priority even during a shorter reaction.
     firstVictory(events){
       if(!halls || !g("t5_c01_first_spoken") || !g("co_wake") || g("t5_c01_first_resolved") ||
           g("wl_seen_hub") || g("wild_crossed"))return;
       const hit=events.find(e=>e.type==="hit" && e.kill && !e.dummy && e.id==="wl_first");
-      if(!hit)return;
-      story.apply({t5_c01_first_resolved:true});
-      // resolveSwing sets splash explicitly. Projectiles and companion
-      // strikes never produce a non-splash player swing.
-      if(hit.splash===false && !hit.ranged && !state.player.defeated)
+      if(hit) story.apply({t5_c01_first_resolved:true});
+      if(hit?.splash===false && !hit.ranged && !state.player.defeated)
         notify("Jack · OHOHOHO! It's good for more than a pint, so it is!",3400);
+      else if (!lessonRemark(events) && !hit) return;
       persist();
     },
     signal(flag){draw({signal:flag});},

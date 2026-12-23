@@ -450,3 +450,10 @@
     line-height: 1.15;
   }
 }
+
+#upper-hud .test5-status {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+#upper-hud .test5-status .wallet { transform-origin: right center; }

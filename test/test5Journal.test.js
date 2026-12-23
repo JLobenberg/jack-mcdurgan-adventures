@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createStory} from "../src/story/story.js";
 import {questSelection} from "../src/story/questSelection.js";
-import {buildWorld, roundGoal, context, createNotes} from "../src/data/test5/index.js";
+import {createDialogue} from "../src/dialogue/dialogue.js";
+import {buildWorld, roundGoal, context, createNotes, createPerformance} from "../src/data/test5/index.js";
 import {chapters} from "../src/data/test5/chapters.js";
 import {sanitizeSave} from "../src/save/save.js";
 import {sceneBook} from "../src/data/test5/scenes.js";
@@ -131,4 +132,32 @@ test("Only proof of a completed reading backfills, chapter seeds and incidental 
     assert.ok(!s.get("t5_notes_pending"));
     assert.ok(notes.pages().some(n=>n.id==="circular"));
   }
+});
+
+test("Scene documents archive only after full dialogue and share the story checkpoint",()=>{
+  const story=createStory({co_recipe:true,t5_search:true});
+  const notes=createNotes(world,story);
+  const conversations={}, dialogue=createDialogue({story,conversations});
+  const state={room:{id:"dry_office",test5:true,interactables:[]},player:{x:12,y:8},enemies:[],projectiles:[],hazards:[]};
+  let save;
+  const c=createPerformance({state,story,dialogue,notes,pilot:true,conversations,
+    stage:{pose(){},end(){},cue(){}},commit:()=>{save=story.toJSON();return true;}});
+  assert.ok(c.begin("inward"));
+  dialogue.update(50);
+  c.advance();
+  assert.equal(notes.pages().length,0);
+  assert.ok(c.cancel());
+  assert.equal(notes.pages().length,0);
+  assert.ok(c.begin("inward"));
+  for(let i=0;i<12 && c.scene==="inward";i++){dialogue.update(50);c.advance();}
+  assert.equal(c.scene,"desk_menu");
+  assert.equal(save.flags.t5_leaf,1);
+  assert.equal(save.flags.t5_note_inward,true);
+  const restored=createStory(save.flags);
+  assert.equal(createNotes(world,restored,{loaded:true}).pages().length,1);
+  assert.ok(c.cancel());
+  assert.ok(c.begin("read_inward"));
+  for(let i=0;i<12 && c.scene==="read_inward";i++){dialogue.update(50);c.advance();}
+  assert.equal(notes.pages().length,1);
+  assert.equal(c.scene,"review_leaves");
 });

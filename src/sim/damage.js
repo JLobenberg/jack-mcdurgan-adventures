@@ -21,7 +21,12 @@ export const guardUp = (p) => p.blocking && p.guardT >= GUARD.raise && p.guardBr
 // opts: { blockable: false } for things a shield can't stop (ground hazards); { guardCost } for heavy attacks.
 export function hurtPlayer(state, damage, fromX, fromY, opts = {}) {
   const p = state.player;
-  if (p.invulnerable || p.defeated || p.invuln > 0 || p.dodgeI > 0) return false; // grace period, or mid-dodge (i-frames)
+  if (p.invulnerable || p.defeated || p.invuln > 0) return false;
+  if (p.dodgeI > 0) {
+    // Only a resolved hostile contact during dodge immunity counts.
+    if (opts.sourceId) state.events.push({type:"evade", id:opts.sourceId});
+    return false;
+  }
   if (opts.blockable !== false && guardUp(p) && guardFacing(p, fromX, fromY)) {
     const cost = opts.guardCost ?? damage;
     const dx = p.x - fromX, dy = p.y - fromY, len = Math.hypot(dx, dy) || 1;
@@ -30,7 +35,7 @@ export function hurtPlayer(state, damage, fromX, fromY, opts = {}) {
     if (p.guard > cost) { // held: a small shove, sparks, no damage
       p.guard -= cost; p.pushTicks = GUARD.pushTicks;
       addFx(state, "impact", p.x + p.facing.x * 0.6, p.y + p.facing.y * 0.6);
-      state.events.push({ type: "block", broke: false });
+      state.events.push({ type: "block", broke: false, ...(opts.sourceId && {id:opts.sourceId}) });
     } else { // BROKEN: this hit is absorbed, but Jack reels and the guard is gone for a while
       p.guard = 0; p.guardBroken = GUARD.breakTicks; p.blocking = false; p.guardT = 0;
       p.knockDir = p.pushDir; p.knockTicks = KNOCK_TICKS; p.invuln = GUARD.breakGrace; p.attack = null;
