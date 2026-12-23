@@ -40,7 +40,7 @@ cells.props.pint_luminous.handle = [42,47];
 cells.props.pint_luminous_tilted.handle = [43,47];
 
 export const marks = {
-  jack:[164,157], initial:[281,159], lower:[137,145], stand:[58,154], barrel:[97,145],
+  jack:[164,157], initial:[334,159], lower:[137,145], stand:[58,154], barrel:[97,145],
   tankard:[222,84], sample:[221,84], offer:[275,159], hearth:[14,114], grate:[0,101]
 };
 export const approach = [[0,354,116,.72],[250,344,127,.75],[800,327,159,.96],[1450,275,159,1],[1600,275,159,1]];

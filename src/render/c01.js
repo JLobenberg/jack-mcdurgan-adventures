@@ -7,13 +7,15 @@ const mix = (a,b,u)=>a.map((x,i)=>Math.round(x+(b[i]-x)*clamp(u)));
 const cycle = (frames,t,ms)=>frames[Math.floor(t/ms)%frames.length];
 
 function publican(i,t,still) {
-  if (i===0 || (i===1 && t<560)) {
-    const age = (i ? 1200 : 0)+t;
-    const at = mix(marks.initial,marks.lower,still ? i : age/1760);
-    return [still ? carry[0] : cycle(carry,age,150),at];
+  // Finish the greeting clear of Jack and his mug. Cross only on his reply.
+  const greeting = [300,159];
+  if (i===0 || (i===1 && t<1500)) {
+    const at = i===0 ? mix(marks.initial,greeting,still ? 1 : t/1200)
+                     : mix(greeting,marks.lower,still ? 1 : t/1500);
+    return [still ? carry[0] : cycle(carry,t,150),at];
   }
-  if (i===1 && t<890) return ["lower_barrel",marks.lower];
-  if (i===1 && t<1670 && !still) return ["listen",mix(marks.lower,marks.stand,ease((t-890)/780))];
+  if (i===1 && t<1830) return ["lower_barrel",marks.lower];
+  if (i===1 && t<2610 && !still) return ["listen",mix(marks.lower,marks.stand,ease((t-1830)/780))];
   if (i===14 && t>=1040) return ["startled_reach",marks.stand];
   if ([2,4,8,11,12].includes(i)) return ["folded_arms",marks.stand];
   if (i===5 && t<400) return ["wipe_glass",marks.stand];
@@ -83,7 +85,7 @@ export function shot(i,t,still=false) {
   const sample = i<9 || (i===9 && t<550) ? null :
     i<12 || (i===12 && t<1890) ? "stranger" : i===14 && t>=280 ? "bar" : "jack";
   return {pub,guest,pose,ordinary,sample,
-    barrel:i>=2 || (i===1 && t>=890),
+    barrel:i>=2 || (i===1 && t>=1830),
     flame:!still && t%490>=220 ? "hearth_b" : "hearth_a",
     steady:i===8 && guest[0]==="offer_grip",
     opening:i===14 ? aperture(t,still) : null,

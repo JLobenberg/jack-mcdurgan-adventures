@@ -36,8 +36,8 @@ export function migrateC01(story) {
 
 // Milliseconds on the current spoken beat. Early confirmation is latched
 // until an action completes. No page turn restarts an animation.
-const holds = [1200,1840,740,550,1950,450,1900,1600,450,1050,450,0,3390,500,3450];
-const cues = {1:[890,"thud"], 4:[1580,"clink"], 12:[1890,"clink"], 14:[3100,"thud"]};
+const holds = [1200,2780,740,550,1950,450,1900,1600,450,1050,450,0,3390,500,3450];
+const cues = {1:[1830,"thud"], 4:[1580,"clink"], 12:[1890,"clink"], 14:[3100,"thud"]};
 export function createC01({view, sound, onEnd}) {
   let beat = null, ms = 0, confirmed = false, restoring = false;
   const paint = () => view.paint(beat, ms);

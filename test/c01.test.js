@@ -374,3 +374,16 @@ test("First victory stays silent for other finishes, other routes and older or a
     assert.deepEqual(game.checkpoints,[]);
   }
 });
+
+test("Test 5 holds the publican clear of Jack and the mug until the reply",()=>{
+  for (const still of [false,true]) {
+    const end=shot(0,1200,still).pub;
+    // Carry art extends 55 px left of its anchor. Jack ends at x217.
+    assert.ok(end[1][0]-55 > marks.tankard[0]+16);
+    if(!still) assert.deepEqual(shot(1,0).pub,end);
+    assert.deepEqual(shot(1,1500,still).pub[1],marks.lower);
+    assert.deepEqual(shot(1,2780,still).pub[1],marks.stand);
+    assert.equal(shot(1,1829,still).barrel,false);
+    assert.equal(shot(1,1830,still).barrel,true);
+  }
+});
