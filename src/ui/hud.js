@@ -89,10 +89,11 @@ export function createHud(stage) {
       const key = JSON.stringify([loadout, res, drinks]);
       if (key === lastMug) return;
       lastMug = key;
+      blast.style.display=loadout.showBlast===false?"none":"";
       const pips = Array.from({ length: loadout.capacity }, (_, i) => `<i class="${i < loadout.fill ? "on" : ""}"></i>`).join("");
       const list = drinks.filter((d) => d.unlocked).map((d) => `<span class="${d.selected ? "sel" : ""}">${d.key} ${d.name}</span>`).join(" ");
       supplies.innerHTML = `<div class="pips">${pips}</div><div class="line">${loadout.name}${loadout.fill === 0 ? " (dry!)" : ""}</div>`
-        + `<div class="line">${list}</div><div class="line">${res.supplyLabel ? res.supplyLabel + " · " : ""}Hops ${res.hops} \u00b7 Water ${res.water}</div>`;
+        + `<div class="line">${list}</div><div class="line" ${loadout.showPack===false?"hidden":""}>${res.supplyLabel ? res.supplyLabel + " · " : ""}Hops ${res.hops} \u00b7 Water ${res.water}</div>`;
     },
     // [{ key, name, frac (0 = ready .. 1 = just used), note? }] - a tiny cooldown readout for the dodge and the area attack.
     renderAbilities(list) {

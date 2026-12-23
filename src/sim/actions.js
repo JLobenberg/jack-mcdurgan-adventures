@@ -53,13 +53,14 @@ export function stepActions(state, intent) {
     p.dodge = { t: 0, dx: facing.x, dy: facing.y };
     p.blocking = false;
     p.guardT = 0;
+    if (state.lessonTarget) p.dodgeOrigin={x:p.x,y:p.y};
     p.dodgeI = DODGE.iframes;
     p.cooldowns.dodge = DODGE.cooldown;
     state.events.push({ type: "dodge" });
     return;
   }
   // Charge practice foam on contact only. A miss or a dry save can't strand Jack.
-  const practicing = kind === "splash" && state.enemies.some(e => e.drill && e.hp > 0);
+  const practicing = kind === "splash" && (state.practiceFoam || state.enemies.some(e => e.drill && e.hp > 0));
   if (!practicing && kind === "splash" && p.loadout.fill < ATTACKS.splash.cost) {
     state.events.push({ type: "dry", what: "splash" });
     return;

@@ -513,3 +513,104 @@ test("Jack waits for a clear bar, slides the pint by its handle, then drops into
     assert.equal(shot(14,2410,still).shaft!==null,!still);
   }
 });
+
+import { createFirstFight } from "../src/story/firstFight.js";
+function trainingGame(flags={},current=true){
+  const state=createState({id:"wild_halls",test5:true,playerStart:{x:5,y:5},
+    bounds:{minX:0,minY:0,maxX:15,maxY:15},props:[],
+    enemies:[{id:"wl_first",kind:"shambler",x:5,y:6.1,hp:2}]},{});
+  state.lessonTarget="wl_first";
+  const story=createStory({co_wake:true,...flags});
+  return {state,story,guide:createFirstFight(state,story,current)};
+}
+
+test("Only fresh campaigns restrict moves and tools, preserving walking, aiming direction and the menu",()=>{
+  for(const {guide} of [trainingGame({wl_seen_hub:true}),trainingGame({t5_lessons:true},false)]){
+    for(const a of ["attack","ranged","splash","block","dodge","Backpack","Brew","Journal"])assert.ok(guide.allowed(a));
+  }
+  const {guide,story,state}=trainingGame({t5_lessons:true});
+  for(const a of ["attack","ranged","splash","block","dodge"]){
+    const intent=guide.prepare({moveY:-1,block:true,press:{action:a}});
+    assert.equal(intent.moveY,-1);
+    assert.equal(intent.press,null);
+    assert.equal(intent.block,false);
+  }
+  assert.ok(state.enemies[0].disabled && guide.allowed("Menu"));
+  for(const a of ["Backpack","Brew","Journal"])assert.ok(!guide.allowed(a));
+  story.apply({wl_cask1:true});
+  guide.prepare({});
+  assert.ok(!state.enemies[0].disabled && !guide.allowed("attack"));
+  assert.equal(guide.hint(true,1).title,"Backpack");
+  assert.ok(guide.allowed("Backpack"));
+  story.apply({t5_notes_known:true});
+  assert.ok(guide.allowed("Journal") && !guide.allowed("Brew"));
+});
+test("The new speech waits for actual closing movement, not the pry flag or line of sight alone",()=>{
+  const {state,story,c}=approachFirst({t5_lessons:true,wild_broken:true});
+  const e=state.enemies[0];
+  c.update(.1,false);assert.ok(!c.active);
+  Object.assign(e,{engaged:true,mode:"chase",prevX:e.x,prevY:e.y});
+  c.update(.1,false);assert.ok(!c.active);
+  e.y+=.03;
+  c.update(.1,false);assert.equal(c.scene,"c01_tankard");
+  assert.ok(!story.get("t5_c01_first_pending"));
+});
+test("Progress requires each real contact in order, survives reload, and releases only the practice zombie",()=>{
+  const flags={t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true};
+  const {state,story,guide}=trainingGame(flags);
+  const e=state.enemies[0],id=e.id;
+  const moves=["attack","ranged","splash","dodge","block"];
+  for(const [n,ev] of [{type:"hit",splash:false},{type:"hit",ranged:true},{type:"hit",splash:true},
+    {type:"evade"},{type:"block",broke:false}].entries()){
+    guide.prepare({});
+    assert.equal(e.lessonFloor,1);
+    assert.deepEqual(moves.filter(guide.allowed),moves.slice(0,n+1));
+    guide.events([{...ev,id:"other"},{type:"block",broke:true,id},{type:"swing",id}]);
+    assert.equal(Number(story.get("t5_moves")),n);
+    guide.events([{...ev,id}]);
+    assert.equal(story.get("t5_moves"),n+1);
+    const restored=trainingGame(story.snapshot());
+    assert.deepEqual(moves.filter(restored.guide.allowed),moves.slice(0,n+2));
+  }
+  assert.equal(e.lessonFloor,undefined);
+  story.apply({t5_c01_first_resolved:true,t5_pack_tip:true});
+  assert.equal(guide.hint(false).title,"Brew");
+  assert.ok(guide.allowed("Brew"));
+});
+test("Repeated live swings cannot end practice and a dry Foam miss can be retried",()=>{
+  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true});
+  const e=state.enemies[0],p=state.player;
+  for(let i=0;i<140;i++){
+    e.x=p.x;e.y=p.y+1.1;
+    step(state,guide.prepare({moveX:0,moveY:0,press:i%36===0?{action:"attack"}:null}),1/60);
+    guide.events(state.events.splice(0));
+  }
+  assert.equal(e.hp,1);assert.equal(story.get("t5_moves"),1);
+  story.apply({t5_moves:2});p.loadout.fill=0;
+  e.y=12;
+  step(state,guide.prepare({press:{action:"splash"}}),1/60);
+  assert.equal(p.attack.kind,"splash");
+  assert.equal(story.get("t5_moves"),2);
+});
+test("The first zombie can actually be guarded, followed by a lethal Smack",()=>{
+  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_moves:4});
+  const e=state.enemies[0];
+  for(let i=0;i<65;i++){
+    step(state,guide.prepare({moveX:0,moveY:0,block:true}),1/60);
+    guide.events(state.events.splice(0));
+  }
+  assert.equal(story.get("t5_moves"),5);
+  assert.equal(e.lessonFloor,undefined);
+  assert.equal(state.player.hp,5);
+  for(let i=0;i<30;i++)step(state,guide.prepare({moveX:0,moveY:0,attack:i===0}),1/60);
+  assert.equal(e.hp,0);
+});
+
+test("A new run cannot lose the pending encounter by saving past the first scouting marker",()=>{
+  const {story}=trainingGame({t5_lessons:true,wl_seen_hub:true,t5_c01_first_pending:true});
+  restoreOpening(story);
+  assert.ok(story.get("t5_c01_first_pending"));
+  story.apply({t5_c01_first_resolved:true});
+  restoreOpening(story);
+  assert.ok(!story.get("t5_c01_first_pending"));
+});

@@ -3,7 +3,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
 export const lessonIcon = (id) => (id ? iconHtml(iconCell(ICON_FOR, id)) : "");
 
-export function createTutorialView(root, { upperHud, skip, openPack, openJournal, openMenu, brew, drink }) {
+export function createTutorialView(root, { allowed = () => true, upperHud, skip, openPack, openJournal, openMenu, brew, drink }) {
   const card = document.createElement("aside"),
     shortcuts = document.createElement("nav");
   card.id = "lesson";
@@ -18,11 +18,12 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
   ];
   let shortcutMode;
   function showShortcuts(pad, canSwitch) {
-    const mode = pad + ":" + canSwitch;
+    const mode = pad + ":" + canSwitch + actions.map(a=>+allowed(a[2])).join("");
     if (mode === shortcutMode) return;
     shortcutMode = mode;
     shortcuts.replaceChildren();
     actions.forEach(([key, buttonName, label, action]) => {
+      if (!allowed(label)) return;
       if (label === "Drink" && !canSwitch) return;
       const button = document.createElement("button");
       button.innerHTML = `<b>${pad ? buttonName : key}</b> ${label}`;
@@ -104,7 +105,7 @@ export function createTutorialView(root, { upperHud, skip, openPack, openJournal
       const counter = lesson.brief ? "" : " · " + lesson.position + "/" + lesson.total;
       card.innerHTML = `<strong>${lesson.title}${counter}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
-        ${button} <button data-skip>${key}Skip</button>`;
+        ${button} ${lesson.required ? "" : `<button data-skip>${key}Skip</button>`}`;
       if (device === "pad" && button) highlight();
     }
   };

@@ -64,6 +64,12 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   function firstThreat(){
     if(!halls || !g("t5_c01_first_pending") || !g("co_wake"))return;
     const e=state.enemies.find(enemy=>enemy.id==="wl_first");
+    if(g("t5_lessons") && e?.hp>0){
+      if(!e.disabled && e.engaged && e.mode==="chase" &&
+        (e.x-e.prevX)*(state.player.x-e.prevX)+(e.y-e.prevY)*(state.player.y-e.prevY)>0)
+        return "c01_tankard";
+      return;
+    }
     if(!e || e.hp<=0 || e.hp<e.maxHp || e.provoked || e.engaged || g("wl_seen_hub") || g("wild_crossed")){
       story.apply({t5_c01_first_pending:false});
       return;
@@ -124,7 +130,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const old=key;
     const before=registration&&story.toJSON();
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
-      ...(halls && draft(old) && old!==next ? {t5_c01_first_pending:true} : {}),
+      ...(halls && draft(old) && old!==next ? {t5_c01_first_pending:true,t5_lessons:true} : {}),
       ...(next==="c01_tankard" ? {t5_c01_first_pending:false,t5_c01_first_spoken:true} : {}),
       ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
@@ -174,10 +180,10 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     // The killing Smack takes priority even during a shorter reaction.
     firstVictory(events){
       if(!halls || !g("t5_c01_first_spoken") || !g("co_wake") || g("t5_c01_first_resolved") ||
-          g("wl_seen_hub") || g("wild_crossed"))return;
+          (!g("t5_lessons") && (g("wl_seen_hub") || g("wild_crossed"))))return;
       const hit=events.find(e=>e.type==="hit" && e.kill && !e.dummy && e.id==="wl_first");
       if(hit) story.apply({t5_c01_first_resolved:true});
-      if(hit?.splash===false && !hit.ranged && !state.player.defeated)
+      if(hit && (g("t5_lessons") || (hit.splash===false && !hit.ranged)) && !state.player.defeated)
         notify("Jack · OHOHOHO! It's good for more than a pint, so it is!",3400);
       else if (!lessonRemark(events) && !hit) return;
       persist();

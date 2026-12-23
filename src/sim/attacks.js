@@ -138,7 +138,7 @@ export function tickAttack(player, targets, walls = []) {
         }
         a.hit.push(tg.id);
         const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
-        if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(0, tg.hp - dmg);
+        if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - dmg);
         else if (tg.drill === "splash" && a.kind === "splash") tg.hp = 0;
         tg.hitTick = a.tickNow;
         hits.push(tg);

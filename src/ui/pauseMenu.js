@@ -31,16 +31,16 @@ export function defeatPresentation(line) {
 const onOff = (v) => (v ? "On" : "Off");
 
 // `getOptions()` -> { music, fullscreen, display } supplies the live settings for the Music / Fullscreen / Screen lines.
-export function createPauseMenu({ smash = false, sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
+export function createPauseMenu({ allowed = () => true, smash = false, sessionOnly = false, panel = null, party = null, retry = false, getOptions = () => ({ music: true, fullscreen: false, display: "auto" }) } = {}) {
   let screen = "main", returnScreen = "main";
   let selected = 0;
   let notice = "", epitaph="", retreatLabel="";
   let summary = [], summaryTitle = "Pilot Complete";
   const items = (o = getOptions()) => ({
-    main: [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:typeof retry==="string"?retry:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), ...(o.hitboxes !== undefined ? [{id:"hitboxes",label:`Hitboxes: ${onOff(o.hitboxes)}`}] : []), { id: "inventory", label: "Inventory" }, ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
+    main: [{ id: "resume", label: "Resume" }, ...(retry ? [{id:"retry",label:typeof retry==="string"?retry:"Retry Bout"}] : []), ...(panel ? [{id:"panel",label:"Developer panel"}] : []), ...(o.hitboxes !== undefined ? [{id:"hitboxes",label:`Hitboxes: ${onOff(o.hitboxes)}`}] : []), ...(allowed("Backpack") ? [{ id: "inventory", label: "Inventory" }] : []), ...(sessionOnly ? [] : [{ id: "save", label: "Save Game" }]),
         ...(party ? [{ id: "party", label: "Party" }] : []),
         { id: "settings", label: "Settings" },
-        { id: "controls", label: "Controls" }, { id: "tutorials", label: "Tutorials" }, { id: "exit", label: "Exit to Main Menu" }],
+        { id: "controls", label: "Controls" }, ...(allowed("Journal") ? [{ id: "tutorials", label: "Tutorials" }] : []), { id: "exit", label: "Exit to Main Menu" }],
     settings: [
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },

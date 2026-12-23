@@ -56,7 +56,7 @@ export function stepProjectiles(state, dt) {
     if (tg) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
       if (!tg.drill && !tg.practiceTarget) {
-        tg.hp = Math.max(0, tg.hp - pr.damage);
+        tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - pr.damage);
         if (tg.kind && tg.hp > 0 && !tg.disabled) tg.provoked = true;
       }
       tg.hitTick = state.tick;

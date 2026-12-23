@@ -411,6 +411,15 @@ export function stepEnemies(state, dt) {
             e.t = a.windup + a.active - 1; // the mug catches and stops the charge
           }
           e.hitPlayer = true;
+        } else if (e.lessonFloor && p.dodgeI>0 && !p.invuln && p.dodgeOrigin) {
+          // A dash can completely clear the incoming strike. Count it only
+          // when standing still at launch would have taken this active hit.
+          const {x,y}=p.dodgeOrigin;
+          if((x-e.x)*e.facing.x+(y-e.y)*e.facing.y>0 && inLane(e.facing,x-e.x,y-e.y,box.r) &&
+             Math.hypot(x-box.x,y-box.y)<=box.r+p.radius){
+            state.events.push({type:"evade",id:e.id});
+            e.hitPlayer=true;
+          }
         }
       }
       e.t += 1;

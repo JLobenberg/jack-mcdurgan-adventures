@@ -63,6 +63,9 @@
       touch-action:none; border:1px solid #e4c276; border-radius:50%; background:#112822db; color:#ffe4a0;
       font-size:22px; display:grid; place-items:center; }
     @media (pointer:fine) { #shoot-controls:not([hidden]), #shoot-move:not([hidden]) { display:none; } }
+    /* Leave the newly revealed move list and shortcut rows clear on touch screens. */
+    #stage.first-lessons #shoot-controls:not([hidden]) { bottom: 28%; }
+    #stage.first-lessons #shoot-move:not([hidden]) { bottom: 22%; }
     #shoot-controls button { touch-action:none; min-width:38px; min-height:40px; border-radius:6px;
       border:1px solid #e4c276; color:#ffe4a0; background:#112822; cursor:pointer; }
     #combat-collision-legend { position:absolute; top:max(44px,7%); right:2%; z-index:3; pointer-events:none;
@@ -540,6 +543,12 @@
         "./src/story/ledgerCompass.js": "./src/story/ledgerCompass.js?v=pub-counter-1",
         "./src/story/questWaypoint.js": "./src/story/questWaypoint.js?v=pub-counter-1",
         "./src/data/test5/route.js": "./src/data/test5/route.js?v=pub-counter-1",
+        "./src/story/firstFight.js": "./src/story/firstFight.js?v=pub-counter-1",
+        "./src/ui/hud.js": "./src/ui/hud.js?v=pub-counter-1",
+        "./src/ui/tutorialView.js": "./src/ui/tutorialView.js?v=pub-counter-1",
+        "./src/sim/attacks.js": "./src/sim/attacks.js?v=pub-counter-1",
+        "./src/sim/actions.js": "./src/sim/actions.js?v=pub-counter-1",
+        "./src/sim/projectiles.js": "./src/sim/projectiles.js?v=pub-counter-1",
         "./src/story/tutorials.js": "./src/story/tutorials.js?v=pub-counter-1",
         "./src/story/questSelection.js": "./src/story/questSelection.js?v=pub-counter-1",
         "./src/sim/market.js": "./src/sim/market.js?v=pub-counter-1",

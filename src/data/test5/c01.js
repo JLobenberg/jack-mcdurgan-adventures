@@ -20,7 +20,7 @@ export function restoreOpening(story) {
     if (!g("co_wake")) changes.co_wake = true;
     if (g("t5_scene_wild_wake")) changes.t5_scene_wild_wake = false;
   }
-  if (advanced || g("t5_c01_first_resolved")) {
+  if ((advanced && !g("t5_lessons")) || g("t5_c01_first_resolved")) {
     if (g("t5_c01_first_pending")) changes.t5_c01_first_pending = false;
     if (g("t5_scene_c01_tankard")) changes.t5_scene_c01_tankard = false;
   }

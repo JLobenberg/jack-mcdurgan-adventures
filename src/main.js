@@ -1,3 +1,4 @@
+import { createFirstFight } from "./story/firstFight.js";
 import { smashHint } from "./data/smashLessons.js";
 import { tutorialPreference, landingGuide, nextSmashTip, tipFlag, lessonKey } from "./story/smashTips.js";
 import { createSmashRoute } from "./story/smashCompass.js";
@@ -423,6 +424,9 @@ const objective = (routed || pilot) && storyGoal ? mode => questSelection(guided
 if (storyRun && started) recordVisit(story, room.id);
 // Test 4 shares the expanded world. Only named Adventure slots opt into this UI.
 const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
+const firstFight=createFirstFight(state,story,fifth && !chapterRun,loaded?.enemies?.wl_first);
+const allowed=firstFight.allowed;
+if (fifth && !chapterRun && room.id==="wild_halls" && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
 const journalScope = !updatedGameplay ? null : adventure ? saves.scope :
@@ -439,17 +443,17 @@ function saveNotes() {
 let reading = null;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
   storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context});
-let practice = null, skipHeld = null;
+let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
-  if (!fieldGuide.skip()) return false;
+  if (requiredLesson || !fieldGuide.skip()) return false;
   practice = null;
   skipHeld = null;
   return true;
 }
 const upperHud = document.getElementById("upper-hud");
 const lessons = createTutorialView(stageEl, {
-  upperHud,
-  skip: skipLesson, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => journal.toggle()
+  upperHud, allowed,
+  skip: skipLesson, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => allowed("Journal") && journal.toggle()
 });
 const guide = originalStory && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -490,7 +494,12 @@ function updateJournalProgress() {
     journalTracked = tracking;
     lastBoutClear = boutClear;
   }
-  if (!hidden) {
+  if (!hidden && allowed("Journal")) {
+    if(firstFight.enabled() && !story.get("t5_journal_tip")){
+      story.apply({t5_journal_tip:true});
+      testJournalIntro=true;
+      pendingJournal=false;
+    }
     const shortcut = padMode ? "View" : "Tab";
     if (storyRun && !endpointShown && story.get("dock_trail")) {
       endpointShown = true;
@@ -498,6 +507,7 @@ function updateJournalProgress() {
       hud.journalNotice("End of this preview · You can still explore", 4100);
     } else if (notes && story.get("t5_notes_pending")) {
       pendingJournal = false;
+      if(firstFight.enabled())testJournalIntro=false;
       story.apply({t5_notes_pending:false});
       saveNotes();
       hud.journalNotice("Journal updated! New Field Notes available. Reread clues about puzzles and the valley here.", 5600);
@@ -515,7 +525,7 @@ function updateJournalProgress() {
       }else hud.journalNotice("Journal for the next step · " + shortcut,2600);
     }
   }
-  hud.showJournalNotice(!hidden);
+  hud.showJournalNotice(!hidden && allowed("Journal"));
 }
 
 function updateAdventure(dt) {
@@ -734,6 +744,7 @@ function chooseDrink(n) {
   flash(`Drink: ${d.name} - ${d.note}`);
 }
 function brew() {
+  if (!allowed("Brew")) return;
   const r = resources();
   if (loadout.fill >= capacity(loadout)) flash("The mug is already full");
   else if (r.hops < 1 || r.water < 1) flash("Brewing needs Hops and Water (1 each)");
@@ -809,6 +820,7 @@ function syncMug() {
     if (changed) flash(`New mug: ${mugDef(loadout.mug).name}`);
   }
   syncInventory();
+  firstFight.events(events);
   if (fifth && events.length) company.firstVictory(events);
 }
 // Things the story hands over (a conversation's effects, the Combat Test's starter kit, an old save's counters) reach the backpack here:
@@ -1047,7 +1059,7 @@ const partyRoster = () => [
   `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -1121,6 +1133,7 @@ function invSound(r) {
   if (r?.changed) saveNow();
 }
 function packHelp(kind) {
+  if (!allowed("Journal")) return;
   journal.help(kind === "craft" ? ["craft"] : ["health", "pack"]);
 }
 function changeVessel() {
@@ -1144,6 +1157,7 @@ const invView = createInventoryView(stageEl, {
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
 });
 function openInventory() {
+  if (!allowed("Backpack")) return;
   clearActions();
   if (!started || pauseOpen || leaving || company?.revealing || dialogue.isOpen || state.player.defeated || invOpen) return;
   if (journal.open) journal.toggle();
@@ -1288,7 +1302,7 @@ const shootMove = document.getElementById("shoot-move");
 const touchMove = {moveX:0,moveY:0};
 let touchStick = null;
 const shootFacing = () => state.player.facing;
-const canShoot = () => !pausedForUI() && !state.player.defeated;
+const canShoot = () => allowed("ranged") && !pausedForUI() && !state.player.defeated;
 function aimList(facing = shootFacing()) {
   const d = ATTACKS.spill.projectile;
   return aimCandidates(state.player, facing, state.enemies, activeColliders(state),
@@ -1401,6 +1415,7 @@ function clearActions() {
 const keyboard = createKeyboard(window, (action, direction) => {
   if (pausedForUI() || state.player.defeated) return;
   if (action === "dodge" && !dialogueInput.allowWorldPress(true)) return;
+  if (!allowed(action)) return;
   if (action === "ranged") {
     shoot.begin("keys",performance.now());
     return;
@@ -1480,7 +1495,7 @@ window.addEventListener("keydown", (e) => {
   // E / Enter talk; Space only advances a conversation that is already open (in play it is the dodge, see keyboard.js)
   if (e.code === "Enter" || e.code === "KeyE" || (e.code === "Space" && dialogue.isOpen)) { e.preventDefault(); interact(undefined, e.code === "Space"); }
   if (e.code === "KeyT") checkTankard();
-  if (e.code === "Tab") { e.preventDefault(); if (!dialogue.isOpen && !company?.active) journal.toggle(); }
+  if (e.code === "Tab") { e.preventDefault(); if (!dialogue.isOpen && !company?.active && allowed("Journal")) journal.toggle(); }
   if (e.code === "KeyR" && !dialogue.isOpen && !state.player.defeated) brew();
   if (e.code === "KeyQ" && !dialogue.isOpen && !state.player.defeated) cycleDrink(1);
   const slot = /^Digit([1-4])$/.exec(e.code);
@@ -1570,7 +1585,7 @@ function padPress(b) {
     return;
   }
   if (b === "start") { openPause(); return; }
-  if (b === "back") { if (!dialogue.isOpen && !company?.active) journal.toggle(); return; }
+  if (b === "back") { if (!dialogue.isOpen && !company?.active && allowed("Journal")) journal.toggle(); return; }
   if (b === "check") { checkTankard(); return; }
   if (dialogue.choosing) {
     if (b === "b" && dialogue.isReturnToSenderSendChoice?.()) {
@@ -1753,7 +1768,7 @@ function frame(now) {
       applySmashFittings();
     }
     if(smash && !story.get("smash_here"))trackChamber(state,story);
-    step(state, actions.consume(held), dt);
+    step(state, firstFight.prepare(actions.consume(held)), dt);
     if(smash)trackChamber(state,story);
   });
 
@@ -1779,7 +1794,7 @@ function frame(now) {
   {
     const aiming = !paused && canShoot() && shoot.isAiming(now);
     setHidden(shootControls, paused || !canShoot());
-    setHidden(shootMove, shootControls.hidden);
+    setHidden(shootMove, paused || state.player.defeated);
     setHidden(chapter, !aiming);
     if (aiming) {
       const touch = !padMode && matchMedia("(pointer:coarse)").matches;
@@ -1797,10 +1812,11 @@ function frame(now) {
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const canSwitch = DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id));
-    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds,
+    const lesson = (!blocked && !invOpen && !state.player.defeated && firstFight.hint(padMode,frameSeconds)) || fieldGuide.tick({ blocked, elapsed:frameSeconds,
       deferThreat:fifth && story.get("t5_c01_first_pending"),
       afterTankard:fifth && story.get("t5_c01_first_spoken"), hasAimTarget, pack: invOpen && !market, picked, device,
       modes: loadout.drink !== "lager", canSwitch, aiming: shoot.active, busy: hud.speaking || hud.showingNotice });
+    requiredLesson = !!lesson?.required;
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
     const step = invOpen && padMode && lesson?.target === "item" ? lesson.id + ":" + lesson.position : "";
@@ -1885,8 +1901,8 @@ function frame(now) {
     { key: padMode ? "RT" : "C", name: fighter?.skill || "Foam", frac: snap.player.cooldowns.splash, note: loadout.fill < ATTACKS.splash.cost ? "refill" : "" },
     { key: padMode ? (lessons.visible && !lessons.field && !practice ? "–" : "B") : "Space", name: "Dodge", frac: snap.player.cooldowns.dodge },
     { key: padMode ? "LB" : "Shift", name: "Block", frac: 1 - snap.player.guard.value / snap.player.guard.max, note: snap.player.guard.broken > 0 ? "BROKEN" : "" }
-  ]);
-  hud.renderLoadout({ name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
+  ].filter((_,i)=>firstFight.visible(i)));
+  hud.renderLoadout({ showBlast:allowed("ranged"),showPack:allowed("Backpack"),name: mugDef(loadout.mug).name, fill: loadout.fill, capacity: capacity(loadout) }, resources(),
     DRINKS.map((d, i) => ({ key: padMode ? "" : i + 1, name: d.name, unlocked: drinkUnlocked(d.id), selected: loadout.drink === d.id })));
   renderer.draw(snap, alpha, menuOpen() || (paused && !company?.active) ? 0 : frameSeconds);
   if (!aimMark.hidden) {
