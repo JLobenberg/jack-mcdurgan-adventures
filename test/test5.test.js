@@ -1108,7 +1108,7 @@ test("cottage checkpoints map old rows once and never replay a saved blast",()=>
     assert.deepEqual(cues.splice(0),[["pies",beat===7?4:0]]);
   }
 });
-import {tableau} from "../src/render/table.js";
+import {tableau} from "../src/render/table.js?isolated-cache";
 
 test("table inserts load lazily, use authored labels and reuse a held frame",()=>{
   const labels=[],images=[];
