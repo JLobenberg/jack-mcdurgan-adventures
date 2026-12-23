@@ -803,3 +803,20 @@ test("Adventure keeps pending inventory exercises and the scripted chicken drill
   drill.guide.event({ type:"hit", id:"poultry" });
   assert.equal(drill.tick().move, "ranged");
 });
+
+test("Test 5 shows First defence on the first safe frame after Jack chooses his tankard",()=>{
+  const flags={co_wake:true,wild_moved:true,lesson_wl_arrival:-1,lesson_t5_inspect:-1};
+  const {state,tick,p,story}=adventureGuide(flags,{...room,id:"wild_halls",test5:true,plan:{wild:true}});
+  state.enemies=[buildEnemy({id:"wl_first",kind:"shambler",x:p.x,y:p.y-9.5})];
+  assert.equal(tick({deferThreat:true}),null);
+  assert.equal(tick({afterTankard:true,blocked:true}),null);
+  assert.equal(story.get("lesson_t5_threat"),false);
+  const first=tick({afterTankard:true,elapsed:1/60});
+  assert.equal(first.id,"t5_threat");
+  assert.match(first.text,/Tankard.*Z.*Dodge/);
+  assert.equal(story.get("lesson_t5_threat"),-1);
+  state.enemies[0].mode="chase";
+  assert.equal(tick({afterTankard:true}),null);
+  state.enemies[0].mode="idle";
+  assert.equal(tick({afterTankard:true}),null);
+});

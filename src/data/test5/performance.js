@@ -20,16 +20,36 @@ function pose(key,i){
 
 // One node at a time through the normal page layout and choice UI. Story
 // mutations and the next unfinished node share one serialized snapshot.
-export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,deferOpening=false}){
+export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,pilot=false,deferOpening=false}){
   const g=story.get, room=state.room;
   const c01=openingView && createC01({
     view:openingView, sound:id=>id==="thud" ? openingThud() : stage.sound(id),
     onEnd:()=>music?.playlist(room.musicPlaylist)
   });
   const draft=id=>c01 && id==="wild_pint";
+  const halls=pilot && room.test5 && room.id==="wild_halls";
   function script(id){
+    if(halls && id==="c01_tankard")return {rows:[
+      ["Jack","Ah, shite. Not a sword to me name. Well, me trusty tankard will have to do!"]
+    ]};
     const entry=sceneBook(story)[id];
+    if(halls && id==="wild_wake" && g("t5_c01_first_pending"))return {...entry,rows:[
+      ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1]
+    ]};
     return draft(id) ? {...entry,rows:openingLines} : entry;
+  }
+  // Only a newly finished pilot pub arms this encounter. Earlier saves
+  // already in the halls must never acquire a new interruption on return.
+  function firstThreat(){
+    if(!halls || !g("t5_c01_first_pending") || !g("co_wake"))return;
+    const e=state.enemies.find(enemy=>enemy.id==="wl_first");
+    if(!e || e.hp<=0 || e.hp<e.maxHp || e.provoked || e.engaged || g("wl_seen_hub") || g("wild_crossed")){
+      story.apply({t5_c01_first_pending:false});
+      return;
+    }
+    // Inside the tutorial approach, just outside the nine-unit notice range.
+    if(!e.disabled && e.mode==="idle" && Math.hypot(e.x-state.player.x,e.y-state.player.y)<9.25 && safe(state))
+      return "c01_tankard";
   }
   const pending=Object.keys(story.snapshot()).find(k=>k.startsWith("t5_scene_")&&g(k));
   let key=null,index=0,scene,row,age=0,confirmed=false;
@@ -83,6 +103,8 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     const old=key;
     const before=registration&&story.toJSON();
     story.apply({...(old?{[sceneFlag(old)]:false}:{}),...set,
+      ...(halls && draft(old) && old!==next ? {t5_c01_first_pending:true} : {}),
+      ...(next==="c01_tankard" ? {t5_c01_first_pending:false,t5_c01_first_spoken:true} : {}),
       ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
@@ -165,7 +187,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
         return;
       }
       if(!key&&!dialogue.isOpen){
-        const auto=nextScene(state,story);
+        const auto=firstThreat()??nextScene(state,story);
         if(auto)move(auto);
       }
       if(!key){stage.pose(null,0,0);draw(null);return;}

@@ -214,16 +214,16 @@ test("C01 backs away before the reach, clips the dressed actor and cuts to silho
   }
 });
 
-function run(draft,initial={},paginate=null){
+function run(draft,initial={},paginate=null,pilot=draft){
   const story=createStory(initial),conversations={},dialogue=createDialogue({story,conversations,paginate});
   const state={room:{id:"wild_halls",test5:true,interactables:[]},player:{},enemies:[],hazards:[],projectiles:[]};
   const old=[],events=[],shots=[],checkpoints=[];
-  const c=createPerformance({state,story,conversations,dialogue,
+  const c=createPerformance({state,story,conversations,dialogue,pilot,
     stage:{pose:k=>old.push(k),end:k=>old.push(k),cue:k=>old.push(k),sound:k=>events.push(k)},
     music:{playlist:()=>events.push("playlist")},openingThud:()=>events.push("thud"),
     openingView:draft?{paint:(i,t)=>shots.push([i,t]),close:()=>events.push("close")}:null,
     commit:()=>{checkpoints.push(story.snapshot());return true;},draw:b=>{if(b)old.push(b.key);}});
-  return {c,dialogue,story,old,events,shots,checkpoints};
+  return {c,dialogue,story,state,old,events,shots,checkpoints};
 }
 
 for(const draft of [false,true])test((draft?"Test 5":"Adventure")+" • full pub, fast advance, held final line and wake",()=>{
@@ -259,6 +259,13 @@ for(const draft of [false,true])test((draft?"Test 5":"Adventure")+" • full pub
   assert.ok(story.get("co_pint")&&story.get("wild_pint")&&!story.get("t5_scene_wild_pint"));
   c.update(.1,false);
   assert.equal(c.scene,"wild_wake");
+  assert.equal(story.get("t5_c01_first_pending"),draft);
+  c.advance();
+  assert.equal(dialogue.view().text,draft?"Well. This isn't the pub. Where in God's name am I?":lines.wild_wake[0][1]);
+  c.advance();c.advance();
+  assert.equal(dialogue.view().text,lines.wild_wake[1][1]);
+  c.advance();
+  assert.ok(story.get("co_wake"));
 });
 
 test("C01 split pages preserve script position and cannot start a fall from page one",()=>{
@@ -272,4 +279,52 @@ test("C01 split pages preserve script position and cannot start a fall from page
   b.dialogue.update(2);b.c.advance();b.c.update(4,false);
   assert.ok(b.story.get("co_pint"));
   assert.deepEqual(b.events,["thud","close","playlist"]);
+});
+
+function approachFirst(flags={},pilot=true,enemy={}){
+  const game=run(false,{co_pint:true,co_wake:true,t5_c01_first_pending:true,...flags},null,pilot);
+  Object.assign(game.state.player,{x:52,y:76,hp:5,facing:{x:0,y:-1}});
+  game.state.enemies.push({id:"wl_first",x:50,y:67,hp:2,maxHp:2,mode:"idle",...enemy});
+  return game;
+}
+
+test("Test 5 stages the tankard choice once before the first attack, including across checkpoints",()=>{
+  const {c,state,story,dialogue,checkpoints}=approachFirst();
+  state.player.y=80;
+  c.update(.1,false);
+  assert.ok(!c.active);
+  state.player.y=76;
+  c.update(.1,true);
+  assert.ok(!c.active);
+  state.player.attack={};
+  c.update(.1,false);
+  assert.ok(!c.active);
+  state.player.attack=null;
+  const before=structuredClone(state);
+  c.update(.1,false);
+  assert.equal(c.scene,"c01_tankard");
+  assert.ok(!story.get("t5_c01_first_pending"));
+  c.advance();
+  assert.equal(dialogue.view().speaker,"Jack");
+  assert.equal(dialogue.view().text,"Ah, shite. Not a sword to me name. Well, me trusty tankard will have to do!");
+  const resumed=approachFirst(checkpoints.at(-1));
+  assert.equal(resumed.c.scene,"c01_tankard");
+  resumed.c.advance();resumed.c.advance();
+  assert.ok(!resumed.c.active);
+  c.advance();c.update(.1,false);
+  assert.ok(!c.active);
+  assert.deepEqual(state.player,before.player);
+  assert.deepEqual(state.enemies,before.enemies);
+  const later=approachFirst(checkpoints.at(-1));
+  later.c.update(.1,false);
+  assert.ok(!later.c.active);
+});
+
+test("No tankard speech on Adventure, legacy saves, substitute enemies, cleared or engaged encounters",()=>{
+  for(const game of [approachFirst({},false),approachFirst({t5_c01_first_pending:false,t5_c01_version:2}),
+    approachFirst({wild_crossed:true}),approachFirst({wl_seen_hub:true,wild_inscription:true}),
+    ...[{id:"later"},{hp:0},{hp:1},{disabled:true},{engaged:true},{provoked:true}].map(e=>approachFirst({},true,e))]){
+    game.c.update(.1,false);
+    assert.ok(!game.c.active);
+  }
 });

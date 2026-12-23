@@ -551,6 +551,7 @@ const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pan
 const c01Pending = fifth && rivals.needsC01(params.get("campaign"),room,story);
 const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
+  pilot:testFiveShortcut,
   deferOpening:c01Pending && !started,
   openingThud:()=>machinerySfx?.play("clunk"),
   openingView: started && c01Pending ? await (await import("./render/c01.js")).loadC01(stageEl) : null,
@@ -1754,7 +1755,9 @@ function frame(now) {
     const bag = state.player.inventory.backpack;
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const canSwitch = DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id));
-    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds, hasAimTarget, pack: invOpen && !market, picked, device,
+    const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds,
+      deferThreat:testFiveShortcut && story.get("t5_c01_first_pending"),
+      afterTankard:testFiveShortcut && story.get("t5_c01_first_spoken"), hasAimTarget, pack: invOpen && !market, picked, device,
       modes: loadout.drink !== "lager", canSwitch, aiming: shoot.active, busy: hud.speaking || hud.showingNotice });
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);
