@@ -800,3 +800,35 @@ test("full named packs collect both ingredient orders, Keeper and boss keys, bre
     assert.deepEqual(a.s.player.inventory.backpack,pack);
   }
 });
+
+test("idle story inserts do no canvas or class work between scenes and 115-tick freight signals", () => {
+  const state={tick:50}, calls=[], labels=[];
+  let hidden;
+  const ctx={createRadialGradient(){return {addColorStop(){}};},clearRect(){calls.push("clear");},fillRect(){},fillText(t){labels.push(t);},drawImage(){}};
+  const layer={style:{},getContext:()=>ctx,get hidden(){return hidden;},set hidden(v){hidden=v;calls.push(v?"hide":"show");}};
+  const root={append(){},classList:{toggle(name,on){assert.equal(name,"t5-cut");calls.push(on?"cut":"end");}}};
+  const {document,matchMedia,Image}=globalThis;
+  try {
+    Object.assign(globalThis,{document:{createElement:()=>layer},matchMedia:()=>({matches:false}),Image:class {}});
+    const draw=game.createInserts(root,state);
+    calls.length=0;
+    for(let i=0;i<120;i++)draw(null);
+    assert.deepEqual(calls,[]);
+    for(const flag of ["uw_hook","uw_wheel"]){
+      draw({signal:flag});
+      for(let i=0;i<115;i++,state.tick++)draw(null);
+      assert.equal(hidden,false);
+      assert.deepEqual(labels.splice(0),Array(115).fill(flag==="uw_hook"?"Hook":"Wheel"));
+      for(let i=0;i<60;i++,state.tick++)draw(null);
+      assert.deepEqual(calls.splice(0),["show",...Array(115).fill("clear"),"hide"]);
+    }
+    draw({key:"supper",index:0});
+    draw({key:"register",index:0});
+    draw(null);draw(null);
+    draw({key:"wild_pint",index:1});
+    draw(null);
+    assert.deepEqual(calls,["cut","show","clear","clear","end","hide","show","clear","hide"]);
+  } finally {
+    Object.assign(globalThis,{document,matchMedia,Image});
+  }
+});

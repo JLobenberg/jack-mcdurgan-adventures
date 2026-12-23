@@ -87,25 +87,34 @@ export function createInserts(root,state,story){
     if(!low)for(let j=0;j<3;j++)rect(175+j*4,80+((j*7+u*13)%21),2,4,cream);
   }
   const initials=(x,y)=>{for(let i=0;i<11;i++)rect(x+2*i,y-i%3,2,3,ink);};
-  let signal,started;
+  let signal,started,cut=false;
   return beat=>{
     if(beat?.signal){signal=beat.signal;started=state.tick;return;}
-    const {key,index:i,age=0,row=[]}=beat||{};
-    const cue=row.length===1?row[0]:"";
-    const stinger=key==="register"&&i>0;
-    root.classList.toggle("t5-cut",stinger||key==="supper"||key==="register");
-    const u=reduced?1:Math.min(1,age*1.4);
-    layer.hidden=false;ctx.clearRect(0,0,384,216);
-    if(!key){
-      if(signal&&state.tick-started<115){
-        const west=signal==="uw_hook";
-        const x=west?52:332,drop=reduced?1:Math.min(1,(state.tick-started)/35);
-        frame(x-25,49,50,61,ink);text(west?"Hook":"Wheel",x,61,gold);
-        for(let j=0;j<3+5*drop;j++)rect(x-2+j%2,64+3*j,4,2,paper);
-        frame(x-6,72+drop*18,13,11,oak);rect(x-7,75+drop*18,15,3,gold);
-      }else layer.hidden=true;
+    const key=beat?.key;
+    const nextCut=key==="supper"||key==="register";
+    if(cut!==nextCut){
+      cut=nextCut;
+      root.classList.toggle("t5-cut",cut);
+    }
+    // Leave the idle canvas alone. The next visible frame clears it before painting.
+    if(!key&&(!signal||state.tick-started>=115)){
+      if(!layer.hidden)layer.hidden=true;
       return;
     }
+    if(layer.hidden)layer.hidden=false;
+    ctx.clearRect(0,0,384,216);
+    if(!key){
+      const west=signal==="uw_hook";
+      const x=west?52:332,drop=reduced?1:Math.min(1,(state.tick-started)/35);
+      frame(x-25,49,50,61,ink);text(west?"Hook":"Wheel",x,61,gold);
+      for(let j=0;j<3+5*drop;j++)rect(x-2+j%2,64+3*j,4,2,paper);
+      frame(x-6,72+drop*18,13,11,oak);rect(x-7,75+drop*18,15,3,gold);
+      return;
+    }
+    const {index:i,age=0,row=[]}=beat;
+    const cue=row.length===1?row[0]:"";
+    const stinger=key==="register"&&i>0;
+    const u=reduced?1:Math.min(1,age*1.4);
     if(key==="wild_pint"&&i<8){
       seat(89-18*(i?1:u),134);
       const x=38+Math.min(5,i+u)*13;

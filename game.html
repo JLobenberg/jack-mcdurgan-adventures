@@ -503,34 +503,35 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=pad-name-1",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=pad-name-1",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=pad-name-1",
-        "./src/ui/titleView.js": "./src/ui/titleView.js?v=pad-name-1",
-        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=pad-name-1",
-        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=pad-name-1",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=pad-name-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=pad-name-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=pad-name-1",
-        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=pad-name-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=pad-name-1",
-        "./src/sim/market.js": "./src/sim/market.js?v=pad-name-1",
-        "./src/ui/market.js": "./src/ui/market.js?v=pad-name-1",
-        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=pad-name-1",
-        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=pad-name-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=pad-name-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=pad-name-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=pad-name-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=pad-name-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=pad-name-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=pad-name-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=pad-name-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=pad-name-1"
+        "./src/render/test5.js": "./src/render/test5.js?v=idle-inserts-1",
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=idle-inserts-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=idle-inserts-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=idle-inserts-1",
+        "./src/ui/titleView.js": "./src/ui/titleView.js?v=idle-inserts-1",
+        "./src/ui/smashPicker.js": "./src/ui/smashPicker.js?v=idle-inserts-1",
+        "./src/ui/nameKeyboard.js": "./src/ui/nameKeyboard.js?v=idle-inserts-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=idle-inserts-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=idle-inserts-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=idle-inserts-1",
+        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=idle-inserts-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=idle-inserts-1",
+        "./src/sim/market.js": "./src/sim/market.js?v=idle-inserts-1",
+        "./src/ui/market.js": "./src/ui/market.js?v=idle-inserts-1",
+        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=idle-inserts-1",
+        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=idle-inserts-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=idle-inserts-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=idle-inserts-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=idle-inserts-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=idle-inserts-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=idle-inserts-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=idle-inserts-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=idle-inserts-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=idle-inserts-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=pad-name-1">
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=pad-name-1">
+  <link rel="stylesheet" href="./src/ui/nameKeyboard.css?v=idle-inserts-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=idle-inserts-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -608,7 +609,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=pad-name-1");
+        await import("./src/main.js?v=idle-inserts-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);
