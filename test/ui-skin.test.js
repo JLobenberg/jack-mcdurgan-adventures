@@ -215,3 +215,13 @@ test("the frame and dialogue modules request the same revision through a Pages s
     assert.equal(request.searchParams.get("v"), revision);
   }
 });
+
+test("Journal hover artwork resolves relative to the quest stylesheet under a Pages subpath", () => {
+  const css = readFileSync("src/ui/tutorials.css","utf8");
+  const hover = css.match(/\.quest-picker button\[aria-pressed=false\]:hover::before\s*\{([^}]+)\}/)[1];
+  const path = hover.match(/border-image-source:\s*url\("([^"]+)"\)/)?.[1];
+  assert.ok(path);
+  const art = new URL(path,"https://example.org/game/src/ui/tutorials.css");
+  assert.equal(art.pathname,"/game/assets/art-staging/tavern-menu-ui/art/compact-green-button.png");
+  assert.ok(readFileSync(art.pathname.slice("/game/".length)).length);
+});

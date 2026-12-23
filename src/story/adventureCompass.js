@@ -17,11 +17,9 @@ function destination(room, story, goal, cue, here) {
   const { get } = story;
   const nav = goal?.navigation;
   const local = (stage, label) => ({ stage, label, search: true });
-  // After gathering both ingredients the road is still locked until the
-  // offer scene. Keep its local label without directing Jack through the gate.
-  if (room.test5 && room.id === "dry_forest" && nav?.id === "co_manifest" &&
-      !goal.questPicker?.active && !get("t5_package_declined")) return local("offer", "Eastern freight road");
   if (!cue) return null;
+  if (nav?.id === "t5_freight_road" && cue.search)
+    return local(goal.questPicker?.active ? cue.key : "offer", cue.label);
   const point = (stage, label, p) => p ? { stage, label, x:p.x, y:p.y } : local(stage, label);
   const region = (stage, label, id) => {
     const chamber = room.plan.chambers.find(c => c.id === id);

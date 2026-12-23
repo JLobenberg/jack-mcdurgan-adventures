@@ -163,7 +163,11 @@ export function roundGoal(story,room,pad){
     goal.text="Gather "+need+" in the Rotten Woods. Granny’s jug is on the old freight lift to the east.";
   }
   if(goal.roundStep==="co_manifest"){
-    goal.text=g("uw_complete")?"Inspect the delivery on the platform.":g("uw_seal")?"Return to the Great Freight Lift with the Seal.":
+    // Both routes need the meeting in the Woods before the east exit opens.
+    if(!g("t5_package_declined")&&!g("visited_underworks")&&!g("uw_complete"))
+      goal.navigation={id:"t5_freight_road",room:"dry_forest",label:"Eastern freight road"};
+    if(g("uw_complete"))goal.text=g("t5_examined")?"Unfold the slip at the freight lift.":"Inspect the jug on the platform.";
+    else goal.text=g("uw_seal")?"Return to the Great Freight Lift with the Seal.":
       g("uw_regulator")?g("uw_oath")?"Claim the Freight Warden’s Seal.":"Read the dispatch reliefs. Open the Warden’s Vault.":
       g("uw_pressure")?"Get past the Shift Foreman.":g("uw_twin")?"Restore the safe return. Check the pump circuit and freight scales.":
       g("visited_underworks")?"Inspect the lift socket and the Twin Gate.":"Follow the eastern freight road in the Woods. Restore the lift to recover Granny’s jug.";
@@ -178,6 +182,7 @@ export function roundGoal(story,room,pad){
     if(q.id==="linen"&&g("round_missing")&&!g("co_route")&&!g("round_linen"))q.text="The blue thread leads beyond the north road. It’s closed until the mayor clears the route.";
     if(q.id==="taste"&&g("tc3_bitter_accepted")&&!g("tc3_bitter_book")){
       if(!g("round_water")||!g("round_hops"))q.text="Look beyond Survey when the freight road opens.";
+      else if(goal.navigation?.id==="t5_freight_road")q.text="Follow the eastern freight road in the Rotten Woods to reach the Receiving Halls.";
       else if(g("tc3_bitter_calibrated")&&!g("tc3_bitter_fight"))q.text="Get past the tasting steward.";
       else if(!g("tc3_bitter_seen_gauge"))q.text="Receiving Halls • inspect the tasting sign on Survey’s south wall.";
     }

@@ -709,6 +709,7 @@ test("the restored lift points to the jug socket, then the slip, until Jack has 
   assert.equal(findInteractable(a.s).target.id,"uw_complete");
   assert.ok(cue().search);
   a.talk("uw_complete");a.reload();guide=campaignBearing(a);
+  assert.match(game.roundGoal(a.g,a.s.room).text,/Unfold the slip/);
   a.at(48,55);assert.deepEqual(cue(),{stage:"jug",label:"Unfold the slip",x:48,y:50});
   a.at(48,50);assert.ok(cue().search);
   a.talk("uw_complete");
@@ -741,4 +742,30 @@ test("spring water points to the shrine after hops and yields to the freight roa
   a.at(75,18);a.auto("offer");
   assert.equal(cue().room,"uw_1");
   a.isolated();
+});
+
+test("Test 5 and Adventure keep a reachable freight objective before the Woods offer, including a tracked tasting", () => {
+  for (const named of [false,true]) {
+    const a=run(chapters.woods.save,false,named);
+    a.g.apply({tc3_bitter_accepted:true,tracked_side:2});
+    const water=()=>a.talk("forest-shrine");
+    const hops=()=>{a.defeat("camp0","camp1");a.talk("forest-load");};
+    if(named){water();hops();}else{hops();water();}
+    const cue=()=>campaignBearing(a)(a.s.player);
+    assert.match(cue().stage,/^side:2:/);
+    assert.equal(cue().label,"Eastern freight road");
+    assert.match(game.roundGoal(a.g,a.s.room).sides.find(q=>q.id==="taste").text,/eastern freight road/);
+    assert.ok(cue().search);
+    assert.ok(!passageOpen(a.s.room.exits.find(e=>e.id==="east"),a.g));
+    a.travel("south");a.reload();
+    assert.equal(a.has("tracked_side"),2);
+    assert.equal(cue().room,"dry_forest");
+    a.g.apply({tracked_side:-1});assert.equal(cue(),null);
+    a.g.apply({tracked_side:0});assert.equal(cue().room,"dry_forest");
+    a.g.apply({tracked_side:2});a.travel("north");
+    a.at(75,18);a.auto("offer");
+    assert.equal(cue().room,"uw_1");
+    assert.match(cue().stage,/^side:2:/);
+    a.isolated();
+  }
 });

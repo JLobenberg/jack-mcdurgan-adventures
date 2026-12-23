@@ -21,6 +21,7 @@ function taste(story, main) {
     if (!get("round_hops")) return target("dry_forest", "forest-load", get("forest_camp") ? "Logging cart" : "Logging camp");
     return target("dry_forest", "forest-shrine", "Woodland spring");
   }
+  if (main?.id === "t5_freight_road") return main;
   if (get("tc3_bitter_fight")) return target("uw_1", "tc3_bitter_locker", "Tasting locker");
   if (get("tc3_bitter_calibrated")) return target("uw_1", "tc3_bitter_steward", "Gallery steward");
   if (get("tc3_bitter_clue")) return target("uw_1", "tc3_bitter_cask", "Tasting cask");

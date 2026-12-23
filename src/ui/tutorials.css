@@ -322,7 +322,7 @@
   outline-offset: -1px;
 }
 #stage.tavern-ui #journal .quest-picker button[aria-pressed=false]:hover::before {
-  border-image-source: var(--tav-compact);
+  border-image-source: url("../../assets/art-staging/tavern-menu-ui/art/compact-green-button.png");
 }
 #journal .quest-picker button.cursor {
   outline: max(2px, var(--unit)) solid #fff1bd;
