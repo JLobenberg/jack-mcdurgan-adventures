@@ -701,3 +701,15 @@ test("A dash escaping a threatened blow during windup counts after immunity and 
     assert.ok(!guide.paused());
   }
 });
+
+test("touch supply instructions follow the actual pause buttons",()=>{
+  const {guide,state}=trainingGame({t5_lessons:true,t5_moves:5,t5_c01_first_resolved:true});
+  state.player.hp=1;
+  state.player.loadout.fill=0;
+  assert.equal(guide.hint(false,true).text,"Tap Open Backpack, then tap a Pub Pretzel twice.");
+  assert.match(guide.hint(false).text,/^I opens/);
+  assert.equal(guide.resume(),"heal");
+  assert.match(guide.hint(false,true).text,/^Tap Continue, then ☰ → Brew/);
+  assert.match(guide.hint(true).text,/^LT/);
+  assert.equal(guide.resume(),"refill");
+});

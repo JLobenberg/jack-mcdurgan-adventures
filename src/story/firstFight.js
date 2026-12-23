@@ -101,10 +101,10 @@ export function createFirstFight(state, story, current, savedHp) {
       }
     }
     if(supply==="heal")return {...brief,id:supply,paused:true,title:"Low hearts · Backpack",
-      text:touch?"Tap ☰ → Backpack. Tap a Pub Pretzel twice to eat it.":(pad?"Click RS":"I")+" opens your Backpack. Select a Pub Pretzel and press "+(pad?"A":"Enter")+" twice to restore up to two hearts.",
+      text:touch?"Tap Open Backpack, then tap a Pub Pretzel twice.":(pad?"Click RS":"I")+" opens your Backpack. Select a Pub Pretzel and press "+(pad?"A":"Enter")+" twice to restore up to two hearts.",
       button:"Open Backpack"};
     if(supply==="refill")return {...brief,id:supply,paused:true,title:"Foam needs two charges",
-      text:(touch?"☰ → Brew":pad?"LT":"R")+" · Brew two charges with one Hops and one Water.",button:"Continue"};
+      text:(touch?"Tap Continue, then ☰ → Brew":pad?"LT":"R")+" · Brew two charges with one Hops and one Water.",button:"Continue"};
     if(!fighting())return null;
     const row=lesson();
     return {...brief,id:"first_"+cursor(),paused:paused(),button:"OK",
