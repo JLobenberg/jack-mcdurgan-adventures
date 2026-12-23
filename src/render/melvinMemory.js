@@ -6,7 +6,10 @@ const clamp = t => Math.max(0, Math.min(1, t));
 const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const walkStart = 1.35;
 const impact = walkStart + 8.2;
-const dropDuration = 0.05; // Three frames at 60 Hz, with no warning before the drop.
+// The original scene holds the landed keg. The Last Round cuts to black
+// on impact, so its shadow and descent must read before the thump.
+const dropDuration = 0.05;
+const cutDropDuration = 0.15;
 const landing = impact + 0.64;
 const owStart = landing + 1.16;
 const owEnd = owStart + 2;
@@ -22,9 +25,11 @@ export function memoryBeat(t, last, fifth=false) {
     return line.slice(0, Math.ceil(line.length * clamp((t - start) / (finish - start))));
   }).join("\n").trim() : !fifth && t >= owStart && t < owEnd ? "Oww." : "";
   const cues = [[0.58, "thought"], [impact, "thump"], ...fifth?[]:[[landing, "clink"]]];
+  const fall = clamp(1 + (t - impact) / (fifth ? cutDropDuration : dropDuration));
   return {
     page: text ? { open: true, speaker: "Melvin", text, index: "memory", complete: false } : { open: false },
-    fall: clamp(1 + (t - impact) / dropDuration),
+    fall,
+    shadow: fifth ? ease(1 + (t - impact) / 0.42) : fall,
     sounds: cues.filter(([at]) => last < at && t >= at).map(([, cue]) => cue)
   };
 }
@@ -110,7 +115,7 @@ export function createMemory(canvas, sound) {
     ctx.drawImage(mug, -32 * handle.x, -31 * handle.y, 32, 31);
     ctx.restore();
   }
-  function valley(t, fall) {
+  function valley(t, { fall, shadow }) {
     const hit = t - impact;
     const x = Math.round(42 + 150 * clamp((t - walkStart) / (impact - walkStart)));
     ctx.save();
@@ -120,7 +125,7 @@ export function createMemory(canvas, sound) {
       ctx.drawImage(oak, -53, -16, 120, 160);
       ctx.drawImage(oak, 316, 10, 96, 128);
     }
-    if (fall) oval(192, 171, 52 * fall, 8 * fall, "#613324aa");
+    if (shadow) oval(192, 171, 52 * shadow, 8 * shadow, "#613324aa");
     if (hit < 0) {
       const frame = frameColumn(true, Math.max(0, t - walkStart) * 0.55);
       const bob = frame % 2 * 2;
@@ -186,7 +191,7 @@ export function createMemory(canvas, sound) {
       ctx.beginPath();
       ctx.arc(268 - 76 * iris, 51 + 57 * iris, 235 * iris + 5, 0, Math.PI * 2);
       ctx.clip();
-      valley(t, beat.fall);
+      valley(t, beat);
       ctx.restore();
     }
     return zoom;

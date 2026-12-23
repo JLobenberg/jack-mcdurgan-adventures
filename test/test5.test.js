@@ -473,6 +473,26 @@ test("Test 5 • release of a disabled bank is cancelled even after telegraph",(
   for(let i=0;i<60;i++)stepHazards(s);
   assert.ok(!s.events.some(v=>v.type==="wardenSteam"));
 });
+test("Bridge Road • the keg and its shadow read before the Last Round blackout, even at low frame rates",()=>{
+  for(const fps of [10,15,20,24,30,60]){
+    for(const offset of [0,.25,.5,.75]){
+      const frames=[];
+      for(let i=0;i<fps;i++){
+        const t=9+(i+offset)/fps;
+        frames.push(memoryBeat(t,t-1/fps,true));
+      }
+      const shadow=frames.findIndex(f=>f.shadow>.3 && !f.fall);
+      const keg=frames.findIndex(f=>f.fall>.3 && f.fall<1);
+      const hit=frames.findIndex(f=>f.sounds.includes("thump"));
+      assert.ok(shadow>=0 && shadow<keg && keg<hit, `${fps} fps, offset ${offset}`);
+      assert.match(frames[keg].page.text,/li—$/);
+      assert.equal(frames[hit].page.open,false);
+      assert.deepEqual(frames.flatMap(f=>f.sounds),["thump"]);
+    }
+  }
+  assert.equal(memoryBeat(9.46,9.4).shadow,0);
+});
+
 test("Test 5 • no forced scene or gate in danger, no memory thump on resume",()=>{
   const {s,e,p}=arena("uw_2","uw_foreman");
   for(const k of ["attack","defeated","knockTicks","dodge"]){
