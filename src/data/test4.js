@@ -1,4 +1,4 @@
-// Shared story content for new Adventure slots and Test 4. Chapter starts
+// Shared story content for v2 Adventure slots and Test 4. Chapter starts
 // and save policies are selected separately by the launcher.
 import { questSelection } from "../story/questSelection.js";
 import { installReturnToSender, mergeReturnToSenderGoal } from "./returnToSender.js";

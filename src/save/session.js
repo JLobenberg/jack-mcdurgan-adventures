@@ -1,6 +1,6 @@
 // Reloading the game frame is how travel works. Only the current tab's play
 // session can resume its temporary checkpoint. Continue reads the named save.
-export function createSession(id, runId, storage) {
+export function createSession(id, runId, storage, revision) {
   const key = "jack.play." + id;
   function access() {
     return storage ?? window.sessionStorage;
@@ -15,7 +15,10 @@ export function createSession(id, runId, storage) {
       entry = null;
     }
     const replaced = !!entry && entry.runId !== runId;
-    return { checkpoint: replaced ? null : entry, replaced };
+    // Another tab may have manually saved this same named run since our
+    // last frame. Fall back to its durable state instead of replaying ours.
+    const stale = revision && entry?.revision !== revision();
+    return { checkpoint: replaced || stale ? null : entry, replaced };
   }
   return {
     inspect,
@@ -40,7 +43,7 @@ export function createSession(id, runId, storage) {
     write(save, introTime) {
       if (!save) return false;
       try {
-        access().setItem(key, JSON.stringify({ runId, save, introTime }));
+        access().setItem(key, JSON.stringify({ runId, save, introTime, revision: revision?.() }));
         return true;
       } catch {
         return false;

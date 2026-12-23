@@ -10,6 +10,9 @@ import { campaignById,CAMPAIGNS } from "../src/data/campaigns.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { passageOpen } from "../src/story/ledgerCompass.js";
+import { CURRENT_ROUND, adventureSlot } from "../src/save/slots.js";
+import { newAdventureSave } from "../src/save/newAdventure.js";
+import { storyRooms } from "../src/data/storyRooms.js";
 import { createSession } from "../src/save/session.js";
 import { createSaveStore,makeSave,makeTransitionSave,sanitizeSave,saveKey,LAST_CAMPAIGN_KEY } from "../src/save/save.js";
 import { createState,indexDefs,restoreState,wavesCleared,respawn } from "../src/sim/index.js";
@@ -26,13 +29,22 @@ import { walkable } from "./walkable.js";
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
 const permutations=a=>a.length?a.flatMap((v,i)=>permutations(a.filter((_,j)=>i!==j)).map(t=>[v,...t])):[[]];
 const initial=campaignById("test5").initial;
-function run(seed,interrupt=false){
+function run(seed,interrupt=false,named=false){
   const g=createStory(initial),has=g.get;
   const frozen=new Map([[LAST_CAMPAIGN_KEY,"test3"],...CAMPAIGNS.filter(c=>c.id!=="test5").map(c=>[saveKey(c.id),"untouched"])]);
+  if(named){
+    frozen.delete(LAST_CAMPAIGN_KEY);
+    for(const key of ["test5","adventure.2","adventure.3","adventure.v3.1","adventure.v3.3"])
+      frozen.set(saveKey(key),"untouched");
+  }
   const data=new Map(frozen);
   const storage={getItem:k=>data.get(k)??null,setItem(k,v){if(failed)throw Error("quota");data.set(k,v)},removeItem:k=>data.delete(k)};
-  const session=createSession("test5.0",undefined,storage),saves=createSaveStore({campaign:"test5",remember:false,storage});
   let s,d,c,rooms,failed=false;
+  const slot=()=>adventureSlot(2,storage,true);
+  if(named)assert.ok(slot().create("Brigid",seed??newAdventureSave(defs)));
+  const saves=named?slot():createSaveStore({campaign:"test5",remember:false,storage});
+  const session=named?createSession(saves.scope,saves.read().runId,storage,saves.revision):createSession("test5.0",undefined,storage);
+  const arrival=save=>session.writeArrival(save,named?null:saves);
   const log=[],sounds=[];
   function tick(){
     if(s.room.dungeon||s.room.mechanisms)tickMechanisms(s,g);
@@ -41,9 +53,15 @@ function run(seed,interrupt=false){
     game.syncReturnToSenderStations(s,g);
   }
   function enter(raw){
-    rooms=game.buildWorld(raw);
+    if(named)assert.equal(raw.route,CURRENT_ROUND);
+    rooms=named?storyRooms(raw.route,raw):game.buildWorld(raw);
     const room=roomForCombatProfile(rooms[raw?.room??"wild_halls"]);
     s=createState(room,defs);
+    if(named){
+      s.route=raw.route;
+      assert.equal(room.test5,true);
+      assert.equal(room.foamSplashRadiusScale,1.35);
+    }
     const saved=raw&&sanitizeSave(raw,room,5);
     if(raw){assert.ok(saved,room.id);g.load(saved.story);}
     game.upgradeTest3Health(g,rooms,room,saved);
@@ -54,13 +72,20 @@ function run(seed,interrupt=false){
     const conversations={...room.conversations};
     d=createDialogue({story:g,conversations});
     c=game.createPerformance({state:s,story:g,conversations,dialogue:d,
-      commit:()=>session.writeArrival(makeSave(s,g),saves),notify(){},music:null,
+      commit:()=>arrival(makeSave(s,g)),notify(){},music:null,
       stage:{visual:{},cue(){},pose(){},end(){},sound:k=>sounds.push(k),memory:()=>true,reveal(){}}});
     c.skipReveal();tick();
     assert.ok(game.roundGoal(g,room).text);
   }
-  enter(seed);
-  const reload=()=>enter(structuredClone(makeSave(s,g)));
+  enter(named?saves.read():seed);
+  const reload=()=>{
+    const save=makeSave(s,g);
+    if(!named)return enter(structuredClone(save));
+    assert.ok(saves.write(save)||saves.isCurrent(save));
+    const record=slot().read();
+    assert.equal(record.playerName,"Brigid");
+    enter(record);
+  };
   const target=id=>[...s.interactables,...s.npcs].find(i=>i.id===id);
   const travel=id=>{
     assert.ok(!c.active&&!d.isOpen,"pending scene "+c.scene);
@@ -70,13 +95,17 @@ function run(seed,interrupt=false){
     if(to.set)g.apply(to.set);
     if(to.room==="dry_tap")g.apply({t5_visit:{add:1}});
     const enemies=checkpointBattle(s,g,rooms[to.room]);
-    enter({...makeTransitionSave(s,g,to),enemies});
+    const next={...makeTransitionSave(s,g,to),enemies};
+    if(named){
+      assert.ok(arrival(next));
+      enter(session.read().save);
+    }else enter(next);
   };
   const use=(...ids)=>ids.map(id=>{assert.ok(target(id),id);const message=useDevice(s,g,target(id));tick();return message;});
   function advance(choice){
     if(interrupt&&c.active){
       const old=[c.scene,c.beat];
-      enter(saves.read());
+      enter(named?session.read().save:saves.read());
       assert.deepEqual([c.scene,c.beat],old);
     }
     if(!d.isOpen){c.update(20,false);return;}
@@ -192,23 +221,26 @@ function freight(a,mask,side=false){
   assert.ok(!has("t5_received"));talk("round_guild","Present");reload();assert.ok(has("t5_register_seen")&&!has("t5_register_pending"));
   a.isolated();
 }
-test("Test 5 • 64 freight routes with cold saves and both returns",()=>{
-  for(let i=0;i<64;i++){const a=run(chapters.woods.save);freight(a,i);}
-});
-for(const side of [false,true])test("Test 5 • reload every performance beat, optional work "+side,()=>{
-  const a=run(null,true);
-  seals(a,["stone","flame","echo"],false,["east","south"]);village(a,side);freight(a,0,side);
-  assert.equal(a.sounds.filter(k=>k==="resonance").length,1);
-  assert.equal(a.has("co_supper"),true);assert.equal(a.has("tc4_rts_complete"),false);
-  if(!side)return;
-  a.talk("mike-mcgurk","Brew it");a.talk("jake-mcburp","I'll leave");
-  a.talk("tc4_rts_hare_mark","Look");a.travel("door");a.travel("dry_office");
-  a.talk("tc4_rts_mayor");a.talk("tc4_rts_records","Look","Compare","184","Hint","185","186","185");
-  a.travel("door");a.travel("dry_tap");a.talk("tc4_rts_shelf","Not yet");a.reload();
-  a.talk("tc4_rts_shelf","Leave my");a.reload();a.talk("tc4_rts_shelf");
-  assert.ok(a.has("round_mended")&&a.has("tc4_rts_complete")&&a.has("round_cask_member"));
-  assert.equal(a.has("schnitzel_coin"),11);a.isolated();
-});
+for(const named of [false,true]){
+  const title=named?"Adventure v3":"Test 5";
+  test(title+" • 64 freight routes with cold saves and both returns",()=>{
+    for(let i=0;i<64;i++){const a=run(chapters.woods.save,false,named);freight(a,i);}
+  });
+  for(const side of [false,true])test(title+" • reload every performance beat, optional work "+side,()=>{
+    const a=run(null,true,named);
+    seals(a,["stone","flame","echo"],false,["east","south"]);village(a,side);freight(a,0,side);
+    assert.equal(a.sounds.filter(k=>k==="resonance").length,1);
+    assert.equal(a.has("co_supper"),true);assert.equal(a.has("tc4_rts_complete"),false);
+    if(!side)return;
+    a.talk("mike-mcgurk","Brew it");a.talk("jake-mcburp","I'll leave");
+    a.talk("tc4_rts_hare_mark","Look");a.travel("door");a.travel("dry_office");
+    a.talk("tc4_rts_mayor");a.talk("tc4_rts_records","Look","Compare","184","Hint","185","186","185");
+    a.travel("door");a.travel("dry_tap");a.talk("tc4_rts_shelf","Not yet");a.reload();
+    a.talk("tc4_rts_shelf","Leave my");a.reload();a.talk("tc4_rts_shelf");
+    assert.ok(a.has("round_mended")&&a.has("tc4_rts_complete")&&a.has("round_cask_member"));
+    assert.equal(a.has("schnitzel_coin"),11);a.isolated();
+  });
+}
 
 test("Test 5 • chapter launcher verifies seeds and namespaces disposable runs",()=>{
   const menu=createTitleMenu({campaigns:CAMPAIGNS,test5Chapters:Object.entries(chapters).map(([id,{label}])=>({id,label}))});
@@ -250,8 +282,8 @@ test("Test 5 • station footprints can actually receive focus",()=>{
   }
   assert.deepEqual(missing,[]);
 });
-test("Test 5 • letter failure restores the tracked quest and keeps the shelf empty",()=>{
-  const a=run(chapters.letter.save);
+for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • letter failure restores the tracked quest and keeps the shelf empty",()=>{
+  const a=run(chapters.letter.save,false,named);
   a.g.apply({tc4_rts_started:true,tc4_rts_requested:true,tc4_rts_sorted:true,tracked_side:1});
   a.talk("tc4_rts_shelf","Not yet");
   a.begin("tc4_rts_shelf");
@@ -454,8 +486,8 @@ test("Test 5 • no forced scene or gate in danger, no memory thump on resume",(
   assert.deepEqual(memoryBeat(9.6,9.4,true).sounds,["thump"]);
   assert.deepEqual(memoryBeat(10.6,9.6,true).sounds,[]);
 });
-test("Test 5 • opening field prompts change by device and do not stack",()=>{
-  const a=run();a.auto("wild_pint");a.auto("wild_wake");
+for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • opening field prompts change by device and do not stack",()=>{
+  const a=run(null,false,named);a.auto("wild_pint");a.auto("wild_wake");
   const guide=createFieldGuide(a.s,a.g,{quietAdventure:true});
   const tick=device=>guide.tick({device,elapsed:.55});
   assert.match(tick("keys").text,/Move.*Arrow/);assert.match(tick("pad").text,/Move.*LS/);
@@ -471,8 +503,8 @@ test("Test 5 • no unavoidable arrival hit at a chapter entry, even empty",()=>
   }
 });
 
-test("Test 5 • post-supper Survey, duel retreat, walking return without bolt, Jake ignored",()=>{
-  const a=run(chapters.letter.save,true);
+for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • post-supper Survey, duel retreat, walking return without bolt, Jake ignored",()=>{
+  const a=run(chapters.letter.save,true,named);
   a.talk("mark-mcflurp","I’ll");
   a.travel("door");a.travel("north");a.travel("east");
   assert.equal(a.s.enemies.find(e=>e.id==="tc3_bitter_steward").hp,12);

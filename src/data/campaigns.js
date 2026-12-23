@@ -15,7 +15,7 @@ const farmHandoff = { mug_tier: 2, co_pint: true, co_wake: true, co_chicken: tru
   co_business: true, co_fields_clear: true, co_knocking: true };
 
 export const CAMPAIGNS = [
-  // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs start in world/prologue.js.
+  // THE REAL GAME (first on the title screen). The title uses the legacy fallback here. New named runs use the current story registry and its prologue.
   { id: "adventure", label: "Start the Adventure", start: "dry_meadow" },
   smashCampaign,
   { id: "test", development: true, label: "Test Campaign 1", start: START_ROOM },

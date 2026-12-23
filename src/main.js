@@ -27,7 +27,7 @@ import { createSession } from "./save/session.js";
 import { recordVisit } from "./ui/maps.js";
 import { createFieldGuide } from "./story/tutorials.js";
 import { createTutorialView } from "./ui/tutorialView.js";
-import { adventureSlot, SLOT_IDS, EXPANDED_ROUND, LAST_ROUND, ORIGINAL, adventureRoute } from "./save/slots.js";
+import { adventureSlot, adventureQuery, validLaunch, SLOT_IDS, CURRENT_ROUND, EXPANDED_ROUND, LAST_ROUND, ORIGINAL, adventureRoute } from "./save/slots.js";
 import { createSlotMenu } from "./ui/slotMenu.js";
 // Wires input -> sim -> render. The only file that imports all three layers.
 import { MUG_ICON_FOR, DRINK_ICON_FOR, iconCell } from "./data/inventory_icons.js";
@@ -39,7 +39,8 @@ import { companyRooms, places } from "./data/company.js";
 import { createCompany, companyObjective } from "./story/company.js";
 import { createCompanyStage } from "./render/companyStage.js";
 import { ROOMS } from "./data/rooms.js";
-import { LAST_ROUND_START, CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
+import { newAdventureSave } from "./save/newAdventure.js";
+import { CAMPAIGNS, DEFAULT_CAMPAIGN, campaignById } from "./data/campaigns.js";
 import { evaluateTriggers } from "./story/triggers.js";
 import { createPauseMenu, defeatPresentation, nextCampaignEpitaph } from "./ui/pauseMenu.js";
 import { createState, step, snapshot, createAccumulator } from "./sim/index.js";
@@ -93,17 +94,22 @@ const { companyArt, propDefs, scenery, environment, terrainDef, atlasUrl, musicT
 const params = new URLSearchParams(location.search);
 // Reject malformed shortcuts before resolving the last campaign or opening
 // any store. An invalid chapter must never turn into a full New Game.
-function rejectChapter() {
+function rejectLaunch() {
   syncShell("");
   location.replace(location.pathname + "?returnToTitle=1");
   return new Promise(() => {}); // stop boot until the replacement document loads
 }
+if (!validLaunch(params) || (params.has("newgame") && !campaignById(params.get("campaign")))) await rejectLaunch();
+if (params.has("slot") && !params.has("campaign")) params.set("campaign", "adventure");
 const shortcut = params.has("chapter") || params.has("chapterRun");
 const loadChapters = async () => (await import("./data/test4Chapters.js")).chapters;
-const fifth = params.get("campaign") === "test5";
+// Only the explicit Development campaign may resolve chapter fixtures.
+const testFiveShortcut = params.get("campaign") === "test5";
 const loadFifth = async () => (await import("./data/test5/chapters.js")).chapters;
-const chapterRun = !shortcut ? null : fifth ? resolveChapter(params, await loadFifth(), "test5") : resolveChapter(params, await loadChapters());
-if (shortcut && !chapterRun?.sessionOnly) await rejectChapter();
+const chapterRun = !shortcut ? null :
+  testFiveShortcut ? resolveChapter(params, await loadFifth(), "test5") :
+  params.get("campaign") === "test4" ? resolveChapter(params, await loadChapters()) : null;
+if (shortcut && !chapterRun?.sessionOnly) await rejectLaunch();
 
 // Which campaign: ?campaign=<id>, else the one played last, else the default. Each campaign has its own save file.
 const campaign = campaignById(params.get("campaign")) || campaignById(lastCampaign()) || campaignById(DEFAULT_CAMPAIGN);
@@ -126,8 +132,10 @@ const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
-const saves = chapterRun || tasting || campaign.sessionOnly ? null : adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1) : createSaveStore({ campaign: campaign.id, remember: !devStory });
-const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? "&slot=" + saves.id : ""}${extra ? "&" + extra : ""}`;
+const saves = chapterRun || tasting || campaign.sessionOnly ? null :
+  adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1, undefined, params.get("bank") === "v3") :
+  createSaveStore({ campaign: campaign.id, remember: !devStory });
+const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? adventureQuery(saves) : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
   params.delete("newgame");
@@ -137,10 +145,16 @@ if (newGame) {
 }
 const permanent = newGame ? null : saves?.read();
 const session = chapterRun ? createSession(chapterRun.sessionId, chapterRun.run) :
+  adventure ? createSession(saves.scope, permanent?.runId, undefined, saves.currentEdition ? saves.revision : undefined) :
   createSession(tasting ? "test3.taste" : campaign.id + "." + (saves?.id || 0), smash ? smashSeed : permanent?.runId);
 const playback = (!smash || params.has('seed')) && !newGame && params.has("playing") && params.get("skiptitle") === "1" ? session.inspect() : null;
-const route = adventure ? saves.route : fifth || campaign.id === "test4" ? EXPANDED_ROUND :
+const route = adventure ? saves.route :
+  campaign.id === "test5" ? CURRENT_ROUND :
+  campaign.id === "test4" ? EXPANDED_ROUND :
   campaign.id === "test3" ? LAST_ROUND : ORIGINAL;
+// Script, presentation, combat and hints follow the story edition.
+// Only explicit Development IDs select testing tools or durable autosave.
+const fifth = route === CURRENT_ROUND;
 const rivals = fifth ? await import("./data/test5/index.js") : route === EXPANDED_ROUND ? await import("./data/test4.js") :
   campaign.id === "test3" ? await import("./data/bitterRivals.js") : null;
 // A mismatched tab cannot change the named run's story.
@@ -155,8 +169,8 @@ function prepareRun(rawSave) {
     rivals ? rivals.buildWorld(seed,characters,portraits) :
     routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
   const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
-  const debugRoom = !devStory && !round && registry[params.get("room")];
-  const candidate = debugRoom || registry[rawSave?.room];
+  const debugRoom = !devStory && !round && Object.hasOwn(registry, params.get("room")) && registry[params.get("room")];
+  const candidate = debugRoom || (Object.hasOwn(registry, rawSave?.room) && registry[rawSave.room]);
   const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
   return { world, registry, debugRoom, candidate, loaded };
 }
@@ -185,8 +199,10 @@ function beginSession() {
   // current tab checkpoint even when the run started through the menu.
   syncShell(url.search);
 }
-if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectChapter();
-const blockedContinue = devStory && saves && !newGame && !loaded &&
+if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectLaunch();
+const blockedContinue = adventure
+  ? params.has("slot") && (!permanent || !loaded || playback?.replaced)
+  : devStory && saves && !newGame && !loaded &&
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
@@ -379,7 +395,7 @@ if (storyRun || room.dungeon) restoreVictories(state, story);
 const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sandbox" : dungeonTemplate ? "dungeon" :
   campaign.development && room.id === "brewery_dungeon_01" ? "brewery" : null;
 // Keep legacy slots on their original journal and recovery behavior.
-const updatedGameplay = !!campaign.development || route === EXPANDED_ROUND;
+const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
 const storyGoal = pilot ? () => pilotGoal(quests, story) :
   round ? (mode = padMode) => round.roundGoal(story,room,mode) :
@@ -398,7 +414,7 @@ if (storyRun && started) recordVisit(story, room.id);
 const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
-const journalScope = !updatedGameplay ? null : adventure ? "adventure." + saves.id :
+const journalScope = !updatedGameplay ? null : adventure ? saves.scope :
   chapterRun ? campaign.id + ".chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
   storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed());
@@ -523,7 +539,9 @@ const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pan
 const stage = room.cast && createCompanyStage(stageEl, state, story, music, renderer, companyArt);
 const company = fifth ? rivals.createPerformance({
   state,story,conversations,dialogue,stage,music,
-  commit:()=>session.writeArrival(makeSave(state,story),saves),
+  // Scene snapshots follow the same policy as travel. Named slots only
+  // change on explicit Save. The disposable chapter has no durable store.
+  commit: () => (!adventure || !!saves.read()) && session.writeArrival(makeSave(state, story), devStory ? saves : null),
   notify:(text,ms)=>hud.say(text,ms),
   draw:rivals.createInserts(stageEl,state,story)
 }) : stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
@@ -941,20 +959,17 @@ function titleAction(action) {
   if (action === "title") { titleMenu = mainMenu; return; }
   if (action === "slots") {
     titleMenu = createSlotMenu({
-      freshSave: () => {
-        const fresh = createState(storyRooms(EXPANDED_ROUND)[PROLOGUE_START], propDefs);
-        fresh.player.loadout = createLoadout(2);
-        return makeSave(fresh, createStory(LAST_ROUND_START));
-      },
+      currentEdition: true,
+      freshSave: () => newAdventureSave(propDefs),
       defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
     });
     return;
   }
-  const [verb, id] = String(action).split(":");
+  const [verb, id, bank] = String(action).split(":");
   if (verb === "slot") {
     sfx.play("campaignstart");
-    leave(location.pathname + "?campaign=adventure&slot=" + id + "&skiptitle=1", true);
+    leave(location.pathname + "?campaign=adventure" + adventureQuery({id, currentEdition: bank === "v3"}) + "&skiptitle=1", true);
     return;
   }
   if (verb === "erase" || verb === "continue" || verb === "new") {

@@ -162,7 +162,8 @@ test("restoring a save inside an unlocked gate keeps Jack in place", () => {
   assert.equal(gate.open, true);
 });
 
-import { adventureSlot, adventureRoute, EXPANDED_ROUND, LAST_ROUND, ORIGINAL } from "../src/save/slots.js";
+import { newAdventureSave } from "../src/save/newAdventure.js";
+import { adventureSlot, adventureRoute, CURRENT_ROUND, adventureQuery, validLaunch, EXPANDED_ROUND, LAST_ROUND, ORIGINAL } from "../src/save/slots.js";
 import { createSlotMenu } from "../src/ui/slotMenu.js";
 import { storyRooms } from "../src/data/storyRooms.js";
 
@@ -431,5 +432,92 @@ test("unreadable development slots still require New Game confirmation", () => {
     assert.equal(slot.hasSave, true);
     assert.equal(slot.room, null);
     assert.equal(storage.getItem(saveKey("test4")), text);
+  }
+});
+
+test("Start the Adventure provides three current slots beside three untouched earlier adventures", () => {
+  const storage = fakeStorage(), key = saveKey("adventure");
+  const older = [undefined, LAST_ROUND, EXPANDED_ROUND].map((route, i) => {
+    const raw = JSON.stringify({ v:1, room:i ? "wild_halls" : "dry_meadow", route,
+      player:i ? {x:52,y:80} : {x:16,y:12}, playerName:"Past "+i });
+    storage.setItem(key + (i ? "." + (i+1) : ""),raw);
+    return raw;
+  });
+  const dev = saveKey("test5");
+  storage.setItem(dev, "separate");
+  const menu = id => createSlotMenu({storage, currentEdition:true, freshSave:()=>newAdventureSave(propDefs), input:()=>"New "+id});
+  for (const id of [1,2,3]) {
+    const picker = menu(id);
+    assert.equal(picker.view().items[3],"Previous Adventures");
+    picker.pick(id-1);
+    assert.equal(picker.pick(0),"slot:"+id+":v3");
+    const slot = adventureSlot(id, storage, true), record = slot.read();
+    assert.equal(record.playerName,"New "+id);
+    assert.equal(record.campaign,"adventure");
+    assert.equal(adventureRoute(record),CURRENT_ROUND);
+    assert.equal(record.room,"wild_halls");
+    assert.deepEqual(record.story.flags,{mug_tier:2,uw_b:true});
+    assert.equal(record.inventory.equippedWeapon,"wooden_tankard");
+    assert.ok(storyRooms(slot.route,record)[record.room].test5);
+    assert.equal(adventureQuery(slot),"&bank=v3&slot="+id);
+    const again = menu(id);
+    again.pick(3);
+    assert.equal(again.view().items[id-1],id+"    Past "+(id-1));
+    again.pick(id-1);
+    assert.equal(again.pick(0),"slot:"+id);
+    assert.equal(adventureQuery(adventureSlot(id,storage)),"&slot="+id);
+  }
+  assert.equal(storage.getItem(dev),"separate");
+  assert.deepEqual(["",".2",".3"].map(s=>storage.getItem(key+s)),older);
+});
+
+test("Adventure v3 guards newer progress, rename, stale sessions, replacement and failed writes", () => {
+  const storage = fakeStorage(), tab = fakeStorage();
+  const open = () => adventureSlot(1,storage,true);
+  const session = slot => createSession(slot.scope,slot.read().runId,tab,slot.revision);
+  const start = newAdventureSave(propDefs);
+  assert.ok(open().create("Maeve",start));
+  const first = open(), other = open();
+  const previous = session(first);
+  assert.ok(previous.write(start,3));
+  assert.ok(open().rename("Saoirse"));
+  const progress = {...start, story:{flags:{co_pint:true}}};
+  assert.ok(other.write(progress));
+  assert.ok(other.isCurrent(progress));
+  assert.equal(open().name,"Saoirse");
+  assert.equal(first.write(start),false);
+  assert.equal(first.remove(),false);
+  assert.equal(first.rename("Outdated"),false);
+  assert.deepEqual(session(open()).inspect(),{checkpoint:null,replaced:false});
+  const fresh = session(other);
+  assert.ok(fresh.write(progress,4));
+  const original = storage.setItem;
+  storage.setItem = () => { throw Error("quota"); };
+  assert.equal(other.write(start),false);
+  storage.setItem = original;
+  assert.equal(session(open()).read().introTime,4);
+  assert.ok(other.isCurrent(progress));
+  assert.ok(open().remove());
+  assert.ok(open().create("Niamh",start));
+  assert.ok(session(open()).inspect().replaced);
+  assert.equal(other.write(progress),false);
+  assert.equal(open().name,"Niamh");
+});
+
+test("Adventure v3 never infers a different bank from corrupted, mixed or duplicate links", () => {
+  const valid = s => validLaunch(new URLSearchParams("campaign=adventure&"+s));
+  assert.ok(valid("slot=2&skiptitle=1"));
+  assert.ok(valid("slot=2&bank=v3&skiptitle=1&playing=1"));
+  for (const bad of ["bank=v3","slot=0","slot=01","slot=2&slot=1","slot=1&bank=v4","bank=v3&bank=v3&slot=1",
+    "slot=2&bank=v3&chapter=woods","slot=1&bank=v3&room=uw_1","slot=2&campaign=test5","slot=1&bank=v3&newgame=1"])
+    assert.equal(valid(bad),false,bad);
+  const storage = fakeStorage(), start = newAdventureSave(propDefs), key = saveKey("adventure.v3.2");
+  for (const bytes of ["{","null",JSON.stringify({...start,route:EXPANDED_ROUND}),JSON.stringify({...start,player:null})]) {
+    storage.setItem(key,bytes);
+    const slot = adventureSlot(2,storage,true);
+    assert.ok(slot.occupied && slot.unreadable);
+    assert.equal(slot.read(),null);
+    assert.equal(slot.create("Other",start),false);
+    assert.equal(storage.getItem(key),bytes);
   }
 });
