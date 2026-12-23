@@ -1,5 +1,6 @@
 import {tutorialPreference} from "../story/smashProfiles.js";
-import {readPad} from "../input/gamepad.js";
+import { createGamepad } from "../input/gamepad.js";
+import { createNameKeyboard } from "./nameKeyboard.js";
 import {fighters,portrait} from "../data/smashFighters.js";
 
 export function chooseFighter(){
@@ -46,7 +47,7 @@ export function chooseFighter(){
   </style><form hidden>
     <header>◆　The regulars’ book　◆</header>
     <h1>Welcome to Dungeon Smash</h1>
-    <label>Please enter your name<input maxlength="20" autocomplete="off" placeholder="Your name" required></label>
+    <label>Please enter your name<input aria-label="Player name" maxlength="20" autocomplete="off" placeholder="Your name" required></label>
     <p>We’ll remember your tutorial choices and completed lessons on this device. Use the same name for your next dungeon.</p>
     <small>Type a name or use the controller</small>
     <footer><button type="button">Back</button><button type="submit">Continue　▸</button></footer>
@@ -64,7 +65,9 @@ export function chooseFighter(){
   document.body.append(panel);
   const form=panel.querySelector("form"),field=form.querySelector("input");
   const article=panel.querySelector("article"),change=panel.querySelector("#profile-switch");
-  let profile=tutorialPreference(window),letter=0;
+  let profile=tutorialPreference(window);
+  const gamepad = createGamepad();
+  let editor;
   const book=panel.querySelector("#book"), options=book.querySelector(".options");
   let back, fromForm;
   function screen(title,text,buttons,cancel,focus=0){
@@ -123,6 +126,7 @@ export function chooseFighter(){
     ],cancel);
   }
   function manage(){
+    editor.close();
     fromForm=!form.hidden;
     form.hidden=article.hidden=true;
     book.hidden=false;
@@ -135,25 +139,23 @@ export function chooseFighter(){
     else if(typeof action==="number")buttons[(index+action+buttons.length)%buttons.length].focus();
   }
   for(const button of panel.querySelectorAll(".manage"))button.onclick=manage;
-  const alphabet=Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ ÁÉÍÓÚ'-0123456789");
   function editName(edit){
+    editor.close();
     form.hidden=!edit;
     article.hidden=edit;
     if(edit){
       field.value=profile.name;
       field.focus();
       field.select();
-      hint();
+      if(gamepad.connected)editor.open("Dungeon Smash · Player name");
     }else{
       change.textContent=profile.name+"　·　"+profile.count+" learned　·　Switch profile (P / Y)";
       change.blur();
     }
   }
-  function hint(){
-    form.querySelector("small").textContent="◀ "+(alphabet[letter]===" "?"Space":alphabet[letter])+" ▶　 A Add　 X Erase　 Start Continue";
-  }
   function submit(){
     if(!profile.select(field.value)){
+      if(editor.active)return editor.error("Enter a player name");
       field.value="";
       field.reportValidity();
       return;
@@ -163,7 +165,6 @@ export function chooseFighter(){
   }
   form.onsubmit=e=>{e.preventDefault();submit();};
   change.onclick=()=>editName(true);
-  editName(!profile.name);
   const cards=[...panel.querySelectorAll("nav button")];
   let index=0;
   function select(i){
@@ -176,7 +177,7 @@ export function chooseFighter(){
   }
   select(0);
   return new Promise(resolve=>{
-    let frame,previous=null;
+    let frame,previous;
     function finish(back=false){
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown",key);
@@ -184,7 +185,11 @@ export function chooseFighter(){
       resolve(back?null:fighters[index].id);
     }
     const cancel=()=>profile.name?editName(false):finish(true);
-    form.querySelector("button").onclick=cancel;
+    form.querySelector("footer button").onclick=cancel;
+    editor=createNameKeyboard(form,field,{done:submit,cancel,manage});
+    // Swallow the launch press so it never types the first letter.
+    gamepad.poll(0);
+    editName(!profile.name);
     function key(e){
       if(!book.hidden){
         e.preventDefault();
@@ -220,31 +225,24 @@ export function chooseFighter(){
     panel.querySelector("#enter-smash").onclick=()=>finish();
     panel.querySelector("#back-smash").onclick=()=>finish(true);
     window.addEventListener("keydown",key);
-    function pad(){
-      const p=Array.from(navigator.getGamepads?.()||[]).find(Boolean);
-      const input=p && readPad(p);
-      const action=!input ? 0 : ["start","a","b","x","y","lb"].find(b=>input.held.has(b)) || input.moveX || input.moveY;
-      if(action && previous===0){
-        if(!book.hidden)bookInput(action);
+    function pad(now){
+      const {presses}=gamepad.poll(previous===undefined ? 0 : (now-previous)/1000);
+      previous=now;
+      const action=presses.includes("b") ? "b" : presses.find(b=>["start","a","b","x","y","lb","rb","up","down","left","right"].includes(b));
+      if(action){
+        const dir=["up","left"].includes(action)?-1:["down","right"].includes(action)?1:0;
+        if(!book.hidden)bookInput(dir || action);
         else if(action==="lb")manage();
         else if(!form.hidden){
-          if(action==="start")submit();
-          else if(action==="b")cancel();
-          else if(action==="x")field.value=Array.from(field.value).slice(0,-1).join("");
-          else if(action==="a"){
-            if(field.selectionStart===0 && field.selectionEnd===field.value.length)field.value="";
-            if(field.value.length<20)field.value+=alphabet[letter];
-          }else if(typeof action==="number"){
-            letter=(letter+Math.sign(action)+alphabet.length)%alphabet.length;
-            hint();
-          }
+          editor.open("Dungeon Smash · Player name");
+          editor.press(action);
+          if(!panel.isConnected)return;
         }else if(action==="y")editName(true);
         else if(["start","a","b"].includes(action))return finish(action==="b");
-        else if(typeof action==="number")select(index+action);
+        else if(dir)select(index+dir);
       }
-      previous=action;
       frame=requestAnimationFrame(pad);
     }
-    pad();
+    frame=requestAnimationFrame(pad);
   });
 }

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
+import { nameKeys, editText } from "../src/ui/nameKeyboard.js";
 const C = (hasSave) => [{ id: "test", label: "Test Campaign", hasSave }];
 const WITH = { campaigns: C(true), lastId: "test" };
 const WITHOUT = { campaigns: C(false), lastId: "test" };
@@ -322,5 +323,72 @@ test("Development popups follow the selected category and clear on Back and insi
     menu.back();
     assert.equal(menu.view().tip, tips[label]);
     menu.move(1);
+  }
+});
+
+test("the pad keyboard reaches every key, wraps and keeps its column across wide keys", () => {
+  const pad = nameKeys();
+  assert.equal(pad.press("a"), "Q");
+  pad.press("left");
+  assert.equal(pad.press("a"), "P");
+  pad.press("up");
+  assert.equal(pad.press("a"), "0");
+  pad.press("up");
+  assert.equal(pad.press("a"), "Done");
+  pad.press("left");
+  assert.equal(pad.press("a"), "Cancel");
+  pad.press("down");
+  assert.equal(pad.press("a"), "8");
+  const seen = new Set();
+  for (const row of pad.rows()) {
+    for (let i = 0; i < row.length; i++) {
+      const [r,c] = pad.position();
+      seen.add(r + ":" + c);
+      assert.equal(pad.press("right"), undefined);
+    }
+    assert.equal(pad.press("down"), undefined);
+  }
+  assert.equal(seen.size,pad.rows().flat().length);
+});
+
+test("pad shortcuts and clickable keys share shift, accents, space and explicit confirmation", () => {
+  const pad = nameKeys();
+  assert.equal(pad.press("rb"), undefined);
+  assert.equal(pad.press("a"), "q");
+  assert.equal(pad.press("a",[4,1]), "é");
+  assert.equal(pad.press("a",[5,0]), undefined);
+  assert.equal(pad.press("a",[4,1]), "É");
+  assert.equal(pad.press("a",[5,1]), "Space");
+  assert.equal(pad.press("a",[2,9]), "'");
+  assert.equal(pad.press("a",[3,7]), "-");
+  assert.equal(pad.press("x"), "Erase");
+  assert.equal(pad.press("b"), "Cancel");
+  assert.equal(pad.press("y"), "Done");
+  assert.equal(pad.press("start"), "Done");
+  assert.equal(pad.press("pack"), undefined);
+});
+
+test("controller typing replaces the selected name, corrects one character and honors each field limit", () => {
+  for (const maxLength of [16,20]) {
+    const field = { value:"Old", selectionStart:0, selectionEnd:3, maxLength,
+      setRangeText(text, start, end, mode) {
+        assert.equal(mode,"end");
+        this.value=this.value.slice(0,start)+text+this.value.slice(end);
+        this.selectionStart=this.selectionEnd=start+text.length;
+      }
+    };
+    for(const key of ["J","a","c","j","Erase","k","Space","2"])editText(field,key);
+    assert.equal(field.value,"Jack 2");
+    field.selectionStart=field.selectionEnd=0;
+    editText(field,"Erase");
+    assert.equal(field.value,"Jack 2");
+    field.selectionEnd=6;
+    editText(field,"Erase");
+    assert.equal(field.value,"");
+    for(let i=0;i<24;i++)editText(field,"Q");
+    assert.equal(field.value,"Q".repeat(maxLength));
+    field.selectionStart=0;
+    editText(field,"É");
+    assert.equal(field.value,"É");
   }
 });

@@ -1,3 +1,5 @@
+import { createNameKeyboard } from "./nameKeyboard.js";
+
 // DOM for a full-screen menu overlay (the title screen and the in-game menu share it). Lives inside
 // #stage so it scales with the picture (see index.html). view = { small, big, heading, lines, items,
 // selected } from titleMenu / pauseMenu. onPick(i) is called when a row is clicked. Redraws only
@@ -46,30 +48,14 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
     if (e.isComposing || !["Enter", "Escape", "ArrowUp", "ArrowDown"].includes(e.code)) e.stopPropagation();
   });
   note.after(input);
+  const editor = createNameKeyboard(el, input, { done: () => onPick(0), cancel: () => onPick(1) });
+  let nameTitle;
   let last = "";
   return {
     editName(button) {
-      if (input.hidden || !["left","right","lb","rb","x","y"].includes(button)) return false;
-      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -'";
-      const text = input.value;
-      let pos = input.selectionStart;
-      const all = input.selectionEnd - pos > 1;
-      if (button === "left" || button === "right") {
-        pos = Math.max(0, Math.min(text.length, pos + (button === "left" ? -1 : 1)));
-      } else if (button === "x") {
-        if (all) input.value = "";
-        else {
-          if (pos === text.length) pos = Math.max(0,pos-1);
-          input.value = text.slice(0,pos) + text.slice(pos+1);
-        }
-      } else if (pos < input.maxLength) {
-        const index = all || pos === text.length ? (button === "rb" ? -1 : 0) : letters.indexOf(text[pos]);
-        const delta = button === "rb" ? 1 : -1;
-        const char = button === "y" ? " " : letters[(index + delta + letters.length) % letters.length];
-        input.value = all ? char : text.slice(0,pos) + char + text.slice(pos+1);
-      }
-      input.focus();
-      input.setSelectionRange(pos,pos+1);
+      if (input.hidden) return false;
+      editor.open(nameTitle);
+      editor.press(button);
       return true;
     },
     get playerName() { return input.value; },
@@ -84,7 +70,15 @@ export function createTitleView(stage, { id = "title", onScroll, onPick = () => 
         input.value = view.nameInput;
         input.focus();
         input.select();
-      } else if (view.nameInput === undefined) input.hidden = true;
+        nameTitle = view.big + " · " + view.heading;
+      }
+      if (view.nameInput === undefined) {
+        editor.close();
+        input.hidden = true;
+      } else {
+        if (view.padName) editor.open(nameTitle);
+        if (editor.active && view.big + " · " + view.heading !== nameTitle) editor.error(view.heading);
+      }
       small.textContent = view.small || "";
       small.style.display = view.small ? "block" : "none";
       big.textContent = view.big || "";

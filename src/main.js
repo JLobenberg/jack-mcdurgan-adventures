@@ -969,7 +969,6 @@ function titleAction(action) {
     titleMenu = createSlotMenu({
       currentEdition: true,
       freshSave: () => newAdventureSave(propDefs),
-      defaultName: id => padMode ? "Player " + id : "",
       input: () => titleView.playerName
     });
     return;
@@ -1655,7 +1654,12 @@ function frame(now) {
     pad.intent.moveX = pad.intent.moveY = 0;
   }
   if(smashIntro?.open) smashIntro.input(padMode,pad.presses);
-  else if(!daybreak) for (const b of pad.presses) padPress(b);
+  else if (!daybreak) {
+    // A name confirmation or cancellation must not move the returning slot list.
+    if (!started && pad.presses.length && titleMenu.view().nameInput !== undefined)
+      padPress(pad.presses.includes("b") ? "b" : pad.presses[0]);
+    else for (const b of pad.presses) padPress(b);
+  }
   const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
   if (fifth && state.t5Release && !pausedForUI()) {
     if (!held.moveX && !held.moveY) state.t5Release=false;
@@ -1757,7 +1761,7 @@ function frame(now) {
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {
     const v = titleMenu.view();
-    if (padMode && v.nameInput !== undefined) v.heading += "\n← → Cursor   LB / RB Letter   X Delete   Y Space";
+    if (padMode && v.nameInput !== undefined) v.padName = true;
     titleView.show(padMode && v.footer ? { ...v, footer: "D-pad  Navigate   \u2022   A  Select   \u2022   B  Back" } : v); }
   if (pauseOpen) {
     const menu = pauseMenu.view();
