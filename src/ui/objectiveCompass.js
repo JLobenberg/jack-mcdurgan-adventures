@@ -6,9 +6,9 @@ const expandedMs = 4000;
 const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
-export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false, campaign = adventure } = {}) {
+export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false, campaign = adventure, guidanceOverride = null } = {}) {
   const persistent = campaign && !route;
-  const guidance = route || (adventure ? createAdventureRoute(rooms, state, story, objective) : null);
+  const guidance = route || guidanceOverride || (adventure ? createAdventureRoute(rooms, state, story, objective) : null);
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
   root.id = "ledger-compass";

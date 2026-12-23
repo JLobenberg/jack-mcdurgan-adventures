@@ -7,11 +7,11 @@ export function passageOpen(passage, story) {
     !(passage.door && passage.id === "dry_office" && !story.get("co_friends"));
 }
 
-function target(passage) {
+export function target(passage) {
   return passage.door || passage.to || passage.device?.to;
 }
 
-function passages(room, story) {
+export function passages(room, story) {
   // Prefer an unlocked return arch or hoist over retracing the stairs.
   return [...(room.interactables || []), ...(room.exits || [])].filter(p =>
     target(p) && Number.isFinite(p.x) && Number.isFinite(p.y) &&

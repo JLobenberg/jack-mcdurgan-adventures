@@ -11,9 +11,9 @@ const localTasks = {
   co_route: "Ask the mayor", round_hops: "Find wild hops", round_water: "Find spring water",
   co_brew: "Brew at the cottage", round_offering: "Visit the shrine", co_supper: "Bring the jug"
 };
-const chamberAt = (room, player) => room.plan?.chambers.find(c => insideRect(player, c.rect))?.id;
+export const chamberAt = (room, player) => room.plan?.chambers.find(c => insideRect(player, c.rect))?.id;
 
-function destination(room, story, goal, cue, here) {
+export function destination(room, story, goal, cue, here) {
   const { get } = story;
   const nav = goal?.navigation;
   const local = (stage, label) => ({ stage, label, search: true });

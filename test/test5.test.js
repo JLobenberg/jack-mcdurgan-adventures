@@ -1,3 +1,5 @@
+import { createTest5Route } from "../src/data/test5/route.js";
+import { resolveCircleAabb } from "../src/sim/collision.js";
 import { keyPocket } from "../src/ui/inventoryMenu.js";
 import { createAdventureRoute } from "../src/story/adventureCompass.js";
 import { questSelection } from "../src/story/questSelection.js";
@@ -26,7 +28,7 @@ import { evaluateTriggers } from "../src/story/triggers.js";
 import { createLoadout } from "../src/sim/loadout.js";
 import { roomForCombatProfile } from "../src/sim/combatProfile.js";
 import { recordVisit } from "../src/ui/maps.js";
-import { findInteractable } from "../src/sim/interact.js";
+import { findInteractable, inZone } from "../src/sim/interact.js";
 import { walkable } from "./walkable.js";
 
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
@@ -831,4 +833,116 @@ test("idle story inserts do no canvas or class work between scenes and 115-tick 
   } finally {
     Object.assign(globalThis,{document,matchMedia,Image});
   }
+});
+
+const routeSeals = {wild_broken:true,wl_seen_hub:true,wl_song:true,wl_stone:true,wl_flame:true,wl_echo:true};
+const routeFreight = {uw_twin:true,uw_balance:true,uw_drain:true,uw_pressure:true,uw_regulator:true,uw_oath:true,uw_seal:true};
+function compassFixture(id,extra={}) {
+  const chapter = id.startsWith("uw_") ? "receiving" : id.startsWith("wild_") ? "labyrinth" : "woods";
+  const flags = {...chapters[chapter].save.story.flags,...extra};
+  const rooms = game.buildWorld({story:{flags}}), room = rooms[id];
+  const story = createStory(flags), state = createState(room,defs), stats = {};
+  if (room.plan) installMechanisms(state,story);
+  for (const gate of state.gates) gate.open = !!story.get(gate.openWhen);
+  const objective = () => questSelection(game.roundGoal(story,room),story);
+  const guide = createTest5Route(rooms,state,story,objective,defs,stats);
+  const at = (x,y) => guide(Object.assign(state.player,{x,y}));
+  // Follow bearings in small steps, checking the actual colliders and the
+  // actual interaction/transition at the end. No auto-walking in gameplay.
+  function walk(x,y,expected) {
+    const walls = activeColliders(state), p = state.player;
+    const original = story.snapshot();
+    for (let i=0; i<1000; i++) {
+      const cue = at(x,y);
+      assert.ok(cue,expected+" lost the route");
+      if (cue.search) {
+        const exit = room.exits?.find(e=>inZone(p,e));
+        assert.equal(exit?.id || findInteractable(state)?.target.id,expected);
+        assert.deepEqual(story.snapshot(),original);
+        return;
+      }
+      const dx = cue.x-x, dy = cue.y-y, d = Math.hypot(dx,dy);
+      p.facing = {x:dx/d,y:dy/d};
+      x += p.facing.x*Math.min(.17,d);
+      y += p.facing.y*Math.min(.17,d);
+      assert.ok(!walls.some(b=>resolveCircleAabb({x,y},p.radius-1e-7,b)),expected+" through collision");
+    }
+    assert.fail("Did not reach "+expected);
+  }
+  return {state,story,at,walk,stats};
+}
+
+test("Test 5 Wild Halls and Depths route across the local stairs or nearer open Echo passage",()=>{
+  const depths = compassFixture("wild_depths",{...routeSeals,wl_song:false,wl_echo:false});
+  assert.equal(depths.at(36,49).search,true);
+  depths.story.apply({wl_song:true,wl_echo:true});
+  for (const gate of depths.state.gates) gate.open=!!depths.story.get(gate.openWhen);
+  assert.equal(depths.at(36,49).y,52);
+  depths.walk(36,49,"Up");
+  depths.walk(41,8,"wl_arch");
+  assert.equal(depths.at(36,49).label,"Stairs to the halls");
+  compassFixture("wild_halls",{...routeSeals,wl_echo:false}).walk(52,46,"Down");
+  compassFixture("wild_halls",{...routeSeals,wl_bound:true,wild_guard:true}).walk(52,14,"wild_threshold");
+});
+
+test("Test 5 reveals routes only past open barriers, including a gate changing after the flag",()=>{
+  const hall = compassFixture("uw_1");
+  assert.equal(hall.at(48,74).search,true);
+  hall.story.apply({uw_twin:true});
+  assert.equal(hall.at(48,74),null);
+  const twin = hall.state.gates.find(g=>g.id==="twin");
+  twin.open=true;
+  assert.equal(hall.at(48,74).room,"uw_2");
+  hall.walk(48,74,"Down");
+  twin.open=false;
+  assert.equal(hall.at(48,74),null);
+  assert.equal(compassFixture("uw_2",{uw_twin:true}).at(56,79).search,true);
+  assert.equal(compassFixture("uw_3",{...routeFreight,uw_oath:false,uw_seal:false}).at(40,57).search,true);
+  const woods = compassFixture("dry_forest",{round_hops:true,round_water:true});
+  assert.equal(woods.at(77,18).search,true);
+  woods.story.apply({t5_package_declined:true});
+  woods.walk(77,18,"east");
+});
+
+test("Test 5 compares both open Pressure Works stairs and the hoist including the next floor",()=>{
+  const works = compassFixture("uw_2",{...routeFreight,uw_seal:false});
+  const direct = works.at(56,79);
+  assert.deepEqual([direct.x,direct.y,direct.room],[56,8,"uw_3"]);
+  works.walk(56,79,"Down");
+  works.story.apply({uw_seal:true});
+  works.walk(56,79,"Up");
+  assert.equal(works.at(56,11).room,"uw_3");
+  works.walk(56,11,"Down");
+  const vault = compassFixture("uw_3",{...routeFreight,uw_seal:false,tracked_side:2,tc3_bitter_accepted:true});
+  assert.match(vault.at(40,57).stage,/^side:2:/);
+  vault.walk(40,57,"Up");
+  vault.story.apply({tracked_side:-1});
+  assert.equal(vault.at(40,57),null);
+  vault.story.apply({uw_seal:true,tracked_side:0});
+  assert.match(vault.at(40,57).stage,/^main:/);
+  vault.walk(40,57,"uw_hoist");
+});
+
+test("Test 5 reaches the jug, optional freight ride and spring, reusing fields after a detour",()=>{
+  const hall = compassFixture("uw_1",{...routeFreight,uw_complete:true,t5_lift_seen_once:true});
+  assert.equal(hall.at(48,55).stage,"jug");
+  hall.walk(48,55,"uw_complete");
+  hall.story.apply({co_manifest:true,round_vessel:true});
+  assert.equal(hall.at(48,51).label,"Ride the freight lift");
+  hall.walk(48,51,"uw_complete");
+  const woods = compassFixture("dry_forest",{round_hops:true});
+  const bend = woods.at(40,61);
+  assert.notEqual(bend.x,28);
+  assert.equal(woods.at(28,14).x,28);
+  assert.deepEqual(woods.at(40,61),bend);
+  woods.walk(40,61,"forest-shrine");
+  for (let i=0;i<600;i++) woods.at(28,14+i%10/100);
+  assert.deepEqual(woods.stats,{plans:1,fields:1});
+});
+
+test("Test 5 switches village doors when the journal selection changes",()=>{
+  const village = compassFixture("dry_village",{co_route:false,round_tasting:true});
+  village.walk(21,18,"dry_office");
+  village.story.apply({tracked_side:3});
+  village.walk(21,18,"dry_tap");
 });
