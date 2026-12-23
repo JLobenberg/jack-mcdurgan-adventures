@@ -149,6 +149,20 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     return move(option?option.next:scene.next,0,{...scene.set,...option?.set},option?.next==="deposit");
   }
   const api={
+    // Consume the actual killing blow once, after the same tick's drops.
+    // A ranged or Foam finish closes the opportunity without a quip.
+    firstVictory(events){
+      if(!halls || !g("t5_c01_first_spoken") || !g("co_wake") || g("t5_c01_first_resolved") ||
+          g("wl_seen_hub") || g("wild_crossed"))return;
+      const hit=events.find(e=>e.type==="hit" && e.kill && !e.dummy && e.id==="wl_first");
+      if(!hit)return;
+      story.apply({t5_c01_first_resolved:true});
+      // resolveSwing sets splash explicitly. Projectiles and companion
+      // strikes never produce a non-splash player swing.
+      if(hit.splash===false && !hit.ranged && !state.player.defeated)
+        notify("Jack · OHOHOHO! It's good for more than a pint, so it is!",3400);
+      persist();
+    },
     signal(flag){draw({signal:flag});},
     get active(){return !!key||reveal!==null;},
     get scene(){return key;},

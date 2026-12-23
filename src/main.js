@@ -773,6 +773,7 @@ function syncMug() {
     if (changed) flash(`New mug: ${mugDef(loadout.mug).name}`);
   }
   syncInventory();
+  if (testFiveShortcut && events.length) company.firstVictory(events);
 }
 // Things the story hands over (a conversation's effects, the Combat Test's starter kit, an old save's counters) reach the backpack here:
 // the hops / water story counters move in as room allows (the rest wait), and a key-item flag adds its key item once, with a toast.

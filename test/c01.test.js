@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createState, step } from "../src/sim/index.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { lines } from "../src/data/test5/lines.js";
@@ -217,13 +218,14 @@ test("C01 backs away before the reach, clips the dressed actor and cuts to silho
 function run(draft,initial={},paginate=null,pilot=draft){
   const story=createStory(initial),conversations={},dialogue=createDialogue({story,conversations,paginate});
   const state={room:{id:"wild_halls",test5:true,interactables:[]},player:{},enemies:[],hazards:[],projectiles:[]};
-  const old=[],events=[],shots=[],checkpoints=[];
+  const old=[],events=[],shots=[],checkpoints=[],notices=[];
   const c=createPerformance({state,story,conversations,dialogue,pilot,
+    notify:(text,ms)=>notices.push([text,ms]),
     stage:{pose:k=>old.push(k),end:k=>old.push(k),cue:k=>old.push(k),sound:k=>events.push(k)},
     music:{playlist:()=>events.push("playlist")},openingThud:()=>events.push("thud"),
     openingView:draft?{paint:(i,t)=>shots.push([i,t]),close:()=>events.push("close")}:null,
     commit:()=>{checkpoints.push(story.snapshot());return true;},draw:b=>{if(b)old.push(b.key);}});
-  return {c,dialogue,story,state,old,events,shots,checkpoints};
+  return {c,dialogue,story,state,old,events,shots,checkpoints,notices};
 }
 
 for(const draft of [false,true])test((draft?"Test 5":"Adventure")+" • full pub, fast advance, held final line and wake",()=>{
@@ -326,5 +328,49 @@ test("No tankard speech on Adventure, legacy saves, substitute enemies, cleared 
     ...[{id:"later"},{hp:0},{hp:1},{disabled:true},{engaged:true},{provoked:true}].map(e=>approachFirst({},true,e))]){
     game.c.update(.1,false);
     assert.ok(!game.c.active);
+  }
+});
+
+function firstBlow(action){
+  const state=createState({id:"wild_halls",test5:true,playerStart:{x:5,y:5},
+    bounds:{minX:0,minY:0,maxX:15,maxY:15},props:[],
+    enemies:[{id:"wl_first",kind:"shambler",x:5,y:6.1,hp:0.25}]},{});
+  for(let i=0;i<45;i++)step(state,{moveX:0,moveY:0,[action]:i===0},1/60);
+  const hit=state.events.find(ev=>ev.type==="hit" && ev.kill);
+  assert.equal(hit?.id,"wl_first");
+  return hit;
+}
+
+test("Only a killing Smack earns the first shambler quip, without opening a scene or replaying on reload",()=>{
+  const flags={co_wake:true,t5_c01_first_spoken:true};
+  const hit=firstBlow("attack");
+  const game=run(false,flags,null,true);
+  game.c.firstVictory([{...hit,kill:false},{...hit,dummy:true},{...hit,id:"another"}]);
+  assert.deepEqual(game.checkpoints,[]);
+  game.c.firstVictory([hit,hit]);
+  game.c.firstVictory([hit]);
+  assert.deepEqual(game.notices,[["Jack · OHOHOHO! It's good for more than a pint, so it is!",3400]]);
+  assert.ok(!game.c.active && !game.dialogue.isOpen);
+  assert.equal(game.checkpoints.length,1);
+  const reload=run(false,game.checkpoints[0],null,true);
+  reload.c.firstVictory([hit]);
+  assert.deepEqual(reload.notices,[]);
+});
+
+test("First victory stays silent for other finishes, other routes and older or advanced saves",()=>{
+  const flags={co_wake:true,t5_c01_first_spoken:true};
+  const smack=firstBlow("attack");
+  for(const attack of ["ranged","splash"]){
+    const game=run(false,flags,null,true);
+    game.c.firstVictory([firstBlow(attack)]);
+    game.c.firstVictory([smack]);
+    assert.deepEqual(game.notices,[]);
+    assert.equal(game.checkpoints.length,1);
+  }
+  for(const game of [run(false,flags),run(false,{co_wake:true},null,true),
+    run(false,{...flags,wl_seen_hub:true},null,true),run(false,{...flags,wild_crossed:true},null,true)]){
+    game.c.firstVictory([smack]);
+    assert.deepEqual(game.notices,[]);
+    assert.deepEqual(game.checkpoints,[]);
   }
 });
