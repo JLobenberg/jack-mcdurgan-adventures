@@ -323,8 +323,12 @@
     #defeat.show { display: flex; }
     /* Dialogue art (assets/ui/dialogue-ui.json via ui/skin.js). Every length is picture px * --s. */
     #stage.skinned { --u: calc(var(--s) * 1px); }
-    /* Scale the frame, text, portraits and choices together. Keep the frame inside the stage. */
-    #stage.skinned #dialogue { --u: clamp(calc(.403125 * var(--unit)), 1.75px, calc(1.2 * var(--unit))); display: none; background: none; border: 0 solid; border-image: var(--frame-img) 9 fill / calc(var(--u) * 9) stretch; box-shadow: none;
+    /* Scale the entire conversation by 25% on larger displays. Keep the
+       existing phone limit and reserve space above the speaker for choices. */
+    #stage.skinned #dialogue {
+      --speech-size: max(calc(.403125 * var(--unit)), 1.75px);
+      --u: min(calc(1.25 * var(--speech-size)), max(1.75px, calc(.75 * var(--unit))), calc(1.2 * var(--unit)));
+      display: none; background: none; border: 0 solid; border-image: var(--frame-img) 9 fill / calc(var(--u) * 9) stretch; box-shadow: none;
       padding: 0; min-height: 0; left: 50%; right: auto; translate: -50% 0; bottom: calc(var(--u) * var(--frame-bottom));
       width: calc(var(--u) * var(--frame-w)); height: calc(var(--u) * var(--frame-h)); image-rendering: pixelated;
       font: var(--reading-weight) calc(var(--u) * var(--font-px)) / calc(var(--u) * var(--line-px)) var(--game-font); color: var(--text-color);
@@ -339,8 +343,7 @@
       #stage.remembering #dialogue { scale: .75; transform-origin: center top; }
     }
     #stage.remembering #dialogue { top: calc(var(--s) * 32px); bottom: auto; pointer-events: none; }
-    #stage.skinned.remembering #dialogue .text {
-      white-space: pre-wrap; margin-top: calc(-1 * var(--u)); padding-block: var(--u); }
+    #stage.skinned.remembering #dialogue .text { white-space: pre-wrap; }
     #stage.remembering #dialogue .portrait img { filter: sepia(1); }
     #dialogue .portrait { display: none; }
     #stage.skinned #dialogue.illustrated {
@@ -355,7 +358,9 @@
       position: absolute; left: calc(var(--u) * var(--face-x)); top: calc(var(--u) * var(--face-y));
       width: calc(var(--u) * var(--face-w)); height: calc(var(--u) * var(--face-h)); image-rendering: pixelated;
     }
-    #stage.skinned #dialogue .text { position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
+    /* Allow for Nunito's ascenders without moving the first baseline. */
+    #stage.skinned #dialogue .text { margin-top: calc(-1 * var(--u)); padding-block: var(--u);
+      position: absolute; left: calc(var(--u) * var(--tx)); top: calc(var(--u) * var(--ty));
       width: calc(var(--u) * var(--tw)); height: calc(var(--u) * var(--th)); white-space: pre; overflow: visible; }
     #stage.skinned #dialogue .name { transform: scale(var(--np-scale)); transform-origin: left bottom; font-size: calc(var(--u) * var(--font-px)); position: absolute; padding: 0; left: calc(var(--u) * var(--np-x)); top: calc(var(--u) * var(--np-y));
       width: calc(var(--u) * var(--np-w)); height: calc(var(--u) * var(--np-h)); bottom: auto;
@@ -499,25 +504,25 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=park-2",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=park-2",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=park-2",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=park-2",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=park-2",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=park-2",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=park-2",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=park-2",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=park-2",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=park-2",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=park-2",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=park-2",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=park-2",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=park-2",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=park-2"
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=speech-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=speech-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=speech-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=speech-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=speech-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=speech-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=speech-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=speech-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=speech-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=speech-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=speech-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=speech-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=speech-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=speech-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=speech-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=park-2">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=speech-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -595,7 +600,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=park-2");
+        await import("./src/main.js?v=speech-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

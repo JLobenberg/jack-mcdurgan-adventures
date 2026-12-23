@@ -24,6 +24,8 @@ test("skinVars maps the art manifest to CSS variables", () => {
     assert.equal(box.width, Number(v[prefix + "tw"]));
     assert.equal(Number(v[prefix + "tx"]) + box.width, Number(v["--frame-w"]) - 15);
     assert.ok(box.maxLines * v["--line-px"] <= v[prefix + "th"]);
+    assert.ok(+v[prefix + "ty"] + +v[prefix + "th"] + 1 <= +v["--ind-y"]);
+    assert.ok(+v["--ind-y"] + +v["--icon-h"] <= +v["--frame-h"] - 5);
   }
   assert.equal(v["--text-color"], "#fff1c7");
   assert.equal(v["--cont-ms"], "350");

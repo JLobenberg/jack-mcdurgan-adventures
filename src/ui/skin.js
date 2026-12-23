@@ -24,7 +24,10 @@ export function skinVars(ui, resolveUrl) {
   const f = ui.frame;
   img("frame-img", f.file); set("frame-w", f.size[0]); set("frame-h", grow(f.size[1]));
   setRect("", textRect(f, false));
-  set("ind-x", f.indicatorPosition[0]); set("ind-y", grow(f.indicatorPosition[1]));
+  // Keep the arrow clear of the padded third line, with or without a portrait.
+  const textBottom = Math.max(...[f.textRect, f.textRectWithPortrait].filter(Boolean).map(r => grow(r[1] + r[3])));
+  set("ind-x", f.indicatorPosition[0]);
+  set("ind-y", Math.max(grow(f.indicatorPosition[1]), textBottom + 1));
   set("frame-bottom", 8); // margin under the frame, in picture px (the art places it 8 px up)
   const portrait = ui.portraitFrame;
   if (portrait && f.textRectWithPortrait) {
