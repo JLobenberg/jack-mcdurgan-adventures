@@ -98,6 +98,7 @@ export function createInventoryView(stage, { onMarket, onKeys, onStack, onWeapon
              <div class="choice stack-actions">${button("drop","Drop ×"+m.qty)}${cancel}${button("discard","Discard…")}</div>
              <div class="hint">${device === "mouse" ? "" : "← → Amount · ↑ ↓ Action · " + (device === "pad" ? "A" : "Enter") + " Select"}</div>`}
           </div>`;
+        if (device === "pad") el.querySelector(".cur")?.scrollIntoView({block:"nearest"});
         return;
       }
       const cells = v.slots.map((s) => `<button class="slot${s.cursor ? " cur" : ""}${s.picked ? " picked" : ""}${s.partner ? " partner" : ""}${s.itemId ? "" : " empty"}" data-slot="${s.i}" title="${esc(s.name)}">`
@@ -117,7 +118,7 @@ export function createInventoryView(stage, { onMarket, onKeys, onStack, onWeapon
         + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`
         + `<div class="tip">${tip}</div><div class="msg">${v.slots.some(s=>s.picked)?'<button class="link" data-cancel>Clear pick</button> ':""}${v.message ? esc(v.message) : "&nbsp;"}</div>`
         + `<div class="hint">${esc(keys)}</div></div>`;
-      el.querySelector(".cur")?.scrollIntoView({block:"nearest"});
+      el.querySelector(v.choice ? "[data-choice].cur" : ".cur")?.scrollIntoView({block:"nearest"});
     },
     hide() { shown = false; el.classList.remove("show"); }
   };

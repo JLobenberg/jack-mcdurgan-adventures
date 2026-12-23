@@ -432,11 +432,12 @@
 #journal.test5-journal .q { margin-bottom: .8em; }
 #journal.test5-journal .done p { margin: .25em 0; }
 #journal.test5-journal footer { margin-top: .45em; }
-#stage #journal.field-notes.show { display: flex; flex-direction: column; }
-#journal.field-notes section, #journal.field-notes .library { min-height: 0; display: grid; }
+#stage #journal.reading article { outline: 2px solid #ffe595; outline-offset: -2px; }
+#stage #journal.show:has(.library) { display: flex; flex-direction: column; }
+#journal section:has(.library), #journal .library { min-height: 0; display: grid; }
+#journal .library { grid-template-rows: minmax(0,1fr); }
 #journal.field-notes .library {
   grid-template-columns: 39% minmax(0,1fr);
-  grid-template-rows: minmax(0,1fr);
   gap: .8em;
 }
 #journal.field-notes .library > div button { width: 100%; text-align: left; margin: 0 0 .28em; }

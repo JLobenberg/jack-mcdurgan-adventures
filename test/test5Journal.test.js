@@ -161,3 +161,48 @@ test("Scene documents archive only after full dialogue and share the story check
   assert.equal(notes.pages().length,1);
   assert.equal(c.scene,"review_leaves");
 });
+
+import {createJournal} from "../src/ui/journal.js";
+
+test("pad scrolls quest prose and completed entries, then reads the selected note independently", t=>{
+  const article={scrollTop:0,clientHeight:180}, footer={}, paragraph={};
+  const element=()=>({
+    classList:{add(){},remove(){},toggle(){}},children:[],
+    append(...nodes){this.children.push(...nodes)},
+    querySelector(selector){
+      if(selector==="footer")return footer;
+      if(selector==="article p")return paragraph;
+      if(selector==="article" && this.innerHTML?.includes("<article>"))return article;
+      return null;
+    }
+  });
+  globalThis.document={createElement:element};
+  t.after(()=>delete globalThis.document);
+  const stage=element(), story=createStory({wild_crossed:true});
+  const notes={pages:()=>["one","two"].map(text=>({title:text,text}))};
+  const journal=createJournal(stage,[],story,undefined,()=>({company:true,title:"Road"}),
+    null,()=>"pad",null,null,null,{notes});
+  journal.toggle();
+  const area=stage.children[1].children.at(-2);
+  Object.assign(area,{clientHeight:240,scrollHeight:900});
+  journal.input("ArrowDown");
+  assert.equal(area.scrollTop,40);
+  journal.input("KeyQ");
+  assert.match(area.innerHTML,/Escape the Labyrinth/);
+  assert.equal(area.scrollTop,0);
+  journal.input("ArrowDown");
+  assert.equal(area.scrollTop,40);
+  journal.input("ArrowRight");
+  journal.input("ArrowDown");
+  assert.equal(paragraph.textContent,"two");
+  journal.input("Enter");
+  journal.input("ArrowDown");
+  assert.equal(article.scrollTop,30);
+  assert.equal(paragraph.textContent,"two");
+  journal.input("Escape");
+  assert.ok(journal.open);
+  journal.input("ArrowUp");
+  assert.equal(paragraph.textContent,"one");
+  journal.input("Escape");
+  assert.equal(journal.open,false);
+});

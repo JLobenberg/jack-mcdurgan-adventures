@@ -41,7 +41,7 @@ export function createJournal(
     tabs.splice(1,0,"notes");
     panel.classList.add("test5-journal");
   }
-  let archive = false;
+  let archive = false, reading = false;
   function switchArchive(done) {
     if (!edition || tab !== "quests") return;
     archive = done;
@@ -77,6 +77,7 @@ export function createJournal(
     onClose?.();
   }
   function select(index) {
+    reading = false;
     const count = entries().length;
     selected = count ? (index + count) % count : 0;
     render();
@@ -139,27 +140,11 @@ export function createJournal(
         : "<p>Lessons appear here as you encounter them.</p>";
     }
     const footer = document.createElement("footer");
-    footer.textContent =
-      device() === "pad"
-        ? "← → Tabs   ↑ ↓ Lessons   LB/RB Scroll   B Back"
-        : device() === "mouse"
-          ? "Choose a tab or lesson to read it."
-          : "← → Tabs   ↑ ↓ Lessons   PgUp/Dn Scroll   Esc Back";
-    if (tab === "quests" && objective)
-      footer.textContent = device() === "pad" ? "D-pad ← → Tabs   LB/RB Scroll   B Back" :
-        device() === "mouse" ? "Click a tab to switch pages" : "← → Tabs   PgUp/Dn Scroll   Esc Back";
-    if (tab === "quests" && el.querySelector("[data-quest]"))
-      footer.textContent = device() === "pad" ? "↑ ↓ Select   A Track / Untrack   ← → Tabs   LB/RB Scroll" :
-        device() === "mouse" ? "Select a quest to track it. Select it again to untrack." :
-        "↑ ↓ Select   Enter Track / Untrack   ← → Tabs   PgUp/Dn Scroll";
-    if (edition && (tab === "quests" || tab === "notes") && device() !== "mouse") {
-      const pad = device() === "pad";
-      const action = tab === "notes" ? "↑ ↓ Notes" :
-        (pad ? "Y " : "Q ") + (archive ? "Active" : "Completed") +
-        (el.querySelector("[data-quest]") ? (pad ? "   ↑ ↓ Select   A Track / Untrack" : "   ↑ ↓ Select   Enter Track / Untrack") : "");
-      footer.textContent = action + "   ← → Tabs   " + (pad ? "LB/RB Scroll   B Back" : "PgUp/Dn Scroll   Esc Back");
-    }
-    if (tab === "notes" && device() === "mouse") footer.textContent = "Choose a note to reread it. Scroll either page.";
+    updateFooter(footer, map);
+    panel.append(footer);
+    panel.querySelector("[data-index][aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
+  }
+  function updateFooter(footer, map) {
     if (map)
       footer.textContent =
         ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
@@ -169,8 +154,25 @@ export function createJournal(
           : device() === "mouse"
             ? "Click a tab to switch maps"
             : "← → Tabs   Esc Back");
-    panel.append(footer);
-    panel.querySelector("[data-index][aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
+    else if (device() === "pad") {
+      if (tab === "quests") footer.textContent =
+        (edition ? (archive ? "Y Active   " : "Y Completed   ") : "") + "↑ ↓ Scroll" +
+        (el.querySelector("[data-quest]") ? " / Select   A Track / Untrack" : "") + "   ← → Tabs   LB/RB Page   B Back";
+      else if (el.querySelector("article")) footer.textContent = reading
+        ? "↑ ↓ Scroll   LB/RB Page   B List   ← → Tabs" + (filter ? "   A All tutorials" : "")
+        : "↑ ↓ Select   A Read   ← → Tabs   LB/RB Page   B Back";
+      else footer.textContent = "↑ ↓ Scroll   ← → Tabs   B Back";
+    } else if (device() === "mouse") {
+      footer.textContent = tab === "notes" ? "Choose a note to reread it. Scroll either page." :
+        tab !== "quests" ? "Choose a tab or lesson to read it." :
+        el.querySelector("[data-quest]") ? "Select a quest to track it. Select it again to untrack." : "Click a tab to switch pages";
+    } else {
+      const action = tab === "notes" ? "↑ ↓ Notes   " : tab === "library" ? "↑ ↓ Lessons   " :
+        (edition ? (archive ? "Q Active   " : "Q Completed   ") : "") +
+        (el.querySelector("[data-quest]") ? "↑ ↓ Select   Enter Track / Untrack   " : "");
+      footer.textContent = action + "← → Tabs   PgUp/Dn Scroll   Esc Back";
+    }
+    panel.classList.toggle("reading", reading);
   }
   function show(next = scope ? tab : "quests", subset = null) {
     if (!tabs.includes(next)) next = "quests";
@@ -179,6 +181,7 @@ export function createJournal(
       story.apply({wl_map_read:true});
     hintLevel=0;
     archive = false;
+    reading = false;
     tab = next;
     cursor = null;
     filter = subset;
@@ -341,6 +344,25 @@ export function createJournal(
       `<div class="meta">Discoveries: ${Number(story.get("discoveries")) || 0}/3 \u00b7 Road north: ${story.get("exit_unlocked") ? "open" : "blocked"}</div>` +
       (hops || water ? `<div class="meta">Hops: ${hops} \u00b7 Water: ${water}</div>` : "");
   }
+  function scrollArea() {
+    return tab === "quests" && objective ? el : el.querySelector("article") || panel;
+  }
+  // Traverse visible pins, then continue into the text instead of wrapping.
+  // A page jump or wheel scroll can leave the cursor outside the viewport.
+  function movePad(delta) {
+    const area = scrollArea();
+    if ((tab === "notes" || tab === "library") && !reading && area !== panel)
+      return select(selected + delta);
+    if (tab === "quests") {
+      if (!(area.scrollHeight > area.clientHeight + 1)) return selectQuest(delta);
+      const pin = el.querySelector(".quest-picker .cursor");
+      if (pin && (delta > 0 ? pin.nextElementSibling : pin.previousElementSibling)) {
+        const box = area.getBoundingClientRect(), row = pin.getBoundingClientRect();
+        if (row.top >= box.top - 1 && row.bottom <= box.bottom + 1) return selectQuest(delta);
+      }
+    }
+    area.scrollTop += delta * Math.max(16, Math.round(area.clientHeight / 6));
+  }
   return {
     toggle(requestedTab) {
       if (shown && !requestedTab) close();
@@ -350,12 +372,21 @@ export function createJournal(
       show("library", subset);
     },
     input(code) {
+      const pad = device() === "pad";
+      if (pad && (code === "ArrowUp" || code === "ArrowDown"))
+        return movePad(code === "ArrowUp" ? -1 : 1);
+      if (pad && ((reading && code === "Escape") ||
+          (!reading && code === "Enter" && (tab === "library" || tab === "notes") && el.querySelector("article")))) {
+        reading = !reading;
+        updateFooter(panel.querySelector("footer"), false);
+        return;
+      }
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
       else if (edition && tab === "quests" && code === "KeyQ") switchArchive(!archive);
       else if (tab === "quests" && (code === "ArrowUp" || code === "ArrowDown")) selectQuest(code === "ArrowUp" ? -1 : 1);
       else if (tab === "quests" && (code === "KeyT" || code === "Enter")) selectQuest(0);
       else if (code === "PageUp" || code === "PageDown") {
-        const area = panel.classList.contains("quest-log") ? el : panel.querySelector("article") || panel;
+        const area = scrollArea();
         area.scrollTop += (code === "PageUp" ? -1 : 1) * area.clientHeight * 0.8;
       }
       else if (code==="KeyH" && tab==="quests" && objective?.()?.puzzleHelp) requestHint();
@@ -369,10 +400,12 @@ export function createJournal(
     update() {
       if (shown && drawn !== key()) {
         const top = el.scrollTop;
-        const noteTop = tab === "notes" && el.querySelector("article")?.scrollTop;
+        const panelTop = panel.scrollTop, articleTop = el.querySelector("article")?.scrollTop;
+        if (device() !== "pad") reading = false;
         render();
         el.scrollTop = top;
-        if (noteTop) el.querySelector("article").scrollTop = noteTop;
+        panel.scrollTop = panelTop;
+        if (articleTop) el.querySelector("article").scrollTop = articleTop;
       }
     },
     get open() {

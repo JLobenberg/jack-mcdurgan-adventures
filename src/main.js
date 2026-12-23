@@ -1746,7 +1746,11 @@ function frame(now) {
     // A name confirmation or cancellation must not move the returning slot list.
     if (!started && pad.presses.length && titleMenu.view().nameInput !== undefined)
       padPress(pad.presses.includes("b") ? "b" : pad.presses[0]);
-    else for (const b of pad.presses) padPress(b);
+    else for (const b of pad.presses) {
+      // Diagonal stick samples must not switch tabs mid-scroll.
+      if (journal.open && pad.intent.moveY && (b === "left" || b === "right")) continue;
+      padPress(b);
+    }
   }
   const held = mergeIntent(mergeIntent(keyboard.getIntent(), pad.intent),touchMove);
   if (fifth && state.t5Release && !pausedForUI()) {
