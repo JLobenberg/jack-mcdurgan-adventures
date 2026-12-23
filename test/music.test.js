@@ -494,3 +494,24 @@ test("a short pub scene hands off once, and Sillywood still rotates normally in 
   }
   assert.equal(music.currentId, forest.musicPlaylist[0]);
 });
+
+test("steady music skips identical volume writes while fades, ducking and resume keep their levels", () => {
+  const {music,made}=setup();
+  music.unlock();music.play("a");
+  const track=made[0],writes=[];
+  let level=track.volume;
+  Object.defineProperty(track,"volume",{get:()=>level,set:v=>{writes.push(v);level=v;}});
+  music.update(.5);music.update(.5);
+  for(let i=0;i<1800;i++)music.update(1/60);
+  music.update(0,.5);music.update(1,.5);
+  music.setMuted(true);music.update(1,.5);
+  music.setHidden(true);music.setMuted(false);
+  assert.ok(track.paused);
+  music.setHidden(false);music.update(0);
+  assert.equal(track.paused,false);
+  assert.deepEqual(writes,[Math.sin(Math.PI/4)*.5,.5,.25,.5]);
+  music.play("b");music.update(1);
+  assert.equal(level,0);
+  assert.equal(track.paused,true);
+  assert.equal(made[1].volume,1);
+});

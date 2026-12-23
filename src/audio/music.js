@@ -62,7 +62,10 @@ export function createMusic({
 
   // gain 0..1 is linear in time; the audible volume follows a quarter sine so two overlapping
   // tracks (one rising, one falling) always add up to about the same loudness.
-  function applyVolume(t, mix = 1) { t.audio.volume = clamp01(Math.sin(t.gain * Math.PI / 2) * t.volume * mix); }
+  function applyVolume(t, mix = 1) {
+    const volume = clamp01(Math.sin(t.gain * Math.PI / 2) * t.volume * mix);
+    if (t.audio.volume !== volume) t.audio.volume = volume;
+  }
 
   function start(id, fade = fadeSeconds, loopIt = true) {
     const def = byId.get(id);

@@ -206,7 +206,8 @@ test("the frame and dialogue modules request the same revision through a Pages s
   const entry = new URL(game.match(/await import\("([^"]+\/main\.js[^"]*)"\)/)[1], base);
   assert.equal(entry.searchParams.get("v"), revision);
   assert.ok(game.includes(`href="./src/ui/nameKeyboard.css?v=${revision}"`));
-  for (const module of ["ui/nameKeyboard", "ui/smashPicker", "ui/titleView",
+  assert.ok(shell.includes(`import("./src/audio/music.js?v=${revision}")`));
+  for (const module of ["audio/music", "ui/nameKeyboard", "ui/smashPicker", "ui/titleView",
     "sim/market", "ui/market", "ui/inventoryMenu", "ui/inventoryView", "ui/skin", "ui/dialogueView", "ui/portraits", "dialogue/dialogue",
     "data/test5/performance", "render/test5", "render/melvinMemory", "render/renderer", "render/meshes", "render/enemyArt",
     "ui/journal", "ui/pauseMenu", "ui/objectiveCompass", "story/questSelection", "story/adventureCompass"]) {
