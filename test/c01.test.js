@@ -6,7 +6,7 @@ import { createDialogue } from "../src/dialogue/dialogue.js";
 import { lines } from "../src/data/test5/lines.js";
 import { createPerformance } from "../src/data/test5/performance.js";
 import { needsC01, openingLines, scriptVersion, migrateC01 } from "../src/data/test5/c01.js";
-import { sheets, cells, marks, contact, hand, supplemental } from "../src/render/c01Art.js";
+import { sheets, floorSheets, cells, marks, contact, hand, supplemental } from "../src/render/c01Art.js";
 import { shot, createC01Painter } from "../src/render/c01.js";
 
 test("C01 is confined to an explicit Test 5 opening even though Adventure shares the room",()=>{
@@ -105,11 +105,13 @@ test("C01 never duplicates the carry barrel, never introduces a stranger through
 });
 
 function trace(still=false){
-  const images=Object.fromEntries(Object.keys({...sheets,...extra.files}).map(k=>[k,k]));
+  const images=Object.fromEntries(Object.keys({...sheets,...floorSheets,...extra.files}).map(k=>[k,k]));
   const draws=[];
   const ctx={drawImage:(...a)=>draws.push(a),translate:(...a)=>draws.push(["at",...a])};
-  for(const key of ["rotate","save","restore","fillRect","beginPath","ellipse","rect","clip","fill"])
+  for(const key of ["rotate","save","restore","fillRect","beginPath","strokeText","fillText","rect","clip","clearRect"])
     ctx[key]=(...a)=>draws.push([key,...a]);
+  const buffer={...ctx,canvas:"actor",set globalCompositeOperation(mode){draws.push([mode]);}};
+  ctx.canvas={ownerDocument:{createElement:()=>({getContext:()=>buffer})}};
   const render=createC01Painter(ctx,images,extra,still);
   return (i,t)=>{render(i,t);return draws.splice(0);};
 }
@@ -161,6 +163,28 @@ test("C01 switches to one upright belt tankard beneath the stowing hand and trac
   }
 });
 
+test("C01 reveals both floor plates in register before removing the stool and showing a timed cry",()=>{
+  assert.deepEqual(Object.values(floorSheets).map(v=>v[4]),[5316,3740,387,4835]);
+  const draw=trace();
+  assert.equal(shot(14,879).opening,null);
+  assert.equal(shot(14,944,true).opening,null);
+  for(const t of [880,995,1040]){
+    const frame=draw(14,t);
+    const rims=frame.filter(([id])=>id==="rear"||id==="front");
+    assert.deepEqual(rims.map(a=>a[0]),["rear","front"]);
+    assert.deepEqual(rims[0].slice(1),rims[1].slice(1));
+    const [,sx,sy,w,h,x,y]=rims[0];
+    assert.deepEqual([x-sx,y-sy],[76,134]);
+    if(t===880)assert.deepEqual([x,y,w,h],[131,159,66,3]);
+    if(t===995)assert.ok(w>66&&w<176&&h>3&&h<56);
+    if(t===1040)assert.deepEqual([x,y,w,h],[76,134,176,56]);
+    assert.equal(frame.some(([id])=>id==="stool"),t===1040);
+    assert.equal(frame.some(([id,text])=>id==="fillText"&&text==="JACK!"),t===1040);
+    assert.ok(!frame.some(([id])=>id==="mask"));
+  }
+  assert.ok(!shot(14,1640).shout);
+});
+
 test("C01 backs away before the reach, clips the dressed actor and cuts to silhouette even with reduced motion",()=>{
   for(const still of [true,false]){
     const draw=trace(still);
@@ -174,9 +198,15 @@ test("C01 backs away before the reach, clips the dressed actor and cuts to silho
     const {startled_reach:p,fall_flail:j,belt_tankard:b}=extra.poses;
     assert.deepEqual(room.find(([id])=>id===p.sheet),[p.sheet,0,0,160,160,-18,1,160,160]);
     assert.ok(room.some(([id,x,y,w,h,u,v])=>id==="props"&&x===64&&y===0&&u===189&&v===23));
-    const clip=room.findIndex(([id])=>id==="clip");
-    assert.ok(clip>0);
-    assert.deepEqual(room.slice(clip,clip+4).map(a=>a[0]),["clip",j.sheet,b.sheet,"restore"]);
+    assert.deepEqual(room[1],["stool",142,107]);
+    assert.deepEqual(room.slice(0,20).map(a=>a[0]),[
+      "background","stool","props","hearth_front","rear","props",p.sheet,"stranger","props",
+      "clearRect",j.sheet,b.sheet,"save","beginPath","rect","clip","destination-in","mask","restore","actor"
+    ]);
+    assert.deepEqual(room[14],["rect",0,157,384,59]);
+    assert.deepEqual(room[17],["mask",76,134]);
+    assert.deepEqual(room[20],["front",0,0,176,56,76,134,176,56]);
+    assert.deepEqual(room.at(-2),["fillText","JACK!",102,29]);
     const cut=draw(14,1640);
     assert.deepEqual(cut.map(a=>a[0]),["fillRect","save",j.sheet,b.sheet,"restore"]);
     assert.deepEqual(cut[2].slice(1),[160,192,160,192,84,18,160,192]);

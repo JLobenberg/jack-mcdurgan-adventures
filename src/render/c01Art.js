@@ -10,6 +10,15 @@ export const sheets = {
   props:["c01-props.png",192,128,"bd05a9d7ed15bcc1002f7585446b4700156d157898849569f30695075f7ac0ae"],
   grips:["c01-hand-overlays.png",576,160,"87ccc6f70ae106505a9eccb9a1683b9fb1a17098b94bb2f28fae5b44d5cd25d6"]
 };
+// Approved C01 floor plates, stored alongside the seven original PNGs.
+// Values are filename, native width/height, SHA-256 and exact byte count.
+export const floorSheets = {
+  rear:["c01-floor-opening-rear.png",176,56,"c8c99a7e57db3431fde4af0dd70b7155a6e14625c9bb92f953078b61b9fbb440",5316],
+  front:["c01-floor-opening-front.png",176,56,"8aba55768f415cbca2e54a1167f6ba0072ca692459543ba20df4734cf58cf480",3740],
+  mask:["c01-floor-opening-mask.png",176,56,"5cad32e15a1343fb82f828c85807d355cc94ea5cbcda8b1e222ba8e5f0379c83",387],
+  stool:["c01-floor-stool-clear.png",47,52,"d8b8ec66c5cba3938c0006d49312ff16533eec15f6f375318a517666ad4c2586",4835]
+};
+export const floor = {origin:[76,134],plane:157,stool:[142,107]};
 function atlas(sheet,w,h,anchor,names) {
   const cols = sheets[sheet][1]/w;
   return Object.fromEntries(names.split(" ").map((id,i)=>[id,{

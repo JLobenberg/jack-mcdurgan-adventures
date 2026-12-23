@@ -1,5 +1,5 @@
 import { getJson, decodeImage } from "../areaLoad.js";
-import { artRoot, sheets, cells, marks, carry, walk, approach, contact, hand, add, sub, supplemental } from "./c01Art.js";
+import { artRoot, sheets, floorSheets, floor, cells, marks, carry, walk, approach, contact, hand, add, sub, supplemental } from "./c01Art.js";
 
 const clamp = t=>Math.min(1,Math.max(0,t));
 const ease = u=>clamp(u)**2*(3-2*clamp(u));
@@ -65,6 +65,15 @@ function jack(i,t) {
   }
 }
 
+// Both rims reveal through one integer crop. The native artwork stays fixed.
+export function aperture(t,still) {
+  if(t<880 || (still && t<1040))return null;
+  if(t>=1040)return [...floor.origin,176,56];
+  const u=ease((t-945)/95);
+  const w=33+Math.round(55*u);
+  return [164-w,159-Math.round(25*u),2*w,3+Math.round(53*u)];
+}
+
 // A shot is a function of one beat and one clock. The two vessels have
 // independent, mutually exclusive locations. The carry cels include the keg.
 export function shot(i,t,still=false) {
@@ -77,7 +86,9 @@ export function shot(i,t,still=false) {
     barrel:i>=2 || (i===1 && t>=890),
     flame:!still && t%490>=220 ? "hearth_b" : "hearth_a",
     steady:i===8 && guest[0]==="offer_grip",
+    opening:i===14 ? aperture(t,still) : null,
     gap:i===14 && t>=1040,
+    shout:i===14 && t>=1040 && t<1640,
     dark:i===14 ? ease((t-1040)/600) : 0,
     fall:i===14 && !still ? clamp((t-1180)/240) : 0,
     drop:i===14 && !still ? clamp((t-1970)/960) : 0,
@@ -87,9 +98,9 @@ export function shot(i,t,still=false) {
 export function createC01Painter(ctx,images,extra,still) {
   ctx.imageSmoothingEnabled=false;
   const {poses,handle,waist,stowHand}=extra;
-  function draw(cell,at,scale=1,anchor=cell.anchor) {
+  function draw(cell,at,scale=1,anchor=cell.anchor,target=ctx) {
     const [,,w,h]=cell.rect;
-    ctx.drawImage(images[cell.sheet],...cell.rect,
+    target.drawImage(images[cell.sheet],...cell.rect,
       Math.round(at[0]-anchor[0]*scale),Math.round(at[1]-anchor[1]*scale),Math.round(w*scale),Math.round(h*scale));
   }
   function held(grip,at,ordinary=false) {
@@ -103,40 +114,80 @@ export function createC01Painter(ctx,images,extra,still) {
     ctx.restore();
     draw(cells.grips[grip],at);
   }
-  function body(pose,at,belt) {
+  function body(pose,at,belt,target=ctx) {
     const cell=poses[pose]??cells.jack[pose];
-    draw(cell,at);
+    draw(cell,at,1,cell.anchor,target);
     if(!belt)return;
     const origin=sub(at,cell.anchor);
-    draw(poses.belt_tankard,add(origin,waist[pose]));
-    if(pose==="stow_tankard")draw(poses.stow_grip_front,add(origin,stowHand),1,[0,0]);
+    draw(poses.belt_tankard,add(origin,waist[pose]),1,poses.belt_tankard.anchor,target);
+    if(pose==="stow_tankard")draw(poses.stow_grip_front,add(origin,stowHand),1,[0,0],target);
   }
-  function floorGap() {
-    ctx.fillStyle="#07050c";
-    ctx.beginPath();
-    ctx.ellipse(164,154,64,12,0,0,Math.PI*2);
-    ctx.fill();
+  // Only the actor is masked. Restrict destination-in to the part below
+  // the floor plane, leaving the upper body and the pub untouched.
+  let actor;
+  function descend(pose,y) {
+    if(!actor){
+      const surface=ctx.canvas.ownerDocument.createElement("canvas");
+      surface.width=384;surface.height=216;
+      actor=surface.getContext("2d");
+      actor.imageSmoothingEnabled=false;
+    }
+    actor.clearRect(0,0,384,216);
+    body(pose,[164,y],true,actor);
+    actor.save();
+    actor.beginPath();
+    actor.rect(0,floor.plane,384,216-floor.plane);
+    actor.clip();
+    actor.globalCompositeOperation="destination-in";
+    actor.drawImage(images.mask,...floor.origin);
+    actor.restore();
+    ctx.drawImage(actor.canvas,0,0);
+  }
+  function plate(image,[x,y,w,h]) {
+    ctx.drawImage(image,x-floor.origin[0],y-floor.origin[1],w,h,x,y,w,h);
+  }
+  function collapse(frame) {
+    const {pub,guest,pose,fall}=frame;
+    draw(cells.props.barrel_released,marks.barrel);
+    draw(poses.startled_reach,pub[1]);
+    draw(cells.stranger[guest[0]],guest[1]);
+    draw(cells.props.pint_luminous,marks.sample);
+    if(pose==="loss_of_support")body(pose,marks.jack,true);
+    else descend(pose,still ? 190 : 157+Math.round(33*fall*fall));
+  }
+  function cry() {
+    ctx.save();
+    ctx.font="bold 14px Georgia, serif";
+    ctx.textAlign="center";
+    ctx.lineJoin="round";
+    ctx.lineWidth=3;
+    ctx.strokeStyle="#29140d";
+    ctx.fillStyle="#fff2cd";
+    ctx.strokeText("JACK!",102,29);
+    ctx.fillText("JACK!",102,29);
+    ctx.restore();
   }
   function room(frame) {
-    const {pub,guest,pose,ordinary,sample,barrel,flame,steady,gap,dark,fall}=frame;
+    const {flame,opening,gap,dark,shout}=frame;
     ctx.drawImage(images.background,0,0);
+    if(gap)ctx.drawImage(images.stool,...floor.stool);
     draw(cells.props[flame],marks.hearth);
     ctx.drawImage(images.hearth_front,...marks.grate);
+    if(opening)plate(images.rear,opening);
+    if(gap)collapse(frame);
+    else cast(frame);
+    if(opening)plate(images.front,opening);
+    if(dark){
+      ctx.fillStyle="rgba(9,8,19,"+dark*.88+")";
+      ctx.fillRect(0,0,384,216);
+    }
+    if(shout)cry();
+  }
+  function cast({pub,guest,pose,ordinary,sample,barrel,steady}) {
     if(barrel)draw(cells.props.barrel_released,marks.barrel);
-    if(gap)floorGap();
     const actors=[[pub[1][1],()=>draw(poses[pub[0]]??cells.publican[pub[0]],pub[1])]];
     if(guest)actors.push([guest[1][1],()=>draw(cells.stranger[guest[0]],guest[1],guest[2])]);
-    actors.push([marks.jack[1],()=>{
-      if(!gap)return body(pose,marks.jack,ordinary==="belt");
-      // A single floor lip masks the entire dressed actor.
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0,0,384,166);
-      ctx.clip();
-      const y=still ? (pose==="loss_of_support"?157:190) : 157+Math.round(33*fall*fall);
-      body(pose,[164,y],true);
-      ctx.restore();
-    }]);
+    actors.push([marks.jack[1],()=>body(pose,marks.jack,ordinary==="belt")]);
     for(const [,paint] of actors.sort(([a],[b])=>a-b))paint();
     if(ordinary==="bar")draw(cells.props.tankard_ordinary,marks.tankard);
     if(steady)draw(cells.grips.stranger_grip,guest[1]);
@@ -145,10 +196,6 @@ export function createC01Painter(ctx,images,extra,still) {
     if(sample==="stranger")held("stranger_grip",guest[1]);
     if(sample==="bar")draw(cells.props.pint_luminous,marks.sample);
     if(pose==="reach")draw(cells.grips.jack_reach,marks.jack);
-    if(dark){
-      ctx.fillStyle="rgba(9,8,19,"+dark*.88+")";
-      ctx.fillRect(0,0,384,216);
-    }
   }
   let prior;
   return (i,t)=>{
@@ -178,7 +225,7 @@ export async function loadC01(root) {
   const url=file=>new URL(artRoot+file+new URL(import.meta.url).search,import.meta.url);
   const extra=supplemental(await getJson(url("supplement.json")));
   const images={};
-  await Promise.all(Object.entries({...sheets,...extra.files}).map(async ([name,[file,w,h]])=>{
+  await Promise.all(Object.entries({...sheets,...floorSheets,...extra.files}).map(async ([name,[file,w,h]])=>{
     const img=new Image();
     img.src=url(file).href;
     await decodeImage(img);
