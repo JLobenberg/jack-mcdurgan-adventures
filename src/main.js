@@ -327,6 +327,9 @@ if (isSkinned(skin)) {
   const box = textBox(uiManifest);
   const inset = textBox(uiManifest, true);
   paginateText = (text, speaker) => {
+    // The opening has a responsive, single-beat box. Let CSS reflow
+    // the whole line even if the phone rotates mid-speech.
+    if (c01Pending && story.get("t5_scene_wild_pint")) return [text];
     const rect = portraitFor(speaker) ? inset : box;
     return paginate(text, measure, rect.width - 5, rect.maxLines);
   };

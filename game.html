@@ -339,6 +339,19 @@
     }
     #stage.skinned #dialogue .name::before { inset: calc(var(--u) * 3.75) calc(var(--u) * 5); }
     #stage.bridge-talk:not(.remembering) #dialogue { top: calc(46 * var(--unit)); bottom: auto; }
+    #stage.skinned.c01-active #dialogue {
+      width: min(96%, calc(460 * var(--u)));
+      height: min(calc(94 * var(--u)), calc(100 * var(--unit)));
+    }
+    #stage.skinned.c01-active #dialogue .text {
+      --reading-unit: min(var(--unit), var(--u));
+      font-size: calc(var(--font-px) * var(--reading-unit));
+      line-height: calc(var(--line-px) * var(--reading-unit));
+      white-space: normal; width: auto; height: auto; right: calc(15 * var(--u));
+    }
+    #stage.skinned.c01-active #dialogue .more {
+      left: auto; top: auto; bottom: calc(5 * var(--u)); right: calc(11 * var(--u));
+    }
     /* Timed flashback captions share dialogue type but sit above the walk. */
     #stage.skinned.remembering #dialogue { --u: max(calc(.86 * var(--unit)), min(1.45px, calc(1.2 * var(--unit)))); }
     @media (min-width: 1152px) and (min-height: 648px) {
