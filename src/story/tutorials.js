@@ -211,6 +211,7 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
         moved: Math.hypot(p.vx, p.vy) > 0,
         fought: story.get("co_chicken")
       };
+      if (story.get("t5_lessons")) { context.wounded=false; context.needsDrink=false; }
       if (!ui.blocked && safe && injured && context.wounded && context.victory && !story.get("lesson_heal")) {
         if (!countOf(p.inventory, "pub_pretzel") && (state.room.plan?.wild || state.room.dungeon?.style === "wild" || !addItem(p.inventory, "pub_pretzel").ok)) context.victory = false;
       }

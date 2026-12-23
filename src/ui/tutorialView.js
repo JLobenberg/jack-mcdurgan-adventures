@@ -3,7 +3,7 @@ import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
 export const lessonIcon = (id) => (id ? iconHtml(iconCell(ICON_FOR, id)) : "");
 
-export function createTutorialView(root, { allowed = () => true, upperHud, skip, openPack, openJournal, openMenu, brew, drink }) {
+export function createTutorialView(root, { allowed = () => true, upperHud, resume, skip, openPack, openJournal, openMenu, brew, drink }) {
   const card = document.createElement("aside"),
     shortcuts = document.createElement("nav");
   card.id = "lesson";
@@ -38,6 +38,7 @@ export function createTutorialView(root, { allowed = () => true, upperHud, skip,
   upperHud.append(card);
   root.append(shortcuts);
   card.onclick = (e) => {
+    if (e.target.closest("[data-resume]")) resume();
     if (e.target.closest("[data-skip]")) skip();
     if (e.target.closest("[data-pack]")) openPack();
   };
@@ -91,6 +92,9 @@ export function createTutorialView(root, { allowed = () => true, upperHud, skip,
       const step = lesson ? lesson.id + ":" + lesson.position : "";
       if (step !== stepKey || device !== "pad") selected = 0;
       stepKey = step;
+      const parent=lesson?.paused ? root : upperHud;
+      if (card.parentElement!==parent) parent.append(card);
+      card.classList.toggle("practice-pause",!!lesson?.paused);
       if (!lesson) return;
       card.classList.toggle("field", !!lesson.field);
       card.classList.toggle("brief", !!lesson.brief);
@@ -99,14 +103,14 @@ export function createTutorialView(root, { allowed = () => true, upperHud, skip,
       const text =
         wrong && lesson.target === "item" ? "Choose " + cancel + " to clear the current pick first." : lesson.text;
       const key = device === "pad" ? (lesson.move || lesson.field ? "Hold A · " : "B · ") : device === "mouse" ? "" : "K · ";
-      const button = lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
+      const button = lesson.paused ? `<button data-resume>${device==="pad"?"A":"Enter"} · ${lesson.button}</button>` : lesson.field || lesson.move || lesson.id === "sluice" || inventory || (lesson.id === "refill" && lesson.position === 1)
         ? ""
         : "<button data-pack>Backpack</button>";
       const counter = lesson.brief ? "" : " · " + lesson.position + "/" + lesson.total;
       card.innerHTML = `<strong>${lesson.title}${counter}</strong>
         <div>${lessonIcon(lesson.item)}${text}</div>
         ${button} ${lesson.required ? "" : `<button data-skip>${key}Skip</button>`}`;
-      if (device === "pad" && button) highlight();
+      if (device === "pad" && button && !lesson.paused) highlight();
     }
   };
 }

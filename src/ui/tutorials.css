@@ -457,3 +457,14 @@
   gap: inherit;
 }
 #upper-hud .test5-status .wallet { transform-origin: right center; }
+#stage #lesson.practice-pause {
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  zoom:1;
+  width:min(92%, calc(196 * var(--unit)));
+  background:#13271f;
+  text-align:center;
+  z-index:25;
+}

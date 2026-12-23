@@ -453,7 +453,7 @@ function skipLesson() {
 const upperHud = document.getElementById("upper-hud");
 const lessons = createTutorialView(stageEl, {
   upperHud, allowed,
-  skip: skipLesson, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => allowed("Journal") && journal.toggle()
+  resume: resumeLesson, skip: skipLesson, openMenu: openPause, openPack: openInventory, brew, drink: () => cycleDrink(1), openJournal: () => allowed("Journal") && journal.toggle()
 });
 const guide = originalStory && room.npcs.find(n => n.id === "dry-guide");
 const guideLabel = document.getElementById("guide-label");
@@ -1156,6 +1156,14 @@ const invView = createInventoryView(stageEl, {
   onClickChoice: i => { if (invOpen) invSound(invMenu.clickChoice(i)); },
   onHelp: packHelp, onCancel: () => invMenu.cancel(), onClose: closeInventory
 });
+function resumeLesson(){
+  if (firstFight.resume()==="heal"){
+    openInventory();
+    const slot=state.player.inventory.backpack.findIndex(s=>s?.itemId==="pub_pretzel");
+    if(slot>=0)invMenu.setCursor(slot);
+  }
+  clearActions();
+}
 function openInventory() {
   if (!allowed("Backpack")) return;
   clearActions();
@@ -1404,7 +1412,7 @@ function checkSmashTips(){
   }
 }
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
-const pausedForUI = () => (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
+const pausedForUI = () => firstFight.paused() || (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 function clearActions() {
   shoot.cancel();
   touchMove.moveX=touchMove.moveY=0; touchStick=null;
@@ -1483,6 +1491,12 @@ window.addEventListener("keydown", (e) => {
     dialogue.close(); dialogueInput.closed(); releaseNpcFacing();
     return;
   }
+  if(firstFight.paused() && !dialogue.isOpen && !["KeyM","F9"].includes(e.code)){
+    e.preventDefault();
+    if(["Enter","KeyE"].includes(e.code) || (e.code==="KeyI" && firstFight.supply==="heal"))resumeLesson();
+    else if(e.code==="KeyR" && firstFight.supply==="refill"){ resumeLesson(); brew(); }
+    return;
+  }
   if (e.code === "KeyI" && !dialogue.isOpen && !state.player.defeated) { e.preventDefault(); openInventory(); return; }
   if (e.code === "KeyM") { e.preventDefault(); openPause(); return; }
   if (e.code === "F9") { e.preventDefault(); flash(manualSave()); return; } // quick save (F5 is the browser's reload)
@@ -1553,6 +1567,11 @@ function padPress(b) {
     return;
   }
   if (fifth && company.active && !dialogue.isOpen) return;
+  if(firstFight.paused() && !invOpen && !dialogue.isOpen && b!=="start"){
+    if(b==="a" || (b==="pack" && firstFight.supply==="heal"))resumeLesson();
+    else if(b==="lt" && firstFight.supply==="refill"){ resumeLesson(); brew(); }
+    return;
+  }
   if (b === "pack") {
     if (invOpen) closeInventory();
     else if (!company?.active) openInventory();
@@ -1779,7 +1798,7 @@ function frame(now) {
   if (!paused && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);
   }
-  if (started && company && !daybreak) company.update(frameSeconds, menuOpen() || document.hidden || leaving, lessons.visible);
+  if (started && company && !daybreak) company.update(frameSeconds, firstFight.paused() || menuOpen() || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!menuOpen()) syncMug();
   if (!menuOpen() && hasEconomy && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
@@ -1823,7 +1842,7 @@ function frame(now) {
     if (step && step !== guidedStep && slot >= 0) invMenu.setCursor(slot);
     guidedStep = step;
     if (invOpen) drawInventory();
-    const showShortcuts = !blocked && !invOpen && !state.player.defeated && (!lesson || (quietAdventure && lesson.brief));
+    const showShortcuts = !blocked && !invOpen && !state.player.defeated && (!lesson || (quietAdventure && lesson.brief && !lesson.paused));
     lessons.draw(lesson, device, invOpen, showShortcuts,
       slot, picked && picked !== lesson?.item && !lesson?.combining, canSwitch);
   }

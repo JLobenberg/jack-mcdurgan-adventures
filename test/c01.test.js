@@ -555,8 +555,8 @@ test("Only fresh campaigns restrict moves and tools, preserving walking, aiming 
   story.apply({wl_cask1:true});
   guide.prepare({});
   assert.ok(!state.enemies[0].disabled && !guide.allowed("attack"));
-  assert.equal(guide.hint(true,1).title,"Backpack");
-  assert.ok(guide.allowed("Backpack"));
+  assert.equal(guide.hint(true,1),null);
+  assert.ok(!guide.allowed("Backpack"));
   story.apply({t5_notes_known:true});
   assert.ok(guide.allowed("Journal") && !guide.allowed("Brew"));
 });
@@ -574,9 +574,14 @@ test("Progress requires each real contact in order, survives reload, and release
   const flags={t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true};
   const {state,story,guide}=trainingGame(flags);
   const e=state.enemies[0],id=e.id;
-  const moves=["attack","ranged","splash","dodge","block"];
-  for(const [n,ev] of [{type:"hit",splash:false},{type:"hit",ranged:true},{type:"hit",splash:true},
-    {type:"evade"},{type:"block",broke:false}].entries()){
+  const moves=["dodge","block","attack","ranged","splash"];
+  for(const [n,ev] of [{type:"evade"},{type:"block",broke:false},
+    {type:"hit",splash:false},{type:"hit",ranged:true},{type:"hit",splash:true}].entries()){
+    assert.ok(guide.paused() && guide.hint(false).paused);
+    guide.events([{...ev,id}]);
+    assert.equal(Number(story.get("t5_moves")),n);
+    guide.resume();
+    assert.ok(!guide.paused());
     guide.prepare({});
     assert.equal(e.lessonFloor,1);
     assert.deepEqual(moves.filter(guide.allowed),moves.slice(0,n+1));
@@ -589,27 +594,34 @@ test("Progress requires each real contact in order, survives reload, and release
   }
   assert.equal(e.lessonFloor,undefined);
   story.apply({t5_c01_first_resolved:true,t5_pack_tip:true});
-  assert.equal(guide.hint(false).title,"Brew");
+  assert.equal(guide.hint(false),null);
+  assert.ok(!guide.allowed("Brew"));
+  state.player.loadout.fill=1;
+  assert.equal(guide.hint(false).id,"refill");
+  guide.resume();
+  assert.equal(guide.hint(false),null);
   assert.ok(guide.allowed("Brew"));
 });
 test("Repeated live swings cannot end practice and a dry Foam miss can be retried",()=>{
-  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true});
+  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_prior_moves:1,t5_moves:2});
+  guide.resume();
   const e=state.enemies[0],p=state.player;
   for(let i=0;i<140;i++){
     e.x=p.x;e.y=p.y+1.1;
     step(state,guide.prepare({moveX:0,moveY:0,press:i%36===0?{action:"attack"}:null}),1/60);
     guide.events(state.events.splice(0));
   }
-  assert.equal(e.hp,1);assert.equal(story.get("t5_moves"),1);
-  story.apply({t5_moves:2});p.loadout.fill=0;
+  assert.equal(e.hp,1);assert.equal(story.get("t5_moves"),3);
+  story.apply({t5_moves:4});guide.resume();p.loadout.fill=0;
   e.y=12;
   step(state,guide.prepare({press:{action:"splash"}}),1/60);
   assert.equal(p.attack.kind,"splash");
-  assert.equal(story.get("t5_moves"),2);
+  assert.equal(story.get("t5_moves"),4);
 });
 test("The first zombie can actually be guarded, followed by a lethal Smack",()=>{
   const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_moves:4});
   const e=state.enemies[0];
+  guide.resume();
   for(let i=0;i<65;i++){
     step(state,guide.prepare({moveX:0,moveY:0,block:true}),1/60);
     guide.events(state.events.splice(0));
@@ -628,4 +640,52 @@ test("A new run cannot lose the pending encounter by saving past the first scout
   story.apply({t5_c01_first_resolved:true});
   restoreOpening(story);
   assert.ok(!story.get("t5_c01_first_pending"));
+});
+
+test("A one-heart attack-first save keeps Smack and resumes its missing lessons once each",()=>{
+  let flags={t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true,t5_moves:1};
+  for(const [title,event] of [["Dodge",{type:"evade"}],["Block",{type:"block",broke:false}],
+    ["Beer Blast",{type:"hit",ranged:true}],["Foam Splash",{type:"hit",splash:true}]]){
+    const {state,story}=trainingGame(flags);
+    const guide=createFirstFight(state,story,true,1);
+    assert.ok(guide.allowed("attack") && guide.hint(true).title.endsWith(title));
+    guide.resume();guide.prepare({});
+    assert.equal(state.enemies[0].hp,1);
+    guide.events([{...event,id:"wl_first"}]);
+    flags=story.snapshot();
+  }
+  assert.equal(flags.t5_moves,5);
+});
+
+test("Low hearts wait behind instruction, unlock Backpack without requiring food and persist",()=>{
+  const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true});
+  state.player.hp=3;
+  assert.ok(!guide.allowed("Backpack"));
+  state.player.hp=2;
+  assert.equal(guide.hint(false).id,"first_0");
+  guide.resume();
+  assert.equal(guide.hint(false).id,"heal");
+  assert.ok(guide.allowed("Backpack"));
+  assert.equal(guide.resume(),"heal");
+  assert.equal(guide.hint(true).id,"first_0");
+  const restored=trainingGame(story.snapshot());
+  restored.state.player.hp=1;
+  restored.guide.resume();
+  assert.equal(restored.guide.hint(true).id,"first_0");
+  assert.ok(restored.guide.allowed("Backpack"));
+});
+
+test("A dash escaping a threatened blow during windup counts after immunity and behind cover",()=>{
+  for(const cover of [false,true]){
+    const {state,story,guide}=trainingGame({t5_lessons:true,wild_broken:true,t5_c01_first_spoken:true});
+    guide.resume();
+    for(let i=0;i<40 && !guide.paused();i++){
+      if(cover && i===11)state.colliders.push({x:5.38,y:5.55,w:.8,h:.08});
+      step(state,guide.prepare({moveX:0,moveY:0,press:i===9?{action:"dodge",moveX:1,moveY:0}:null}),1/60);
+      guide.events(state.events.splice(0));
+    }
+    assert.equal(story.get("t5_moves"),1);
+    assert.equal(state.player.hp,5);
+    assert.ok(guide.paused());
+  }
 });

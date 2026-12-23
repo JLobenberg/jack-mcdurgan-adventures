@@ -293,6 +293,17 @@ function seesPlayer(state, e, range, dx, dy, dist) {
     rayHitsBox(e.x,e.y,dx/dist,dy/dist,b,0,0,dist));
 }
 
+// Credit only a dash out of the actual first strike's lane. At the
+// barrels, taking cover can cancel the swing before its active frame.
+function avoidedFirstStrike(state,e,box){
+  const p=state.player, origin=p.dodgeOrigin;
+  if(!e.lessonFloor || !origin || p.invuln || p.defeated || e.hitPlayer ||
+     origin.tick<state.tick-e.t || !box)return false;
+  const dx=origin.x-e.x, dy=origin.y-e.y;
+  return dx*e.facing.x+dy*e.facing.y>0 && inLane(e.facing,dx,dy,box.r) &&
+    Math.hypot(origin.x-box.x,origin.y-box.y)<=box.r+p.radius;
+}
+
 export function stepEnemies(state, dt) {
   const p = state.player;
   const smash = state.room.dungeon?.id === "smash";
@@ -320,6 +331,10 @@ export function stepEnemies(state, dt) {
     if (state.room.test5) e.engaged = engaged;
     if (engaged) e.provoked = true;
     else if (!e.drill && e.mode !== "stun") {
+      if(e.lessonFloor && e.mode==="attack" && p.dodge && e.t<def.attack.windup+def.attack.active &&
+         avoidedFirstStrike(state,e,hitboxAt(def.attack,def.attack.windup,e,e.facing))){
+        state.events.push({type:"evade",id:e.id});
+      }
       e.mode = "idle";
       e.duelCommit = false;
       e.t = 0;
@@ -411,15 +426,9 @@ export function stepEnemies(state, dt) {
             e.t = a.windup + a.active - 1; // the mug catches and stops the charge
           }
           e.hitPlayer = true;
-        } else if (e.lessonFloor && p.dodgeI>0 && !p.invuln && p.dodgeOrigin) {
-          // A dash can completely clear the incoming strike. Count it only
-          // when standing still at launch would have taken this active hit.
-          const {x,y}=p.dodgeOrigin;
-          if((x-e.x)*e.facing.x+(y-e.y)*e.facing.y>0 && inLane(e.facing,x-e.x,y-e.y,box.r) &&
-             Math.hypot(x-box.x,y-box.y)<=box.r+p.radius){
-            state.events.push({type:"evade",id:e.id});
-            e.hitPlayer=true;
-          }
+        } else if (avoidedFirstStrike(state,e,box)) {
+          state.events.push({type:"evade",id:e.id});
+          e.hitPlayer=true;
         }
       }
       e.t += 1;

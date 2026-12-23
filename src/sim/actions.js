@@ -53,7 +53,7 @@ export function stepActions(state, intent) {
     p.dodge = { t: 0, dx: facing.x, dy: facing.y };
     p.blocking = false;
     p.guardT = 0;
-    if (state.lessonTarget) p.dodgeOrigin={x:p.x,y:p.y};
+    if (state.lessonTarget) p.dodgeOrigin={x:p.x,y:p.y,tick:state.tick};
     p.dodgeI = DODGE.iframes;
     p.cooldowns.dodge = DODGE.cooldown;
     state.events.push({ type: "dodge" });
