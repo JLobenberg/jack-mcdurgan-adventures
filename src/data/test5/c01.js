@@ -1,7 +1,30 @@
-// Explicit Development launch only. The current Adventure edition shares the
-// room and story book, but must keep its original fourteen-line pub.
+// Only the current Adventure bank and its Development counterpart use
+// these rooms. Earlier editions can also have a room named wild_halls.
 export function needsC01(campaign, room, story) {
-  return campaign === "test5" && room.test5 === true && room.id === "wild_halls" && !story.get("co_pint");
+  return (campaign === "test5" || campaign === "adventure") && room.test5 === true &&
+    room.id === "wild_halls" && !story.get("co_pint");
+}
+
+// A completed milestone wins over a stale scene cursor. Do not infer
+// progress from the room alone: fresh named runs also start in the halls.
+export function restoreOpening(story) {
+  const g = story.get;
+  const advanced = g("wl_seen_hub") || g("wild_crossed") || g("co_first");
+  const awake = advanced || g("co_wake") || g("wild_wake");
+  const changes = {};
+  if (awake || g("co_pint") || g("wild_pint")) {
+    if (!g("co_pint")) changes.co_pint = true;
+    if (g("t5_scene_wild_pint")) changes.t5_scene_wild_pint = false;
+  }
+  if (awake) {
+    if (!g("co_wake")) changes.co_wake = true;
+    if (g("t5_scene_wild_wake")) changes.t5_scene_wild_wake = false;
+  }
+  if (advanced || g("t5_c01_first_resolved")) {
+    if (g("t5_c01_first_pending")) changes.t5_c01_first_pending = false;
+    if (g("t5_scene_c01_tankard")) changes.t5_scene_c01_tankard = false;
+  }
+  if (Object.keys(changes).length) story.apply(changes);
 }
 
 export const openingLines = [

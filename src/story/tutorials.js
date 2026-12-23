@@ -224,10 +224,11 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
         quietSeconds = quiet ? quietSeconds + dt : 0;
         if (quiet) cooldown = Math.max(0, cooldown - dt);
         if(state.room.test5 && state.room.id==="wild_halls"){
-          context.firstThreat=!ui.deferThreat && state.enemies.some(e=>e.id==="wl_first"&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<13);
+          context.firstThreat=!ui.deferThreat && !story.get("wl_seen_hub") && !story.get("wild_crossed") &&
+            !story.get("t5_c01_first_resolved") && state.enemies.some(e=>e.id==="wl_first"&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<13);
           if(context.firstThreat&&!story.get("lesson_t5_threat")){
             cooldown=0;
-            // Use the safe first frame after the pilot's speech. Walking
+            // Use the safe first frame after Jack's speech. Walking
             // straight on reaches the combat radius before the usual delay.
             if(quiet && ui.afterTankard)quietSeconds=Math.max(quietSeconds,0.5);
           }

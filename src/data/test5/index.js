@@ -7,7 +7,7 @@ export { context } from "./journal.js";
 export { createNotes } from "./fieldNotes.js";
 export { safe } from "./scenes.js";
 export { createInserts, createWorldDetails } from "../../render/test5.js";
-export { needsC01 } from "./c01.js";
+export { needsC01, restoreOpening } from "./c01.js";
 export { createPerformance } from "./performance.js";
 
 const station=(room,id,x,y,prompt,w=1.5,d=.85)=>{

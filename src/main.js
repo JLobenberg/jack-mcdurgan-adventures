@@ -306,7 +306,7 @@ const story = createStory();
 const portraitLookup = !skin["--portrait-img"] ? () => undefined :
   smash ? speaker => portraits.get(speaker) : await loadDialoguePortraits(state, story, portraits);
 const portraitFor = speaker => portraitLookup(speaker === "Publican" &&
-  params.get("campaign")==="test5" && room.id==="wild_halls" && story.get("t5_scene_wild_pint") ? "Irish publican" : speaker);
+  fifth && room.id==="wild_halls" && story.get("t5_scene_wild_pint") ? "Irish publican" : speaker);
 let measureName = null, paginateText = null;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -340,6 +340,7 @@ if (isSkinned(skin)) {
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
+if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
 // Starter kits replace the default glass. Restore saved equipment separately
 // from the highest story tier before clamping the shared drink reservoir.
@@ -425,11 +426,14 @@ const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
 const journalScope = !updatedGameplay ? null : adventure ? saves.scope :
   chapterRun ? campaign.id + ".chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
-const notes = testFiveShortcut ? rivals.createNotes(world, story, {chapter:chapterRun, loaded}) : null;
-// Match Test 5 scene checkpoints, including the one-time notice. Chapter
-// launches write only to their disposable session.
+const notes = fifth ? rivals.createNotes(world, story, {chapter:chapterRun, loaded}) : null;
+// Notes and scenes share the travel policy. Only the full Development
+// campaign can write durable checkpoints without an explicit Save.
+function saveProgress() {
+  return (!adventure || !!saves.read()) && session.writeArrival(makeSave(state, story), devStory ? saves : null);
+}
 function saveNotes() {
-  if (!session.writeArrival(makeSave(state, story), saves)) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
+  if (!saveProgress()) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
 }
 let reading = null;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
@@ -451,11 +455,11 @@ const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
-const testRoute = testFiveShortcut && objective ?
+const currentRoute = fifth && objective ?
   (await import("./data/test5/route.js")).createTest5Route(world,state,story,objective,propDefs) : null;
 const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
   (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, {
-    adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: testRoute
+    adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: currentRoute
   }) : null;
 const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
@@ -547,8 +551,8 @@ tradePrompt.addEventListener("click", () => {
 const hasEconomy = room.plan || (storyRun && room.cast);
 // Keep the lesson outside the centered row. The parked compass inserts
 // itself before the wallet and continues to measure its own slide.
-const partyRow = testFiveShortcut ? document.createElement("div") : upperHud;
-if (testFiveShortcut) {
+const partyRow = fifth ? document.createElement("div") : upperHud;
+if (fifth) {
   partyRow.className = "test5-status";
   upperHud.append(partyRow);
 }
@@ -572,17 +576,15 @@ const puffSheet = companyArt["mr-farty-pants-fart"];
 const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pants") &&
   !room.indoor && !room.dungeon && room.id !== "dry_fields" &&
   createRoamingView(stageEl,state,story,puffSheet,music,portraits);
-const c01Pending = fifth && rivals.needsC01(params.get("campaign"),room,story);
+const c01Pending = fifth && rivals.needsC01(campaign.id,room,story);
 const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
-  pilot:testFiveShortcut, notes,
+  openingLessons:true, notes,
   deferOpening:c01Pending && !started,
   openingThud:()=>machinerySfx?.play("clunk"),
   openingView: started && c01Pending ? await (await import("./render/c01.js")).loadC01(stageEl) : null,
   state,story,conversations,dialogue,stage,music,
-  // Scene snapshots follow the same policy as travel. Named slots only
-  // change on explicit Save. The disposable chapter has no durable store.
-  commit: () => (!adventure || !!saves.read()) && session.writeArrival(makeSave(state, story), devStory ? saves : null),
+  commit: saveProgress,
   notify:(text,ms)=>hud.say(text,ms),
   draw:rivals.createInserts(stageEl,state,story)
 }) : stage && createCompany({ state, story, conversations, dialogue, paginate: paginateText,
@@ -806,7 +808,7 @@ function syncMug() {
     if (changed) flash(`New mug: ${mugDef(loadout.mug).name}`);
   }
   syncInventory();
-  if (testFiveShortcut && events.length) company.firstVictory(events);
+  if (fifth && events.length) company.firstVictory(events);
 }
 // Things the story hands over (a conversation's effects, the Combat Test's starter kit, an old save's counters) reach the backpack here:
 // the hops / water story counters move in as room allows (the rest wait), and a key-item flag adds its key item once, with a toast.
@@ -1024,7 +1026,7 @@ function titleAction(action) {
     if (blockedContinue && id === campaign.id && verb !== "erase") return warnUnreadable();
     sfx.play("campaignstart");
     // Even a same-campaign Continue must pass through the C01 decode barrier.
-    const needsBoot = id === "test5" && fifth && rivals.needsC01(id,room,story);
+    const needsBoot = fifth && rivals.needsC01(id,room,story);
     if (!needsBoot && verb !== "erase" && id === campaign.id && !campaign.sessionOnly && !tasting && !chapterRun) {
       started = true;
       beginSession();
@@ -1794,8 +1796,8 @@ function frame(now) {
     const picked = invOpen && !market ? bag[invMenu.picked]?.itemId : null;
     const canSwitch = DRINKS.some(d => d.id !== "lager" && drinkUnlocked(d.id));
     const lesson = fieldGuide.tick({ blocked, elapsed:frameSeconds,
-      deferThreat:testFiveShortcut && story.get("t5_c01_first_pending"),
-      afterTankard:testFiveShortcut && story.get("t5_c01_first_spoken"), hasAimTarget, pack: invOpen && !market, picked, device,
+      deferThreat:fifth && story.get("t5_c01_first_pending"),
+      afterTankard:fifth && story.get("t5_c01_first_spoken"), hasAimTarget, pack: invOpen && !market, picked, device,
       modes: loadout.drink !== "lager", canSwitch, aiming: shoot.active, busy: hud.speaking || hud.showingNotice });
     practice = lesson?.move || null;
     const slot = picked && picked === lesson?.item ? invMenu.picked : bag.findIndex(s => s?.itemId === lesson?.item);

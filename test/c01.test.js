@@ -6,14 +6,16 @@ import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { lines } from "../src/data/test5/lines.js";
 import { createPerformance } from "../src/data/test5/performance.js";
-import { needsC01, openingLines, scriptVersion, migrateC01 } from "../src/data/test5/c01.js";
+import { needsC01, restoreOpening, openingLines, scriptVersion, migrateC01 } from "../src/data/test5/c01.js";
 import { sheets, floorSheets, cells, marks, contact, hand, supplemental } from "../src/render/c01Art.js";
 import { shot, createC01Painter } from "../src/render/c01.js";
 
-test("C01 is confined to an explicit Test 5 opening even though Adventure shares the room",()=>{
+test("C01 is shared only by current Adventure and Test 5",()=>{
   const room={id:"wild_halls",test5:true},story=createStory();
   assert.ok(needsC01("test5",room,story));
-  for(const id of [null,"adventure","test4","test3","smash","sandbox"])assert.ok(!needsC01(id,room,story));
+  assert.ok(needsC01("adventure",room,story));
+  assert.ok(!needsC01("adventure",{id:"wild_halls"},story));
+  for(const id of [null,"test","test2","test4","test3","smash","sandbox"])assert.ok(!needsC01(id,room,story));
   assert.ok(!needsC01("test5",{...room,id:"dry_tap"},story));
   assert.ok(!needsC01("test5",{...room,test5:false},story));
   assert.ok(!needsC01("test5",room,createStory({co_pint:true})));
@@ -218,11 +220,11 @@ test("C01 backs away before the reach, clips the dressed actor through the foreg
   }
 });
 
-function run(draft,initial={},paginate=null,pilot=draft){
+function run(draft,initial={},paginate=null,openingLessons=draft){
   const story=createStory(initial),conversations={},dialogue=createDialogue({story,conversations,paginate});
   const state={room:{id:"wild_halls",test5:true,interactables:[]},player:{},enemies:[],hazards:[],projectiles:[]};
   const old=[],events=[],shots=[],checkpoints=[],notices=[];
-  const c=createPerformance({state,story,conversations,dialogue,pilot,
+  const c=createPerformance({state,story,conversations,dialogue,openingLessons,
     notify:(text,ms)=>notices.push([text,ms]),
     stage:{pose:k=>old.push(k),end:k=>old.push(k),cue:k=>old.push(k),sound:k=>events.push(k)},
     music:{playlist:()=>events.push("playlist")},openingThud:()=>events.push("thud"),
@@ -231,7 +233,7 @@ function run(draft,initial={},paginate=null,pilot=draft){
   return {c,dialogue,story,state,old,events,shots,checkpoints,notices};
 }
 
-for(const draft of [false,true])test((draft?"Test 5":"Adventure")+" • full pub, fast advance, held final line and wake",()=>{
+for(const draft of [false,true])test((draft?"Current Adventure and Test 5":"Original script")+" • full pub, fast advance, held final line and wake",()=>{
   const {c,dialogue,story,old,events,shots,checkpoints}=run(draft);
   c.update(0,false);
   for(const [i,[name,text]] of (draft?openingLines:lines.wild_pint).entries()){
@@ -325,7 +327,7 @@ test("Test 5 stages the tankard choice once before the first attack, including a
   assert.ok(!later.c.active);
 });
 
-test("No tankard speech on Adventure, legacy saves, substitute enemies, cleared or engaged encounters",()=>{
+test("No tankard speech on earlier editions, legacy saves, substitute enemies, cleared or engaged encounters",()=>{
   for(const game of [approachFirst({},false),approachFirst({t5_c01_first_pending:false,t5_c01_version:2}),
     approachFirst({wild_crossed:true}),approachFirst({wl_seen_hub:true,wild_inscription:true}),
     ...[{id:"later"},{hp:0},{hp:1},{disabled:true},{engaged:true},{provoked:true}].map(e=>approachFirst({},true,e))]){
@@ -435,10 +437,10 @@ test("Misses, immunity, guard breaks, off-target hits and advanced saves earn no
     other.c.firstVictory(firstContact("ranged"));
     assert.deepEqual(other.notices,[]);
   }
-  const adventure=run(false,firstLesson,null,false);
-  adventure.c.firstVictory(firstContact("ranged"));
-  assert.equal(adventure.state.lessonTarget,undefined);
-  assert.deepEqual(adventure.notices,[]);
+  const legacy=run(false,firstLesson,null,false);
+  legacy.c.firstVictory(firstContact("ranged"));
+  assert.equal(legacy.state.lessonTarget,undefined);
+  assert.deepEqual(legacy.notices,[]);
 });
 test("A Smack finish has priority during a lesson caption and closes the encounter",()=>{
   const game=run(false,firstLesson,null,true);
@@ -473,4 +475,26 @@ test("Jack descends at 24 fps without stepping the blackout or reduced motion",(
   assert.equal(shot(14,1674).pose,"fall_flail");
   assert.ok(shot(14,2601).fade>shot(14,2600).fade);
   assert.equal(shot(14,1750,true).fall,0);
+});
+test("Current slots migrate an unfinished pub once and discard stale opening cues after progress",()=>{
+  const old=createStory({t5_scene_wild_pint:true,t5_beat:10,t5_page:1,t5_read:21});
+  restoreOpening(old);
+  assert.ok(needsC01("adventure",{test5:true,id:"wild_halls"},old));
+  const resumed=run(true,old.snapshot());
+  assert.equal(resumed.c.beat,7);
+  assert.equal(resumed.story.get("t5_page"),0);
+  assert.equal(resumed.story.get("t5_read"),0);
+  for (const proof of ["wl_seen_hub","wild_crossed","co_first"]) {
+    const advanced=createStory({...old.snapshot(),[proof]:true,t5_scene_wild_wake:true,
+      t5_scene_c01_tankard:true,t5_c01_first_pending:true,lesson_t5_threat:-2,tracked_side:4});
+    restoreOpening(advanced);
+    const version=advanced.version;
+    restoreOpening(advanced);
+    assert.equal(advanced.version,version);
+    assert.ok(advanced.get("co_pint") && advanced.get("co_wake"));
+    for (const flag of ["t5_scene_wild_pint","t5_scene_wild_wake","t5_scene_c01_tankard","t5_c01_first_pending"])
+      assert.equal(advanced.get(flag),false);
+    assert.equal(advanced.get("lesson_t5_threat"),-2);
+    assert.equal(advanced.get("tracked_side"),4);
+  }
 });

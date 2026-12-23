@@ -1,4 +1,4 @@
-// Development Test 5 only. Score an itinerary at each landing, but expose
+// Current Adventure and Development Test 5. Score an itinerary at each landing, but expose
 // only a point on Jack's current floor to the existing compass.
 import { chamberAt, destination } from "../../story/adventureCompass.js";
 import { objectiveCue, passages, target } from "../../story/ledgerCompass.js";

@@ -20,14 +20,14 @@ function pose(key,i){
 
 // One node at a time through the normal page layout and choice UI. Story
 // mutations and the next unfinished node share one serialized snapshot.
-export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,notes,pilot=false,deferOpening=false}){
+export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,notes,openingLessons=false,deferOpening=false}){
   const g=story.get, room=state.room;
   const c01=openingView && createC01({
     view:openingView, sound:id=>id==="thud" ? openingThud() : stage.sound(id),
     onEnd:()=>music?.playlist(room.musicPlaylist)
   });
   const draft=id=>c01 && id==="wild_pint";
-  const halls=pilot && room.test5 && room.id==="wild_halls";
+  const halls=openingLessons && room.test5 && room.id==="wild_halls";
   if (halls) state.lessonTarget = "wl_first";
   let nextRemark = 0;
   function lessonRemark(events) {
@@ -58,7 +58,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     ]};
     return draft(id) ? {...entry,rows:openingLines} : entry;
   }
-  // Only a newly finished pilot pub arms this encounter. Earlier saves
+  // Only a newly finished C01 pub arms this encounter. Earlier saves
   // already in the halls must never acquire a new interruption on return.
   function firstThreat(){
     if(!halls || !g("t5_c01_first_pending") || !g("co_wake"))return;
