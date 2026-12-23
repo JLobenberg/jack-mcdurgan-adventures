@@ -75,6 +75,10 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(mesh);
     return mesh;
   }
+  for (const prop of room.cottage?.standing || []) {
+    const mesh = placeArt(prop,prop.x,prop.y);
+    if (prop.order) mesh.renderOrder = sortOrder(prop.order) + .5; // on top of its table
+  }
   for (const o of room.obstacles || []) {
     const art = scenery[sceneryFor[o.kind]];
     const feet = o.y + o.h / 2;

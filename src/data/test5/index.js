@@ -1,3 +1,4 @@
+import { addCottages } from "./cottages.js";
 import * as base from "../test4.js";
 import { roundGoal as campaignGoal } from "../bitterRivals.js";
 import { mergeReturnToSenderGoal } from "../returnToSender.js";
@@ -15,6 +16,7 @@ const station=(room,id,x,y,prompt,w=1.5,d=.85)=>{
 };
 export function buildWorld(save,characters={},portraits=new Map()){
   const world=base.buildWorld(save,characters,portraits);
+  addCottages(world, characters);
   const {dry_tap:tap,dry_office:office,dry_village:village,dry_crossing:bridge,dry_forest:woods,uw_1:hall,uw_2:works,uw_3:vault}=world;
   for(const room of Object.values(world))room.test5=true;
   if(save?.story?.flags?.co_friends){
@@ -89,6 +91,7 @@ export function buildWorld(save,characters={},portraits=new Map()){
 }
 
 export function stationScene(target,story){
+  if(target.door)return null;
   const g=story.get, key=target.dialogue??target.id;
   switch(key){
     case "round_guild":return g("co_publican")?"bar":"publican";
@@ -119,7 +122,7 @@ export function stationScene(target,story){
 }
 export function syncReturnToSenderStations(state,story){
   const g=story.get;
-  const visible={wake:g("co_seal")&&!g("t5_wake"),lane:g("co_assist")&&!g("t5_lane"),cottage:g("co_friends"),margin:g("co_friends"),
+  const visible={wake:g("co_seal")&&!g("t5_wake"),lane:g("co_assist")&&!g("t5_lane"),dry_cottage_east:g("co_friends"),cottage:g("co_friends"),margin:g("co_friends"),
     tc4_rts_mayor:g("tc4_rts_started"),tc4_rts_records:g("tc4_rts_requested")};
   state.interactables=state.interactables.filter(i=>!i.t5).concat(state.room.interactables.filter(i=>i.t5&&(!(i.id in visible)||visible[i.id])));
   const east=state.room.id==="dry_forest"&&state.room.exits.find(e=>e.id==="east");

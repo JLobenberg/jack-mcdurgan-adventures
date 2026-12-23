@@ -680,7 +680,10 @@ function interact(choice, space = false) {
       company.begin(scene);
       return;
     }
-    if ((hit.target.id==="uw_complete"||hit.target.door||hit.target.device?.to) && !rivals.safe(state)) return;
+    if ((hit.target.id==="uw_complete"||hit.target.door||hit.target.device?.to) && !rivals.safe(state)) {
+      if (registry[hit.target.door?.room]?.cottage) hud.say("Wait until it’s safe.",1200);
+      return;
+    }
   }
   if (hit?.target.device) {
     const device = hit.target.device;

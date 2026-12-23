@@ -51,6 +51,8 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
     ctx.fillStyle="#111217";
     ctx.fillRect(0,0,canvas.width,canvas.height);
     ready = paintMasonry(ctx,room.plan,env.underworks).then(()=>{texture.needsUpdate=true;});
+  } else if (room.cottage) {
+    ready = paintCottage(ctx,room.cottage).then(()=>{texture.needsUpdate=true;});
   } else if (room.indoor) {
     paintInterior(ctx, room.indoor);
     texture.needsUpdate = true;
@@ -133,4 +135,37 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
   mesh.position.set(bounds.minX + w / 2, 0, bounds.minY + h / 2);
   mesh.renderOrder = 0;
   return {mesh, ready};
+}
+
+// Ordered floor repeats, masonry and flat decorations share the one room texture.
+async function paintCottage(ctx,{style,edge,ground}) {
+  const wall = style==="shop" ? "stone" : "limewash";
+  const load = url => {
+    const image = new Image();
+    image.src=url;
+    return decodeImage(image);
+  };
+  const [floor,back,side,cap,base,sill,...decals] = await Promise.all([
+    ...[style==="shop"?"slate-floor-repeat":"oak-floor-repeat",wall+"-rear-wall-repeat",
+      wall+"-wall-cap-v",wall+"-wall-cap-h",wall+"-wall-base-south"]
+      .map(id=>load("./assets/cottages/cottage-"+id+".png")),
+    load("./assets/cottages/"+style+"-entry-threshold.png"),...ground.map(d=>load(d.url))
+  ]);
+  ctx.fillStyle="#201915";
+  ctx.fillRect(0,0,384,256);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(edge*16,16,384-edge*32,240);
+  ctx.clip();
+  ctx.fillStyle=ctx.createPattern(floor,"repeat");
+  ctx.fillRect(0,64,384,192);
+  for(let x=edge*16;x<384;x+=80) ctx.drawImage(back,x,16);
+  for(let y=64;y<224;y+=16) for(const x of [edge,23-edge]) ctx.drawImage(side,x*16,y);
+  for(let x=edge;x<24-edge;x++) if(x!==11 && x!==12){
+    ctx.drawImage(cap,x*16,224);
+    ctx.drawImage(base,x*16,240);
+  }
+  ctx.drawImage(sill,176,240);
+  ground.forEach(({x,y},i)=>ctx.drawImage(decals[i],Math.round(x*16)-decals[i].width/2,Math.round(y*16)-decals[i].height));
+  ctx.restore();
 }

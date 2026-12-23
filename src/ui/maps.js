@@ -109,10 +109,10 @@ export function worldMap(story, id, site) {
 }
 
 export function townMap(story, { room, player }) {
-  const modern = !!companyRooms[room.id] || !!room.plan?.rootV2;
+  const modern = !!room.cottage || !!companyRooms[room.id] || !!room.plan?.rootV2;
   const town = modern ? companyRooms.dry_village : ROOMS[oldTown];
   const door = town.interactables.find((i) => i.door?.room === room.id);
-  const pin = door || (room.id === town.id ? player : null);
+  const pin = (room.cottage?.parent === town.id ? room.cottage : door) || (room.id === town.id ? player : null);
   const marks = modern
     ? [
         ["Village Office", 15, 7],
@@ -141,7 +141,7 @@ const paper = `<defs><pattern id="grain" width="37" height="27" patternUnits="us
 <rect width="37" height="27" fill="#efd598"/><path d="M1 4h3m11 14h2m5 -10h4m-1 14h1" stroke="#c59a5d" opacity=".35"/></pattern></defs>
 <rect width="300" height="138" fill="url(#grain)"/><rect x="2" y="2" width="296" height="134" fill="none" stroke="#856039"/> `;
 function world(story, state) {
-  const { nodes, roads } = worldMap(story, state.room.id, state.room.worldSite);
+  const { nodes, roads } = worldMap(story, state.room.cottage?.parent ?? state.room.id, state.room.worldSite);
   const path = roads.map(([a, b]) => `M${a.x} ${a.y}L${b.x} ${b.y}`).join(" ");
   const groves = [
     [19, 110],
@@ -264,7 +264,7 @@ function cellar(story,state) {
 export function renderMap(tab, story, state) {
   const site = state.room.worldSite;
   const region = site?.floors.includes(state.room.id) ? site.name :
-    places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
+    (state.room.cottage && state.room.name) || places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
   return `<svg viewBox="0 0 300 138" role="img" aria-label="${tab} map. Jack is in ${region}." fill="#452d19" style="display:block;width:100%;font-size:7px">
     ${tab === "cellar" ? cellar(story,state) : tab === "town" ? town(story, state) : world(story, state)}</svg>`;
 }

@@ -1,3 +1,4 @@
+import { releaseRecruits } from "../src/sim/npcs.js";
 import { createTest5Route } from "../src/data/test5/route.js";
 import { resolveCircleAabb } from "../src/sim/collision.js";
 import { keyPocket } from "../src/ui/inventoryMenu.js";
@@ -27,7 +28,7 @@ import { installMechanisms,tickMechanisms,useDevice,checkpointBattle } from "../
 import { evaluateTriggers } from "../src/story/triggers.js";
 import { createLoadout } from "../src/sim/loadout.js";
 import { roomForCombatProfile } from "../src/sim/combatProfile.js";
-import { recordVisit } from "../src/ui/maps.js";
+import { recordVisit,renderMap,townMap } from "../src/ui/maps.js";
 import { findInteractable, inZone } from "../src/sim/interact.js";
 import { walkable } from "./walkable.js";
 
@@ -1194,4 +1195,50 @@ test("Dry Tap directions resume in place and complete only after Jack’s last r
     assert.ok(story.get("co_publican"));
     assert.ok(!scene.active);
   }
+});
+
+test("Current campaign • cottage thresholds, furniture and local conversations remain optional",()=>{
+  const characters={}, world=game.buildWorld(chapters.letter.save,characters);
+  const story=createStory(chapters.letter.save.story.flags);
+  const homes=Object.values(world).filter(r=>r.cottage);
+  assert.equal(homes.length,5);
+  assert.equal(homes.flatMap(r=>r.npcs).length,3);
+  for(const room of homes){
+    const exit=room.exits[0], outside=world[exit.to.room], door=outside.interactables.find(i=>i.id===room.id);
+    const street=createState(outside,defs), inside=createState(room,defs);
+    releaseRecruits(street,story.get);
+    game.syncReturnToSenderStations(street,story);
+    const face=(s,x,y,dy)=>{
+      Object.assign(s.player,{x,y,facing:{x:0,y:dy}});
+      assert.ok(!activeColliders(s).some(b=>resolveCircleAabb({x,y},s.player.radius,b)),room.id+" blocked at "+[x,y]);
+      return findInteractable(s)?.target;
+    };
+    assert.equal(face(street,door.x,exit.to.y-.5,-1)?.id,room.id);
+    face(street,exit.to.x,exit.to.y,-1);
+    assert.equal(game.stationScene(door,story),null);
+    assert.deepEqual(room.playerStart,{x:door.door.x,y:door.door.y});
+    const can=walkable(inside);
+    assert.ok(renderMap("world",story,inside).includes("Jack is in "+room.name));
+    if(outside.id==="dry_village")assert.equal(townMap(story,inside).pin.x,exit.to.x);
+    assert.ok(can(12,15));
+    assert.deepEqual(face(inside,12,14.5,1).door,exit.to);
+    assert.equal(room.triggers.length+room.enemies.length,0);
+    assert.ok(sanitizeSave({...chapters.letter.save,room:room.id,player:{...room.playerStart,hp:5}},room,5));
+    for(const n of room.npcs){
+      assert.ok(can(n.x,n.y+.5));
+      assert.equal(face(inside,n.x,n.y+.5,-1)?.id,n.id);
+      assert.equal(room.conversations[n.dialogue].lines.length,2);
+      assert.equal(readFileSync(characters[n.character]).readUInt32BE(16),120);
+    }
+    for(const def of [...room.cottage.standing,...room.cottage.ground]){
+      const bytes=readFileSync(def.url);
+      assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],def.size);
+    }
+  }
+  const village=createState(world.dry_village,defs);
+  game.syncReturnToSenderStations(village,createStory());
+  assert.ok(!village.interactables.some(t=>t.id==="dry_cottage_east"));
+  game.syncReturnToSenderStations(village,story);
+  Object.assign(village.player,{x:38,y:27,facing:{x:0,y:-1}});
+  assert.equal(findInteractable(village)?.target.id,"cottage");
 });

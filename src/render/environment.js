@@ -68,6 +68,7 @@ export function dressRoom(room, add) {
     return;
   }
   if (room.indoor) {
+    if (room.cottage) return;
     for (const x of [1.625, 22.375]) add("lantern-flicker-a", x, 3.25);
     return;
   }
