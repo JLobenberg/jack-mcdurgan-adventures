@@ -74,7 +74,7 @@ export function buildWorld(save,characters,portraits,makeTable=table){
 function installBrewers(tap,characters,portraits,makeTable){
   for(const [id,name,x] of rivals){
     characters[id]="./assets/sprites/"+id+".png";
-    portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/"+id+".png"});
+    if (!portraits.has(name)) portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/"+id+".png"});
     tap.npcs.push({id,name,x,y:11.95,facing:"south",character:id,dialogue:"tc3_bitter_table"});
   }
   tap.conversations.tc3_bitter_table=makeTable();

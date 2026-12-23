@@ -17,8 +17,8 @@ export function buildWorld(save,characters={},portraits=new Map()){
   if(save?.story?.flags?.co_friends){
     const id="jake-mcburp",name="Jake McBurp";
     characters[id]="./assets/sprites/"+id+".png";
-    portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp.png"});
-    portraits.set("Jake McBurp · burp",{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp-burp.png"});
+    if (!portraits.has(name)) portraits.set(name,{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp.png"});
+    if (!portraits.has("Jake McBurp · burp")) portraits.set("Jake McBurp · burp",{src:"./assets/art-staging/dialogue-portraits/portraits/jake-mcburp-burp.png"});
     tap.npcs.push({id,name,character:id,x:19,y:8.65,facing:"south",dialogue:id});
   }
   tap.npcs.find(n=>n.id==="publican").dialogue="round_guild";

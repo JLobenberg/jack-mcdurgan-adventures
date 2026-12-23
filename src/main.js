@@ -59,6 +59,7 @@ import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createHud, createPartyHud } from "./ui/hud.js";
+import { loadDialoguePortraits } from "./ui/portraits.js";
 import { createDialogueView } from "./ui/dialogueView.js";
 import { createTitleMenu } from "./ui/titleMenu.js";
 import { createTitleView } from "./ui/titleView.js";
@@ -301,7 +302,9 @@ const collisionLegend = document.getElementById("combat-collision-legend");
 if (canShowCombatOutlines) collisionLegend.dataset.mode = shootTest ? "shoot" : "hit";
 // Dialogue UI art (assets/ui/dialogue-ui.json, drawn by the art side). Without it the plain built-in box is used.
 const skin = skinVars(uiManifest, (file) => new URL(`./assets/ui/${file}`, document.baseURI).href);
-const portraitFor = speaker => skin["--portrait-img"] && portraits.get(fifth && speaker==="Jake McBurp" && state.t5Burping ? "Jake McBurp · burp" : speaker);
+const story = createStory();
+const portraitFor = !skin["--portrait-img"] ? () => undefined :
+  smash ? speaker => portraits.get(speaker) : await loadDialoguePortraits(state, story, portraits);
 let measure = null, paginateText = null, nameWidth = 0;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -326,7 +329,6 @@ if (isSkinned(skin)) {
 }
 // Long lines are split into pages here; the dialogue logic itself knows nothing about widths.
 // Story flags (quest progress, discoveries) decide which lines play and are set when a conversation ends.
-const story = createStory();
 // Progress: restore the last save (if any), then keep saving as things change.
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);

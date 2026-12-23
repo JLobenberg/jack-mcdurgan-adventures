@@ -48,7 +48,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     age=resuming?(row[0]==="memory"?Number(g("t5_memory_ms"))/1000:row.length===1 ? 0.85 : 0):0;
     if(resuming&&row[0]==="memory")stage.resumeMemory?.(age);
     const [name,text]=row;
-    state.t5Burping=text==="burp"||text==="BRAAAAAAP";
+    state.t5Burping=name==="Jake McBurp" && (text==="burp" || text==="BRAAAAAAP");
     const last=index===scene.rows.length-1;
     const choices=last&&scene.choices;
     if(row.length>1){
@@ -93,6 +93,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       if(old==="offer"||old==="signature")state.t5Release=true;
       if(old==="supper")notify("The Last Round • Complete",1900);
     }
+    if (!next) state.t5Burping=false;
     key=next;index=beat;
     if(key){
       if(old!==key||beat===0)scene=sceneBook(story)[key];
