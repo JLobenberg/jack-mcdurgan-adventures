@@ -1108,3 +1108,28 @@ test("cottage checkpoints map old rows once and never replay a saved blast",()=>
     assert.deepEqual(cues.splice(0),[["pies",beat===7?4:0]]);
   }
 });
+import {tableau} from "../src/render/table.js";
+
+test("table inserts load lazily, use authored labels and reuse a held frame",()=>{
+  const labels=[],images=[];
+  const ctx=new Proxy({fillText:t=>labels.push(t)},{get:(obj,k)=>obj[k]||(()=>{})});
+  const layer={hidden:true,width:384};
+  const paint=tableau(layer,ctx,false);
+  const old=globalThis.Image;
+  try{
+    globalThis.Image=class{constructor(){images.push(this);}};
+    assert.equal(paint(null),false);
+    assert.equal(images.length,0);
+    const row={key:"read_inward",index:0,age:1};
+    assert.equal(paint(row),false);
+    assert.equal(images.length,3);
+    for(const img of images)Object.assign(img,{complete:true,naturalWidth:1254});
+    assert.ok(paint(row));
+    assert.equal(layer.width,1536);
+    assert.ok(paint({...row,age:4}));
+    assert.deepEqual(labels,["№  27","№  27"]);
+    assert.ok(paint({key:"foils",index:1}));
+    assert.equal(labels.at(-1),"185");
+    assert.equal(images.length,3);
+  }finally{globalThis.Image=old;}
+});

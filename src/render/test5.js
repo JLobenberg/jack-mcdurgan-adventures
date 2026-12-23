@@ -1,6 +1,7 @@
 // Silent business is separate from dialogue. Draw in the same 384×216
 // coordinates as the opening, never change the camera or collision bodies.
 import { paintInterior } from "./interior.js";
+import { tableau } from "./table.js";
 
 const ink="#291928",oak="#994b31",wax="#b63532",gold="#ecad52",paper="#f7d498",cream="#fff3d2",water="#62d5cc";
 const art=["jack","mr-farty-pants","melvin","opening-stranger","chicken","jake-mcburp","mike-mcgurk","mark-mcflurp","combat/beer-tankard-game"];
@@ -88,6 +89,7 @@ export function createInserts(root,state,story){
   }
   const initials=(x,y)=>{for(let i=0;i<11;i++)rect(x+2*i,y-i%3,2,3,ink);};
   let signal,started,cut=false;
+  const paint=tableau(layer,ctx,reduced);
   return beat=>{
     if(beat?.signal){signal=beat.signal;started=state.tick;return;}
     const key=beat?.key;
@@ -96,6 +98,8 @@ export function createInserts(root,state,story){
       cut=nextCut;
       root.classList.toggle("t5-cut",cut);
     }
+    if(paint(beat))return;
+    if(layer.width!==384){layer.width=384;layer.height=216;ctx.imageSmoothingEnabled=false;}
     // Leave the idle canvas alone. The next visible frame clears it before painting.
     if(!key&&(!signal||state.tick-started>=115)){
       if(!layer.hidden)layer.hidden=true;
