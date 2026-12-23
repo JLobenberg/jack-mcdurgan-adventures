@@ -707,3 +707,31 @@ test("an unavailable campaign route parks without steering and recovers on an ob
   draw(66000,true); assert.ok(root.hidden);
   draw(67000); assert.ok(!root.hidden && root.classList.compact);
 });
+
+test("current campaign needle settles, crosses the angle seam by the short arc and resets on arrival",()=>{
+  const stage=compassStage(), player={x:0,y:0};
+  let cue;
+  const compass=createObjectiveCompass(stage,null,{},createStory({}),null,null,null,
+    {campaign:true,guidanceOverride:()=>cue});
+  const needle=stage.children[0].children[0];
+  let time=0;
+  function point(degrees) {
+    const a=degrees*Math.PI/180;
+    cue={stage:"spring",label:"Spring",x:Math.cos(a),y:Math.sin(a)};
+    compass.draw(player,false,time+=16);
+    return parseFloat(needle.style.transform.slice(7))*180/Math.PI;
+  }
+  assert.equal(point(-90),-90);
+  for(let n=0;n<80;n++) assert.equal(point(-90+(n%2?.4:-.4)),-90);
+  const moving=point(-35);
+  assert.ok(moving>-90 && moving<-35);
+  for(let n=0;n<24;n++) point(-35);
+  assert.ok(Math.abs(point(-35)+35)<.01);
+  for(const [from,to,middle] of [[179,-177,180],[-2,3,0]]) {
+    cue={stage:"spring",label:"Spring",search:true};
+    compass.draw(player,false,time+=16);
+    assert.equal(needle.style.transform,"");
+    assert.ok(Math.abs(point(from)-from)<.01);
+    assert.ok(Math.abs(point(to)-middle)<1);
+  }
+});

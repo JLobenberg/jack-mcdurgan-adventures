@@ -887,7 +887,7 @@ export function createRenderer(canvas, room, opts = {}) {
         held.visible = true;
       }
       row = facingToRow(p.facing, row);
-      const walkingPose = !atk && !p.dodge && !gd.up && !gd.raising && !gd.broken &&
+      const walkingPose = !atk && !p.dodge && (room.test5 || (!gd.up && !gd.raising)) && !gd.broken &&
         !p.knockTicks && !p.defeated && !pose.trip;
       const diagonalSmack = room.eightWayTankard && atk?.kind === "tankard";
       const diag = walkingPose || diagonalSmack ? jackDiagonalRow(atk?.facing || p.facing) : null;

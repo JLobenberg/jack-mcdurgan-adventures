@@ -204,3 +204,62 @@ test("walk cycle: idle is column 0, walking cycles columns 1-4", () => {
   for (let t = 0; t < 1; t += 0.01) cols.add(frameColumn(true, t));
   assert.deepEqual([...cols].sort(), [1, 2, 3, 4]);
 });
+
+import { guardFacing, guardUp } from "../src/sim/damage.js";
+import { jackDiagonalRow } from "../src/render/anim.js";
+
+test("Adventure guard locks all eight headings through raise, strafe and idle release", () => {
+  for (const moveX of [-1,0,1]) for (const moveY of [-1,0,1]) {
+    if (!moveX && !moveY) continue;
+    const s=createState({...openRoom(),test5:true,eightWayTankard:true}), p=s.player;
+    step(s,{moveX,moveY},DT);
+    const facing={...p.facing}, aim={...p.aim}, row=jackDiagonalRow(facing);
+    const turn={moveX:-moveY,moveY:moveX};
+    for(let i=0;i<10;i++){
+      step(s,{...turn,block:true},DT);
+      assert.deepEqual(p.facing,facing);
+      assert.deepEqual(p.aim,aim);
+      assert.equal(jackDiagonalRow(p.facing),row);
+    }
+    assert.ok(guardUp(p));
+    if(moveX) assert.ok(guardFacing(p,p.x+moveX,p.y));
+    if(moveY) assert.ok(guardFacing(p,p.x,p.y+moveY));
+    assert.ok(!guardFacing(p,p.x-moveY,p.y+moveX));
+    step(s,{moveX:0,moveY:0},DT);
+    assert.deepEqual(p.facing,facing);
+    step(s,turn,DT);
+    assert.notDeepEqual(p.facing,facing);
+  }
+});
+
+test("campaign guard acquires the nearest visible hostile only within its initial three sectors",()=>{
+  const enemy=(id,x,y)=>({id,x:50+x,y:50+y,kind:"grunt"});
+  const guard={moveX:0,moveY:0,block:true};
+  for(const diagonal of [false,true]){
+    const s=createState({...openRoom(),test5:true,eightWayTankard:true,enemies:[
+      enemy("behind",0,-1.5),enemy("outside",diagonal?-1.5:1.5,diagonal?1.5:0),
+      enemy("far",0,5),enemy("near",2,diagonal?0:2)
+    ]});
+    const p=s.player, e=s.enemies.at(-1);
+    p.facing=diagonal?{x:Math.SQRT1_2,y:Math.SQRT1_2}:{x:0,y:1};
+    step(s,guard,DT);
+    assert.equal(p.guardTarget,"near");
+    assert.ok(p.facing.x>.7);
+    assert.equal(p.facing.y,diagonal?0:Math.SQRT1_2);
+    Object.assign(e,{x:50,y:53});
+    step(s,guard,DT);
+    assert.deepEqual(p.facing,{x:0,y:1});
+    e.hp=0;
+    step(s,guard,DT);
+    assert.equal(p.guardTarget,null);
+    step(s,guard,DT);
+    assert.equal(p.guardTarget,null);
+    step(s,{moveX:0,moveY:0},DT);
+    assert.equal(p.guardOrigin,null);
+  }
+  const s=createState({...openRoom(),test5:true,enemies:[enemy("hidden",0,4),enemy("distant",8,8),enemy("back",0,-2)]});
+  s.colliders.push({x:50,y:52,w:2,h:1});
+  step(s,guard,DT);
+  assert.equal(s.player.guardTarget,null);
+  assert.deepEqual(s.player.facing,{x:0,y:1});
+});

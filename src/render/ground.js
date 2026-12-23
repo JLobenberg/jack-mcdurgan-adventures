@@ -109,6 +109,7 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
       paintEdges(ctx, room);
       art?.ground(ctx, grid);
       if (room.edges && art?.trees) paintTreeline(ctx, room, art.trees);
+      art?.portal?.(ctx);
       texture.needsUpdate = true;
       if (room.edges && !art?.trees) {
         const trees = ["valley-oak", "valley-alder"].map((id) => {

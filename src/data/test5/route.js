@@ -12,6 +12,10 @@ import { findInteractable, inZone, objectBox } from "../../sim/interact.js";
 import { rayHitsBox, resolveCircleAabb } from "../../sim/collision.js";
 import { stationScene } from "./index.js";
 
+// Only the open-air Valley maps use a destination bearing. Interiors
+// and dungeon floors still guide Jack around walls.
+const outdoors = new Set(["dry_arrival","dry_crossing","dry_village","dry_fields","dry_forest"]);
+
 function connections(room, story) {
   const list = passages(room, story);
   // Test 5 replaces the walk-in freight exit with an explicit ride option.
@@ -116,6 +120,9 @@ function field(state,point,via) {
       const live = p===state.player ? state : {...state,player:{...state.player,...p}};
       if (findInteractable(live)?.target.id===via.id) return null;
     }
+    // The field has already confirmed reachability and selected the usable
+    // local exit (point), which may differ from the first graph passage.
+    if (outdoors.has(state.room.id)) return !zone && distance(p,point)<1.5 ? null : point;
     if (!box && clear(p,point)) return !zone && distance(p,point)<1.5 ? null : point;
     // Skip every grid corner visible from the actual position. A cached
     // reverse field also works if Jack leaves the original corridor.
@@ -156,6 +163,12 @@ export function createTest5Route(rooms,state,story,objective,defs,stats={}) {
     const goal=objective(false), nav=goal?.navigation;
     const current=objectiveCue(rooms,room,story,goal);
     base=destination(room,story,goal,current,here);
+    // Before the offer the exit is locked. Aim just inside the meeting
+    // trigger on the road, then let normal passage selection take over.
+    if (room.id==="dry_forest" && nav?.id==="t5_freight_road" && base?.search) {
+      const east=room.exits.find(e=>e.id==="east");
+      if (east) base={stage:base.stage,label:base.label,x:Math.floor(east.x)-4,y:east.y};
+    }
     candidates=[];
     const keep=new Map(), floors=new Map([[room.id,state]]);
     function route(r,point,via) {
@@ -190,7 +203,8 @@ export function createTest5Route(rooms,state,story,objective,defs,stats={}) {
         if (!Number.isFinite(remaining)) continue;
         let label=base.label;
         if (!goal.questPicker?.active) {
-          if (first.id==="uw_hoist") label="Emergency hoist";
+          if (room.id==="dry_forest" && nextRoom==="uw_1") label="Twin Gate · Receiving Halls";
+          else if (first.id==="uw_hoist") label="Emergency hoist";
           else if (first.id==="uw_complete") label="Ride the freight lift";
           else if (first.id==="Up" && room.id==="uw_3") label="Stairs to Pressure Works";
           else if (room.id==="uw_2" && nextRoom==="uw_3" && story.get("uw_seal")) label="To the emergency hoist";

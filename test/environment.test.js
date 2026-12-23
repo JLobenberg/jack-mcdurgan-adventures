@@ -98,6 +98,13 @@ test("valley scenery is cached and leaves the campaign maps and quest props inta
     const grid = surfaceGrid(room);
     art.ground({...canvas().getContext(),canvas:{},getImageData:()=>({data:[]}),putImageData(){}},grid);
     assert.deepEqual(grid,surfaceGrid(room));
+    if (room.id==="dry_forest") {
+      const east=room.exits.find(e=>e.id==="east");
+      const strokes=[];
+      art.portal({fillRect(...args){strokes.push(args);}});
+      const right=Math.round((east.x+east.w/2)*16), middle=east.y*16;
+      for(const sign of [-1,1]) assert.ok(strokes.some(([x,y,w])=>x+w===right && y===middle+sign*9));
+    } else assert.equal(art.portal,null);
     const cache = new Set();
     for (const p of room.props) {
       const def = defs.find(d=>d.id===p.id);

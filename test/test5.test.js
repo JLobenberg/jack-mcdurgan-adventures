@@ -902,9 +902,16 @@ test("Test 5 reveals routes only past open barriers, including a gate changing a
   assert.equal(compassFixture("uw_2",{uw_twin:true}).at(56,79).search,true);
   assert.equal(compassFixture("uw_3",{...routeFreight,uw_oath:false,uw_seal:false}).at(40,57).search,true);
   const woods = compassFixture("dry_forest",{round_hops:true,round_water:true});
-  assert.equal(woods.at(77,18).search,true);
+  const approach=woods.at(40,61);
+  assert.deepEqual([approach.room,approach.x,approach.y],[undefined,75,18]);
+  assert.ok(woods.at(75,18).search);
   woods.story.apply({t5_package_declined:true});
+  const east = woods.at(40,61);
+  assert.deepEqual([east.room,east.x,east.y],["uw_1",79.4,18]);
+  assert.match(east.label,/Twin Gate/);
+  assert.deepEqual(woods.at(75,18),east);
   woods.walk(77,18,"east");
+  assert.ok(woods.at(79,18).search);
 });
 
 test("Test 5 compares both open Pressure Works stairs and the hoist including the next floor",()=>{
@@ -934,20 +941,34 @@ test("Test 5 reaches the jug, optional freight ride and spring, reusing fields a
   assert.equal(hall.at(48,51).label,"Ride the freight lift");
   hall.walk(48,51,"uw_complete");
   const woods = compassFixture("dry_forest",{round_hops:true});
-  const bend = woods.at(40,61);
-  assert.notEqual(bend.x,28);
+  const spring = woods.at(40,61);
+  assert.deepEqual([spring.x,spring.y],[28,10]);
   assert.equal(woods.at(28,14).x,28);
-  assert.deepEqual(woods.at(40,61),bend);
-  woods.walk(40,61,"forest-shrine");
+  assert.deepEqual(woods.at(40,61),spring);
+  assert.ok(woods.at(28,11.25).search);
   for (let i=0;i<600;i++) woods.at(28,14+i%10/100);
   assert.deepEqual(woods.stats,{plans:1,fields:1});
 });
 
 test("Test 5 switches village doors when the journal selection changes",()=>{
   const village = compassFixture("dry_village",{co_route:false,round_tasting:true});
-  village.walk(21,18,"dry_office");
+  const office=village.at(21,18);
+  assert.deepEqual([office.room,office.x,office.y],["dry_office",15,7]);
+  assert.match(office.stage,/^main:/);
   village.story.apply({tracked_side:3});
-  village.walk(21,18,"dry_tap");
+  const pub=village.at(21,18);
+  assert.deepEqual([pub.room,pub.x,pub.y],["dry_tap",14,14]);
+  assert.match(pub.stage,/^side:3:/);
+});
+
+test("Bridge Road points directly to the local village exit for the pub, only when unlocked",()=>{
+  const road=compassFixture("dry_crossing",{co_publican:false});
+  const north=road.at(23,18);
+  assert.deepEqual([north.room,north.x,north.y],["dry_village",16,.6]);
+  road.story.apply({co_assist:false});
+  assert.ok(road.at(23,18)?.search);
+  road.story.apply({co_assist:true,tracked_side:-1});
+  assert.equal(road.at(23,18),null);
 });
 
 import { createCompanyStage } from "../src/render/companyStage.js";

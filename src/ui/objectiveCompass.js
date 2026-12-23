@@ -29,6 +29,23 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
   } catch { /* optional */ }
   const win = doc.defaultView;
   const reduced = (route || persistent) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  // Only current Adventure and Test 5 supply an override. Keep the visual
+  // needle independent of route selection and use the existing frame clock.
+  let aim, shown, sampledAt, painted;
+  const turn = delta => Math.atan2(Math.sin(delta), Math.cos(delta));
+  function heading(angle, now) {
+    if (!guidanceOverride) return angle;
+    if (aim === undefined) shown = aim = angle;
+    else {
+      // Ignore sub-degree drift relative to the last accepted bearing.
+      if (Math.abs(turn(angle - aim)) >= Math.PI / 180) aim = angle;
+      const delta = turn(aim - shown);
+      if (reduced?.matches || Math.abs(delta) < .003) shown = aim;
+      else shown += delta * (1 - Math.exp(-Math.max(0, now - sampledAt) / 40));
+    }
+    sampledAt = now;
+    return shown;
+  }
   let slide;
   function settle() {
     if (!slide) return;
@@ -96,6 +113,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         const next = guidance && cue ? cue.stage : picker && cue ? JSON.stringify([cue.key, cue.label, cue.room, cue.x, cue.y,
           active ? active.text : goal.text, active ? active.stage : goal.local]) : null;
         if (next !== updateKey) {
+          aim = undefined;
           updateKey = next;
           remaining = expandedMs;
           lastVisible = null;
@@ -122,6 +140,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       const hidden = !!player.defeated || (!preview && (!!obscured || (!persistent && (!enabled || !cue))));
       if (root.hidden !== hidden) root.hidden = hidden;
       if (root.hidden) {
+        aim = undefined;
         settle();
         lastVisible = null;
         return;
@@ -146,8 +165,10 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         }
       }
       if (neutral) {
+        aim = undefined;
         if (root.getAttribute("aria-label") !== text) root.setAttribute("aria-label", text);
         needle.classList.toggle("local", true);
+        painted = undefined;
         needle.style.transform = "";
         return;
       }
@@ -157,9 +178,17 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       let description = route ? "No bearing" : "Search this area";
       if (!local) {
         const angle = Math.atan2(point.y - player.y, point.x - player.x);
-        needle.style.transform = "rotate(" + angle + "rad)";
+        const bearing = heading(angle, now);
+        if (bearing !== painted) {
+          needle.style.transform = "rotate(" + bearing + "rad)";
+          painted = bearing;
+        }
         description = "Head " + directions[(Math.round(angle * 4 / Math.PI) + 8) % 8];
-      } else needle.style.transform = "";
+      } else {
+        aim = undefined;
+        painted = undefined;
+        needle.style.transform = "";
+      }
       const name = questLabel + cue.label + " · " + description;
       if (root.getAttribute("aria-label") !== name) root.setAttribute("aria-label", name);
     }

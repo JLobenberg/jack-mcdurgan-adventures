@@ -1,10 +1,10 @@
 import { releaseSmashAttack } from "./smashCombat.js";
 import { sampleTankardSteering, noteMeleeRecovery, retainRecoveryFacing } from "./tankardSteering.js";
-import { cardinal } from "./movement.js";
+import { cardinal, octant } from "./movement.js";
 import { stepParty } from "./party.js";
 // The single place simulation state is advanced. One call = one fixed tick.
 import { applyIntent } from "./movement.js";
-import { resolveWorld } from "./collision.js";
+import { resolveWorld, rayHitsBox } from "./collision.js";
 import { stepActions } from "./actions.js";
 import { hitMultiplier, tickAttack, ATTACKS, DODGE, GUARD, guardCapacity, phaseAt } from "./attacks.js";
 import { onHit, onKill, stepPuddles } from "./loadout.js";
@@ -19,6 +19,32 @@ import { stepHazards } from "./hazards.js";
 import { stepWaves } from "./waves.js";
 
 const STILL = { moveX: 0, moveY: 0 };
+
+// Acquire once per guard press. The original three sectors stay fixed
+// while strafing, so tracking cannot walk the lock around behind Jack.
+function trackGuard(state) {
+  const p = state.player;
+  if (p.guardT === 1) {
+    p.guardOrigin = octant(p.facing.x, p.facing.y);
+    p.guardTarget = null;
+  } else if (!p.guardTarget) return;
+  const origin = p.guardOrigin, walls = activeColliders(state);
+  let best = null, range = ATTACKS.spill.projectile.range;
+  for (const e of state.enemies) {
+    if (p.guardT > 1 && e.id !== p.guardTarget) continue;
+    if (e.hp <= 0 || e.disabled || e.practiceTarget || !canTargetEnemy(e,p)) continue;
+    const dx = e.x-p.x, dy = e.y-p.y, d = Math.hypot(dx,dy);
+    if (!d || d > range) continue;
+    const dir = octant(dx,dy);
+    if (dir.x*origin.x + dir.y*origin.y < .5) continue;
+    if (walls.some(w=>w.kind !== "target" && rayHitsBox(p.x,p.y,dx/d,dy/d,w,0,0,d))) continue;
+    range = d;
+    best = e.id;
+    p.facing = dir;
+    p.aim = cardinal(dir.x,dir.y,p.aim);
+  }
+  p.guardTarget = best;
+}
 
 export function step(state, intent, dt) {
   const p = state.player;
@@ -56,8 +82,11 @@ export function step(state, intent, dt) {
   // in the firing pose while the shot is in flight.
   const locked = (p.attack && !p.attack.releasedForMovement) || p.knockTicks > 0 || p.dodge;
   // Holding the guard up keeps Jack facing the way he raised it, so he can back away (or strafe) from an attacker without turning his shield away.
-  const guardFacing = p.blocking && !locked ? { x: p.facing.x, y: p.facing.y } : null;
-  const beforeTurn = !locked && state.room.eightWayTankard && retainRecoveryFacing(p,state.tick)
+  const campaignGuard = state.room.test5 && p.blocking && !locked;
+  if (campaignGuard) trackGuard(state);
+  else if (p.guardOrigin) p.guardTarget = p.guardOrigin = null;
+  const guardFacing = !campaignGuard && p.blocking && !locked ? { x: p.facing.x, y: p.facing.y } : null;
+  const beforeTurn = campaignGuard || (!locked && state.room.eightWayTankard && retainRecoveryFacing(p,state.tick))
     ? { facing:{...p.facing}, aim:p.aim } : null;
   applyIntent(p, locked ? STILL : intent);
   if (beforeTurn) { p.facing=beforeTurn.facing; p.aim=beforeTurn.aim; }

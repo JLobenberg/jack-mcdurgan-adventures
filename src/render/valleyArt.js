@@ -169,6 +169,72 @@ function litter(ctx, grid, woods) {
   }));
 }
 
+// The freight road runs east. Frame the open track with masonry on
+// either shoulder, baked above the treeline but below the walking party.
+function freightPortal(ctx,exit) {
+  if (!exit) return;
+  const edge=Math.round((exit.x+exit.w/2)*16), mid=Math.round(exit.y*16);
+  const {dot,line,roll}=brush(ctx,917);
+  for(let i=0;i<4;i++)dot("#17121e38",edge-40+i*10,mid-32,40-i*10,64);
+  for(let x=edge-55;x<edge;x+=8){
+    dot(ink,x,mid-13,5,27);
+    dot(wood,x+1,mid-12,3,25);
+    dot(bark,x+1,mid-12,1,24);
+  }
+  for(const side of [-1,1]){
+    const rail=mid+side*9;
+    dot(ink,edge-57,rail-1,57,4);
+    dot("#b3ac91",edge-57,rail,57);
+    dot("#656070",edge-57,rail+1,57);
+    for(let x=edge-53;x<edge;x+=8)dot(ink,x,rail+1);
+    const y=mid+side*32-15;
+    dot("#17121e88",edge-47,y+4,47,31);
+    dot(ink,edge-44,y,44,30);
+    for(let row=0;row<4;row++){
+      for(let i=0;i<3;i++){
+        const x=edge-43+14*i,t=y+1+7*row;
+        dot("#494050",x,t,13,6);
+        dot(["#797175","#817b72","#6e6974"][roll(3)],x,t,12,4);
+        dot("#bbb19b",x,t,10+roll(3));
+        dot("#99938b",x,t+1,1,3);
+        dot("#4b4952",x+3+roll(8),t+2,2);
+      }
+    }
+    for(const x of [edge-39,edge-11]){
+      dot(ink,x,y-3,9,34);
+      dot(wood,x+1,y-2,6,32);
+      dot(bark,x+2,y-2,2,31);
+      for(const t of [y,y+22]){
+        dot(ink,x,t,9,6);
+        dot("#986531",x+1,t+1,7,4);
+        dot(split,x+1,t+1,7);
+        dot("#ffe3a3",x+3,t+2,2,2);
+      }
+    }
+    const x=edge-35,t=y+13;
+    dot(ink,x-5,t-6,11,13);
+    dot("#ea812b",x-3,t-4,7,9);
+    dot("#fff7ad",x-2,t-3,5,6);
+    for(let r=7;r<=13;r+=3)dot("#ffad3926",x-r,t-r,2*r,2*r);
+    dot(ink,x-5,t-6,11,2);
+    dot(ink,x-5,t+4,11,2);
+    dot(split,x-4,t-6,8);
+  }
+  // Enamel nameboard, drawn in native pixels so no font is required.
+  dot(ink,edge-45,mid-39,44,13);
+  dot(bark,edge-44,mid-38,42,11);
+  dot(shadow,edge-43,mid-37,40,9);
+  const glyph={T:[7,2,2,2,2],W:[5,5,7,7,5],I:[7,2,2,2,7],N:[5,7,7,7,5],
+    G:[7,4,5,5,7],A:[2,5,7,5,5],E:[7,4,6,4,7]};
+  [..."TWIN GATE"].forEach((c,i)=>glyph[c]?.forEach((bits,j)=>{
+    for(let k=0;k<3;k++)if(bits&(4>>k))dot("#ffe5a3",edge-41+4*i+k,mid-35+j);
+  }));
+  for(const color of [ink,"#ffda78"]){
+    const x=edge-13+(color===ink?1:0);
+    for(const sign of [-1,1])line(color,x-5,mid+5*sign,x,mid,1);
+  }
+}
+
 export function createValleyArt(room, makeCanvas = () => document.createElement("canvas")) {
   const woods=room.id==="dry_forest";
   if(!room.test5||(!woods&&room.id!=="dry_fields"))return null;
@@ -188,6 +254,7 @@ export function createValleyArt(room, makeCanvas = () => document.createElement(
   return {
     trees:woods?[1,3].map(v=>sprite(32,48,v).canvas):null,
     ground:(ctx,grid)=>litter(ctx,grid,woods),
+    portal:woods ? ctx=>freightPortal(ctx,room.exits.find(e=>e.id==="east")) : null,
     prop(p,def){
       if(p.art)return null;
       const v=cellHash(Math.round(p.x*10),Math.round(p.y*10))%4;
