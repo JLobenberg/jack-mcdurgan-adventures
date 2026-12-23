@@ -3,7 +3,7 @@ import { roundGoal as campaignGoal } from "../bitterRivals.js";
 import { mergeReturnToSenderGoal } from "../returnToSender.js";
 import { evidence } from "./sides.js";
 export { supplyLabel, supplyTips, tendVault, returnToSenderLetterVisible, upgradeTest3Health, watchRoundCheckpoints } from "../test4.js";
-export { context } from "./journal.js";
+export { context, journalStep, objectiveUpdates } from "./journal.js";
 export { createNotes } from "./fieldNotes.js";
 export { safe } from "./scenes.js";
 export { createInserts, createWorldDetails } from "../../render/test5.js";
@@ -180,7 +180,7 @@ export function roundGoal(story,room,pad){
   if(g("co_recipe")&&!g("co_brew"))goal.protectedIngredients=[g("round_hops")&&"Wild hops",g("round_water")&&"Spring water"].filter(Boolean).join(" · ");
   for(const q of goal.sides||[]){
     if(q.id==="cask"&&g("round_tasting")&&!g("round_exposed")){
-      const {notes,lead}=evidence(g);q.text=notes.join(" ")+" "+lead;
+      const {notes,lead}=evidence(g);q.evidence=notes.join(" ");q.text=notes.join(" ")+" "+lead;
     }
     if(q.id==="linen"&&g("round_missing")&&!g("co_route")&&!g("round_linen"))q.text="The blue thread leads beyond the north road. It’s closed until the mayor clears the route.";
     if(q.id==="taste"&&g("tc3_bitter_accepted")&&!g("tc3_bitter_book")){

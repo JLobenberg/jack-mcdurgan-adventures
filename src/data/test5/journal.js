@@ -1,19 +1,19 @@
 // A read-only companion to roundGoal. Never infer the main story from a
 // compass destination (it may be untracked, a side quest, or a shared road).
 const chapters = {
-  co_first: "Jack escaped the Labyrinth and landed in Barstool Meadow. The entire welcoming committee is one particularly disagreeable chicken.",
+  co_first: "Jack needs to find his way back to Ireland. A particularly disagreeable chicken stands between him and the road out of Barstool Meadow.",
   co_seal: "Jack needs directions, a drink and preferably an explanation. Somebody rummaging in the bushes might manage one of the three.",
   co_assist: "Melvin, a remarkably civil dead man, recognised the seal on Jack’s tankard. He thinks the publican at the Dry Tap can identify the brew.",
   co_publican: "Melvin got Jack across the bridge. The mark on the tankard is still Jack’s only link to that last pint in Ireland.",
   co_friends: "The roads home are closed. The publican recognised the Returning Hare, and Mr. Farty Pants’ family brewed it. Could another pint take Jack back?",
-  co_recipe: "Granny left Farty the recipe for the Returning Hare. He entrusted its safekeeping to a flock of increasingly militant chickens.",
-  co_route: "There’s a freight number in Granny’s recipe book. Melvin knows where to look it up, although he can’t remember how he knows.",
+  co_recipe: "Blackmalt would pay Farty’s bills in exchange for Granny’s recipes. Farty will try brewing the Hare once before he sells. The hens have the book.",
+  co_route: "Granny’s recipe calls for the old serving jug. Melvin thinks the freight number in her book can tell them where it went.",
   round_hops: "Granny’s recipe calls for wild hops, woodland spring water and the family jug. Brewing it could get Jack home and save Farty’s collection house.",
   round_water: "Farty’s got the wild hops. Granny specified water from a spring deep in the Rotten Woods. Apparently, ordinary water would be taking liberties.",
-  co_manifest: "Farty has both ingredients. The last record of Granny’s serving jug puts it on the old freight lift beneath the woods.",
-  co_brew: "The serving jug has been recovered, along with an old receipt bearing Melvin’s signature. He even recognised the little ink blot beside his name.",
+  co_manifest: "Granny’s jug is stranded on the old freight lift. Getting it running would challenge the commissioner’s finding and let Farty serve the Hare.",
+  co_brew: "Melvin’s signature proves the jug was delivered years ago. To save the collection house, the friends must brew the Hare and prove they can deliver it today.",
   round_offering: "The Returning Hare is ready. Jack is desperate for a taste, but he gave the spring’s Custodian his word about the first pour.",
-  co_supper: "The spring has had its share. A public delivery and supper for the bearers could keep Granny’s collection house in business.",
+  co_supper: "The old receipt wasn’t enough. A delivery at the public counter and supper for the bearers could keep Granny’s collection house in business.",
   complete: "Disposal is suspended for now. Granny’s table is full again and Melvin has a place of his own. Jack hasn’t found his way home yet. He’s found two good men to help him look."
 };
 const register = [
@@ -90,7 +90,7 @@ export function context(goal, {room, player}, {get:g}, side) {
   if (side) return sideStory(side,g);
   if (goal.number === 0) return labyrinth(g,room,player.x);
   const step = goal.roundStep;
-  if (step === "co_recipe" && g("co_fields_clear")) return "The hens have reconsidered their authority over the property. Granny’s recipe book should be somewhere nearby.";
+  if (step === "co_recipe" && g("co_fields_clear")) return "The hens have reconsidered their authority over the property. Jack still needs Granny’s recipe before Farty signs it away.";
   if (step === "co_route" && g("t5_search")) return register[Number(g("t5_leaf"))] || register[0];
   if (step === "round_hops") {
     if (g("forest_camp")) return "The logging camp is clear. Farty’s wild hops are somewhere among the abandoned cargo.";
@@ -98,4 +98,99 @@ export function context(goal, {room, player}, {get:g}, side) {
   }
   if (step === "co_manifest") return freight(g);
   return chapters[step];
+}
+
+// Journal presentation only. Never change the goal used by the compass.
+const headings = {
+  co_first:"The meadow", co_seal:"A voice in the bushes", co_assist:"Bridge Road",
+  co_publican:"The mark on the tankard", co_friends:"The brewers of the Hare",
+  co_recipe:"Granny’s recipe", co_route:"The missing jug", round_hops:"Gathering ingredients",
+  round_water:"The woodland spring", co_manifest:"The Great Freight Lift",
+  co_brew:"A fresh delivery", round_offering:"Jack’s promise", co_supper:"Proof of service"
+};
+export function journalStep(goal,{get:g},side,room) {
+  if(side){
+    let objective=side.text;
+    if(side.id==="taste" && !g("tc3_bitter_accepted"))
+      objective="Speak to the two brewers at the east table in the Dry Tap.";
+    if(side.id==="linen" && g("round_missing") && !g("co_route") && !g("round_linen"))
+      objective="Get clearance from the mayor at the Village Office before following the thread north.";
+    if(side.id==="cask" && g("round_tasting") && !g("round_exposed")){
+      const places=["the west cask at the Dry Tap","the village porter’s flask","the cart on Bridge Road"];
+      const missing=["round_barrel","round_porter","round_cart"].findIndex(k=>!g(k));
+      return {objective:missing<0?"Question the ale seller east of the village square.":"Sample the water from "+places[missing]+".",
+        evidence:side.evidence};
+    }
+    if(side.id==="return_to_sender" && side.stage==="shelf")
+      objective="Check the collection shelf behind the bar at the Dry Tap for docket 185.";
+    return {objective};
+  }
+  const step=goal.roundStep;
+  let objective=goal.text;
+  if(goal.number===0 && !g("wl_seen_hub") && !g("wl_bound") && !g("wild_guard") && room?.id==="wild_halls")
+    objective="Follow the passage north and look for a way out.";
+  if(step==="co_friends")objective="Follow Eastern Lane southeast to the cottage. Ask Mr. Farty Pants about the Returning Hare.";
+  if(step==="co_route" && g("t5_search"))
+    objective="At the Village Office, "+(["match Granny’s number","check the outward book","read the warrant","examine the finding","compare the inspection appointment"][Number(g("t5_leaf"))] || "finish the freight search")+".";
+  if(step==="round_hops"||step==="round_water"){
+    const tasks=[];
+    if(!g("round_hops"))tasks.push(g("forest_camp")?"Search the logging cart for wild hops.":"Look for wild hops at the western logging camp in the Rotten Woods.");
+    if(!g("round_water"))tasks.push("Ask the Custodian at the shrine north of the camp for spring water.");
+    objective=tasks.join(" ");
+  }
+  if(step==="co_manifest" && !g("visited_underworks") && !g("uw_complete") && g("t5_package_declined"))
+    objective="Enter the Receiving Halls through the eastern freight gate in the Rotten Woods.";
+  return {heading:headings[step],objective};
+}
+
+// Compare durable milestones only. Waypoints, pins, hints and the player's
+// location can change without changing the job.
+const milestones = {
+  wild:["wild_inscription","wl_stone","wl_flame","wl_echo","wl_bound","wild_guard"],
+  co_recipe:["co_fields_clear"],
+  round_hops:["round_water","forest_camp"],
+  co_manifest:["t5_package_declined","uw_twin","uw_pressure","uw_regulator","uw_oath","uw_seal","uw_complete","t5_examined"],
+  cask:["round_tasting","round_barrel","round_porter","round_cart","round_exposed"],
+  taste:["tc3_bitter_accepted","tc3_bitter_calibrated","tc3_bitter_fight","tc3_bitter_book"],
+  linen:["round_missing","round_linen"],
+  return_to_sender:["tc4_rts_started","tc4_rts_requested","tc4_rts_outgoing","tc4_rts_sorted","tc4_rts_letter_ready"]
+};
+
+export function objectiveUpdates(story, read, room) {
+  function snapshot() {
+    const goal=read(false);
+    const step=goal.number===0?"wild":goal.roundStep;
+    const key=id=>id+":"+(milestones[id]||[]).map(flag=>Number(!!story.get(flag))).join("");
+    const sides=new Map();
+    for(const q of goal.sides||[]){
+      if(q.done || !milestones[q.id] || !story.get(milestones[q.id][0]))continue;
+      sides.set(q.id,{key:key(q.id),q});
+    }
+    return {goal,main:key(step),sides};
+  }
+  let prev=snapshot(), version=story.version, card=null, last=null, elapsed=0;
+  return (hidden,now)=>{
+    if(version!==story.version){
+      const next=snapshot();
+      version=story.version;
+      const main=next.main!==prev.main;
+      const side=[...next.sides.values()].find(({key,q})=>prev.sides.get(q.id)?.key!==key)?.q;
+      if(card?.id && !next.sides.has(card.id))card=null;
+      if(main || (side && !(card && !card.id && !elapsed))){
+        const q=main?null:side;
+        const text=next.goal.roundStep==="complete" && main?"Explore the valley.":journalStep(next.goal,story,q,room).objective;
+        const label=main?"Main Objective Updated":prev.sides.has(q.id)?"Side Objective Updated":"New Side Quest";
+        card={id:q?.id,label,text,compact:false};
+        last=null;
+        elapsed=0;
+      }
+      prev=next;
+    }
+    if(hidden || !card){last=null;return null;}
+    if(last!==null)elapsed+=now-last;
+    last=now;
+    if(elapsed>=4500)card=null;
+    else if(elapsed>=3000 && !card.compact)card={...card,compact:true};
+    return card;
+  };
 }

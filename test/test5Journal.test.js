@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createStory} from "../src/story/story.js";
 import {questSelection} from "../src/story/questSelection.js";
 import {createDialogue} from "../src/dialogue/dialogue.js";
-import {buildWorld, roundGoal, context, createNotes, createPerformance} from "../src/data/test5/index.js";
+import {buildWorld, roundGoal, context, journalStep, objectiveUpdates, createNotes, createPerformance} from "../src/data/test5/index.js";
 import {chapters} from "../src/data/test5/chapters.js";
 import {sanitizeSave} from "../src/save/save.js";
 import {sceneBook} from "../src/data/test5/scenes.js";
@@ -205,4 +205,54 @@ test("pad scrolls quest prose and completed entries, then reads the selected not
   assert.equal(paragraph.textContent,"one");
   journal.input("Escape");
   assert.equal(journal.open,false);
+});
+
+test("chapter headings, objectives and evidence follow the story even without a pin",()=>{
+  const f={tracked_side:-1};
+  for(const step of ["co_first","co_seal","co_assist","co_publican","co_friends","co_recipe","co_route",
+    "round_hops","round_water","co_manifest","co_brew","round_offering","co_supper"]){
+    const {goal}=entry(f);
+    const details=journalStep(goal,createStory(f));
+    assert.ok(details.heading && details.objective);
+    assert.doesNotMatch(details.objective,/Recreate the Returning Hare/);
+    f[step]=true;
+  }
+  const flags={...f,round_tasting:true,round_barrel:true,tc4_rts_started:true,tc4_rts_sorted:true};
+  const {goal}=entry(flags);
+  for(const q of goal.sides){
+    const {objective,evidence}=journalStep(goal,createStory(flags),q);
+    assert.ok(objective);
+    if(q.id==="cask"){
+      assert.match(objective,/porter/);
+      assert.match(evidence,/rainwater/);
+      assert.doesNotMatch(evidence,/chalk/);
+    }
+    if(q.id==="return_to_sender")assert.match(objective,/collection shelf/);
+  }
+});
+
+test("Objective notices wait for gameplay, combine changes and ignore pins, hints and reloads",()=>{
+  const story=createStory({...chapters.woods.save.story.flags,round_tasting:true});
+  const read=()=>questSelection(roundGoal(story,world.dry_forest),story);
+  const tick=objectiveUpdates(story,read,world.dry_forest);
+  assert.equal(tick(false,0),null);
+  story.apply({tracked_side:3,uw_hook:true,t5_leaf:2});
+  assert.equal(tick(false,10),null);
+  story.apply({round_barrel:true});
+  assert.equal(tick(true,20),null);
+  assert.equal(tick(false,8000).label,"Side Objective Updated");
+  assert.match(tick(false,10999).text,/porter/);
+  assert.equal(tick(false,11000).compact,true);
+  assert.equal(tick(true,11001),null);
+  assert.equal(tick(false,19000).compact,true);
+  assert.equal(tick(false,20500),null);
+  story.apply({round_missing:true});
+  assert.equal(tick(false,21000).label,"New Side Quest");
+  story.apply({round_hops:true,round_water:true,round_porter:true});
+  const main=tick(false,22000);
+  assert.equal(main.label,"Main Objective Updated");
+  assert.equal(main.id,undefined);
+  assert.equal(main.text,journalStep(read(),story,null,world.dry_forest).objective);
+  assert.equal(tick(false,26500),null);
+  assert.equal(objectiveUpdates(story,read,world.dry_forest)(false,0),null);
 });

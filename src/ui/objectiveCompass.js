@@ -89,7 +89,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       lastVisible = null;
       try { storage?.setItem(preference, enabled ? "on" : "off"); } catch { /* optional */ }
     },
-    draw(player, obscured, now = performance.now(), journalOpen = false) {
+    draw(player, obscured, now = performance.now(), journalOpen = false, updating = false) {
       const preview = persistent && journalOpen;
       const target = guidance?.(player);
       if (version !== story.version || (guidance && target !== cue)) {
@@ -160,6 +160,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         if (updateKey || persistent) {
           if (lastVisible !== null) remaining -= now - lastVisible;
           lastVisible = now;
+          if (updating) remaining = 0;
           const park = neutral || remaining <= 0;
           if (compact !== park) setCompact(park);
         }

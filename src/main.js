@@ -449,7 +449,7 @@ function saveNotes() {
 }
 let reading = null;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context});
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep});
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
   if (requiredLesson || !fieldGuide.skip()) return false;
@@ -485,6 +485,30 @@ function journalProgress() {
   return journalStepKey(goal);
 }
 let journalStamp = journalProgress(), journalVersion = story.version;
+const updates = fifth ? rivals.objectiveUpdates(story, objective, room) : null;
+const banner = updates && document.createElement("div");
+let shownUpdate;
+if (banner) {
+  banner.id="objective-update";
+  banner.hidden=true;
+  banner.setAttribute("role","status");
+  stageEl.append(banner);
+}
+function drawUpdate(hidden,now) {
+  const card=updates(hidden,now);
+  if (card!==shownUpdate) {
+    shownUpdate=card;
+    banner.hidden=!card;
+    if(card){
+      banner.classList.toggle("side",!!card.id);
+      banner.classList.toggle("compact",card.compact);
+      const heading=document.createElement("b");
+      heading.textContent=card.compact?"Journal updated":card.label;
+      banner.replaceChildren(heading,card.compact?"":card.text);
+    }
+  }
+  return !!card;
+}
 let journalTracked = !!story.get("track_nell"), lastBoutClear = false;
 const enteringSmashFloor = smash && !story.get(room.plan.chambers.find(c=>c.label==="Landing").visit);
 let testJournalIntro = !!testGoalKind && (newGame || enteringSmashFloor);
@@ -495,7 +519,7 @@ function updateJournalProgress() {
   if (started && objective && (journalVersion !== story.version || lastBoutClear !== boutClear)) {
     const next = journalProgress();
     const tracking = !!story.get("track_nell");
-    if (next !== journalStamp && journalTracked === tracking) pendingJournal = true;
+    if (!updates && next !== journalStamp && journalTracked === tracking) pendingJournal = true;
     journalStamp = next;
     journalVersion = story.version;
     journalTracked = tracking;
@@ -1936,7 +1960,9 @@ function frame(now) {
     const covered = routed || pilot
       ? !partyVisible || document.hidden || daybreak || company?.active || company?.revealing
       : pausedForUI() || practice || company?.active || market;
-    compass.draw(state.player, covered, now, journal.open);
+    const updating = updates && drawUpdate(covered || pausedForUI() || lessons.visible ||
+      state.player.defeated || hud.showingNotice || !allowed("Journal"),now);
+    compass.draw(state.player, covered, now, journal.open, updating);
   }
   tradePrompt.classList.toggle("trade", !!near?.target.device?.market);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used

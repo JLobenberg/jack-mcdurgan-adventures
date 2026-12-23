@@ -469,3 +469,37 @@
   text-align:center;
   z-index:25;
 }
+
+#stage #journal.test5-journal .primary b,
+#stage #journal.test5-journal [data-quest="0"] span { color:#ffda78; }
+#stage #journal.test5-journal .secondary b,
+#stage #journal.test5-journal [data-quest]:not([data-quest="0"]) span { color:#d3dfed; }
+#objective-update {
+  --metal:#ffda78;
+  pointer-events:none;
+  position:absolute;
+  z-index:5;
+  left:50%;
+  transform:translateX(-50%);
+  top:15%;
+  width:max-content;
+  max-width:48%;
+  box-sizing:border-box;
+  padding:.4em .8em;
+  background:rgba(27,19,17,.94);
+  border:1px solid var(--metal);
+  border-radius:.45em;
+  text-align:center;
+  text-wrap:balance;
+  color:#fff5dd;
+  font: 500 clamp(12px,calc(6.6 * var(--unit)),28px)/1.23 system-ui,sans-serif;
+}
+#objective-update.side { --metal:#d3dfed; }
+#objective-update b { display:block; color:var(--metal); }
+#objective-update.compact { padding:.22em .7em; }
+@media (prefers-reduced-motion:no-preference) {
+  #objective-update.compact { animation:journal-collapse .22s ease-out; }
+}
+@keyframes journal-collapse {
+  from { transform:translate(-50%,.5em) scale(1.22); }
+}

@@ -201,7 +201,7 @@ export function createJournal(
     return `<div class="quest-picker" role="group" aria-label="Compass objective">${picker.choices.map(q => {
       const id = q.trackingId, active = id === picker.active;
       return `<button data-quest="${id}" aria-pressed="${active}" class="${id === cursor ? "cursor" : ""}">
-        <span>${id ? (q.objective ? "Quest" : "Side") : "Main"} · ${q.title}</span>
+        <span>${edition ? (id ? "Side Quest" : "Main Quest") : id ? (q.objective ? "Quest" : "Side") : "Main"} · ${q.title}</span>
         <strong>${active ? '<i aria-hidden="true"></i>Tracked' : "Track"}</strong></button>`;
     }).join("")}</div>`;
   }
@@ -268,11 +268,11 @@ export function createJournal(
       if (company) {
         if (edition && archive) {
           const outcomes = [];
-          const outcome = (label, prose) => outcomes.push(`<div class="q done"><b>${label}</b><p>${prose}</p></div>`);
-          if (story.get("wild_crossed")) outcome("MAIN · Escape the Labyrinth",
+          const outcome = (label, prose) => outcomes.push(`<div class="q done ${label.startsWith("Side")?"secondary":"primary"}"><b>${label}</b><p>${prose}</p></div>`);
+          if (story.get("wild_crossed")) outcome("Main Quest · Escape the Labyrinth",
             "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard.");
-          if (goal.roundStep === "complete") outcome("MAIN · The Last Round", edition.context(goal,mapState,story));
-          for (const q of sides) if (q.done) outcome("SIDE · " + q.title, edition.context(goal,mapState,story,q));
+          if (goal.roundStep === "complete") outcome("Main Quest · The Last Round", edition.context(goal,mapState,story));
+          for (const q of sides) if (q.done) outcome("Side Quest · " + q.title, edition.context(goal,mapState,story,q));
           el.innerHTML = outcomes.join("") || "<p>No completed quests yet.</p>";
           return;
         }
@@ -290,16 +290,24 @@ export function createJournal(
         const buttons = questButtons(questPicker);
         const active = questPicker?.active && sides.find(q => q.trackingId === questPicker.active);
         const context = side => {
-          if (!questPicker) return "";
+          if (!questPicker && !edition?.context) return "";
           const prose = edition ? edition.context(goal,mapState,story,side) : journalContext(goal, mapState?.room, story, side);
           return prose ? `<p class="context">${prose}</p>` : "";
         };
-        const next = edition ? '<small class="objective-label">Next objective</small>' : "";
-        const note = q => `<div class="q${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}${next}<span>${q.text}</span></div>`;
+        const next = edition ? '<small class="objective-label">Objectives</small>' : "";
+        const step = side => edition?.step?.(goal,story,side,mapState?.room);
+        const note = q => {
+          const detail=step(q);
+          return `<div class="q${edition?" secondary":""}${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : edition ? "Side Quest" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}${next}<span>${detail?.objective ?? q.text}</span>
+            ${detail?.evidence ? `<small class="objective-label">Tasting notes</small><span>${detail.evidence}</span>` : ""}</div>`;
+        };
         const help=goal.puzzleHelp;
         const hint=help?`<div class="q"><button data-hint>${device()==="pad"?"X · ":device()==="keys"?"H · ":""}${["Hint","Show solution","Hide"][hintLevel]} · ${help[0]}</button>${hintLevel?`<span>${help[hintLevel]}</span>`:""}</div>`:"";
         const complete = edition && goal.roundStep === "complete";
+        const current = step();
         const main = complete ? `<div class="q"><b>Explore the valley</b><span>${task}</span></div>` :
+          current ? `<div class="q primary"><b>Main Quest · ${title}${current.heading ? " · "+current.heading : ""}</b>${context()}${next}
+          <span>${current.objective}</span>${number===0 && task?.startsWith("Seals recovered") ? `<span>${task}</span>` : ""}</div>` :
           `<div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}</b>${context()}${next}
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>`;
@@ -307,7 +315,7 @@ export function createJournal(
         el.innerHTML = `${hint}${track}${edition ? "" : `<h3>${buttons ? "Quest journal" : heading}</h3>`}${buttons}
           ${active ? note(active) : ""}
           ${main}
-          ${lead ? `<div class="q"><b>LEAD · Return to Sender</b><p class="context">The Hare reached Ireland once. Perhaps there’s still a way to send something back.</p>${next}<span>${lead}</span></div>` :
+          ${lead ? `<div class="q secondary"><b>LEAD · Return to Sender</b><p class="context">The Hare reached Ireland once. Perhaps there’s still a way to send something back.</p>${next}<span>${lead}</span></div>` :
             local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
           ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
           ${protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
