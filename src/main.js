@@ -97,7 +97,7 @@ const params = new URLSearchParams(location.search);
 // any store. An invalid chapter must never turn into a full New Game.
 function rejectLaunch() {
   syncShell("");
-  location.replace(location.pathname + "?returnToTitle=1");
+  window.replaceRoom(location.pathname + "?returnToTitle=1");
   return new Promise(() => {}); // stop boot until the replacement document loads
 }
 if (!validLaunch(params) || (params.has("newgame") && !campaignById(params.get("campaign")))) await rejectLaunch();
@@ -832,10 +832,7 @@ function leave(url, stayFaded, to) {
     try { sessionStorage.setItem("jack-fade", ticket); } catch { /* optional effect */ }
   }
   fadeEl.classList.add("on");
-  setTimeout(() => {
-    if (window.frameElement?.id === "game-frame") window.parent.prepareRoom?.(url);
-    location.replace(url);
-  }, to?.hoist ? 850 : 320);
+  setTimeout(() => window.replaceRoom(url), to?.hoist ? 850 : 320);
 }
 function goToRoom(to) {
   if (leaving) return;

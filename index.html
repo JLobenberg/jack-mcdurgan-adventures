@@ -39,9 +39,14 @@
     }
     window.prepareRoom = url => {
       window.roomBooting();
-      destination = url;
+      // Pages caches each iframe URL independently. Keep the HTML and
+      // dialogue module revisions together, including on room changes.
+      const room = new URL(url, location.href);
+      room.searchParams.set("_ui", "speech-keg-1");
+      destination = room.href;
       loading = setTimeout(() => { message.hidden = false; }, 1000);
       slow = setTimeout(offerRetry, 18000);
+      return destination;
     };
     retry.onclick = () => {
       window.prepareRoom(destination);

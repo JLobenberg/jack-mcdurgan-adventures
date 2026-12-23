@@ -494,8 +494,21 @@
     #stage .menu-overlay .opt, #stage .menu-overlay h3 { font-weight: 800; }
   </style>
   <!-- Relative paths so it works from a GitHub Pages sub-path. Three.js is vendored (r187). -->
+  <!-- Match the iframe revision in index.html for the changed dialogue imports. -->
   <script type="importmap">
-    { "imports": { "three": "./vendor/three.module.js" } }
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=speech-keg-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=speech-keg-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=speech-keg-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=speech-keg-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=speech-keg-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=speech-keg-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=speech-keg-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=speech-keg-1"
+      }
+    }
   </script>
   <link rel="stylesheet" href="./src/ui/tutorials.css?v=popup-only">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
@@ -533,6 +546,17 @@
       padding:.45em 1.1em; cursor:pointer; border-radius:5px; }
   </style>
   <script type="module">
+    // The revision belongs only to the network request, never a bookmark,
+    // campaign launch or saved route. Direct game.html links still work.
+    const page = new URL(location.href);
+    if (page.searchParams.has("_ui")) {
+      page.searchParams.delete("_ui");
+      history.replaceState(null, "", page);
+    }
+    window.replaceRoom = url => {
+      const shell = window.frameElement?.id === "game-frame" && window.parent;
+      location.replace(shell ? shell.prepareRoom?.(url) ?? url : url);
+    };
     // Kept inline so a failed module request also has a recovery path.
     const panel = document.getElementById("area-load");
     const retry = document.getElementById("load-retry");
@@ -556,7 +580,7 @@
           const fighter=await chooseFighter();
           if (!fighter) {
             if (window.frameElement?.id==="game-frame") window.parent.history.replaceState(null,"",window.parent.location.pathname);
-            location.replace(location.pathname+"?returnToTitle=1");
+            window.replaceRoom(location.pathname+"?returnToTitle=1");
             return;
           }
           url.searchParams.set("fighter",fighter);
@@ -564,7 +588,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=room-loading");
+        await import("./src/main.js?v=speech-keg-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

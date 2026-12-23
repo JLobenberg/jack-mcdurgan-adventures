@@ -194,3 +194,21 @@ test("party HUD follows recruitment and restored membership without rebuilding p
   render([], true);
   assert.deepEqual(labels(), ["Jack"]);
 });
+
+test("the frame and dialogue modules request the same revision through a Pages subpath", () => {
+  const shell = readFileSync("index.html", "utf8");
+  const game = readFileSync("game.html", "utf8");
+  const revision = shell.match(/searchParams\.set\("_ui", "([^"]+)"\)/)[1];
+  const { imports } = JSON.parse(game.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1]);
+  const base = "https://example.org/game/game.html?campaign=adventure&bank=v3&slot=2";
+  const entry = new URL(game.match(/await import\("([^"]+\/main\.js[^"]*)"\)/)[1], base);
+  assert.equal(entry.searchParams.get("v"), revision);
+  for (const module of ["ui/skin", "ui/dialogueView", "ui/portraits", "dialogue/dialogue",
+    "data/test5/performance", "render/melvinMemory"]) {
+    const path = "./src/" + module + ".js";
+    assert.ok(imports[path], path);
+    const request = new URL(imports[path], base);
+    assert.equal(request.pathname, new URL(path, base).pathname);
+    assert.equal(request.searchParams.get("v"), revision);
+  }
+});
