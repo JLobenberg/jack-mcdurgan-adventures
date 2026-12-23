@@ -1,3 +1,4 @@
+import { findInteractable, objectBox } from "../sim/interact.js";
 import { insideRect } from "../sim/freight.js";
 import { objectiveCue } from "./ledgerCompass.js";
 import { questWaypoint } from "./questWaypoint.js";
@@ -13,10 +14,14 @@ const localTasks = {
 const chamberAt = (room, player) => room.plan?.chambers.find(c => insideRect(player, c.rect))?.id;
 
 function destination(room, story, goal, cue, here) {
-  if (!cue) return null;
   const { get } = story;
-  const nav = goal.navigation;
+  const nav = goal?.navigation;
   const local = (stage, label) => ({ stage, label, search: true });
+  // After gathering both ingredients the road is still locked until the
+  // offer scene. Keep its local label without directing Jack through the gate.
+  if (room.test5 && room.id === "dry_forest" && nav?.id === "co_manifest" &&
+      !goal.questPicker?.active && !get("t5_package_declined")) return local("offer", "Eastern freight road");
+  if (!cue) return null;
   const point = (stage, label, p) => p ? { stage, label, x:p.x, y:p.y } : local(stage, label);
   const region = (stage, label, id) => {
     const chamber = room.plan.chambers.find(c => c.id === id);
@@ -32,8 +37,6 @@ function destination(room, story, goal, cue, here) {
   const side = goal.questPicker?.active;
   if (room.test5 && !side) {
     if(room.id==="dry_fields" && nav?.id==="co_recipe" && get("co_fields_clear"))return local("nest","Search the nest");
-    if(room.id==="uw_1" && get("uw_complete")&&!get("co_manifest"))return local("jug",get("t5_examined")?"Unfold the slip":"Inspect the jug");
-    if(room.id==="dry_forest" && nav?.id==="co_manifest"&&!get("t5_package_declined"))return local("offer","Eastern freight road");
   }
   if (side) {
     const stage = cue.key;
@@ -69,7 +72,12 @@ function destination(room, story, goal, cue, here) {
       return { ...cue, stage:cue.key, label };
     }
     if (room.id === "uw_1") {
-      if (get("uw_seal")) return point("lift", "Restore the lift", room.interactables.find(i => i.id === "uw_complete"));
+      const socket = room.interactables.find(i => i.id === "uw_complete");
+      if (room.test5 && get("uw_complete") && !get("co_manifest")) {
+        // The artwork is on the blocked platform. Steer to the usable socket.
+        return point("jug", get("t5_examined") ? "Unfold the slip" : "Inspect the jug", socket && objectBox(socket));
+      }
+      if (get("uw_seal")) return point("lift", "Restore the lift", socket);
       return local("twin", "Twin Gate · " + count("uw_hook","uw_wheel"));
     }
     if (room.id === "uw_2") {
@@ -96,7 +104,7 @@ function destination(room, story, goal, cue, here) {
 // change the bearing or caption without restarting the expansion timer.
 export function createAdventureRoute(rooms, state, story, objective) {
   const { room } = state;
-  let version, here, barriers, target, path, pathKey;
+  let version, here, barriers, target, path, pathKey, station;
   return player => {
     const at = chamberAt(room, player);
     const gates = state.gates.filter(g => g.open).map(g => g.id).join(",");
@@ -106,6 +114,8 @@ export function createAdventureRoute(rooms, state, story, objective) {
       barriers = gates;
       const goal = objective(false);
       target = destination(room, story, goal, objectiveCue(rooms, room, story, goal), here);
+      station = target?.stage === "jug" ? "uw_complete" :
+        goal?.navigation?.id === "round_water" && room.id === "dry_forest" ? "forest-shrine" : null;
       if (target && !target.search && (room.plan || state.gates.length)) {
         const key = [target.x, target.y, gates].join("/");
         if (pathKey !== key) {
@@ -116,7 +126,10 @@ export function createAdventureRoute(rooms, state, story, objective) {
     }
     if (!target || target.search) return target;
     const next = path ? path(player) : target;
-    if (!next || Math.hypot(player.x-target.x, player.y-target.y) < 1.5)
+    const distance = Math.hypot(player.x-target.x, player.y-target.y);
+    // The interaction prompt can appear at a corner just outside the usual ring.
+    if (!next || distance < 1.5 || (station && distance < 2.5 && player === state.player &&
+        findInteractable(state)?.target.id === station))
       return { stage:target.stage, label:target.label, search:true };
     return next === target ? target : { ...target, x:next.x, y:next.y };
   };

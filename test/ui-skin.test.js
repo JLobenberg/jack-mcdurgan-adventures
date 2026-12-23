@@ -207,7 +207,7 @@ test("the frame and dialogue modules request the same revision through a Pages s
   assert.equal(entry.searchParams.get("v"), revision);
   for (const module of ["ui/skin", "ui/dialogueView", "ui/portraits", "dialogue/dialogue",
     "data/test5/performance", "render/melvinMemory", "render/renderer", "render/meshes", "render/enemyArt",
-    "ui/journal", "ui/pauseMenu", "ui/objectiveCompass", "story/questSelection"]) {
+    "ui/journal", "ui/pauseMenu", "ui/objectiveCompass", "story/questSelection", "story/adventureCompass"]) {
     const path = "./src/" + module + ".js";
     assert.ok(imports[path], path);
     const request = new URL(imports[path], base);

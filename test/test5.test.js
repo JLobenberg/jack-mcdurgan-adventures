@@ -1,3 +1,5 @@
+import { createAdventureRoute } from "../src/story/adventureCompass.js";
+import { questSelection } from "../src/story/questSelection.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -682,4 +684,61 @@ test("Test 5 • journal explains the jug on the Woods route and stays local ins
   assert.doesNotMatch(goal.text,/village/i);
   assert.equal(goal.navigation.room,"dry_tap");
   assert.match(game.roundGoal(supper,rooms.dry_village).text,/Dry Tap/);
+});
+
+function campaignBearing(a) {
+  return createAdventureRoute(game.buildWorld(makeSave(a.s,a.g)), a.s, a.g,
+    () => questSelection(game.roundGoal(a.g,a.s.room),a.g));
+}
+
+test("the restored lift points to the jug socket, then the slip, until Jack has the manifest", () => {
+  const a=run(chapters.receiving.save,false,true);
+  let guide=campaignBearing(a);
+  const cue=()=>guide(a.s.player);
+  assert.deepEqual(cue(),{stage:"twin",label:"Twin Gate · 0/2",search:true});
+  a.g.apply({uw_twin:true,uw_wheel:true,uw_hook:true,uw_seal:true});a.tick();
+  assert.equal(cue().label,"Restore the lift");
+  a.at(48,50);a.use("uw_complete");a.auto("lift");a.reload();
+  guide=campaignBearing(a);
+  assert.deepEqual(cue(),{stage:"jug",label:"Inspect the jug",search:true});
+  a.at(48,55);
+  assert.deepEqual(cue(),{stage:"jug",label:"Inspect the jug",x:48,y:50});
+  a.g.apply({tracked_side:-1});assert.equal(cue(),null);
+  a.g.apply({tracked_side:0});
+  a.at(49.6,49);a.s.player.facing={x:-1,y:0};
+  assert.equal(findInteractable(a.s).target.id,"uw_complete");
+  assert.ok(cue().search);
+  a.talk("uw_complete");a.reload();guide=campaignBearing(a);
+  a.at(48,55);assert.deepEqual(cue(),{stage:"jug",label:"Unfold the slip",x:48,y:50});
+  a.at(48,50);assert.ok(cue().search);
+  a.talk("uw_complete");
+  assert.ok(a.has("co_manifest"));
+  assert.match(cue().stage,/^main:co_brew:/);
+  a.isolated();
+});
+
+test("spring water points to the shrine after hops and yields to the freight road after collection", () => {
+  const a=run(chapters.woods.save,false,true);
+  let guide=campaignBearing(a);
+  const cue=()=>guide(a.s.player);
+  assert.equal(cue().label,"Find wild hops");
+  a.defeat("camp0","camp1");a.talk("forest-load");a.reload();guide=campaignBearing(a);
+  const far=cue();
+  assert.equal(far.label,"Find spring water");
+  assert.deepEqual([far.x,far.y],[28,10]);
+  a.at(28,10.9);assert.ok(cue().search);
+  a.at(28,14);assert.deepEqual(cue(),far);
+  a.g.apply({tracked_side:-1});assert.equal(cue(),null);
+  a.g.apply({tracked_side:0});
+  a.at(29.6,10);a.s.player.facing={x:-1,y:0};
+  assert.equal(findInteractable(a.s).target.id,"forest-shrine");
+  assert.ok(cue().search);
+  a.talk("forest-shrine");
+  assert.equal(game.roundGoal(a.g,a.s.room).protectedIngredients,"Wild hops · Spring water");
+  assert.deepEqual(cue(),{stage:"offer",label:"Eastern freight road",search:true});
+  a.g.apply({tracked_side:-1});assert.equal(cue(),null);
+  a.g.apply({tracked_side:0});
+  a.at(75,18);a.auto("offer");
+  assert.equal(cue().room,"uw_1");
+  a.isolated();
 });
