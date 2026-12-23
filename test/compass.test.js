@@ -657,14 +657,17 @@ test("campaign journal previews the current bearing on every open and respects a
     draw(t,true); draw(t+6000,true);
     assert.ok(!root.hidden && !root.classList.compact && root.classList["journal-preview"]);
     assert.match(root.getAttribute("aria-label"), /^Main quest/);
-    compass.journalClosed(); draw(t+6100); draw(t+11099);
-    assert.ok(!root.hidden && !root.classList.compact);
+    compass.journalClosed(); draw(t+6100);
+    assert.ok(!root.hidden && root.classList.compact);
+    assert.equal(root.parentElement, stage.wallet.parentElement);
     draw(t+11100);
-    assert.ok(root.classList.compact);
+    assert.ok(!root.hidden && root.classList.compact);
   }
   compass.toggle();
   draw(30000);
-  assert.ok(root.hidden);
+  assert.ok(!root.hidden && root.classList.compact && root.classList.neutral);
+  assert.equal(root.getAttribute("aria-label"), "Guidance off");
+  assert.equal(needle.style.transform, "");
   draw(31000,true);
   assert.ok(!root.hidden && !root.classList.compact && !compass.enabled);
   story.apply({tracked_side:3}); draw(32000,true);
@@ -673,9 +676,34 @@ test("campaign journal previews the current bearing on every open and respects a
   assert.ok(needle.classList.local && !needle.style.transform);
   assert.equal(caption.textContent, "No quest tracked");
   compass.journalClosed(); compass.toggle(); draw(34000);
-  assert.ok(root.hidden);
+  assert.ok(!root.hidden && root.classList.compact && root.classList.neutral);
+  assert.equal(root.getAttribute("aria-label"), "No quest tracked");
+  assert.equal(root.parentElement, stage.wallet.parentElement);
   draw(35000,true);
   assert.equal(root.getAttribute("aria-label"), "No quest tracked");
   story.apply({tracked_side:0}); draw(36000,true);
   assert.match(root.getAttribute("aria-label"), /^Main quest/);
+});
+
+test("an unavailable campaign route parks without steering and recovers on an objective update", () => {
+  const stage = compassStage(), room = round.dry_village, story = createStory(bridge);
+  const compass = createObjectiveCompass(stage, round, room, story, () => ({
+    navigation: {id:"pub", room:story.get("open") ? "dry_tap" : "unknown"},
+    questPicker:{active:0, choices:[{trackingId:0}]}
+  }), {room, gates:[]}, null, {campaign:true});
+  const [root] = stage.children, [needle] = root.children;
+  const draw = (ms, defeated=false) => compass.draw({x:24,y:20,defeated}, false, ms);
+  for (const ms of [0,5000,60000]) {
+    draw(ms);
+    assert.ok(!root.hidden && root.classList.compact && root.classList.neutral);
+    assert.equal(root.parentElement, stage.wallet.parentElement);
+    assert.equal(root.getAttribute("aria-label"), "No bearing available");
+    assert.equal(needle.style.transform, "");
+  }
+  story.apply({open:true}); draw(61000);
+  assert.ok(!root.hidden && !root.classList.compact && !root.classList.neutral);
+  assert.match(needle.style.transform, /^rotate/);
+  draw(65000); assert.ok(root.classList.compact);
+  draw(66000,true); assert.ok(root.hidden);
+  draw(67000); assert.ok(!root.hidden && root.classList.compact);
 });

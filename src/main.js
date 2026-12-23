@@ -525,7 +525,8 @@ const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
 });
-const wallet = room.plan || (storyRun && room.cast) ? document.createElement("span") : null;
+const hasEconomy = room.plan || (storyRun && room.cast);
+const wallet = hasEconomy || routed || pilot ? document.createElement("span") : null;
 if (wallet) {
   wallet.className = "coin wallet";
   wallet.setAttribute("role", "img");
@@ -920,7 +921,7 @@ function flash(text, ms = 2500) {
 }
 
 function getOptions() {
-  return { tips:!!tips?.enabled, compass: compass?.enabled, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
+  return { tips:!!tips?.enabled, compass: compass?.enabled, compassGuidance: routed || pilot, ...(canShowCombatOutlines && {hitboxes:showCombatOutlines}), music: !music.muted, fullscreen: !!fsDoc.fullscreenElement, display: renderer.displayMode, vibration: rumble.enabled };
 }
 function toggleOption(action) {
   if (action === "tips") {
@@ -1139,7 +1140,7 @@ function drawInventory() {
     fill: `${loadout.fill}/${capacity(loadout)}`,
     effect: loadout.fill ? liquid.summary : "Dry · Half melee damage, no drink effect"
   };
-  if (wallet) header.coins = balance(story);
+  if (hasEconomy) header.coins = balance(story);
   if (!v.choice) header.alternate = otherVessel(loadout)?.name;
   const keys = device === "mouse" ? "Click twice to use · Blue partner to craft" : padMode ? "D-pad: move  \u00b7  A: pick / combine / use  \u00b7  B: back" : "Arrows · Enter to pick, craft or use · Esc back";
   const sig = JSON.stringify([v, header, keys, device]);
@@ -1704,7 +1705,7 @@ function frame(now) {
   if (started && company && !daybreak) company.update(frameSeconds, menuOpen() || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!menuOpen()) syncMug();
-  if (!menuOpen() && wallet && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
+  if (!menuOpen() && hasEconomy && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;
     if (earned) flash("+" + earned + " " + currencyName(earned));
@@ -1746,7 +1747,6 @@ function frame(now) {
     lessons.draw(lesson, device, invOpen, showShortcuts,
       slot, picked && picked !== lesson?.item && !lesson?.combining, canSwitch);
   }
-  if (started) compass?.draw(state.player, pausedForUI() || practice || company?.active || market || (fifth && !rivals.safe(state)), now, journal.open);
   if (started && !pauseOpen && !journal.open) autosave(frameSeconds);
   if (!started) {
     const v = titleMenu.view();
@@ -1800,6 +1800,13 @@ function frame(now) {
       wallet.textContent = String(amount);
       wallet.setAttribute("aria-label", amount + " " + currencyName(amount));
     }
+  }
+  // Measure the slide only after the wallet and party have returned from the journal.
+  if (started && compass) {
+    const covered = routed || pilot
+      ? !partyVisible || document.hidden || daybreak || company?.active || company?.revealing
+      : pausedForUI() || practice || company?.active || market;
+    compass.draw(state.player, covered, now, journal.open);
   }
   tradePrompt.classList.toggle("trade", !!near?.target.device?.market);
   hud.renderAbilities([ // every combat button, in the same order as the controller's face / shoulder layout; keys follow the last device used

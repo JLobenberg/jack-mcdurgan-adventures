@@ -254,6 +254,13 @@
 #ledger-compass.side-quest i.local {
   background: radial-gradient(circle, #f2f8ff 22%, transparent 25% 45%, #b8cce0 48% 68%, transparent 71%);
 }
+#ledger-compass.neutral:not([hidden]) {
+  border-color: #79a795;
+  color: #d6ede2;
+}
+#ledger-compass.neutral i.local {
+  background: radial-gradient(circle, transparent 43%, #addbc5 48% 65%, transparent 70%);
+}
 #stage.remembering #ledger-compass { visibility: hidden; }
 /* Leave the upper right free for the cellar lesson and party. */
 #stage:has(#lesson:not([hidden])) #ledger-compass {

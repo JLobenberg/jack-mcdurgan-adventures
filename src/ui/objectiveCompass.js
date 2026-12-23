@@ -7,13 +7,14 @@ const preference = "jack.compass.enabled";
 const directions = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"];
 
 export function createObjectiveCompass(stage, rooms, room, story, objective, state, route = null, { adventure = false, campaign = adventure } = {}) {
+  const persistent = campaign && !route;
   const guidance = route || (adventure ? createAdventureRoute(rooms, state, story, objective) : null);
   const doc = stage.ownerDocument;
   const root = doc.createElement("div");
   root.id = "ledger-compass";
   root.hidden = true;
   if (route) root.classList.toggle("smash-route",true);
-  if (adventure) root.classList.toggle("slide-to-wallet", true);
+  if (persistent) root.classList.toggle("slide-to-wallet", true);
   root.setAttribute("role", "img");
   const needle = doc.createElement("i");
   const label = doc.createElement("span");
@@ -27,7 +28,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     enabled = storage?.getItem(preference) !== "off";
   } catch { /* optional */ }
   const win = doc.defaultView;
-  const reduced = (route || adventure) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const reduced = (route || persistent) && win?.matchMedia?.("(prefers-reduced-motion: reduce)");
   let slide;
   function settle() {
     if (!slide) return;
@@ -58,7 +59,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
     reduced.addEventListener("change", settle);
     slide.onfinish = settle;
   }
-  let journalPending = false, questLabel = "", previewStatus;
+  let journalPending = false, questLabel = "", idleLabel = "", previewing = false;
   return {
     journalClosed() {
       journalPending = true;
@@ -72,7 +73,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
       try { storage?.setItem(preference, enabled ? "on" : "off"); } catch { /* optional */ }
     },
     draw(player, obscured, now = performance.now(), journalOpen = false) {
-      const preview = campaign && !route && journalOpen;
+      const preview = persistent && journalOpen;
       const target = guidance?.(player);
       if (version !== story.version || (guidance && target !== cue)) {
         version = story.version;
@@ -80,7 +81,7 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         cue = guidance ? target : objectiveCue(rooms, room, story, goal);
         // Adventure retains the cue key as its stage even when the route
         // becomes a local search. A mere lead or a completed pin has no side key.
-        if (campaign && !route) {
+        if (persistent) {
           const side = (cue?.stage ?? cue?.key ?? "").startsWith("side:");
           root.classList.toggle("side-quest", side);
           questLabel = side ? "Side quest · " : "Main quest · ";
@@ -102,14 +103,23 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         }
         if (!cue) {
           root.removeAttribute("aria-label");
-          previewStatus = null;
+          if (persistent) {
+            const picker = (goal ?? objective(false))?.questPicker;
+            const pinned = picker?.choices.some(q => q.trackingId === picker.active);
+            idleLabel = pinned ? "No bearing available" : "No quest tracked";
+          }
         }
-        if (label.textContent !== (cue?.label || "")) label.textContent = cue?.label || "";
       }
-      // Preview the same route above the journal, even with the field HUD off.
-      // Do not spend the post-journal timer while the player is reading.
-      if (campaign && !route) root.classList.toggle("journal-preview", preview);
-      const hidden = !!player.defeated || (!preview && (!enabled || !cue || !!obscured));
+      // Only a covered HUD hides the campaign compass. A missing route or
+      // disabled field guidance leaves a quiet ring in the wallet row.
+      const neutral = persistent && (!cue || (!preview && !enabled));
+      const text = neutral ? (!cue ? idleLabel : "Guidance off") : cue?.label || "";
+      if (label.textContent !== text) label.textContent = text;
+      if (persistent) {
+        root.classList.toggle("journal-preview", preview);
+        root.classList.toggle("neutral", neutral);
+      }
+      const hidden = !!player.defeated || (!preview && (!!obscured || (!persistent && (!enabled || !cue))));
       if (root.hidden !== hidden) root.hidden = hidden;
       if (root.hidden) {
         settle();
@@ -117,29 +127,29 @@ export function createObjectiveCompass(stage, rooms, room, story, objective, sta
         return;
       }
       if (preview) {
+        previewing = true;
         lastVisible = null;
         if (compact) setCompact(false);
-        if (!cue) {
-          if (!previewStatus) {
-            const picker = objective(false)?.questPicker;
-            const pinned = picker?.choices.some(q => q.trackingId === picker.active);
-            previewStatus = pinned ? "No bearing available" : "No quest tracked";
-            label.textContent = previewStatus;
-            root.setAttribute("aria-label", previewStatus);
-            needle.classList.toggle("local", true);
-            needle.style.transform = "";
-          }
-          return;
+      } else {
+        // Reading the journal already showed the expanded objective. Return
+        // directly to the coins. Smash keeps its own post-journal timer.
+        if (previewing || journalPending) {
+          remaining = previewing ? 0 : 5000;
+          previewing = journalPending = false;
+          lastVisible = null;
         }
-      } else if (journalPending) {
-        journalPending = false;
-        remaining = 5000;
-        lastVisible = null;
+        if (updateKey || persistent) {
+          if (lastVisible !== null) remaining -= now - lastVisible;
+          lastVisible = now;
+          const park = neutral || remaining <= 0;
+          if (compact !== park) setCompact(park);
+        }
       }
-      if (updateKey && !preview) {
-        if (lastVisible !== null) remaining -= now - lastVisible;
-        lastVisible = now;
-        if (compact !== (remaining <= 0)) setCompact(remaining <= 0);
+      if (neutral) {
+        if (root.getAttribute("aria-label") !== text) root.setAttribute("aria-label", text);
+        needle.classList.toggle("local", true);
+        needle.style.transform = "";
+        return;
       }
       const point = waypoint ? waypoint(player) : cue;
       const local = !point || cue.search || (player.x === point.x && player.y === point.y);

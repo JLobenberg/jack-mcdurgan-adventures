@@ -45,7 +45,7 @@ export function createPauseMenu({ smash = false, sessionOnly = false, panel = nu
         { id: "music", label: `Music: ${onOff(o.music)}` }, { id: "fullscreen", label: `Fullscreen: ${onOff(o.fullscreen)}` },
         { id: "display", label: `Screen: ${o.display === "stretch" ? "Stretch to fill" : "Auto"}` },
         { id: "vibration", label: `Vibration: ${onOff(o.vibration !== false)}` },
-        ...(o.compass !== undefined ? [{ id: "compass", label: `Compass: ${onOff(o.compass)}` }] : []),
+        ...(o.compass !== undefined ? [{ id: "compass", label: `${o.compassGuidance ? "Compass guidance" : "Compass"}: ${onOff(o.compass)}` }] : []),
         ...(smash && o.tips !== undefined ? [{id:"tips",label:`In-game tutorials: ${onOff(o.tips)}`}] : []),
         { id: "back", label: "Back" }],
     party: [{id:"back", label:"Back"}],
