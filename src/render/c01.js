@@ -14,13 +14,15 @@ function publican(i,t,still) {
   }
   if (i===1 && t<890) return ["lower_barrel",marks.lower];
   if (i===1 && t<1670 && !still) return ["listen",mix(marks.lower,marks.stand,ease((t-890)/780))];
-  if (i===14 && t>=500) return ["alarm",marks.stand];
+  if (i===14 && t>=1040) return ["startled_reach",marks.stand];
   if ([2,4,8,11,12].includes(i)) return ["folded_arms",marks.stand];
   if (i===5 && t<400) return ["wipe_glass",marks.stand];
   return [i===10 || (i===3 && t<180) ? "nod" : "listen",marks.stand];
 }
 
-function stranger(i,t,still,aside) {
+// Keep the offered glass clear of the mug on the bar until Jack lifts it.
+const present=[309,159];
+function stranger(i,t,still) {
   if (i<7) return null;
   if (i===7 && t<1600 && !still) {
     const k=approach.findIndex(([ms])=>ms>t);
@@ -28,16 +30,18 @@ function stranger(i,t,still,aside) {
     const u=(t-start)/(end-start);
     return [t<250 ? "listen" : cycle(walk,t-250,170),mix([x,y],[a,b],u),s+(z-s)*u];
   }
-  if (i<9 || (i===9 && t<550)) return ["listen",marks.offer];
-  if (i<12) return ["offer_grip",marks.offer];
-  if (i===12 && t<1890)
-    return ["offer_grip",mix(marks.offer,contact,still ? +(t>=1640) : ease((t-1250)/490))];
+  if (i===8 && t>=90 && t<330) return ["offer_grip",[274,160]];
+  if (i<9) return ["listen",marks.offer];
+  if (i===9 && t<550) return ["listen",still ? present : mix(marks.offer,present,ease(t/550))];
+  if (i<12) return ["offer_grip",present];
+  if (i===12 && t<1250) return ["offer_grip",mix(present,marks.offer,still ? +(t>=820) : ease((t-660)/420))];
+  if (i===12 && t<1890) return ["offer_grip",mix(marks.offer,contact,still ? +(t>=1640) : ease((t-1250)/490))];
   if (i===12 && t<2140) return ["offer_release",contact];
   if (i===12 && t<2610 && !still) return ["retract",mix(contact,marks.offer,ease((t-2140)/470))];
-  if (i===14 && t>=650) {
-    const u=still ? 1 : ease((t-650)/650);
-    return [aside ? "aside" : u<1 ? cycle(walk,t-650,170) : "listen",mix(marks.offer,[312,157],u)];
-  }
+  // Hold the same facing as he backs away. The publican reacts only
+  // after the stranger is stationary again.
+  if (i===14 && t>=800) return ["retract",[300,159]];
+  if (i===14 && t>=650) return ["walk_b",[286,159]];
   return ["retract",marks.offer];
 }
 
@@ -51,37 +55,41 @@ function jack(i,t) {
     case 6:return t<1150 ? "idle" : t<1520 ? "knot_prepare" : "knot_pull";
     case 7:case 10:return "nod";
     case 11:return "delight";
-    case 12:return t<480 ? "boast" : t<720 ? "reach" : t<990 ? "grasp" :
-      t<1510 ? "secure" : t<1890 ? "reach" : t<2370 ? "grasp" :
+    case 12:return t<480 ? "boast" : t<660 ? "reach" : t<820 ? "grasp" :
+      t<1080 ? "stow_tankard" : t<1250 ? "delight" : t<1890 ? "reach" : t<2370 ? "grasp" :
       t<3070 ? "raise_drink" : "grasp";
     case 13:return "grasp";
-    case 14:return t<280 ? "grasp" : t<560 ? "reach" : "swallow_interrupt";
+    case 14:return t<280 ? "grasp" : t<560 ? "reach" : t<1040 ? "swallow_interrupt" :
+      t<1180 ? "loss_of_support" : t<1640 ? "fall_feet_first" : "fall_flail";
     default:return "idle";
   }
 }
 
 // A shot is a function of one beat and one clock. The two vessels have
 // independent, mutually exclusive locations. The carry cels include the keg.
-export function shot(i,t,still=false,aside=false) {
-  const pub=publican(i,t,still), guest=stranger(i,t,still,aside), pose=jack(i,t);
+export function shot(i,t,still=false) {
+  const pub=publican(i,t,still), guest=stranger(i,t,still), pose=jack(i,t);
   const ordinary = i<12 ? (i===4 && ["grasp","raise_drink"].includes(pose) ? "hand" : "bar") :
-    i>12 || t>=1510 ? "belt" : t>=990 ? "secure" : t>=720 ? "hand" : "bar";
+    i>12 || t>=820 ? "belt" : t>=660 ? "hand" : "bar";
   const sample = i<9 || (i===9 && t<550) ? null :
     i<12 || (i===12 && t<1890) ? "stranger" : i===14 && t>=280 ? "bar" : "jack";
   return {pub,guest,pose,ordinary,sample,
     barrel:i>=2 || (i===1 && t>=890),
     flame:!still && t%490>=220 ? "hearth_b" : "hearth_a",
-    dark:i===14 ? ease((t-200)/1300) : 0,
-    fall:i===14 && !still ? clamp((t-1050)/1710) : 0,
-    fade:i===14 ? ease((t-(still?1300:2540))/(still?1750:510)) : 0};
+    steady:i===8 && guest[0]==="offer_grip",
+    gap:i===14 && t>=1040,
+    dark:i===14 ? ease((t-1040)/600) : 0,
+    fall:i===14 && !still ? clamp((t-1180)/240) : 0,
+    drop:i===14 && !still ? clamp((t-1970)/960) : 0,
+    fade:i===14 ? ease((t-(still?1970:2540))/(still?1080:510)) : 0};
 }
 
 export function createC01Painter(ctx,images,extra,still) {
   ctx.imageSmoothingEnabled=false;
-  const {poses,handle,belt}=extra;
+  const {poses,handle,waist,stowHand}=extra;
   function draw(cell,at,scale=1,anchor=cell.anchor) {
     const [,,w,h]=cell.rect;
-    ctx.drawImage(images[cell.sheet??cell.file],...cell.rect,
+    ctx.drawImage(images[cell.sheet],...cell.rect,
       Math.round(at[0]-anchor[0]*scale),Math.round(at[1]-anchor[1]*scale),Math.round(w*scale),Math.round(h*scale));
   }
   function held(grip,at,ordinary=false) {
@@ -95,59 +103,68 @@ export function createC01Painter(ctx,images,extra,still) {
     ctx.restore();
     draw(cells.grips[grip],at);
   }
-  function body(pose,at) {
-    const cell=poses[pose];
+  function body(pose,at,belt) {
+    const cell=poses[pose]??cells.jack[pose];
     draw(cell,at);
-    if (cell.tankard!=="baked")
-      draw(cells.props.tankard_ordinary,add(at,sub(cell.tankard,cell.anchor)),1,handle);
+    if(!belt)return;
+    const origin=sub(at,cell.anchor);
+    draw(poses.belt_tankard,add(origin,waist[pose]));
+    if(pose==="stow_tankard")draw(poses.stow_grip_front,add(origin,stowHand),1,[0,0]);
   }
-  function darkness(u) {
-    if(!u)return;
-    ctx.fillStyle="rgba(9,8,19,"+u*.48+")";
-    ctx.fillRect(0,0,384,216);
-    const shade=ctx.createRadialGradient(164,151,0,164,151,145*u);
-    shade.addColorStop(0,"#030206");shade.addColorStop(.48,"#050409ed");shade.addColorStop(1,"#07050c00");
-    ctx.fillStyle=shade;ctx.fillRect(0,0,384,216);
+  function floorGap() {
+    ctx.fillStyle="#07050c";
+    ctx.beginPath();
+    ctx.ellipse(164,154,64,12,0,0,Math.PI*2);
+    ctx.fill();
   }
-  function tumble(u) {
-    const pose=u<.32 ? "fall_a" : u<.68 || !poses.fall_c ? "fall_b" : "fall_c";
-    ctx.save();
-    ctx.translate(164,Math.round(89+u*u*116));
-    ctx.rotate(-u*1.45);
-    const scale=1-.76*u;
-    ctx.scale(scale,scale);
-    ctx.globalAlpha=1-ease((u-.7)/.3);
-    ctx.filter="brightness("+Math.max(.09,1-1.6*u)+")";
-    body(pose,[0,68]);
-    ctx.restore();
-  }
-  let prior;
-  return (i,t)=>{
-    const frame=shot(i,t,still,!!poses.aside);
-    const {pub,guest,pose,ordinary,sample,barrel,flame,dark,fall,fade}=frame;
-    const stamp=fade===1 ? "black" : JSON.stringify(frame);
-    if(stamp===prior)return;
-    prior=stamp;
+  function room(frame) {
+    const {pub,guest,pose,ordinary,sample,barrel,flame,steady,gap,dark,fall}=frame;
     ctx.drawImage(images.background,0,0);
     draw(cells.props[flame],marks.hearth);
     ctx.drawImage(images.hearth_front,...marks.grate);
-    if(ordinary==="bar")draw(cells.props.tankard_ordinary,marks.tankard);
     if(barrel)draw(cells.props.barrel_released,marks.barrel);
-    const actors=[[pub[1][1],()=>draw(pub[0]==="alarm" ? poses.alarm : cells.publican[pub[0]],pub[1])]];
-    if(guest)actors.push([guest[1][1],()=>draw(guest[0]==="aside" ? poses.aside : cells.stranger[guest[0]],guest[1],guest[2])]);
-    if(!fall)actors.push([marks.jack[1],()=>{
-      if(pose==="secure")body(pose,marks.jack);
-      else draw(cells.jack[pose],marks.jack);
-      if(ordinary==="belt")draw(cells.props.tankard_ordinary,add(marks.jack,belt),1,handle);
+    if(gap)floorGap();
+    const actors=[[pub[1][1],()=>draw(poses[pub[0]]??cells.publican[pub[0]],pub[1])]];
+    if(guest)actors.push([guest[1][1],()=>draw(cells.stranger[guest[0]],guest[1],guest[2])]);
+    actors.push([marks.jack[1],()=>{
+      if(!gap)return body(pose,marks.jack,ordinary==="belt");
+      // A single floor lip masks the entire dressed actor.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0,0,384,166);
+      ctx.clip();
+      const y=still ? (pose==="loss_of_support"?157:190) : 157+Math.round(33*fall*fall);
+      body(pose,[164,y],true);
+      ctx.restore();
     }]);
     for(const [,paint] of actors.sort(([a],[b])=>a-b))paint();
+    if(ordinary==="bar")draw(cells.props.tankard_ordinary,marks.tankard);
+    if(steady)draw(cells.grips.stranger_grip,guest[1]);
     if(ordinary==="hand" || sample==="jack")
       held(pose==="raise_drink"?"jack_drink":"jack_grasp",marks.jack,ordinary==="hand");
     if(sample==="stranger")held("stranger_grip",guest[1]);
     if(sample==="bar")draw(cells.props.pint_luminous,marks.sample);
-    if(pose==="reach" && !fall)draw(cells.grips.jack_reach,marks.jack);
-    darkness(dark);
-    if(fall)tumble(fall);
+    if(pose==="reach")draw(cells.grips.jack_reach,marks.jack);
+    if(dark){
+      ctx.fillStyle="rgba(9,8,19,"+dark*.88+")";
+      ctx.fillRect(0,0,384,216);
+    }
+  }
+  let prior;
+  return (i,t)=>{
+    const frame=shot(i,t,still);
+    const {pose,drop,fade}=frame;
+    const stamp=fade===1 ? "black" : JSON.stringify(frame);
+    if(stamp===prior)return;
+    prior=stamp;
+    if(pose==="fall_flail"){
+      ctx.fillStyle="#383349";
+      ctx.fillRect(0,0,384,216);
+      ctx.save();
+      ctx.filter="brightness(0.09)";
+      body(pose,[164,184+Math.round(154*drop*drop)],true);
+      ctx.restore();
+    }else room(frame);
     if(fade){
       ctx.fillStyle="rgba(0,0,0,"+fade+")";
       ctx.fillRect(0,0,384,216);

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStory } from "../src/story/story.js";
@@ -59,19 +60,29 @@ test("C01 atlas cells are native and their hand overlays solve the full 36px tra
   assert.deepEqual(cells.props.pint_luminous_tilted.handle,[43,47]);
 });
 
-function actions(){
-  const poses={};
-  for(const name of ["secure","fall_a","fall_b","alarm"])
-    poses[name]={file:"sheet.png",rect:[0,0,144,160],size:[144,160],anchor:[70,150],tankard:[55,108]};
-  return {version:1,poses,handle:[41,49],belt:[-15,-42]};
-}
+const manifest=JSON.parse(readFileSync(new URL("../assets/art-staging/test5-opening/c01/supplement.json",import.meta.url)));
+const extra=supplemental(manifest);
+test("C01 registers the four supplemental sheets without replacing original actors",()=>{
+  assert.equal(Object.keys(extra.files).length,4);
+  assert.equal(Object.keys(extra.poses).length,7);
+  assert.equal(Object.keys(extra.waist).length,16);
+  for(const [file,w,h,sha,bytes] of Object.values(extra.files)){
+    assert.match(file,/^banishment\/c01-/);
+    assert.match(sha,/^[0-9a-f]{64}$/);
+    assert.ok(w>0&&h>0&&bytes>0);
+  }
+  assert.deepEqual(extra.handle,[41,47]);
+  assert.deepEqual(extra.poses.fall_flail.rect,[160,192,160,192]);
+  assert.deepEqual(extra.poses.startled_reach.anchor,[76,153]);
+});
 test("C01 refuses missing, unregistered or out-of-bounds supplement cells",()=>{
-  for(const damage of [a=>delete a.poses.secure,a=>delete a.poses.alarm,a=>delete a.poses.fall_a.tankard,
-    a=>a.poses.fall_b.rect[1]++,a=>a.poses.secure.file="../old.png"]){
-    const a=actions();damage(a);
+  for(const damage of [a=>delete a.assets.publican,a=>delete a.assets.stow_hand,a=>a.assets.belt.file="../old.png",
+    a=>a.assets.jack.frames[1].rect[0]++,a=>a.assets.jack.frames[2].belt_strap_point_in_cell[0]++,
+    a=>a.assets.jack.size[1]--,a=>a.assets.jack.sha256="",a=>a.assets.stow_hand.parent_cell_top_left[1]++,
+    a=>delete a.belt_attachment.old_jack_frame_local_waist_points.grasp]){
+    const a=structuredClone(manifest);damage(a);
     assert.throws(()=>supplemental(a),/C01/);
   }
-  assert.ok(supplemental(actions()));
 });
 
 test("C01 never duplicates the carry barrel, never introduces a stranger through beat 6 and seats the pint on a single hand",()=>{
@@ -93,14 +104,31 @@ test("C01 never duplicates the carry barrel, never introduces a stranger through
   }
 });
 
-test("C01 native compositor orders the grate, actor and single prop with the right grip, then sleeps on holds",()=>{
-  const images=Object.fromEntries([...Object.keys(sheets),"sheet.png"].map(k=>[k,k]));
+function trace(still=false){
+  const images=Object.fromEntries(Object.keys({...sheets,...extra.files}).map(k=>[k,k]));
   const draws=[];
-  const ctx={drawImage:(...a)=>draws.push(a),translate:(...a)=>draws.push(["at",...a]),
-    rotate(){},save(){},restore(){},scale(){},fillRect(){},createRadialGradient:()=>({addColorStop(){}})};
-  const render=createC01Painter(ctx,images,supplemental(actions()),false);
-  const draw=(i,t)=>{render(i,t);return draws.splice(0);};
-  for(const [t,owner,x,y] of [[900,"stranger_grip",232,69],[1800,"stranger_grip",196,70],[1890,"jack_grasp",196,70],[2500,"jack_drink",187,49]]){
+  const ctx={drawImage:(...a)=>draws.push(a),translate:(...a)=>draws.push(["at",...a])};
+  for(const key of ["rotate","save","restore","fillRect","beginPath","ellipse","rect","clip","fill"])
+    ctx[key]=(...a)=>draws.push([key,...a]);
+  const render=createC01Painter(ctx,images,extra,still);
+  return (i,t)=>{render(i,t);return draws.splice(0);};
+}
+
+test("C01 the stranger steadies the original mug once without a second prop",()=>{
+  const draw=trace();
+  const f=shot(8,180);
+  assert.deepEqual(hand("stranger_grip",f.guest[1]),[231,70]);
+  assert.deepEqual([89,90,329,330,450].map(t=>shot(8,t).steady),[false,true,true,false,false]);
+  const list=draw(8,180);
+  const cups=list.filter(([id,x,y])=>id==="props"&&y===0&&x<192);
+  assert.deepEqual(cups,[["props",0,0,64,64,190,23,64,64]]);
+  assert.deepEqual(list.at(-1),["grips",288,0,144,160,208,9,144,160]);
+  assert.ok(hand("stranger_grip",shot(11,0).guest[1])[0]-231>=32);
+});
+
+test("C01 native compositor orders the grate, actor and single prop with the right grip, then sleeps on holds",()=>{
+  const draw=trace();
+  for(const [t,owner,x,y] of [[1100,"stranger_grip",232,69],[1800,"stranger_grip",196,70],[1890,"jack_grasp",196,70],[2500,"jack_drink",187,49]]){
     const list=draw(12,t);
     assert.deepEqual(list.slice(0,3).map(row=>row[0]),["background","props","hearth_front"]);
     assert.equal(list.filter(([id])=>id==="stranger").length,1);
@@ -110,7 +138,50 @@ test("C01 native compositor orders the grate, actor and single prop with the rig
     assert.ok(list.some(([id,a])=>id==="grips"&&a===cells.grips[owner].rect[0]));
     assert.deepEqual(draw(12,t),[]);
   }
-  assert.equal(draw(14,1700).filter(([id])=>id==="sheet.png").length,2);
+});
+
+test("C01 switches to one upright belt tankard beneath the stowing hand and tracks old and new poses",()=>{
+  const draw=trace(), {belt_tankard:b,stow_grip_front:h,stow_tankard:j}=extra.poses;
+  assert.deepEqual([480,660,820,1080].map(t=>shot(12,t).pose),["reach","grasp","stow_tankard","delight"]);
+  const start=draw(12,660);
+  assert.ok(start.some(([id,x,y])=>id==="at"&&x===196&&y===70));
+  assert.ok(!start.some(([id])=>id===b.sheet));
+  const list=draw(12,820);
+  const index=list.findIndex(([id])=>id===j.sheet);
+  assert.deepEqual(list.slice(index,index+3),[
+    [j.sheet,0,0,160,192,84,-9,160,192],
+    [b.sheet,0,0,32,36,131,90,32,36],
+    [h.sheet,0,0,26,23,134,82,26,23]
+  ]);
+  for(const [i,t,x,y] of [[12,1150,133,91],[12,1500,133,91],[12,1950,136,90],[12,2550,131,91],
+    [14,610,132,92],[14,1100,130,92],[14,1420,133,125],[14,1640,135,120]]){
+    const frame=draw(i,t);
+    assert.deepEqual(frame.filter(([id])=>id===b.sheet),[[b.sheet,0,0,32,36,x,y,32,36]]);
+    assert.ok(!frame.some(([id,x,y])=>id===h.sheet||(id==="props"&&x===0&&y===0)));
+  }
+});
+
+test("C01 backs away before the reach, clips the dressed actor and cuts to silhouette even with reduced motion",()=>{
+  for(const still of [true,false]){
+    const draw=trace(still);
+    for(const [t,pose,x] of [[560,"retract",275],[650,"walk_b",286],[800,"retract",300],[1039,"retract",300]]){
+      const f=shot(14,t,still);
+      assert.deepEqual(f.guest,[pose,[x,159]]);
+      assert.equal(f.sample,"bar");
+      assert.ok(!f.gap&&!f.dark&&f.pub[0]==="listen");
+    }
+    const room=draw(14,1420);
+    const {startled_reach:p,fall_flail:j,belt_tankard:b}=extra.poses;
+    assert.deepEqual(room.find(([id])=>id===p.sheet),[p.sheet,0,0,160,160,-18,1,160,160]);
+    assert.ok(room.some(([id,x,y,w,h,u,v])=>id==="props"&&x===64&&y===0&&u===189&&v===23));
+    const clip=room.findIndex(([id])=>id==="clip");
+    assert.ok(clip>0);
+    assert.deepEqual(room.slice(clip,clip+4).map(a=>a[0]),["clip",j.sheet,b.sheet,"restore"]);
+    const cut=draw(14,1640);
+    assert.deepEqual(cut.map(a=>a[0]),["fillRect","save",j.sheet,b.sheet,"restore"]);
+    assert.deepEqual(cut[2].slice(1),[160,192,160,192,84,18,160,192]);
+    assert.equal(shot(14,3050,still).fade,1);
+  }
 });
 
 function run(draft,initial={},paginate=null){

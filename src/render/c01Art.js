@@ -49,22 +49,47 @@ export function hand(name,at) {
 export const contact = add(marks.offer,sub(hand("jack_grasp",marks.jack),hand("stranger_grip",marks.offer)));
 
 const point = a => Array.isArray(a) && a.length === 2 && a.every(Number.isInteger);
-const required = ["secure","fall_a","fall_b","alarm"];
+const inside = (p,[w,h]) => point(p) && p[0]>=0 && p[1]>=0 && p[0]<w && p[1]<h;
+const same = (a,b) => Array.isArray(a) && a.length===b.length && b.every((v,i)=>a[i]===v);
+const required = {
+  jack:["stow_tankard","loss_of_support","fall_feet_first","fall_flail"],
+  publican:["startled_reach"], belt:["belt_tankard"], stow_hand:["stow_grip_front"]
+};
+
+// Only the four registered sheets may contribute cells. Namespace them so
+// the two larger actor crops never replace the original pose atlases.
 export function supplemental(data) {
-  const poses = data?.poses;
-  if (data?.version !== 1 || !point(data.belt) || !point(data.handle) ||
-      !poses || required.some(id=>!Object.hasOwn(poses,id))) throw Error("Missing C01 action art");
-  const files = {};
-  for (const [id,pose] of Object.entries(poses)) {
-    const {file,rect,size,anchor,tankard} = pose;
-    if (typeof file !== "string" || !/^[\w-]+\.png$/.test(file) || !point(anchor) ||
-        !point(size) || !Array.isArray(rect) || rect.length!==4 || !rect.every(Number.isInteger) ||
-        rect[0]<0 || rect[1]<0 || rect[2]<=0 || rect[3]<=0 ||
-        rect[0]+rect[2]>size[0] || rect[1]+rect[3]>size[1] ||
-        ((id==="secure" || id.startsWith("fall_")) && !point(tankard) && tankard!=="baked"))
-      throw Error("Invalid C01 pose "+id);
-    if (files[file] && (files[file][1]!==size[0] || files[file][2]!==size[1])) throw Error("C01 sheet size mismatch");
-    files[file]=[file,...size];
+  if(data?.version!==2 || !same(data.ordinary_handle,[41,47]))throw Error("Missing C01 action art");
+  const files={}, poses={}, waist={};
+  for(const [key,ids] of Object.entries(required)){
+    const asset=data.assets?.[key];
+    const {file,size,frame_size:frame,frames,bytes,sha256:hash}=asset??{};
+    const sheet="banishment/"+file;
+    if(!/^c01-[a-z-]+\.png$/.test(file) || sheet in files ||
+       asset.recommended_path!=="assets/art-staging/test5-opening/c01/"+sheet ||
+       !point(size) || !point(frame) || frame.some(n=>n<=0) ||
+       !same(size,frame.map(n=>n*(key==="jack"?2:1))) ||
+       !Number.isInteger(bytes) || bytes<=0 || !/^[a-f0-9]{64}$/.test(hash) ||
+       !Array.isArray(frames) || frames.length!==ids.length)throw Error("Invalid C01 sheet "+key);
+    files[sheet]=[sheet,...size,hash,bytes];
+    for(const [i,id] of ids.entries()){
+      const cel=frames[i], [w,h]=frame;
+      if(cel?.id!==id || cel.index!==i || !inside(cel.anchor,frame) ||
+         !same(cel.rect,[i%2*w,Math.floor(i/2)*h,w,h]))throw Error("Invalid C01 pose "+id);
+      poses[id]={sheet,rect:cel.rect,anchor:cel.anchor};
+      if(key==="jack"){
+        const p=data.belt_attachment?.new_jack_frame_local_waist_points?.[id];
+        if(!inside(p,frame) || !same(cel.belt_strap_point_in_cell,p))throw Error("Invalid C01 strap "+id);
+        waist[id]=p;
+      }
+    }
   }
-  return {files,poses,handle:data.handle,belt:data.belt};
+  for(const [id,cell] of Object.entries(cells.jack)){
+    const p=data.belt_attachment?.old_jack_frame_local_waist_points?.[id];
+    if(!inside(p,cell.rect.slice(2)))throw Error("Invalid C01 waist "+id);
+    waist[id]=p;
+  }
+  const stowHand=data.assets.stow_hand.parent_cell_top_left;
+  if(!same(stowHand,[50,91]))throw Error("Invalid C01 stow overlay");
+  return {files,poses,handle:data.ordinary_handle,waist,stowHand};
 }
