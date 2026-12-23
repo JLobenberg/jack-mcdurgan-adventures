@@ -10,7 +10,7 @@ function iconHtml(icon, color, mark) {
   return `<u class="ic" style="--c:${icon[0]};--r:${icon[1]}"></u>`;
 }
 export { iconHtml };
-export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwap, onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
+export function createInventoryView(stage, { onMarket, onKeys, onStack, onWeapons, onSwap, onClickSlot, onClickChoice = () => {}, onClose, onHelp, onCancel }) {
   const el = document.createElement("div");
   el.id = "inventory";
   stage.append(el);
@@ -22,6 +22,8 @@ export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwa
       onMarket(/^\d+$/.test(key) ? Number(key) : key);
       return;
     }
+    const keyItem = e.target.closest("[data-pocket]");
+    if (keyItem) { onKeys(keyItem.dataset.pocket === "" ? null : Number(keyItem.dataset.pocket)); return; }
     const weapon = e.target.closest("[data-weapon]");
     if (weapon) { onWeapons(weapon.dataset.weapon); return; }
     const stack = e.target.closest("[data-stack]");
@@ -46,6 +48,18 @@ export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwa
         return;
       }
       const prefix = (key, pad) => device === "mouse" ? "" : (device === "pad" ? pad : key) + " · ";
+      if (v.keyItems) {
+        const item = v.keyItems[v.keyIndex];
+        const tiles = v.keyItems.map((k,i) => `<button class="slot${i === v.keyIndex ? " cur" : ""}" data-pocket="${i}" aria-pressed="${i === v.keyIndex}" aria-label="${esc(k.name)}">${iconHtml(k.icon,k.color,esc(k.mark))}</button>`).join("");
+        el.innerHTML = `<div class="panel bag pocket" role="dialog" aria-label="Key Items">
+          <h3>Key Items (${v.keyItems.length}) <button class="link" data-cancel>${prefix("Esc","B")}Backpack</button></h3>
+          <div class="eq">Quest items never use backpack slots.</div>
+          <div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${tiles}</div>
+          <div class="tip" aria-live="polite">${item ? `<b>${esc(item.name)}</b><br>${esc(item.tip)}` : "No key items yet."}</div>
+          <div class="hint">${device === "mouse" ? "Select an item to inspect" : device === "pad" ? "D-pad to inspect · B Back" : "Arrows to inspect · Tab or Esc Back"}</div></div>`;
+        el.querySelector(".cur")?.scrollIntoView({block:"nearest"});
+        return;
+      }
       if (v.weapons) {
         const rows = v.weapons.map(m => {
           const equipped = m.id === v.equipped;
@@ -82,18 +96,18 @@ export function createInventoryView(stage, { onMarket, onStack, onWeapons, onSwa
       }
       const cells = v.slots.map((s) => `<button class="slot${s.cursor ? " cur" : ""}${s.picked ? " picked" : ""}${s.partner ? " partner" : ""}${s.itemId ? "" : " empty"}" data-slot="${s.i}" title="${esc(s.name)}">`
         + (s.itemId ? `${iconHtml(s.icon, s.color, esc(s.mark))}${s.qty > 1 ? `<b>${s.qty}</b>` : ""}` : "") + `</button>`).join("");
-      const kitems = v.keyItems.length ? v.keyItems.map((k) => `<span class="key" title="${esc(k.tip)}">${iconHtml(k.icon, k.color, esc(k.mark))} ${esc(k.name)}</span>`).join("") : '<span class="none">none yet</span>';
+      const pocket = `<button class="link${v.header === "keys" ? " cur" : ""}" data-pocket="">${prefix("Tab","↑ →")}Key Items (${v.keyCount})</button>`;
       const tip = v.tooltip ? `<b>${esc(v.tooltip.name)}</b>${v.tooltip.qty > 1 ? ` \u00d7${v.tooltip.qty}` : ""} \u2014 ${esc(v.tooltip.text)}` : "&nbsp;";
       el.innerHTML = `<div class="panel bag"><h3>Backpack <button class="link" data-help="pack">${device==="pad"?"Y · ":device==="mouse"?"":"H · "}Help</button>
         <button class="link" data-help="craft">${device==="pad"?"X · ":device==="mouse"?"":"C · "}Craft Help</button>
         <button class="x" data-close="1" title="Close">\u00d7</button></h3>`
-        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} ${v.choice ? "" : `<button class="link${v.header ? " cur" : ""}" data-weapon="">${device === "mouse" ? "" : "↑ "}Weapons</button>`}</div>`
+        + `<div class="eq">${header.weaponIcon ? iconHtml(header.weaponIcon) : ""}${esc(header.weapon)} ${v.choice ? "" : `<button class="link${v.header === "weapons" ? " cur" : ""}" data-weapon="">${device === "mouse" ? "" : "↑ "}Weapons</button> ${pocket}`}</div>`
         + (header.coins !== undefined ? `<div class="purse"><span class="coin">${header.coins} ${currencyName(header.coins)}</span> · ${v.slots.filter(s=>s.qty).length} / ${v.slots.length} slots used</div>` : "")
         + `<div class="eq">${header.drinkIcon ? iconHtml(header.drinkIcon) : "Drink: "}${esc(header.drink)} \u00b7 ${esc(header.fill)}<br>${esc(header.effect)}</div>`
         + (header.alternate ? `<div class="eq"><button class="link" data-swap>${device === "pad" ? "RB · " : device === "mouse" ? "" : "V · "}Equip ${esc(header.alternate)}</button>
           </div>` : "")
         + `<div class="grid" style="grid-template-columns:repeat(${v.cols},1fr)">${cells}</div>`
-        + `<div class="keys">${v.releasable ? `<button class="link" data-stack="open">${prefix("G","LT")}Drop / Discard</button>` : v.tooltip && !v.choice ? "<em>Protected</em>" : ""}<em>Key items</em> ${kitems}</div>`
+        + `<div class="keys">${v.releasable ? `<button class="link" data-stack="open">${prefix("G","LT")}Drop / Discard</button>` : v.tooltip && !v.choice ? "<em>Protected</em>" : ""}</div>`
         + `${v.choice ? `<div class="choice"><em>Make which?</em>${v.choice.options.map((o, i) => `<button data-choice="${i}" class="${i === v.choice.index ? "cur" : ""}">${esc(o.name)}</button>`).join("")}</div>` : ""}`
         + `<div class="tip">${tip}</div><div class="msg">${v.slots.some(s=>s.picked)?'<button class="link" data-cancel>Clear pick</button> ':""}${v.message ? esc(v.message) : "&nbsp;"}</div>`
         + `<div class="hint">${esc(keys)}</div></div>`;

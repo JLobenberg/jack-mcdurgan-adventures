@@ -223,12 +223,10 @@
     #inventory .slot b { position: absolute; right: calc(var(--s) * 2px); bottom: calc(var(--s) * 1px); font-weight: 800; color: #fff1c7; text-shadow: 0 calc(var(--s) * 1px) #000; }
     #inventory .keys { margin-top: calc(var(--s) * 3px); color: #cfe3cf; display: flex; flex-wrap: wrap; gap: calc(var(--s) * 3px); align-items: center; }
     #inventory .keys em { color: #f1d38a; font-style: normal; }
-    #inventory .keys .key i { display: inline-flex; width: calc(var(--s) * 8px); height: calc(var(--s) * 8px); font-style: normal; align-items: center; justify-content: center;
-                              color: #101810; font-size: calc(var(--s) * 6px); vertical-align: middle; }
     #inventory .ic, #lesson .ic, #journal .ic, #smash-intro .ic { --cs: calc(var(--s) * 24px); display: inline-block; flex: none; width: var(--cs); height: var(--cs); vertical-align: middle; image-rendering: pixelated;
                      background: url("./assets/art-staging/inventory-batch-1-5/inventory-icons-24.png") no-repeat; background-size: calc(var(--cs) * 8) calc(var(--cs) * 4); background-position: calc(var(--cs) * var(--c) * -1) calc(var(--cs) * var(--r) * -1); }
     #inventory .eq .ic { --cs: calc(var(--s) * 12px); margin-right: calc(var(--s) * 2px); }
-    #inventory .keys .ic { --cs: calc(var(--s) * 12px); }
+    #inventory .pocket .tip { font-size: calc(8 * var(--unit)); min-height: 3.75em; }
     #inventory .choice { margin-top: calc(var(--s) * 3px); display: flex; gap: calc(var(--s) * 3px); align-items: center; color: #f1d38a; }
     #inventory .choice em { font-style: normal; }
     #inventory .choice button { all: unset; cursor: pointer; padding: calc(var(--s) * 2px) calc(var(--s) * 5px); background: #0e1a0e; color: #cfe3cf; border: calc(var(--s) * 1px) solid #3a5a3a; }
@@ -504,26 +502,28 @@
     {
       "imports": {
         "three": "./vendor/three.module.js",
-        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=freight-1",
-        "./src/render/renderer.js": "./src/render/renderer.js?v=freight-1",
-        "./src/render/meshes.js": "./src/render/meshes.js?v=freight-1",
-        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=freight-1",
-        "./src/ui/journal.js": "./src/ui/journal.js?v=freight-1",
-        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=freight-1",
-        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=freight-1",
-        "./src/story/questSelection.js": "./src/story/questSelection.js?v=freight-1",
-        "./src/ui/skin.js": "./src/ui/skin.js?v=freight-1",
-        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=freight-1",
-        "./src/ui/portraits.js": "./src/ui/portraits.js?v=freight-1",
-        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=freight-1",
-        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=freight-1",
-        "./src/data/test5/index.js": "./src/data/test5/index.js?v=freight-1",
-        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=freight-1",
-        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=freight-1"
+        "./src/render/enemyArt.js": "./src/render/enemyArt.js?v=key-items-1",
+        "./src/render/renderer.js": "./src/render/renderer.js?v=key-items-1",
+        "./src/render/meshes.js": "./src/render/meshes.js?v=key-items-1",
+        "./src/ui/pauseMenu.js": "./src/ui/pauseMenu.js?v=key-items-1",
+        "./src/ui/journal.js": "./src/ui/journal.js?v=key-items-1",
+        "./src/ui/objectiveCompass.js": "./src/ui/objectiveCompass.js?v=key-items-1",
+        "./src/story/adventureCompass.js": "./src/story/adventureCompass.js?v=key-items-1",
+        "./src/story/questSelection.js": "./src/story/questSelection.js?v=key-items-1",
+        "./src/ui/inventoryMenu.js": "./src/ui/inventoryMenu.js?v=key-items-1",
+        "./src/ui/inventoryView.js": "./src/ui/inventoryView.js?v=key-items-1",
+        "./src/ui/skin.js": "./src/ui/skin.js?v=key-items-1",
+        "./src/ui/dialogueView.js": "./src/ui/dialogueView.js?v=key-items-1",
+        "./src/ui/portraits.js": "./src/ui/portraits.js?v=key-items-1",
+        "./src/dialogue/dialogue.js": "./src/dialogue/dialogue.js?v=key-items-1",
+        "./src/data/bitterRivals.js": "./src/data/bitterRivals.js?v=key-items-1",
+        "./src/data/test5/index.js": "./src/data/test5/index.js?v=key-items-1",
+        "./src/data/test5/performance.js": "./src/data/test5/performance.js?v=key-items-1",
+        "./src/render/melvinMemory.js": "./src/render/melvinMemory.js?v=key-items-1"
       }
     }
   </script>
-  <link rel="stylesheet" href="./src/ui/tutorials.css?v=freight-1">
+  <link rel="stylesheet" href="./src/ui/tutorials.css?v=key-items-1">
   <link rel="stylesheet" href="./assets/art-staging/tavern-menu-ui/tavern-menu.css?v=popup-only">
 </head>
 <body>
@@ -601,7 +601,7 @@
           loading=setTimeout(()=>{panel.hidden=false;},550);
           slow=setTimeout(()=>offerRetry("Loading is taking longer than usual."),18000);
         }
-        await import("./src/main.js?v=freight-1");
+        await import("./src/main.js?v=key-items-1");
         panel.remove();
       } catch (error) {
         console.error("Room startup failed", error);

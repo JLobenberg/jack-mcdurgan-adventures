@@ -1,3 +1,4 @@
+import { keyPocket } from "../src/ui/inventoryMenu.js";
 import { createAdventureRoute } from "../src/story/adventureCompass.js";
 import { questSelection } from "../src/story/questSelection.js";
 import test from "node:test";
@@ -188,10 +189,15 @@ function village(a,side){
   talk("search","Read the warrant","Examine","Compare","Finish");assert.ok(has("co_route"));
   travel("door");travel("north");
 }
-function freight(a,mask,side=false){
+function freight(a,mask,side=false,fullPack=false){
   const {at,auto,defeat,travel,talk,has,reload,use,read}=a;
   const water=()=>talk("forest-shrine"),hops=()=>{defeat("camp0","camp1");talk("forest-load");};
   if(mask&1){water();hops();}else{hops();water();}
+  const pocket=()=>keyPocket(a.s.player.inventory,{round:true,flagOn:has}).map(k=>k.id);
+  if(fullPack){
+    reload();
+    assert.ok(pocket().includes("round_hops") && pocket().includes("round_water"));
+  }
   if(side)talk("round_linen");
   at(75,18);auto("offer");travel("east");assert.ok(has("visited_underworks"));
   if(side){
@@ -200,6 +206,11 @@ function freight(a,mask,side=false){
     a.s.player.inventory.backpack.fill({itemId:"water",qty:1});
     talk("tc3_bitter_locker");auto("exchange");read("tc3_bitter_release");reload();
     assert.ok(has("tc3_bitter_bolt")&&a.s.player.inventory.backpack.every(Boolean));
+  }
+  if(fullPack){
+    use("uw_keeper","uw_rations");reload();
+    assert.ok(pocket().includes("uw_keeper_key") && a.s.gates.some(g=>g.openWhen==="uw_keeper" && g.open));
+    assert.ok(!has("uw_rations"));
   }
   const hook=()=>use("uw_hook_26","uw_hook"),wheel=()=>use(...Array(4).fill("uw_cask"),"uw_wheel");
   (mask&2?wheel:hook)();assert.ok(!has("uw_twin"));reload();(mask&2?hook:wheel)();assert.ok(has("uw_twin"));
@@ -219,7 +230,15 @@ function freight(a,mask,side=false){
   assert.ok(!a.s.room.exits.some(e=>e.id==="freight"));assert.equal(game.stationScene(a.target("uw_complete"),a.g),"ride");
   travel("ride");travel("south");at(37,27);auto("plan");assert.ok(!has("co_brew"));
   if(side)talk("laundry");
-  talk("cottage");travel("north");talk("forest-shrine");travel("south");travel("dry_tap");
+  if(fullPack) for(const id of ["uw_keeper_key","uw_regulator_key","uw_warden_seal","round_vessel"])
+    assert.ok(pocket().includes(id),id);
+  talk("cottage");
+  if(fullPack){
+    reload();
+    assert.ok(has("co_brew") && pocket().includes("round_offering"));
+    assert.ok(!pocket().some(k=>["round_vessel","round_hops","round_water"].includes(k)));
+  }
+  travel("north");talk("forest-shrine");travel("south");travel("dry_tap");
   assert.ok(!has("t5_received"));talk("round_guild","Present");reload();assert.ok(has("t5_register_seen")&&!has("t5_register_pending"));
   a.isolated();
 }
@@ -767,5 +786,17 @@ test("Test 5 and Adventure keep a reachable freight objective before the Woods o
     assert.equal(cue().room,"uw_1");
     assert.match(cue().stage,/^side:2:/);
     a.isolated();
+  }
+});
+
+test("full named packs collect both ingredient orders, Keeper and boss keys, brew and finish after reloads",()=>{
+  for(const tier of [0,1])for(const order of [0,1]){
+    const seed=structuredClone(chapters.woods.save);
+    const pack=Array.from({length:tier?15:10},()=>({itemId:"water",qty:10}));
+    Object.assign(seed.inventory,{packTier:tier,backpack:structuredClone(pack)});
+    const a=run(seed,false,true);
+    freight(a,order,false,true);
+    assert.ok(a.has("co_supper"));
+    assert.deepEqual(a.s.player.inventory.backpack,pack);
   }
 });

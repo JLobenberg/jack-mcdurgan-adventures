@@ -334,3 +334,59 @@ test("the real campaign's hub places backpack finds: valid kinds, unique ids, al
     assert.ok(p.x > 0 && p.x < 48 && p.y > 0 && p.y < 32, p.id);
   }
 });
+
+test("Key Items is read-only, including empty and full pockets with either backpack", () => {
+  for (const tier of [0,1]) {
+    const inv = createInventory(tier);
+    const menu = createInventoryMenu(inv,{weapons:()=>[]});
+    menu.openKeys();
+    menu.move(1,0);
+    menu.confirm();
+    assert.equal(menu.view().keyIndex,-1);
+    menu.cancel();
+    addItem(inv,"water",inv.backpack.length*10);
+    const original = structuredClone(inv.backpack);
+    const keys = ITEMS.filter(i=>i.keyItem);
+    for (const {id} of keys) assert.ok(addItem(inv,id).ok);
+    assert.equal(addItem(inv,"hops").full,true);
+    assert.equal(menu.view().keyCount,keys.length);
+    menu.setCursor(2);
+    menu.move(0,-1);
+    menu.move(1,0);
+    menu.confirm();
+    for (const [i,def] of keys.entries()) {
+      if (i) menu.move(1,0);
+      const v = menu.view();
+      assert.equal(v.keyItems[v.keyIndex].name,def.name);
+      assert.equal(v.keyItems[v.keyIndex].tip,def.tip);
+      menu.confirm();
+      menu.clickSlot(0);
+      menu.stackAction("open");
+      assert.ok(!menu.managing && menu.keysOpen);
+    }
+    menu.inspectKey(1);
+    assert.equal(menu.view().keyIndex,1);
+    assert.ok(menu.cancel());
+    menu.move(0,1);
+    assert.ok(menu.view().slots[2].cursor);
+    assert.deepEqual(inv.backpack,original);
+    assert.deepEqual(sanitizeInventory(serializeInventory(inv)).keyItems,keys.map(k=>k.id));
+  }
+});
+
+test("quest props reflect existing flags without adding, duplicating or spending physical items",()=>{
+  const inv=createInventory(), flags={round_hops:true,tc3_bitter_book:true};
+  addItem(inv,"mason_ledger");
+  const menu=createInventoryMenu(inv,{round:true,rivals:true,flagOn:id=>flags[id]});
+  menu.openKeys();
+  const ids=()=>menu.view().keyItems.map(k=>k.id);
+  assert.deepEqual(ids(),["mason_ledger","tc3_bitter_book","round_hops"]);
+  Object.assign(flags,{round_water:true,round_vessel:true,tc3_bitter_paid:true,q_ledger_done:true});
+  assert.deepEqual(ids(),["round_hops","round_water","round_vessel"]);
+  flags.co_brew=true;
+  assert.deepEqual(ids(),["round_offering"]);
+  flags.round_offering=true;
+  assert.deepEqual(ids(),[]);
+  assert.deepEqual(inv.keyItems,["mason_ledger"]);
+  assert.ok(inv.backpack.every(i=>!i));
+});

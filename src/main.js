@@ -1029,6 +1029,7 @@ function closePause() { pauseOpen = false; pauseView.hide(); }
 // The screen pauses the world like the other menus. Logic: ui/inventoryMenu.js; rules: sim/inventory.js; items / recipes: data/.
 let market = null, discardShown = false, invOpen = false, invDrawn = "", guidedStep = "";
 const invCtx = {
+  round:!!round, rivals:!!rivals,
   supplyTips: rivals?.supplyTips,
   release: (stack, action) => releaseStack(state, stack, action),
   heal: amount => {
@@ -1086,6 +1087,7 @@ function changeVessel() {
 }
 const invView = createInventoryView(stageEl, {
   onMarket: action => market?.select(action),
+  onKeys: i => { if (invOpen && !market && !journal.open) invSound(i == null ? invMenu.openKeys() : invMenu.inspectKey(i)); },
   onStack: action => { if (invOpen) invSound(invMenu.stackAction(action)); },
   onSwap: changeVessel,
   onWeapons: id => {
@@ -1105,6 +1107,11 @@ function openInventory() {
 function closeInventory() { if (!invOpen) return; invOpen = false; market = null; invView.hide(); sfx.play("move"); }
 // Keys while the backpack is open. True if the key was used.
 function invInput(code) {
+  if (invMenu.keysOpen && ["KeyG","Delete","KeyH","KeyC","KeyV"].includes(code)) return true;
+  if (code === "Tab" && !invMenu.managing && !invMenu.choosing && !invMenu.weaponsOpen && !invMenu.keysOpen && invMenu.picked === null) {
+    invSound(invMenu.openKeys());
+    return true;
+  }
   if (code === "KeyG") { invSound(invMenu.stackAction("open")); return true; }
   if (code === "Delete") {
     // Ignore simultaneous A + Y until the warning has actually been drawn.
@@ -1130,8 +1137,6 @@ function drawInventory() {
     return;
   }
   const v = invMenu.view();
-  if (rivals && story.get("tc3_bitter_book") && !story.get("tc3_bitter_paid"))
-    v.keyItems.push({name:"Tasting Notebook",tip:"The Master’s Tasting Notebook · Return to the brewers",color:"#845128",mark:"N"});
   discardShown = invMenu.warning;
   const liquid = DRINKS.find(d => d.id === loadout.drink) || DRINKS[0];
   const header = {
@@ -1489,7 +1494,7 @@ function padPress(b) {
     return;
   }
   if (practice && !invOpen && b === "a") return;
-  if (!(invOpen && (invMenu.managing || invMenu.weaponsOpen)) && lessons.visible && !lessons.field && !practice && b === "b") {
+  if (!(invOpen && (invMenu.managing || invMenu.weaponsOpen || invMenu.keysOpen)) && lessons.visible && !lessons.field && !practice && b === "b") {
     skipLesson();
     closeInventory();
     return;
@@ -1502,6 +1507,7 @@ function padPress(b) {
     }
   }
   if (invOpen) { // the backpack on a pad: D-pad moves, A picks / combines / uses, B backs out, Start / View close it
+    if (invMenu.keysOpen && ["x","y","lt","rb"].includes(b)) return;
     if (invMenu.weaponsOpen && ["x","y","lt"].includes(b)) return;
     if (b === "lt") { invInput("KeyG"); return; }
     if (invMenu.warning && b === "y") { invInput("Delete"); return; }

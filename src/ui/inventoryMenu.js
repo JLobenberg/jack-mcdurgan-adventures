@@ -7,16 +7,35 @@
 //   cancel (Esc / B / I): drops the choice, then the pick, then closes the screen
 import { canRelease } from "../sim/groundItems.js";
 import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
-import { itemDef } from "../data/inventory_items.js";
+import { itemDef, KEY_ITEM_RETIRE_FLAGS } from "../data/inventory_items.js";
 import { craft, useItem, partnersOf } from "../sim/inventory.js";
 
 export const COLS = 5;
+
+// Story props are views of existing flags. Never mint a second, usable ingredient.
+export function keyPocket(inv, { flagOn = () => false, round, rivals }) {
+  const items = inv.keyItems.filter(id => !KEY_ITEM_RETIRE_FLAGS[id] || !flagOn(KEY_ITEM_RETIRE_FLAGS[id]))
+    .map(id => ({ ...itemDef(id), icon:iconCell(ICON_FOR,id) }));
+  function prop(id, name, tip, mark, color) {
+    items.push({ id, name, tip, mark, color });
+  }
+  if (rivals && flagOn("tc3_bitter_book") && !flagOn("tc3_bitter_paid"))
+    prop("tc3_bitter_book","Tasting Notebook","The Master’s Tasting Notebook · Return to the brewers","N","#845128");
+  if (round && !flagOn("co_brew")) {
+    if (flagOn("round_hops")) prop("round_hops","Wild Hops","Wrapped for the Returning Hare brew at Farty’s cottage.","H","#6fae3a");
+    if (flagOn("round_water")) prop("round_water","Spring Water","Saved for the Returning Hare brew. The spring is owed the first pour.","W","#4a90d9");
+    if (flagOn("round_vessel")) prop("round_vessel","Granny’s Serving Jug","Bring the jug to Farty’s cottage on Eastern Lane.","J","#ce8b32");
+  } else if (round && !flagOn("round_offering")) {
+    prop("round_offering","First Pour","Take the first pour back to the woodland shrine.","J","#e8b630");
+  }
+  return items;
+}
 
 // inv: the live inventory object. ctx: { flagOn(flag), level(), mugFull(), topUp(n), equippedMug(), equipMug(id), mugName(id) } (the same context crafting / use take).
 export function createInventoryMenu(inv, ctx) {
   let cursor = 0, picked = null, message = "", choice = null; // choice: { a, b, options: [recipe], index }
   // Keep the grid cursor in place while visiting the header and its list.
-  let header = false, weapon = null;
+  let header = null, weapon = null, key = null;
   const slot = (i) => inv.backpack[i];
   const pickedId = () => (picked !== null && slot(picked) ? slot(picked).itemId : null);
   function craftResult(r) {
@@ -70,11 +89,25 @@ export function createInventoryMenu(inv, ctx) {
   }
   const api = {
     stackAction,
+    get keysOpen() { return key !== null; },
+    openKeys() {
+      if (manage || choice || api.weaponsOpen || api.keysOpen) return;
+      header = "keys";
+      picked = null;
+      message = "";
+      key = 0;
+      return { sound:"select" };
+    },
+    inspectKey(i) {
+      if (!api.keysOpen || !Number.isInteger(i) || !keyPocket(inv,ctx)[i]) return;
+      key = i;
+      return { sound:"select" };
+    },
     get weaponsOpen() { return weapon !== null; },
     get choosing() { return !!choice; },
     openWeapons() {
-      if (!ctx.weapons || manage || choice || api.weaponsOpen) return;
-      header = true;
+      if (!ctx.weapons || manage || choice || api.keysOpen || api.weaponsOpen) return;
+      header = "weapons";
       picked = null;
       message = "";
       weapon = ctx.equippedMug();
@@ -90,7 +123,7 @@ export function createInventoryMenu(inv, ctx) {
     get warning() { return !!manage?.warning; },
     get cursor() { return cursor; },
     get picked() { return picked; },
-    reset() { header = false; weapon = null; manage = null; cursor = 0; picked = null; message = ""; choice = null; },
+    reset() { header = null; key = null; weapon = null; manage = null; cursor = 0; picked = null; message = ""; choice = null; },
     move(dx, dy) {
       if (manage) {
         if (!manage.warning) {
@@ -106,16 +139,26 @@ export function createInventoryMenu(inv, ctx) {
         weapon = list[Math.max(0,Math.min(list.length-1,index+(dy || dx)))].id;
         return;
       }
-      if (header) { if (dy > 0) header = false; return; }
-      if (ctx.weapons && dy < 0 && cursor < COLS && picked === null) { header = true; return; }
+      if (api.keysOpen) {
+        const last = keyPocket(inv,ctx).length - 1;
+        key = Math.max(0,Math.min(last,key + dx + dy * COLS));
+        return;
+      }
+      if (header) {
+        if (dy > 0) header = null;
+        else if (dx) header = dx < 0 && ctx.weapons ? "weapons" : "keys";
+        return;
+      }
+      if (dy < 0 && cursor < COLS && picked === null) { header = ctx.weapons ? "weapons" : "keys"; return; }
       const x = Math.min(COLS - 1, Math.max(0, (cursor % COLS) + dx)), y = Math.min(inv.backpack.length / COLS - 1, Math.max(0, Math.floor(cursor / COLS) + dy));
       cursor = y * COLS + x;
     },
-    setCursor(i) { if (!api.weaponsOpen && i >= 0 && i < inv.backpack.length) { header = false; cursor = i; } },
+    setCursor(i) { if (!api.keysOpen && !api.weaponsOpen && i >= 0 && i < inv.backpack.length) { header = null; cursor = i; } },
     // Confirm on the cursor's slot. Returns { sound: "select"|"move"|"no"|"craft"|"use", changed } so the caller can play a blip.
     confirm() {
       if (api.weaponsOpen) return api.selectWeapon(weapon);
-      if (header) return api.openWeapons();
+      if (api.keysOpen) return api.inspectKey(key);
+      if (header) return header === "keys" ? api.openKeys() : api.openWeapons();
       if (manage) return stackAction(actions[manage.focus]);
       if (choice) return finishChoice(choice.index);
       const here = slot(cursor);
@@ -142,9 +185,10 @@ export function createInventoryMenu(inv, ctx) {
       if (r.choose) { message = ""; choice = { a: first, b: here.itemId, options: r.choose, index: 0 }; return { sound: "select" }; }
       return craftResult(r);
     },
-    clickSlot(i) { if (manage || api.weaponsOpen) return { sound:"no" }; choice = null; api.setCursor(i); return api.confirm(); },
+    clickSlot(i) { if (manage || api.keysOpen || api.weaponsOpen) return { sound:"no" }; choice = null; api.setCursor(i); return api.confirm(); },
     clickChoice(i) { return choice ? finishChoice(i) : { sound: "no" }; },
     cancel() { // true if it only dropped the choice / the pick (the screen stays open)
+      if (api.keysOpen) { key = null; return true; }
       if (api.weaponsOpen) { weapon = null; return true; }
       if (manage) { manage = null; return true; }
       if (choice) { choice = null; message = ""; return true; }
@@ -156,6 +200,8 @@ export function createInventoryMenu(inv, ctx) {
       if (api.weaponsOpen) return {
         weapons: ctx.weapons(), equipped: ctx.equippedMug(), focus: weapon
       };
+      const keyItems = keyPocket(inv,ctx);
+      if (api.keysOpen) return { keyItems, cols:COLS, keyIndex:Math.min(key,keyItems.length - 1) };
       const first = pickedId();
       const partners = first ? partnersOf(first, ctx) : [];
       const cur = !header && slot(cursor);
@@ -171,7 +217,7 @@ export function createInventoryMenu(inv, ctx) {
         tooltip: cur ? { name: itemDef(cur.itemId).name, text: ctx?.supplyTips?.[cur.itemId] ?? itemDef(cur.itemId).tip, qty: cur.qty, usable: !!itemDef(cur.itemId).use } : null,
         message,
         choice: choice ? { options: choice.options.map((r) => ({ id: r.id, name: r.name })), index: choice.index } : null,
-        keyItems: inv.keyItems.map((id) => ({ id, name: itemDef(id).name, tip: itemDef(id).tip, color: itemDef(id).color, mark: itemDef(id).mark, icon: iconCell(ICON_FOR, id) }))
+        keyCount:keyItems.length
       };
     }
   };
