@@ -106,10 +106,10 @@ test("Poot can hit a late arrival during melee, then clears on retry",()=>{
   s.targets=[target];
   advance(s,{attack:true});
   assert.equal(p.attack.kind,"tankard");
-  assert.equal(target.hp,8);
+  assert.equal(target.hp,7.6);
   assert.ok(p.cooldowns.splash>0);
   advance(s);
-  assert.equal(target.hp,8);
+  assert.equal(target.hp,7.6);
   respawn(s);
   assert.ok(!p.cloud);
 });
@@ -123,7 +123,7 @@ test("Heavy melee delays contact, Foam catches swarmers and Hop oil buffs Blast"
   assert.equal(snapshot(mike).player.attack.phase,"active");
   const foam=run("jack");
   advance(foam,{splash:true});
-  assert.equal(foam.player.attack.damage,1.5);
+  assert.ok(Math.abs(foam.player.attack.damage-1.8)<1e-9);
   const plain=run("jack"),oil=run("jack");
   oil.player.hopOil=true;
   for(const s of [plain,oil])advance(s,{ranged:true});

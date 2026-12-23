@@ -2,6 +2,7 @@
 // built from the same windup / active / recovery phases as Jack's swing, so the windup is
 // a fair, readable telegraph and damage only happens in the active ticks.
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
+import { smashSeals } from "./smashSeals.js";
 import { test5Pattern } from "./test5Bosses.js";
 import { cardinal } from "./movement.js";
 import { insideRect } from "./freight.js";
@@ -245,7 +246,7 @@ function approach(state, e, def, dx, dy, dist, dt) {
       e.hitPlayer = false;
       e.facing = facing;
       if (smashWarden(state, e) || (state.room.test5 && e.boss==="warden")) state.events.push({type:"wardenWarning", attack:"melee"});
-      if (e.committed) state.events.push({type:"t5Charge"});
+      if (state.room.test5 && e.committed) state.events.push({type:"t5Charge"});
       if (e.duel) {
         e.duelOpening = false;
         e.duelEvade = false;
@@ -294,6 +295,7 @@ function seesPlayer(state, e, range, dx, dy, dist) {
 
 export function stepEnemies(state, dt) {
   const p = state.player;
+  const smash = state.room.dungeon?.id === "smash";
   const sight = state.waves.list[state.waves.next - 1]?.encounterSight ?? state.room.encounterSight;
   for (const e of state.enemies) {
     e.prevX = e.x; e.prevY = e.y;
@@ -308,6 +310,12 @@ export function stepEnemies(state, dt) {
     if (p.defeated || e.disabled) e.provoked = false;
     const range = e.ordinary ? def.sight : e.sight ?? sight ?? Math.max(NOTICE_RANGE, def.sight);
     const engaged = !e.drill && !e.disabled && !p.defeated && seesPlayer(state,e,range,toX,toY,dist);
+    // Losing the target cancels an unlaunched echo, never the visible mark.
+    // Keep the rest of the first strike and its recovery before pursuing.
+    if (smash && e.echo && (!engaged || dist > def.sight)) {
+      e.echo = null;
+      e.rest += 40;
+    }
     // An enemy at rest is still fighting until Jack breaks line of sight.
     if (state.room.test5) e.engaged = engaged;
     if (engaged) e.provoked = true;
@@ -318,7 +326,9 @@ export function stepEnemies(state, dt) {
       continue;
     }
     // The Guardian marks Jack's last position more often below half health.
-    if (state.room.test5 && e.kind==="guardian" && engaged && dist<=def.sight) {
+    if (smashWarden(state,e) && engaged && dist<=def.sight) {
+      smashSeals(state,e);
+    } else if (state.room.test5 && e.kind==="guardian" && engaged && dist<=def.sight) {
       test5Pattern(state,e);
     } else if (e.kind === "guardian" && engaged && dist <= def.sight) {
       e.rootTimer = (e.rootTimer ?? 60) - 1;
@@ -377,7 +387,9 @@ export function stepEnemies(state, dt) {
             addHazard(state,e.x+side*2*e.facing.y,e.y+side*2*e.facing.x,{delay:42,life:28,r:1.3,damage:1});
             state.hazards.at(-1).source={kind:"steam",guardian:e.id};
           }
-          if(dist>1 || (e.committed && !e.hitPlayer)) { e.duelOpening=true; e.t=a.windup+a.active-1; }
+          // Smash scores the miss after resolving contact on the final tick.
+          if (smash) e.t=a.windup+a.active-1;
+          else if(dist>1 || (e.committed && !e.hitPlayer)) { e.duelOpening=true; e.t=a.windup+a.active-1; }
         }
       }
       if (!a.lob && phase === "active" && !e.hitPlayer && !p.defeated) {
@@ -401,7 +413,7 @@ export function stepEnemies(state, dt) {
         }
       }
       e.t += 1;
-      if (e.duel && e.duelEvade && !e.duelOpening && e.t === a.windup + a.active) {
+      if (e.duel && (e.duelEvade || (smash && e.committed && !e.hitPlayer)) && !e.duelOpening && e.t === a.windup + a.active) {
         e.duelOpening = true;
         state.events.push({type:"duelOpening",blocked:false,id:e.id});
       }
@@ -422,7 +434,7 @@ export function stepEnemies(state, dt) {
       p.x = e.x - (od > 1e-6 ? ox / od : -e.facing.x) * min;
       p.y = e.y - (od > 1e-6 ? oy / od : -e.facing.y) * min;
       resolveWorld(p, state.room.bounds, activeColliders(state));
-    } else if (state.room.test5 && od < min) {
+    } else if ((state.room.test5 || smash) && od < min) {
       // Yield only as far as the wall allows. Otherwise separation can put
       // the enemy inside a wall, where it loses sight and stops updating.
       const walls = activeColliders(state);
