@@ -422,8 +422,15 @@ const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 let device = "keys";
 const journalScope = !updatedGameplay ? null : adventure ? saves.scope :
   chapterRun ? campaign.id + ".chapter." + chapterRun.id : tasting ? "test3.taste" : campaign.id;
+const notes = testFiveShortcut ? rivals.createNotes(world, story, {chapter:chapterRun, loaded}) : null;
+// Match Test 5 scene checkpoints, including the one-time notice. Chapter
+// launches write only to their disposable session.
+function saveNotes() {
+  if (!session.writeArrival(makeSave(state, story), saves)) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
+}
+let reading = null;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed());
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context});
 let practice = null, skipHeld = null;
 function skipLesson() {
   if (!fieldGuide.skip()) return false;
@@ -479,6 +486,11 @@ function updateJournalProgress() {
       endpointShown = true;
       pendingJournal = false;
       hud.journalNotice("End of this preview · You can still explore", 4100);
+    } else if (notes && story.get("t5_notes_pending")) {
+      pendingJournal = false;
+      story.apply({t5_notes_pending:false});
+      saveNotes();
+      hud.journalNotice("Journal updated! New Field Notes available. Reread clues about puzzles and the valley here.", 5600);
     } else if (pendingJournal) {
       pendingJournal = false;
       testJournalIntro = false;
@@ -551,7 +563,7 @@ const roaming = originalStory && puffSheet && room.cast?.some(c => c.id === "pan
 const c01Pending = fifth && rivals.needsC01(params.get("campaign"),room,story);
 const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
-  pilot:testFiveShortcut,
+  pilot:testFiveShortcut, notes,
   deferOpening:c01Pending && !started,
   openingThud:()=>machinerySfx?.play("clunk"),
   openingView: started && c01Pending ? await (await import("./render/c01.js")).loadC01(stageEl) : null,
@@ -565,6 +577,7 @@ const company = fifth ? rivals.createPerformance({
   stage, director:round?.director, notify: (text, ms) => hud.say(text, ms) });
 let talkingTo = null; // the NPC whose conversation is open
 function releaseNpcFacing() {
+  reading = null;
   if (!talkingTo) return;
   renderer.setNpcFacing(talkingTo.id, null);
   talkingTo = null;
@@ -582,6 +595,7 @@ function interact(choice, space = false) {
     const r = fifth ? company.advance(choice) : choice === undefined ? (company?.advance() ?? dialogue.advance()) : dialogue.chooseIndex(choice);
     if (r === "next") sfx.play("advance"); else if (r === "chose") sfx.play("select"); // "typed" (skipping the typewriter) is silent; "closed" has its own chime
     if (r === "closed") {
+      if (reading && notes.finish(reading) && !story.get("t5_notes_pending")) saveNotes();
       dialogueInput.closed(space);
       releaseNpcFacing();
       if (firstRound && story.get("smash_round")) {
@@ -609,6 +623,12 @@ function interact(choice, space = false) {
   }
   if (hit?.target.device) {
     const device = hit.target.device;
+    // Static Underworks documents normally use a transient device caption.
+    if (notes?.devices.has(hit.target.id)) {
+      conversations.t5_document = {lines:[notes.devices.get(hit.target.id)]};
+      if (dialogue.open("t5_document", "Jack")) reading = hit.target.id;
+      return;
+    }
     if (device.market) {
       invMenu.reset();
       market = createMarket(state.player.inventory, story, closeInventory, () => {
@@ -671,6 +691,7 @@ function interact(choice, space = false) {
   }
   if (!hit || !hit.target.dialogue) return;
   if (!dialogue.open(hit.target.dialogue, hit.target.name || "")) return;
+  if (notes) reading = hit.target.dialogue;
   if (hit.kind === "npc") { // the NPC turns to look at Jack
     talkingTo = hit.npc;
     const p = state.player;
@@ -1490,7 +1511,11 @@ function padPress(b) {
   }
   const code = { up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", a: "Enter", b: "Escape", start: "KeyM", back:"Tab" }[b];
   if (market) { market.input(b === "pack" ? "Escape" : code); return; }
-  if (journal.open) { journal.input(fifth && b==="x"?"KeyH":b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code); return; }
+  if (journal.open) {
+    const shortcut = notes && b === "y" ? "KeyQ" : fifth && b === "x" ? "KeyH" : null;
+    journal.input(shortcut || (b === "lb" ? "PageUp" : b === "rb" ? "PageDown" : code));
+    return;
+  }
   if (!started && titleView.editName(b)) return;
   if (!started || pauseOpen) { if (code) menuInput(code); return; } // title / pause menus
   if (fifth && company.active && b==="b") {

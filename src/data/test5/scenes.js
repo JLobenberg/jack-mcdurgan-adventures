@@ -5,7 +5,8 @@ import { freightAccess } from "../lastRound.js";
 export const say = (text, speaker="") => [[speaker,text]];
 export const option = (text,next,set) => ({text,next,set});
 export const leave = option("Leave");
-const leaves = ["inward","outward","warrant","finding","appointment"];
+export const leaves = ["inward","outward","warrant","finding","appointment"];
+export const notices = ["Public freight facilities proposed for disposal. Objections at final inspection.", "Disposal suspended pending inquiry."];
 const actions = ["Match Granny’s number","Turn to the house’s outward book","Read the warrant","Examine finding","Compare appointment"];
 
 // Rebuild at beat boundaries. Only a scene name and a line number ever
@@ -34,7 +35,7 @@ export function sceneBook(story) {
   note("busy","She’s still got reinforcements.");
   note("egg","The hen has laid an egg in the shape of an objection.");
   talk("nest",lines.nest,{co_recipe:true});
-  note("notice",g("t5_suspended")?"Disposal suspended pending inquiry.":"Public freight facilities proposed for disposal. Objections at final inspection.");
+  note("notice",notices[Number(!!g("t5_suspended"))]);
   note("margin","Remove dismantling charge. The brass alone will cover it. A.B.","Blackmalt");
   note("home",g("co_brew")?"Mind you keep her upright.":"I’d like that table full again.","Mr. Farty Pants");
   note("early_office","If you’ve come about the roads, the answer’s still no.","Mayor McWuzzle");

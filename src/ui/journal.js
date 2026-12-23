@@ -19,7 +19,8 @@ export function createJournal(
   device = () => "keys",
   mapState = null,
   scope = null,
-  onClose = null
+  onClose = null,
+  edition = null
 ) {
   const panel = document.createElement("div"),
     el = document.createElement("section");
@@ -36,10 +37,22 @@ export function createJournal(
   if (mapState?.room.dungeon?.id === "dry_root" && !mapState.room.plan) tabs.splice(2,0,"cellar");
   if (mapState?.room.plan?.rootV2) tabs.push("town","world");
   if (mapState?.room.worldSite?.floors.includes(mapState.room.id)) tabs.push("world");
-  const labels = { otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  if (edition) {
+    tabs.splice(1,0,"notes");
+    panel.classList.add("test5-journal");
+  }
+  let archive = false;
+  function switchArchive(done) {
+    if (!edition || tab !== "quests") return;
+    archive = done;
+    hintLevel = 0;
+    render();
+    el.scrollTop = 0;
+  }
+  const labels = { notes:"Field Notes", otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let hintLevel=0;
   function requestHint(){
-    if(tab!=="quests"||!objective?.()?.puzzleHelp)return;
+    if(archive||tab!=="quests"||!objective?.()?.puzzleHelp)return;
     hintLevel=(hintLevel+1)%3;
     render();
     el.scrollTop=0;
@@ -56,7 +69,7 @@ export function createJournal(
     const saved = storage?.getItem(preference);
     if (tabs.includes(saved)) tab = saved;
   } catch { /* The current journal still remembers its tab. */ }
-  const entries = () => guide.pages(device(), filter);
+  const entries = () => tab === "notes" ? edition.notes.pages() : guide.pages(device(), filter);
   function close() {
     panel.classList.remove("show");
     shown = false;
@@ -71,10 +84,18 @@ export function createJournal(
   function render() {
     drawn = key();
     const map = tab === "otherFloor" || tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
+    panel.classList.toggle("field-notes", tab === "notes");
     panel.classList.toggle("cartography", map);
     panel.classList.toggle("quest-log", tab === "quests" && !!objective);
     panel.innerHTML = `<nav>${tabs.map((id) => `<button data-tab="${id}" aria-pressed="${tab === id}">${labels[id]}</button>`).join("")}
       <button data-close>Close ×</button></nav>`;
+    if (edition && tab === "quests") {
+      const group = document.createElement("div");
+      group.className = "quest-tabs";
+      group.innerHTML = `<button data-archive="false" aria-pressed="${!archive}">Active</button>
+        <button data-archive="true" aria-pressed="${archive}">Completed</button>`;
+      panel.append(group);
+    }
     panel.append(el);
     if (tab==="floor") el.innerHTML=floorMap(story,mapState);
     else if(tab==="otherFloor") {
@@ -89,6 +110,14 @@ export function createJournal(
     }
     else if (map) el.innerHTML = renderMap(tab, story, mapState);
     else if (tab === "quests") draw();
+    else if (tab === "notes") {
+      const pages = entries(), page = pages[selected];
+      el.innerHTML = page ? `<div class="library"><div>${pages.map((p,i) =>
+        `<button data-index="${i}" aria-pressed="${selected===i}">${p.title}</button>`).join("")}</div>
+        <article><h3>${page.title}</h3><div class="meta">${page.location}</div><p></p></article></div>`
+        : "<p>Read a note or inscription to keep its clues here.</p>";
+      if (page) el.querySelector("article p").textContent = page.text;
+    }
     else {
       const pages = entries(),
         page = pages[selected];
@@ -123,6 +152,14 @@ export function createJournal(
       footer.textContent = device() === "pad" ? "↑ ↓ Select   A Track / Untrack   ← → Tabs   LB/RB Scroll" :
         device() === "mouse" ? "Select a quest to track it. Select it again to untrack." :
         "↑ ↓ Select   Enter Track / Untrack   ← → Tabs   PgUp/Dn Scroll";
+    if (edition && (tab === "quests" || tab === "notes") && device() !== "mouse") {
+      const pad = device() === "pad";
+      const action = tab === "notes" ? "↑ ↓ Notes" :
+        (pad ? "Y " : "Q ") + (archive ? "Active" : "Completed") +
+        (el.querySelector("[data-quest]") ? (pad ? "   ↑ ↓ Select   A Track / Untrack" : "   ↑ ↓ Select   Enter Track / Untrack") : "");
+      footer.textContent = action + "   ← → Tabs   " + (pad ? "LB/RB Scroll   B Back" : "PgUp/Dn Scroll   Esc Back");
+    }
+    if (tab === "notes" && device() === "mouse") footer.textContent = "Choose a note to reread it. Scroll either page.";
     if (map)
       footer.textContent =
         ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
@@ -141,6 +178,7 @@ export function createJournal(
     if(otherFloor && (next==="floor" || next==="otherFloor") && story.get("wl_survey") && !story.get("wl_map_read"))
       story.apply({wl_map_read:true});
     hintLevel=0;
+    archive = false;
     tab = next;
     cursor = null;
     filter = subset;
@@ -166,7 +204,7 @@ export function createJournal(
   }
   // A moving cursor is local to the open journal. Only activation writes a pin.
   function selectQuest(delta, id) {
-    if (tab !== "quests") return;
+    if (archive || tab !== "quests") return;
     const goal = objective?.();
     const picker = goal?.questPicker;
     if (!picker && !delta && (goal?.trackLedger || goal?.trackDock)) {
@@ -194,6 +232,7 @@ export function createJournal(
     const data = e.target.closest("button")?.dataset;
     if (!data) return;
     if (data.hint !== undefined) requestHint();
+    else if (data.archive !== undefined) switchArchive(data.archive === "true");
     else if (data.close !== undefined) close();
     else if (data.track !== undefined) selectQuest(0);
     else if (data.quest !== undefined) selectQuest(0, Number(data.quest));
@@ -224,6 +263,16 @@ export function createJournal(
         return;
       }
       if (company) {
+        if (edition && archive) {
+          const outcomes = [];
+          const outcome = (label, prose) => outcomes.push(`<div class="q done"><b>${label}</b><p>${prose}</p></div>`);
+          if (story.get("wild_crossed")) outcome("MAIN · Escape the Labyrinth",
+            "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard.");
+          if (goal.roundStep === "complete") outcome("MAIN · The Last Round", edition.context(goal,mapState,story));
+          for (const q of sides) if (q.done) outcome("SIDE · " + q.title, edition.context(goal,mapState,story,q));
+          el.innerHTML = outcomes.join("") || "<p>No completed quests yet.</p>";
+          return;
+        }
         const party = story.get("co_friends")
           ? "Jack · Melvin · Mr. Farty Pants"
           : story.get("co_affliction")
@@ -239,22 +288,28 @@ export function createJournal(
         const active = questPicker?.active && sides.find(q => q.trackingId === questPicker.active);
         const context = side => {
           if (!questPicker) return "";
-          const prose = journalContext(goal, mapState?.room, story, side);
+          const prose = edition ? edition.context(goal,mapState,story,side) : journalContext(goal, mapState?.room, story, side);
           return prose ? `<p class="context">${prose}</p>` : "";
         };
-        const note = q => `<div class="q${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}<span>${q.text}</span></div>`;
+        const next = edition ? '<small class="objective-label">Next objective</small>' : "";
+        const note = q => `<div class="q${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}${next}<span>${q.text}</span></div>`;
         const help=goal.puzzleHelp;
         const hint=help?`<div class="q"><button data-hint>${device()==="pad"?"X · ":device()==="keys"?"H · ":""}${["Hint","Show solution","Hide"][hintLevel]} · ${help[0]}</button>${hintLevel?`<span>${help[hintLevel]}</span>`:""}</div>`:"";
-        el.innerHTML = `${hint}${track}<h3>${buttons ? "Quest journal" : heading}</h3>${buttons}
-          ${active ? note(active) : ""}
-          <div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}</b>${context()}
+        const complete = edition && goal.roundStep === "complete";
+        const main = complete ? `<div class="q"><b>Explore the valley</b><span>${task}</span></div>` :
+          `<div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}</b>${context()}${next}
           <span>${why ? task : text}</span>
-          ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>
-          ${local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
+          ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>`;
+        const lead = complete && !story.get("tc4_rts_started") && local;
+        el.innerHTML = `${hint}${track}${edition ? "" : `<h3>${buttons ? "Quest journal" : heading}</h3>`}${buttons}
+          ${active ? note(active) : ""}
+          ${main}
+          ${lead ? `<div class="q"><b>LEAD · Return to Sender</b><p class="context">The Hare reached Ireland once. Perhaps there’s still a way to send something back.</p>${next}<span>${lead}</span></div>` :
+            local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
           ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
           ${protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
           ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
-          ${sides.filter(q => q !== active).map(note).join("")}
+          ${sides.filter(q => q !== active && (!edition || !q.done)).map(note).join("")}
           <div class="meta">${local || why ? "" : location + " · "}${party}<br>${supplyLabel ? supplyLabel + " · " : ""}Hops ${hops} · Water ${water}</div>`;
         return;
       }
@@ -296,6 +351,7 @@ export function createJournal(
     },
     input(code) {
       if (["Escape", "Tab", "KeyM", "KeyI"].includes(code)) close();
+      else if (edition && tab === "quests" && code === "KeyQ") switchArchive(!archive);
       else if (tab === "quests" && (code === "ArrowUp" || code === "ArrowDown")) selectQuest(code === "ArrowUp" ? -1 : 1);
       else if (tab === "quests" && (code === "KeyT" || code === "Enter")) selectQuest(0);
       else if (code === "PageUp" || code === "PageDown") {
@@ -307,14 +363,16 @@ export function createJournal(
       else if (code === "ArrowRight" || code === "ArrowLeft") {
         const delta = code === "ArrowRight" ? 1 : -1;
         show(tabs[(tabs.indexOf(tab) + delta + tabs.length) % tabs.length]);
-      } else if (tab === "library" && (code === "ArrowUp" || code === "ArrowDown"))
+      } else if ((tab === "library" || tab === "notes") && (code === "ArrowUp" || code === "ArrowDown"))
         select(selected + (code === "ArrowUp" ? -1 : 1));
     },
     update() {
       if (shown && drawn !== key()) {
         const top = el.scrollTop;
+        const noteTop = tab === "notes" && el.querySelector("article")?.scrollTop;
         render();
         el.scrollTop = top;
+        if (noteTop) el.querySelector("article").scrollTop = noteTop;
       }
     },
     get open() {

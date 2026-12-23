@@ -3,6 +3,8 @@ import { roundGoal as campaignGoal } from "../bitterRivals.js";
 import { mergeReturnToSenderGoal } from "../returnToSender.js";
 import { evidence } from "./sides.js";
 export { supplyLabel, supplyTips, tendVault, returnToSenderLetterVisible, upgradeTest3Health, watchRoundCheckpoints } from "../test4.js";
+export { context } from "./journal.js";
+export { createNotes } from "./fieldNotes.js";
 export { safe } from "./scenes.js";
 export { createInserts, createWorldDetails } from "../../render/test5.js";
 export { needsC01 } from "./c01.js";

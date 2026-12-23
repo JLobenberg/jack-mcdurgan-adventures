@@ -411,3 +411,42 @@
   font-size: max(9px, calc(6.5 * var(--unit)));
   margin-top: .45em;
 }
+
+/* The Test 5 journal keeps both navigation rows outside scrolling text. */
+#stage #journal.test5-journal {
+  width: min(96%, calc(328 * var(--unit)));
+  font-size: max(9px, calc(6.75 * var(--unit)));
+}
+#stage #journal.test5-journal nav {
+  flex-wrap: wrap;
+  gap: .25em;
+  flex-shrink: 0;
+}
+#stage #journal.test5-journal h3 { font-size: 1.08em; }
+#journal .quest-tabs { display: flex; gap: .4em; margin-bottom: .4em; }
+#journal.test5-journal .objective-label {
+  display: block;
+  color: var(--tav-brass, #f1d38a);
+  font-weight: bold;
+}
+#journal.test5-journal .q { margin-bottom: .8em; }
+#journal.test5-journal .done p { margin: .25em 0; }
+#journal.test5-journal footer { margin-top: .45em; }
+#stage #journal.field-notes.show { display: flex; flex-direction: column; }
+#journal.field-notes section, #journal.field-notes .library { min-height: 0; display: grid; }
+#journal.field-notes .library {
+  grid-template-columns: 39% minmax(0,1fr);
+  grid-template-rows: minmax(0,1fr);
+  gap: .8em;
+}
+#journal.field-notes .library > div button { width: 100%; text-align: left; margin: 0 0 .28em; }
+#journal.field-notes article p { white-space: pre-line; }
+@media (max-height: 400px), (max-width: 680px) {
+  #journal.test5-journal .quest-picker { grid-template-columns: repeat(2,1fr); }
+  #journal.test5-journal .quest-picker button:only-child { grid-column: 1/-1; }
+  #stage #journal.test5-journal .quest-picker button[data-quest] {
+    font-size: 1em;
+    min-height: 2em;
+    line-height: 1.15;
+  }
+}
