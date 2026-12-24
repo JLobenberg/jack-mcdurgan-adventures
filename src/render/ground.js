@@ -1,5 +1,6 @@
 import { decodeFloorImage, decodeImage } from "../areaLoad.js";
 import {paintMasonry} from "./freight.js";
+import { paintHill } from "./kilderkin.js";
 import { grassRow, isCellar, cellarTile, wooded, surfaceGrid } from "./environment.js";
 import { paintInterior } from "./interior.js";
 import { paintEdges, paintTreeline } from "./valleyEdges.js";
@@ -51,6 +52,8 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
     ctx.fillStyle="#111217";
     ctx.fillRect(0,0,canvas.width,canvas.height);
     ready = paintMasonry(ctx,room.plan,env.underworks).then(()=>{texture.needsUpdate=true;});
+  } else if (room.hill) {
+    ready = paintHill(ctx,room).then(()=>{texture.needsUpdate=true;});
   } else if (room.cottage) {
     ready = paintCottage(ctx,room.cottage).then(()=>{texture.needsUpdate=true;});
   } else if (room.indoor) {

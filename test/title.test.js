@@ -103,6 +103,7 @@ const groups = {
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon", "claude-dungeon-2", "dungeon-2-0", "guild-of-the-flatus-dungeon", "blackthorn-keep"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
   "Boss Design": ["claude-boss-1"],
+  "Town Design": ["claude-town-1"],
   "Quest & Systems": ["taste", "trade-town", "roads-remember"]
 };
 
@@ -315,6 +316,7 @@ test("Development popups follow the selected category and clear on Back and insi
     Dungeons: "Test various dungeon concepts and layouts.",
     Combat: "Test combat systems.",
     "Boss Design": "Fight experimental bosses.",
+    "Town Design": "Walk around experimental towns and hubs.",
     "Quest & Systems": "Test various game systems."
   };
   for (const label of menu.view().items) {

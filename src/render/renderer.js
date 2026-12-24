@@ -1,6 +1,7 @@
 import { guildPose } from "./guild.js";
 import { createCaskSprites } from "./casks.js";
 import { createInnSprites } from "./inn.js";
+import { createHill } from "./kilderkin.js";
 import { createBrawlSprites } from "./kegmaster.js";
 import { kegmasterTint } from "./kegmasterPose.js";
 import { decodeFloorImage } from "../areaLoad.js";
@@ -620,6 +621,7 @@ export function createRenderer(canvas, room, opts = {}) {
     return mesh;
   };
   const drawInn = room.inn && createInnSprites(room, { ...environment.cellar, ...kit }, placeArt, veilSheet);
+  const drawHill = room.hill && createHill(room, { sheet: veilSheet, placeArt, ambient });
   let lastShift = null;
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
@@ -697,6 +699,7 @@ export function createRenderer(canvas, room, opts = {}) {
       drawCasks?.(snap,alpha);
       drawBrawl?.(snap,alpha);
       drawInn?.(snap,frameDt);
+      drawHill?.(snap);
       if (snap.inn?.moved && snap.inn.moved !== lastShift) { lastShift = snap.inn.moved; follow.shift(lastShift.dx, lastShift.dy); }
       drawLetterProps?.(snap);
       drawWorldDetails?.(snap);

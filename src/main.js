@@ -84,6 +84,7 @@ import { createJournal } from "./ui/journal.js";
 import { balance, settlePayments } from "./sim/market.js";
 import { createRoamingView } from "./render/roaming.js";
 import { createMarket } from "./ui/market.js";
+import { villageAction } from "./sim/village.js";
 import { releaseStack } from "./sim/groundItems.js";
 import { createInventoryMenu } from "./ui/inventoryMenu.js";
 import { createInventoryView } from "./ui/inventoryView.js";
@@ -134,7 +135,8 @@ let showCombatOutlines = false;
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
 const roads = campaign.id==="roads-remember" ? await import("./data/world/roadsRemember.js") : null;
-const townModule = roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") : null;
+const townModule = roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") :
+  campaign.id === "claude-town-1" ? await import("./data/world/kilderkin.js") : null;
 const town = townModule?.buildTown(characters);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
@@ -182,6 +184,7 @@ function prepareRun(rawSave) {
   return { world, registry, debugRoom, candidate, loaded };
 }
 roads?.installRoads(town,rawSave?.story?.flags);
+townModule?.dressTown?.(town,rawSave?.story?.flags ?? campaign.initial); // some towns are rebuilt from their progress
 let initial = prepareRun(rawSave);
 // Rebuild from durable flags if a tab names a retired room or invalid position.
 // A replaced run has no eligible checkpoint.
@@ -273,7 +276,8 @@ const wardenSfx = room.blackthorn || room.plan?.trial || room.brawl || (smash ||
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const innSfx = room.dungeon?.id === "long_way_down" ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
+const innSfx = room.dungeon?.id === "long_way_down" || room.hill ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
+if (room.hill && loaded?.story?.flags?.k_rang) innSfx.play("bell"); // still ringing as the light changes
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
 const writingCue = createWritingCue();
@@ -363,7 +367,8 @@ if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
 townModule?.restoreTownLayout(room,story,loaded);
-let townShot = town && room.id==="trade_square" && !story.get("trade_arrived") ? townModule.arrivalShot() : null;
+const townSquare = townModule?.SQUARE ?? "trade_square", townArrived = townModule?.ARRIVED ?? "trade_arrived";
+let townShot = town && room.id===townSquare && !story.get(townArrived) ? townModule.arrivalShot() : null;
 const stillTown = townShot && matchMedia("(prefers-reduced-motion: reduce)");
 if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
@@ -435,7 +440,7 @@ const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sand
 // Keep legacy slots on their original journal and recovery behavior.
 const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
-const storyGoal = roads ? () => roads.investigation(story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
+const storyGoal = roads ? () => roads.investigation(story) : townModule?.goal ? () => townModule.goal(room,story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
     text:"Explore the market. Read the board in the square for directions.",
     task:"Use a shop bench to buy or sell. This prototype has its own save."}) :
   pilot ? () => pilotGoal(quests, story) :
@@ -738,6 +743,13 @@ function interact(choice, space = false) {
       sfx.play("select");
       return;
     }
+    if (device.town) { // jobs that spend an item or carry something (src/sim/village.js)
+      const job = villageAction(state, story, device);
+      if (job.say) hud.say(job.say, 2600);
+      if (job.sound) combatSfx.play(job.sound === "fire" ? "launch" : job.sound === "work" ? "heavy" : "heal");
+      else sfx.play("select");
+      return job.to ? goToRoom(job.to) : undefined;
+    }
     if (device.panel && sandbox) { openPause(); pauseMenu.openPanel(); return; }
     if (device.to && story.matches(device.when)) {
       if(room.plan?.wild && device.to.set?.wild_crossed) {
@@ -746,6 +758,7 @@ function interact(choice, space = false) {
         stageEl.append(daylight);
         return;
       }
+      if (device.ring) innSfx?.play("bell");
       return goToRoom(device.to);
     }
     const previous = story.version;
@@ -776,7 +789,7 @@ function interact(choice, space = false) {
         stage.sound(device.symbol==="echo"?"resonance":device.symbol);
       else if(room.plan.wild && ["wl_handle","wl_bound"].includes(device.flag)) stage.sound("slide");
       else machinerySfx.play(rejected || heavy ? "clunk" : "chain");
-      if(device.flag===room.dungeon.completion && story.get(device.flag)) renderer.shake(.5);
+      if(room.dungeon && device.flag===room.dungeon.completion && story.get(device.flag)) renderer.shake(.5);
     }
     else sfx.play("select");
     return;
@@ -1853,7 +1866,7 @@ function frame(now) {
     if (!entering && !townShot.active) townShot=null;
     else if (entering && townShot.active) {
       clearActions();
-      story.apply({trade_arrived:true});
+      story.apply({[townArrived]:true});
       manualSave();
     }
   }

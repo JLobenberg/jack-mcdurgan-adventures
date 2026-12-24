@@ -25,7 +25,7 @@ export function snapshot(state) {
   return {
     tick: state.tick,
     bounds: state.room.bounds,
-    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl, inn: snapInn(state),
+    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl, inn: snapInn(state), ...(state.village && { village: { ...state.village } }),
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
