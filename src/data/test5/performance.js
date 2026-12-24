@@ -1,4 +1,5 @@
 import { isAwakening } from "../world/awakening.js";
+import { needsTally } from "./emptyRun.js";
 import { nextScene, safe, sceneBook } from "./scenes.js";
 import { syncParty } from "../../sim/party.js";
 import { buildEnemies } from "../../sim/enemies.js";
@@ -75,6 +76,14 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       ["Jack","Ah, shite. Not a sword to me name. Well, me trusty tankard will have to do!"]
     ]};
     const entry=sceneBook(story)[id];
+    if(room.emptyRun && id==="route")return {...entry,rows:[...entry.rows,
+      ["Mayor McWuzzle","Mind, the freight gate’s barred. I’ve seen the empties go in, though."],
+      ["Jack","Let’s investigate. We’ll ask the locals how to get through that gate. I’ll start with the Traveler up in the square."]
+    ]};
+    if(room.emptyRun && needsTally(g) && ((id==="hops" && g("round_water")) || (id==="water" && g("round_hops")))){
+      const next=g("t5_brass")&&g("t5_dray")?"Odo’s stamp at the southern fork.":g("t5_dray")?"Nessa’s tally from Barstool Meadow.":"a word with the Traveler in the village square.";
+      return {...entry,rows:[...entry.rows.slice(0,-1),["Jack","That’s both ingredients. Before we head east we need "+next]]};
+    }
     if(halls && id==="wild_wake" && g("t5_c01_first_pending"))return {...entry,rows:[
       ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1],
       ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"],entry.rows[2]

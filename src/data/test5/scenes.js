@@ -1,3 +1,4 @@
+import { needsTally, runScenes } from "./emptyRun.js";
 import { lines } from "./lines.js";
 import { optionalScenes } from "./sides.js";
 import { freightAccess } from "../lastRound.js";
@@ -82,6 +83,7 @@ export function sceneBook(story) {
   add("register",lines.register,{t5_register_pending:false,t5_register_seen:true});
   talk("traveller",lines.traveller);
   optionalScenes({g,story,add,talk,note});
+  runScenes({g,add,talk,note});
   return book;
 }
 
@@ -97,6 +99,7 @@ export function nextScene(state,story) {
   const near=(x,y,r=3.2)=>Math.hypot(p.x-x,p.y-y)<=r;
   if (!safe(state)) return;
   if(g("t5_register_pending")&&!g("t5_register_seen"))return "register";
+  if(room.emptyRun && g("co_supper") && !g("t5_north"))return "north_road";
   if(g("tc3_bitter_book")&&!g("tc3_bitter_spoken"))return g("co_supper")?"later":"exchange";
   switch(room.id) {
     case "wild_wicks":
@@ -131,7 +134,7 @@ export function nextScene(state,story) {
       if(!g("t5_flock")&&!g("co_fields_clear")&&(state.waves.wait>0||state.waves.next>0))return "flock";
       break;
     case "dry_forest":
-      if(story.matches(freightAccess)&&!g("t5_package_declined")&&near(79,18,6))return "offer";
+      if((!room.emptyRun||!needsTally(g))&&story.matches(freightAccess)&&!g("t5_package_declined")&&near(79,18,6))return "offer";
       break;
     case "uw_1":
       if(g("uw_complete")&&!g("t5_lift_seen_once"))return "lift";

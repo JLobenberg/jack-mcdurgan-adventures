@@ -31,6 +31,7 @@ export function createJournal(
   stage.append(shade, panel);
   shade.onclick = close;
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
+  if(mapState?.room.tradeVisit) tabs.splice(tabs.indexOf("town"),1);
   if(regionMap) tabs.splice(1,0,"region");
   const otherFloor=mapState?.room.plan?.wild && !mapState.room.plan.wicks && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
   if(otherFloor) tabs.splice(2,0,"otherFloor");
@@ -300,7 +301,10 @@ export function createJournal(
           const main = [], side = [];
           if (story.get("wild_crossed")) main.push(outcome("Escape the Labyrinth",
             "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard."));
-          if (goal.roundStep === "complete") main.push(outcome("The Last Round", edition.context(goal,mapState,story)));
+          if (story.get("t5_empty_run")) main.push(outcome("The Empty Run","Nessa got her stool steadied and Odo stamped the party through as empty barrels."));
+          if (goal.roundStep === "complete" || goal.roundStep === "north_road")
+            main.push(outcome("The Last Round", edition.context({...goal,roundStep:"complete",runContext:null},mapState,story)));
+          if (story.get("t5_trade_arrived")) main.push(outcome("The North Road","Jack and Melvin accompanied Farty to Trade Town on Guild of the Flatus business."));
           for (const q of sides) if (q.done) side.push(outcome(q.title, edition.context(goal,mapState,story,q)));
           el.innerHTML = questSection("primary", main.join("")) + questSection("secondary", side.join("")) ||
             "<p>No completed quests yet.</p>";
@@ -340,7 +344,7 @@ export function createJournal(
         const hint=help?`<div class="q"><button data-hint>${device()==="pad"?"X · ":device()==="keys"?"H · ":""}${["Hint","Show solution","Hide"][hintLevel]} · ${help[0]}</button>${hintLevel?`<span>${help[hintLevel]}</span>`:""}</div>`:"";
         const complete = edition && goal.roundStep === "complete";
         const current = step();
-        const main = complete ? `<div class="q"><b>Explore the valley</b><span>${task}</span></div>` :
+        const main = complete ? `<div class="q"><b>${story.get("t5_trade_arrived")?"Trade Town and the valley":"Explore the valley"}</b><span>${task}</span></div>` :
           current ? `<div class="q primary"><b>Main Quest · ${title}${current.heading ? " · "+current.heading : ""}</b>${context()}${next}
           <span>${current.objective}</span>${number===0 && task?.startsWith("Seals recovered") ? `<span>${task}</span>` : ""}</div>` :
           `<div class="q"><b>${questPicker && !title.startsWith("MAIN · ") ? "MAIN · " : ""}${title}</b>${context()}${next}

@@ -35,7 +35,7 @@ import { walkable } from "./walkable.js";
 const defs=Object.assign({},...["props","buildings"].map(k=>indexDefs(JSON.parse(readFileSync("assets/"+k+"/manifest.json")),k)));
 const permutations=a=>a.length?a.flatMap((v,i)=>permutations(a.filter((_,j)=>i!==j)).map(t=>[v,...t])):[[]];
 const initial=campaignById("test5").initial;
-function run(seed,interrupt=false,named=false){
+function run(seed,interrupt=false,named=false,trial=false){
   const g=createStory(initial),has=g.get;
   const frozen=new Map([[LAST_CAMPAIGN_KEY,"test3"],...CAMPAIGNS.filter(c=>c.id!=="test5").map(c=>[saveKey(c.id),"untouched"])]);
   if(named){
@@ -60,7 +60,7 @@ function run(seed,interrupt=false,named=false){
   }
   function enter(raw){
     if(named)assert.equal(raw.route,CURRENT_ROUND);
-    rooms=named?storyRooms(raw.route,raw):game.buildWorld(raw);
+    rooms=named?storyRooms(raw.route,raw):trial?game.buildTrial(raw):game.buildWorld(raw);
     const room=roomForCombatProfile(rooms[raw?.room??"wild_halls"]);
     s=createState(room,defs);
     if(named){
@@ -1284,4 +1284,97 @@ test("Current campaign • NPC markers follow available quest conversations", ()
   assert.equal(marker(office, "mayor", resumed), null);
   assert.equal(marker(tavern, "mike-mcgurk", resumed), null);
   assert.equal(marker(at("dry_workshop_ne"), "villager-tradesman"), null);
+});
+
+test("Empty Run • office to lift, supper, register and Trade Town, save between beats",()=>{
+  const a=run(chapters.meadow.save,true,false,true);
+  village(a,true);
+  assert.ok(a.log.some(t=>t.includes("Let’s investigate")));
+  const goal=()=>game.roundGoal(a.g,a.s.room);
+  const lead=id=>assert.equal(goal().navigation.target,id);
+  const {travel,talk,auto,reload,has}=a;
+  lead("traveler");talk("odo");assert.ok(!has("t5_empty_run"));
+  travel("south");talk("traveler");lead("nessa");
+  travel("south");travel("south");talk("dry-stool");assert.ok(!has("t5_brass"));
+  talk("nessa");lead("dry-stool");talk("dry-stool");reload();lead("odo");
+  travel("north");travel("north");travel("north");
+  talk("odo","Slide it in notch up","Slide it in notch down");
+  assert.ok(has("t5_empty_run")&&has("round_exposed"));
+  assert.ok(!passageOpen(a.s.room.exits.find(z=>z.id==="east"),a.g));
+  freight(a,1,true);
+  assert.ok(has("t5_register_seen")&&!has("t5_north"));
+  auto("north_road");reload();assert.equal(goal().roundStep,"north_road");
+  travel("door");travel("north");travel("north");reload();
+  assert.ok(has("t5_trade_arrived"));assert.equal(goal().roundStep,"complete");
+  assert.match(renderMap("world",a.g,a.s),/Trade Town/);
+  assert.equal(a.s.room.id,"trade_square");
+  travel("trade_beer");reload();assert.equal(a.s.room.name,"Beer Guild");
+  travel("door");travel("south");assert.equal(a.s.room.id,"dry_forest");
+  travel("north");assert.ok(!nextScene(a.s,a.g));
+  assert.ok(!has("t5_p4_arrived")&&!has("tc4_rts_started"));a.isolated();
+});
+
+test("Empty Run • out of order, cancellation, existing samples, side pin, legacy offer",()=>{
+  const a=run(chapters.woods.save,false,false,true);
+  const {travel,talk,at,g,has}=a;
+  g.apply({round_water:true,round_hops:true,tc3_bitter_accepted:true,tracked_side:2});
+  at(75,18);assert.ok(!nextScene(a.s,g));
+  travel("south");talk("porter");talk("visitor");assert.ok(!has("round_tasting"));
+  g.apply({round_tasting:true,round_barrel:true,round_cart:true});
+  talk("porter");assert.equal(game.stationScene(a.target("visitor"),g),"seller");
+  travel("south");travel("south");talk("nessa");talk("dry-stool");
+  travel("north");travel("north");
+  assert.equal(questSelection(game.roundGoal(g,a.s.room),g).navigation.target,"traveler");
+  talk("traveler");travel("north");a.begin("odo");assert.ok(a.c.cancel());a.reload();
+  assert.ok(!has("t5_empty_run")&&has("t5_brass"));
+  talk("odo","Slide it in notch down");at(75,18);a.auto("offer");travel("east");a.reload();
+  assert.ok(has("visited_underworks"));assert.equal(a.s.room.id,"uw_1");
+  for(const key of ["t5_scene_offer","t5_package_declined","visited_underworks","uw_complete","co_manifest"]){
+    const flags={...chapters.woods.save.story.flags,round_hops:true,round_water:true,[key]:true};
+    const w=game.buildTrial({story:{flags}});
+    assert.ok(!w.dry_forest.exits.find(e=>e.id==="east").when.t5_empty_run);
+    assert.ok(!game.roundGoal(createStory(flags),w.dry_forest).runHeading);
+  }
+  const old=run(chapters.letter.save,false,false,true);
+  old.auto("north_road");old.travel("door");old.travel("north");old.travel("north");
+  assert.ok(old.has("t5_trade_arrived"));
+  const named=game.buildWorld(chapters.letter.save);
+  assert.ok(!named.trade_square && named.dry_forest.exits.find(e=>e.id==="north").blocked);
+  assert.ok(!named.dry_arrival.npcs.some(n=>n.id==="nessa"));
+  assert.equal(game.roundGoal(createStory(chapters.letter.save.story.flags),named.dry_tap).roundStep,"complete");
+});
+
+test("Empty Run • compass through doors, physical reach of stations and north road",()=>{
+  const rooms=game.buildTrial(chapters.woods.save);
+  const g=createStory(chapters.woods.save.story.flags);
+  function check(id,x,y,label,via,flag){
+    if(flag)g.apply({[flag]:true});
+    const room=rooms[id],s=createState(room,defs);
+    const read=()=>questSelection(game.roundGoal(g,room),g);
+    const route=createTest5Route(rooms,s,g,read,defs);
+    Object.assign(s.player,{x,y});
+    const cue=route(s.player);
+    assert.equal(cue?.label,label,id);
+    const can=walkable(s);
+    if(via){
+      assert.equal(cue.room,via);assert.ok(can(Math.round(cue.x),Math.max(1,Math.floor(cue.y))));
+    }else{
+      assert.ok(can(cue.x,cue.y+.5));
+      Object.assign(s.player,{x:cue.x,y:cue.y+.5,facing:{x:0,y:-1}});
+      assert.equal(findInteractable(s)?.target.id,read().navigation.target);
+      assert.ok(game.journalStep(read(),g,null,room).heading);
+    }
+  }
+  check("dry_office",10,10,"Traveler","dry_village");
+  check("dry_village",24,26,"Traveler");
+  check("dry_village",24,26,"Nessa","dry_crossing","t5_dray");
+  check("dry_crossing",16,3,"Nessa","dry_arrival");
+  check("dry_arrival",16,3,"Nessa");
+  check("dry_arrival",14,7,"Barstool",null,"t5_carter");
+  check("dry_forest",40,61,"Odo",null,"t5_brass");
+  g.apply({co_supper:true,t5_north:true});
+  check("dry_tap",12,11,"Trade Town","dry_village");
+  check("dry_forest",40,61,"Trade Town","trade_square");
+  const square=walkable(createState(rooms.trade_square,defs));
+  assert.ok(square(56,87)&&square(56,75)&&square(27,18));
 });
