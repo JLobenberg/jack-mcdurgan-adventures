@@ -78,7 +78,8 @@ export function installRoads(world, saved={}) {
   resident(beer,"Greta",
     {when:{t5_p4_complete:true},lines:["The hearing is over. McGuffin can get back to the collection house now."]},
     {when:{t5_p4_reunion:true,t5_p4_complete:false},set:{...flags("hearing","complete"),t5_p4_farty_away:false},lines:[
-      "The carter confirms your account. With that label and the records, the guild withdraws its objection.",
+      jack("Empty barrels that weren’t empty. Returned before they left. And they ended up on a road that’s shut."),
+      "The carter backs you up. With his account, the records and your label, the guild withdraws its objection.",
       "The government inquiry is a separate matter. Mr. McGuffin, you may come down.",
       pants("Ho ho! Gentlemen! You've saved my family's livelihood for the second time!"),jack("How was the hearing?"),
       pants("Dreadful."),melvin("And the luncheon?"),pants("Exceptional."),
@@ -260,11 +261,11 @@ export function investigation(story) {
       if(has("access")) {
         text="Maeve has kept her brother’s dinner warm. His wagon took a road that’s meant to be closed.";
         if(has("complete")) text="The Roads Remember · The guild withdrew its objection. The old road is still carrying freight. Explore at leisure.";
-        else if(has("reunion")) main("beer","Bring the evidence to Greta at the Beer Guild.");
-        else if(has("label")&&has("milestone")) main("archive","Show Melvin the freight label at the Town Archive.",8,8);
+        else if(has("reunion")) main("beer","Present the carter’s account, conflicting records and dispatch label to Greta at the Beer Guild.");
+        else if(has("label")&&has("milestone")) main("archive","Take the Lot 17 freight label to Melvin at the Town Archive. Ask what the marks mean.",8,8);
         else if(!has("milestone")) main("wayroad","Search the Old Wayroad. Inspect the ivy-covered direction stone.",32,45);
-        else if(!has("crossing")) main("wayroad","Restore the goods crossing. Inspect the platform for clues.",36,27);
-        else if(!has("rescued")) main("wayroad",has("wreck")?"Release Maeve’s brother beside the wreck.":"Secure the wagon clearing.",39,11);
+        else if(!has("crossing")) main("wayroad","Restore the broken goods crossing. Follow the platform’s chain toward the old coaching inn.",36,27);
+        else if(!has("rescued")) main("wayroad",has("wreck")?"Speak to Maeve’s brother beside the wreck.":"Clear the enemies from the overturned wagon so Maeve’s brother can get home.",39,11);
         else main("wayroad","Examine the sealed freight arch.",36,7);
       }
       else main("guild","Present all four findings to Maeve at Carters’ Hall.");
@@ -344,11 +345,10 @@ function installExcursion(road,hall,saved){
     ready(["crossing"],{lines:["Now I can check the drains on the other bank. Thought I’d have to swim."]}),
     {lines:["Coaches stopped. Rain didn’t. I keep the drains clear.","I put warning stakes out by the bridge. Someone keeps pulling them up.",
       "Old ruts have grass in them. See the wet edges on those?"]}]);
-  inspect(road,"stone",32,45,"brush aside the ivy",done("milestone","Trade Town ↓     …     IRELAND ↑",jack("Well, I'll be damned."),
-    "Someone has chipped the distance clean off the stone."));
+  inspect(road,"stone",32,45,"brush aside the ivy",done("milestone","Trade Town ↓     …     IRELAND ↑",jack("Ireland? Somebody knew the way. Why scrape out the distance?")));
   inspect(road,"platform",36,27,"inspect goods platform",
     ready(["crossing"],{lines:["The goods platform sits level with the old stonework."]}),
-    {lines:["A broken span. A platform hangs below it. The chain runs west to the coaching inn.",
+    {lines:["The goods platform hangs below the broken span. Its chain runs west to the coaching inn, past the freight rail in the yard.",
       {text:"Look closer?",choices:[choice("Follow the chain with your eye.",["A brake in the inn. A loading rail in the yard. Both feed the same weight."]),
         choice("Read the loading instructions.",["Release the brake. Push the yard freight onto the brass pad. Either order."]),choice("Leave it.")]}]});
   inspect(road,"housing",41,29,"inspect counterweight",ready(["crossing"],{lines:["The platform is level."]}),
@@ -364,15 +364,16 @@ function installExcursion(road,hall,saved){
   if(saved.t5_p4_rescued)npc(hall,"driver_home","Maeve’s brother","tradesman",15,11,[{lines:["She was furious. The dinner was lovely."]}]);
   else npc(road,"driver","Carter","tradesman",39,11,[
     ready(["wreck"],done("rescued","Have you come about the barrels?",jack("I've come about you, actually."),"Oh.","That's rather nice.",
-      "They told me to turn off the bridge road. Take the empty barrels to the old freight arch.",
+      jack("Right, who sent you up a road that’s meant to be shut?"),
+      "I was told to turn off the bridge road and take the empty barrels to the old freight arch.",
       "Another wagon was waiting. I was to leave without looking inside. Then the bridge gave way.",
       "I can walk now. I’ll get back to Maeve and give my account.")),
     {lines:["Clear the road first!"]}],"t5_p4_rescued");
   inspect(road,"arch",36,7.35,"examine sealed freight arch",
     ready(["label"],{lines:["The chain is greased. Two sets of wheel tracks end here. The arch is sealed."]}),
     ready(["rescued"],done("label","Fresh grease shines on the lifting chain. The crate bears a discarded label from lot 17.",
-      jack("First the lift. Now this."),"Two sets of fresh wheel tracks vanish under the sealed arch.",
-      jack("Somebody's making an awful lot of deliveries for a road that's closed."))),
+      "Two sets of fresh wheel tracks vanish under the sealed arch.",
+      jack("Lot 17. Same barrels, same road they say is closed. Melvin might know what to make of this label."))),
     {lines:[jack("The carter first.")]});
 }
 
