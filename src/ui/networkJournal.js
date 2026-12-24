@@ -1,4 +1,5 @@
-// The journal for the NPC Network prototype: quests, people, clues and a town map.
+// The journal inside Trade Town: quests, people, clues and a town map. Test 5’s own
+// jobs and field notes are listed too, so nothing goes missing at the bridge.
 // Same panel, colours and controls as journal.js; everything shown is worked out from
 // the story, so there is nothing extra to save except which quest is tracked.
 import { questLog, clues, curios } from "../data/world/npcNetwork/quests.js";
@@ -32,7 +33,7 @@ const STYLE = `
 #journal.network svg{display:block;width:100%;height:calc(136 * var(--unit));background:#1c352b;font-family:var(--game-font)}
 `;
 
-export function createNetworkJournal({ stage, story, device, world, room, player, onClose }) {
+export function createNetworkJournal({ stage, story, device, world, room, player, valley, onClose }) {
   const doc = stage.ownerDocument, panel = doc.createElement("div"), body = doc.createElement("section"), shade = doc.createElement("div"), style = doc.createElement("style");
   style.textContent = STYLE;
   panel.id = "journal"; panel.className = "network";
@@ -41,7 +42,7 @@ export function createNetworkJournal({ stage, story, device, world, room, player
   let shown = false, tab = "quests", drawn = "", reading = false;
   const picked = { quests: 0, people: 0, clues: 0 }; // where you were on each page
   const flags = () => story.snapshot();
-  const pin = () => Number(story.get("tracked_side")) || 0;
+  const pin = () => Number(story.get("nn_track")) || 0;
   const tracked = q => q.active && pin() === q.n;
 
   // ---- Pages: [{ title, sub, group, html, quest }]
@@ -55,7 +56,7 @@ export function createNetworkJournal({ stage, story, device, world, room, player
             ${target ? `<div class="meta">${esc(target.name)}</div>` : ""}${q.steps.map(s => `<div class="q done"><span>✓ ${esc(s.text)}</span></div>`).join("")}
             ${q.active ? `<p><button class="track" data-track aria-pressed="${tracked(q)}">${tracked(q) ? "♣ Tracked" : "Track this"}</button></p>` : ""}` };
       };
-      return [...log.filter(q => q.active && q.main), ...log.filter(q => q.active && !q.main), ...log.filter(q => q.done)].map(page);
+      return [...log.filter(q => q.active && q.main), ...log.filter(q => q.active && !q.main), ...log.filter(q => q.done)].map(page).concat(elsewhere());
     },
     people() {
       const now = flags(), has = readStory(story);
@@ -68,9 +69,16 @@ export function createNetworkJournal({ stage, story, device, world, room, player
       const found = curios(flags()), n = found.filter(c => c.found).length;
       return [...clues(flags()).map(c => ({ title: (c.clash ? "? " : "") + c.title, group: c.clash ? "Doesn’t add up" : "Clues", html: `<h3>${esc(c.title)}</h3>${paras(c.text)}` }))
         .sort((a, b) => (a.group === b.group ? 0 : a.group === "Clues" ? 1 : -1)),
-        ...(n ? [{ title: `Small things ${n}/${found.length}`, group: "For the pleasure of it", html: `<h3>Small things, ${n} of ${found.length}</h3>${found.map(c => (c.found ? `<h4>${esc(c.title)}</h4>${paras(c.text)}` : `<h4>· · ·</h4>`)).join("")}` }] : [])];
+        ...(n ? [{ title: `Small things ${n}/${found.length}`, group: "For the pleasure of it", html: `<h3>Small things, ${n} of ${found.length}</h3>${found.map(c => (c.found ? `<h4>${esc(c.title)}</h4>${paras(c.text)}` : `<h4>· · ·</h4>`)).join("")}` }] : []),
+        ...(valley?.().notes ?? []).map(p => ({ title: p.title, group: "Field notes", html: `<h3>${esc(p.title)}</h3><div class="meta">${esc(p.location)}</div>${paras(p.text)}` }))];
     }
   };
+  function elsewhere() {
+    if (!valley) return [];
+    const { goal, context } = valley();
+    return (goal.sides ?? []).filter(q => !q.done && q.text).map(q => ({ title: q.title, group: "Back in the valley",
+      html: `<h3>${esc(q.title)}</h3>${paras(context(goal, q) || "")}<p class="now side"><b>Next</b><br>${esc(q.text)}</p><div class="meta">South, over the bridge. Track it once you’re back in the valley.</div>` }));
+  }
   const prefix = when => Object.fromEntries(Object.entries(when).map(([k, v]) => ["nn_" + k, v]));
 
   function town() {
@@ -118,7 +126,7 @@ export function createNetworkJournal({ stage, story, device, world, room, player
   }
   function track() {
     const q = tab === "quests" && list()[picked.quests]?.quest;
-    if (q) { story.apply({ tracked_side: tracked(q) ? -1 : q.n }); render(); }
+    if (q) { story.apply({ nn_track: tracked(q) ? -1 : q.n }); render(); }
   }
   function select(i) { const n = list().length; if (n) { picked[tab] = (i + n) % n; render(); } }
   function show(next = tab) {

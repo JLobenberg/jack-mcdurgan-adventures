@@ -45,8 +45,6 @@ export const CAMPAIGNS = [
       t5_p4_summons:true,paid_bridge:true,paid_fields:true,schnitzel_coin:36,paid_welcome:true}, kit:{pub_pretzel:2,oak_stave:1} },
   { id:"trade-town", development:true, label:"Trade Town · Prototype", start:"trade_square",
     initial:{mug_tier:2,schnitzel_coin:36,paid_welcome:true}, kit:{pub_pretzel:2,oak_stave:1} },
-  { id:"claude-npc-network", development:true, label:"Claude NPC Network", start:"trade_square",
-    initial:{mug_tier:2,schnitzel_coin:12,paid_welcome:true,nn_phase:0}, kit:{pub_pretzel:1} },
   { id:"claude-town-1", development:true, label:"Claude Town 1", start:"kilderkin",
     initial:{mug_tier:2,schnitzel_coin:24,paid_welcome:true}, kit:{pub_pretzel:1} },
   { id:"test2", label:"Test Campaign 2", development:true, start:PROLOGUE_START, initial:{mug_tier:2} },

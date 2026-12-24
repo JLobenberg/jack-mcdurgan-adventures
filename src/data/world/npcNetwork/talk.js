@@ -47,10 +47,10 @@ export const PEOPLE = {
   lotte: {
     beats: [
       { id: "lotte_hello", q: "so", title: "A room, and a hare", set: { so_start: true, ld_brid: true, ld_ida: true, ld_roisin: true }, lines: [
-        "You look like a man who slept on a floor.", J("I fell through one first. Have you a room?"),
-        "I have, and it’s already paid for.", J("By who?"), "Nobody.", J("…Right. Well, tell nobody I said thanks."),
+        "Three of you came over that bridge, and only two of you knew where you were going.", J("I’m the third. Have you a room?"),
+        "Where are you from?", J("Ireland."), "Ah. Then it’s already paid for.", J("By who?"), "Nobody.", J("…Right. Well, tell nobody I said thanks."),
         N("Jack turns his tankard over. Under the handle there’s a lead seal: a hare, running home."),
-        J("Have you ever seen this fella before?"),
+        J("This is a friend’s mark. It came to Ireland on a pint, and I came back the other way. Has it been through here?"),
         "On a few odd things, going by at odd hours. Ask the people who deal in odd things.",
         "Bríd has the groceries. Ida has the toll. Róisín has the barrels, down in Coopers’ Court."] }
     ],
@@ -102,7 +102,7 @@ export const PEOPLE = {
         "…That isn’t the point of the story.", J("Which certain person?"), "He’ll be across the way, writing labels."] },
       { id: "greta_seal", ask: "Do you know this hare?", lines: [
         "The Returning Hare. A small house, own collection yard. The McGuffins. Lovely beer, terrible invoices.",
-        J("I travel with one. He’s a day behind me, with the luggage."), "Then he’ll be a week."] },
+        J("I came in with one. He’s over at the Barm House."), "I know. We’ve moved the glasses."] },
       { id: "greta_box", ask: "Who opened Mr. O’Body’s account?", when: { so_laid: true, td_done: false, so_minute: false }, set: { td_start: true, td_box: true }, q: "so", quiet: true, lines: [
         "Before my time. It’d be in the guild strongbox. That takes two keys.", J("And you’ve one."),
         "And the other one’s across the way, labelled, I’ve no doubt, “Key”. Get him to say good morning first, and we’ll see."] }
@@ -218,7 +218,8 @@ export const PEOPLE = {
         J("That’s soda bread. That’s my mam’s bread."), "It’s just bread, love.",
         N("She gives him the heel of it, with butter. It’s exactly right. Jack doesn’t say anything for a bit.")] },
       { id: "brid_truth", ask: "I know who eats your oats.", when: { so_laid: true, so_done: false }, set: { so_brid: true }, q: "so", quiet: true, lines: [
-        J("It’s a cell. I was in it. I got your oats twice a day."), "…Were they very thin?", J("You could read through them."),
+        J("There’s a labyrinth under the hill. They put you in it if you’ve seen the wrong cart. I woke up there. I found the bowl."),
+        "…Were they very thin?", J("You could see the pattern on the bottom."),
         "Eleven years I’ve been cutting them thinner. He kept saying thinner, and I thought, there’s a man with a delicate stomach.",
         "Well. He can have a delicate war."] }
     ],
@@ -236,7 +237,7 @@ export const PEOPLE = {
     topics: [
       { id: "elsa_seal", ask: "Do you know this hare?", set: { so_wicks: true }, q: "so", lines: [
         "Mr. O’Body. Five lamp wicks, every new moon. And every month, one comes back unburnt.",
-        J("Five lamps. And one of them kept dark."), "How would you know that?", J("I counted them for a week. There wasn’t much else on.")] },
+        J("Five lamps. And one of them kept dark."), "How would you know that?", J("I’ve lit them. There was a rule on the wall about it.")] },
       { id: "elsa_thread", ask: "Is this your blue thread?", when: { sw_pivot: true, sw_done: false }, set: { sw_thread: true }, q: "sw", quiet: true, lines: [
         "It is. Off an oat sack. See the wax? Where was it?", J("Tied round the pivot of the public scale."),
         "Then somebody tied it who uses whatever’s nearest, and does it very neatly.", "There’s only one man in town who ties a bow on a boiler."] },
@@ -267,8 +268,8 @@ export const PEOPLE = {
     ],
     topics: [
       { id: "roisin_seal", ask: "Do you know this hare?", set: { so_casks: true }, q: "so", lines: [
-        "The Returning Hare! Gran burnt it on every cask she was proud of. Means it’ll come home.",
-        J("Who orders them now?"), "Mr. O’Body. Six small ones a month. And they never do come home.",
+        "The Returning Hare! Gran made the casks for the McGuffins. That mark means it’ll come home.",
+        J("Farty McGuffin hasn’t bought a cask in years."), "No. It’s Mr. O’Body now. Six small ones a month. And they never do come home.",
         "Which is a funny thing, for that hare."] },
       { id: "roisin_hare", ask: "Eoin’s frightened of that hare.", when: { ko_hare: true }, set: { hare_two: true }, q: "ko", quiet: true, lines: [
         "Of the hare? It’s a promise, that hare. It’s the whole trade in one picture. You send a thing out, it comes back.",
@@ -286,13 +287,18 @@ export const PEOPLE = {
     beats: [{ id: "eoin_hello", q: "ko", title: "Out of the hay", lines: [
       "Eoin. From Ballyvaughan. I sell eels. I’m sorry about the milk.", J("Jack. How did you end up in the hay?"),
       "I saw a cart go down a lane that wasn’t there. I told one person. A lovely woman. She gave me a scone.", J("Mine was a pint."), "And then the floor?", J("And then the floor."),
-      "Six days. Then the horse came, and the door was slow shutting, and I walked out behind her like luggage."] }],
+      "Six days. There was a very big fella on the front gate. So I went round by the goods, and walked out behind the horse, like luggage."] }],
     topics: [
+      { id: "eoin_notes", ask: "Was it you left the notes?", q: "ko", quiet: true, lines: has => [
+        J("“Took me six days. You can have it for free.”"), "Somebody READ that?", J("I’d be in there yet."),
+        N("Eoin looks at the floor for a while. He’s smiling at it."),
+        ...(has("t5_note_wl_bowl") ? ["I’d a rubbing, too. Of the hare. I put it under the bowl.", J("I found it. That’s how I knew the mark meant something."), "I never knew what. It was on every bowl.", J("Pies, mostly. It’s a long story. He’s over at the Barm House.")]
+          : ["I left a rubbing as well, of that mark. Under the bowl.", J("I never looked under the bowl."), "No. Well. You’d have been in a hurry."])] },
       { id: "eoin_cell", ask: "What did you see in there?", set: { eoin_cell: true }, q: "ko", lines: [
         "A bowl, a lamp, a hatch. Never a face. The sacks had one blue thread in them. I used to talk to it.",
         J("Was there anybody else?"), "Tapping, some nights. Through the wall. Three knocks. Very polite.", "I tapped back. I hope that was all right."] },
       { id: "eoin_hare", ask: "Do you know this hare?", set: { ko_hare: true }, q: "ko", quiet: true, lines: [
-        N("Eoin goes back into the hay."), "Put that away!", J("It’s only a brewery."),
+        N("Eoin goes back into the hay."), "Put that away!", J("It’s only a brewery. I know the man. He makes pies."),
         "It’s on the bowl. It’s on the hatch. It’s on the inside of the door, where the handle should be.",
         N("Jack turns the tankard round. After a while the hay comes back out.")] },
       { id: "eoin_home", ask: "You can’t live in hay.", when: { ko_home: false }, keep: true, q: "ko", lines: [
@@ -424,7 +430,7 @@ export const PEOPLE = {
         "Nothing. A lane. It’s off the rota.", J("Off it since when?"), "Since before the rota. Whoever wrote the first one left a gap at the top, and we’ve all just copied the gap."] }
     ],
     idle: [
-      { when: { so_done: true }, lines: ["I’ve put the north lane back on the rota. Top line. There was a gap all ready for it.", "Whoever goes past that arch goes with a pass, a lamp and a second lamp. Tell your friends when they get in."] },
+      { when: { so_done: true }, lines: ["I’ve put the north lane back on the rota. Top line. There was a gap all ready for it.", "Whoever goes past that arch goes with a pass, a lamp and a second lamp. Your two friends have asked already. One of them asked about lunch."] },
       { when: { np_done: true }, lines: ["She’s coming for dinner. She’s bringing a pudding. I don’t know what to do with my face."] },
       { when: { phase: 1 }, lines: ["I count the crates every evening. Same number. It’s the worst game I’ve ever played."] },
       { lines: ["First cart over checks the stones. Last cart lights the lamp. Same poor devil most days."] }
@@ -498,8 +504,8 @@ export const PEOPLE = {
         ask("Six shops, one customer. What does a man want with all that?", [
           opt("He’s opening an inn.", ["With oats? I’ve eaten there."], { again: true }),
           opt("He’s keeping a horse.", ["On thin oats? That isn’t a horse. That’s a grudge."], { again: true }),
-          opt("That’s my dinner.", [
-            J("Thin porridge. Five lamps, one kept dark. I’ve had that dinner. I had it in a cell."), "…You’re certain?", J("You don’t forget porridge you can see your face in."),
+          opt("He’s keeping people.", [
+            J("A bowl of thin oats. Five lamps, one kept dark. I know that room. It’s in the Labyrinth. I woke up in it."), "…You’re certain?", J("“Witnesses in custody.” It’s written on the wall."),
             "Then between us we’ve been catering a prison.", J("And none of ye noticed."), "Each of us noticed one sack.",
             "The account’s old. The first page will be in the guild strongbox: two keys, two guilds, and those two haven’t spoken in nine winters.",
             "Or there’s an address on it. Passenger Row. It isn’t on any map. Tell me which house it is now, and I can pull the drawer."], { set: { so_laid: true } })])] },
@@ -519,6 +525,41 @@ export const PEOPLE = {
       { when: { so_done: true }, lines: ["I’ve made a new drawer. “Ireland, see also: Real.” It’s mostly empty. I look at it a lot."] },
       { when: { phase: 2 }, lines: ["Open till somebody comes. And here you are! I can go to bed!"] },
       { lines: ["We keep the old street names in the margin. Otherwise half the town would’ve been born nowhere."] }
+    ]
+  },
+  // ------------------------------------------------------------------ The lads
+  farty: {
+    beats: [{ id: "farty_hello", title: "Guild of the Flatus", lines: [
+      "Jack! Come in! You’ll not notice a thing. That’s the beauty of a Barm House.", J("This is the guild hall?"), "We lost the last one.", J("Fire?"), "…In a manner of speaking. Ho ho!"] }],
+    topics: [
+      { id: "farty_business", ask: "How’s the guild business?", lines: [
+        "I’m asking them to stand behind Granny’s house. Two seconders and a quiet evening.", J("Have you the seconders?"), "I’ve Hilda. She says I’m very good for the dough.", J("And the quiet evening?"), "One thing at a time, Jack."] },
+      { id: "farty_hare", ask: "Somebody’s buying casks with your hare.", when: { so_casks: true, so_done: false }, set: { farty_hare: true }, lines: [
+        "Not I. I’ve been drinking out of the same six since Granny.", "She only put that mark on a thing if she’d feed whoever carried it.", J("We’ll get it back."), "I’d sooner know who’s going hungry on the strength of it."] },
+      { id: "farty_laid", ask: "It’s all going to the Labyrinth.", when: { so_laid: true, so_done: false }, lines: [
+        "Thin porridge? On PURPOSE?", J("Five lamps, and a rule to keep one of them dark."), N("Mr. Farty Pants puts his pie down. Jack has never seen him do that."), "You find me the door, Jack. I’ll bring the gravy."] }
+    ],
+    idle: [
+      { when: { so_done: true }, lines: ["Every chair in the Taproom, and I’d still to borrow two. That’s a good evening."] },
+      { when: { phase: 1 }, lines: ["This table rocks. And don’t tell me it’s the floor."] },
+      { lines: ["The bread’s risen twice since I came in. I take no credit."] }
+    ]
+  },
+  melvin: {
+    beats: [{ id: "melvin_hello", title: "A list of names", lines: [
+      "I’ve been very polite. Two of them have fainted.", J("It’s the face, Melvin."), "I did wonder. I thought it might be the list."] }],
+    topics: [
+      { id: "melvin_list", ask: "Any luck with your names?", set: { melvin_list: true }, lines: [
+        "“Gone home.” It’s beside every one of them. The same two words, in the same hand.", J("And did they?"), "I asked what road they took. That’s where it goes quiet."] },
+      { id: "melvin_hand", ask: "Would you know this handwriting?", when: { so_hand: true }, lines: [
+        "The old hand, no. The new one’s using company ink. It doesn’t blot. I always rather resented that.", J("Blackmalt’s?"), "I said the ink, Jack. Ink gets about."] },
+      { id: "melvin_eoin", ask: "I found a man who got out.", when: { ko_met: true }, set: { melvin_eoin: true }, lines: [
+        "Would he mind being written down? I’ve kept a page for people who got home. It’s blank.", J("He’s not home yet."), "Then I’ll use pencil."] }
+    ],
+    idle: [
+      { when: { so_done: true }, lines: ["I’ve put three chairs by the door. No names on them yet."] },
+      { when: { phase: 1 }, lines: ["Mr. Pants is telling them the one about the hen. I’m the hen."] },
+      { lines: ["Third cupboard, bottom shelf. …Sorry. It’s just something I say in offices."] }
     ]
   }
 };
@@ -576,9 +617,11 @@ export const SCENES = [
         J("Before ye vote. Who here sells to Mr. O’Body?"),
         N("No hands. Then Bríd’s. Then the rest, one after another, like washing going up."),
         S("Bríd", "Oats."), S("Elsa", "Wicks."), S("Róisín", "Casks."), S("Gert", "…A scale."), S("Ida", "A wall."), S("Fritz", "I signed it. I signed all of it."),
-        J("It’s a cell. I was in it. Somebody’s been fed out of this town for fifty-two years."),
+        S("Mr. Farty Pants", "That’s Granny’s hare on those casks. It meant supper for whoever carried them. I’d like it back."),
+        J("It’s all going to the Labyrinth. They put you in there for seeing the wrong cart. I was in it. And this town’s been sending the dinners for fifty-two years."),
         ...(has("ko_done") ? [S("Eoin", "The porridge was very thin, missus."), S("Bríd", "He ASKED for it thin."), S("Eoin", "I’d say he did, all right.")] : []),
         S("Anselm", "Three people went below to wait till the road reopened. This council paid their board. Nobody ever told them to stop waiting."),
+        S("Melvin", "Would you have their names? I’ve a list, you see. Some of it’s missing."),
         ...(has("td_done") ? [S("Lotte", "I heard them knock. I bolted the door. I thought you should all know who runs the pub.")] : [N("Behind the bar, Lotte has gone very white. She doesn’t say why.")]),
         S("Maeve", "Then we stop the orders. Tonight."), S("Bríd", "And if there’s somebody down there now? What do they eat?"),
         { speaker: " ", text: "The whole town looks at Jack, which is a lot to ask of a man on holiday.", choices: [
@@ -595,7 +638,8 @@ export const SCENES = [
         ...(carried ? [S("Lotte", "Carried. …Carried! Somebody write down what day it is!"), N("Edda has gone to the door for a bit of air. She’s wearing very good shoes.")]
           : [S("Lotte", "Not carried."), N("But nobody laughs, and nobody asks for sausages. Next year it’ll be close.")]),
         S("Lotte", "Here, this was my gran’s. Pewter. She’d want it on the right table."),
-        J("Farty and Melvin’ll be in by morning. They’re going to be raging they missed this.")];
+        S("Mr. Farty Pants", "Granny put the pot on first, and found out who was coming when they came. Who’s hungry?"),
+        S("Melvin", "I’ll sit by the door. For late arrivals.")];
     } }
 ];
 

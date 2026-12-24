@@ -25,5 +25,12 @@ delete flags.patrol_dry_forest;
 delete flags.co_route;
 Object.assign(flags, {t5_scene_route:true, t5_beat:0});
 
+// Supper is over and the north road is open: the first step onto the town bridge.
+const town = structuredClone(snapshots.letter);
+town.label = "Trade Town";
+town.save.room = "trade_square";
+Object.assign(town.save.player, {x:56, y:85});
+Object.assign(town.save.story.flags, {t5_north:true, t5_trade_arrived:true});
+
 const {labyrinth, meadow, tap, ...later} = snapshots;
-export const chapters = {labyrinth, meadow, tap, investigation, ...later};
+export const chapters = {labyrinth, meadow, tap, investigation, ...later, town};

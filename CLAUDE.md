@@ -102,7 +102,7 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **The real campaign (boilerplate):** title button **Begin the Adventure** (`adventure` in `src/data/campaigns.js`, own save slot, first in the list) starts in `schnitzelfritz_01` (`src/data/room04.js`, Jack's corner of Schnitzelfritz Valley: an empty calm area, no NPCs or enemies yet, no exits yet). How to grow it: `docs/WORLD.md`. The realm's name is **Schnitzelfritz Valley** (two words, player-facing everywhere).
 
-**Claude NPC Network (Development → Quest & Systems, `claude-npc-network`):** an isolated prototype of a living Trade Town: 18 people with hours and ties, seven interlinked questlines, a town that changes. Lore provisional, art placeholder. Words in `src/data/world/npcNetwork/talk.js`; map of people, quests and town changes in `docs/NPC_NETWORK.md`.
+**Trade Town in Test Campaign 5 (was the "Claude NPC Network" prototype):** where Test 5 goes after supper (`t5_north`), and a **Trade Town** chapter in its chapter list. 18 people with hours and ties, seven interlinked questlines, a town that changes; Farty and Melvin go about their own errands there. Test 5 only: the named Adventure does not have it. Lore provisional, art placeholder. Attached by `installRun` in `src/data/test5/emptyRun.js`; words in `src/data/world/npcNetwork/talk.js`; map of people, quests and town changes in `docs/NPC_NETWORK.md`.
 
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags

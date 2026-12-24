@@ -1,4 +1,4 @@
-// The NPC Network prototype: Trade Town, lived in.
+// Trade Town in Test Campaign 5, lived in (test5/emptyRun.js brings the road here).
 //
 // This borrows the Trade Town map (tradeTown.js) and never edits it: a fresh copy is
 // built, emptied of its original residents, and dressed again from the story flags
@@ -14,7 +14,7 @@ import { playlists } from "../../music.js";
 import { furnishedRoom, recessedWindow } from "../../test5/cottages.js";
 import { arrivalShot, buildTown as buildTradeTown } from "../tradeTown.js";
 import { CAST, everyone, personName, whereIs, NEIGHBOURS } from "./cast.js";
-import { J, N, VOTERS, votes } from "./talk.js";
+import { J, N, S, VOTERS, votes } from "./talk.js";
 import { conversation, marker as markFor, readStory } from "./speech.js";
 import { questLog, QUESTS } from "./quests.js";
 import { own, reader, watch, DAY, EVENING, NIGHT } from "./flags.js";
@@ -41,7 +41,8 @@ const storyNow = () => live;
 
 export function buildTown(characters) {
   const world = buildTradeTown(characters);
-  for (const { sheet } of Object.values(CAST)) if (sheet.startsWith("net-")) characters["villager-" + sheet] = ART + "villager-" + sheet.slice(4) + ".png";
+  for (const { sheet } of Object.values(CAST)) if (sheet?.startsWith("net-")) characters["villager-" + sheet] = ART + "villager-" + sheet.slice(4) + ".png";
+  for (const id of ["melvin", "mr-farty-pants"]) characters[id] ??= "./assets/sprites/" + id + ".png";
   return world;
 }
 
@@ -71,7 +72,7 @@ export function dressTown(world, flags = {}) {
     settle(world[at.room], id, at);
   }
   function settle(room, id, at) {
-    room.npcs.push({ id: "nn_" + id, person: id, name: personName(id), character: "villager-" + (CAST[id]?.sheet ?? NEIGHBOURS[id][1]), x: at.x, y: at.y, facing: at.facing ?? "south", dialogue: "nn_" + id });
+    room.npcs.push({ id: "nn_" + id, person: id, name: personName(id), character: CAST[id]?.sprite ?? "villager-" + (CAST[id]?.sheet ?? NEIGHBOURS[id][1]), x: at.x, y: at.y, facing: at.facing ?? "south", dialogue: "nn_" + id });
     say(room, "nn_" + id, conversation(id, storyNow));
   }
 
@@ -84,7 +85,9 @@ export function dressTown(world, flags = {}) {
     say(town, door.dialogue, [N(shut[door.id] ?? "Locked. Everybody sensible is asleep.")]);
   }
   town.exits = [];
-  say(town, "trade_arrival", [J("Would ye look at that. A whole town, and not one of them looks like he’d throw me down a hole."), J("Right. A bed. Then somebody who’s seen this hare.")]);
+  say(town, "trade_arrival", [J("Wooooow. Would ye look at the size of this place!"),
+    S("Mr. Farty Pants", "This is where I leave you, gentlemen. The Guild of the Flatus meets in the Barm House. Nobody there ever notices."), S("Melvin", "I’ll try the Carters’ Hall. I’ve a list of names. I shall ask very nicely."),
+    J("And I’ll find out who’s shipping your granny’s hare to Ireland. We’ll meet in the pub."), S("Mr. Farty Pants", "The Taproom, west side of the square. Ask for Lotte."), J("How d’you know that?"), S("Mr. Farty Pants", "Jack. It’s a pub.")]);
   const board = (x, y, text) => say(town, "trade_square_notice_" + x + "_" + y, [text]);
   board(53, 49, "Market Square. Scales, straight ahead. Taproom, west. Bakehouse, east. Below, in chalk: “Please stop asking the scales for advice.”");
   board(27, 30, "Brewers’ Row. Beer Guild to the north. Barm House past it, for yeast. Old Coach House past that, for no reason.");
@@ -259,7 +262,7 @@ function indoors(world, flags, { look, use, stand, seen, settle, pass }) {
   stand(loft, "tally", 15.4, 3.4, [30, 16], null);
   stand(loft, "saucer", 12, 8, [14, 8], null);
   look(loft, "nn_tally", "Marks on the beam", 15.4, 4.4, seen("ko_tally", [N("Six strokes, scratched in the beam with a nail. Then a seventh that isn’t a stroke. It’s an arrow, pointing out."),
-    J("I know that hand. It’s on the wall of my cell."), J("You made it, so. Fair play to you, whoever you are.")]), "look at the beam", 2.2, .8);
+    J("I know that hand. Six marks and an arrow. It was on the wall in the Labyrinth."), J("You made it out, so. Fair play to you, whoever you are.")]), "look at the beam", 2.2, .8);
   if (!has("ko_met")) {
     look(loft, "nn_hay", "The hay", 8.6, 6.9, [N("The hay is breathing. It’s trying very hard to be ordinary hay."), J("Lovely day."), N("The hay doesn’t say anything, politely.")], "look at the hay", 2.4, .7);
     look(loft, "nn_saucer", "An empty saucer", 12, 8.2, { choiceScope: "nn_saucer", get variants() { return [{ lines: [{ speaker: " ", text: "An empty saucer. Whatever goes in it ought to be something he’d come out for.", choices: [
@@ -305,7 +308,7 @@ function yard(world, flags, { look, use, stand, seen }) {
   look(room, "nn_pegs", "Eleven pegs", 10.4, 14.7, seen("so_tags", [N("Eleven pegs and eleven luggage labels. Not a speck of dust. Eight are crossed off: “stayed”, “stayed”, “stayed, married the butcher”."),
     N("Three just say “gone below to wait”."), N("One reads “N. Farrell. Two seats.” Jack takes that one. He knows a woman who counts carts."), N("On the last peg there’s a driver’s coat, brushed. The name inside is Dieter’s.")]), "read the labels", 4.6, .8);
   look(room, "nn_arch", "The goods arch", 16, 6, has("so_done") ? seen("epilogue", [N("The arch is shut, for now. From the far side, very faint: three knocks. Very polite."), N("Jack knocks back. Three times. Then an arrow, with his heel, in the gravel."),
-    J("Hold on. We’re coming."), J("I just have to go and get two idiots and a cart.")]) : seen("so_arch", [N("“GOODS ONLY. PASSENGERS REFUSED.” The ruts in front are from this week. The hinges shine."), N("There’s a hare chalked on the wood, running the wrong way. Not home. Out."),
+    J("Hold on. We’re coming."), J("I just have to go and get the lads. And a cart. And, knowing the lads, lunch.")]) : seen("so_arch", [N("“GOODS ONLY. PASSENGERS REFUSED.” The ruts in front are from this week. The hinges shine."), N("There’s a hare chalked on the wood, running the wrong way. Not home. Out."),
     J(has("eoin_cell") ? "It only opens from the far side. This is where Eoin walked out, behind the horse." : "It only opens from the far side. So this is how the dinners go in.")]), "look at the arch", 5.4, .8);
   if (has("lh_seen")) {
     stand(room, "horse", 19.4, 10.4, [34, 32], [1.8, .7]);
@@ -322,6 +325,8 @@ export function restoreTownLayout(room, story) {
   if (typeof story.get("nn_phase") !== "number") story.apply({ nn_phase: DAY });
   live = watch(story);
 }
+// The main job in a line, for the journal outside the town.
+export function townJob(story) { const { title, task, summary } = questLog(story.snapshot()).find(q => q.main); return { title, task, summary }; }
 export const hour = story => HOURS[Number(story.get("nn_phase")) || 0];
 export const marker = (npc, story) => npc.person && markFor(npc.person, story);
 
@@ -333,7 +338,7 @@ export function where(target, flags, world) {
   return { ...at, name: name + ", " + (at.room === SQUARE ? "outside" : world?.[at.room]?.name ?? "") };
 }
 export function goal(room, story) {
-  const flags = story.snapshot(), pin = Number(story.get("tracked_side")) || 0;
+  const flags = story.snapshot(), pin = Number(story.get("nn_track")) || 0;
   const open = questLog(flags).filter(q => q.active || (q.main && q.done && !flags.nn_epilogue)), active = open.some(q => q.n === pin) ? pin : -1;
   const shown = open.find(q => q.n === active) ?? open[0];
   return { title: shown?.title ?? "Trade Town", text: shown?.task ?? "", task: hour(story), questPicker: { active,
@@ -344,7 +349,7 @@ export function guide(world, room, story, state) {
   let version = -1, cue = null, near = null, arrived = false;
   const doorTo = id => world[SQUARE].interactables.find(i => i.id === id);
   function aim() {
-    const flags = story.snapshot(), pin = Number(story.get("tracked_side")) || 0;
+    const flags = story.snapshot(), pin = Number(story.get("nn_track")) || 0;
     const quest = questLog(flags).find(q => q.n === pin && (q.active || (q.main && !flags.nn_epilogue)));
     const to = quest && where(quest.target, flags, world);
     if (!to) return null;
@@ -379,7 +384,7 @@ export function guide(world, room, story, state) {
 export const looks = (room, flags) => {
   const has = reader(flags);
   return JSON.stringify([everyone().map(id => whereIs(id, flags)).map((at, i) => at?.room === room.id && [i, at.x, at.y]).filter(Boolean),
-    room.id === LOFT && has("ko_met"), room.id === SQUARE && ["sw_done", "np_done", "lh_done", "so_done", "yard_open"].map(has), room.id === "trade_coach" && has("yard_open")]);
+    room.id === LOFT && has("ko_met"), room.id === SQUARE && ["arrived", "sw_done", "np_done", "lh_done", "so_done", "yard_open"].map(has), room.id === "trade_coach" && has("yard_open")]);
 };
 export function afterTalk(room, story, player, before) {
   const flags = story.snapshot(), here = { room: room.id, x: player.x, y: player.y };

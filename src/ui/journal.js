@@ -302,9 +302,10 @@ export function createJournal(
           if (story.get("wild_crossed")) main.push(outcome("Escape the Labyrinth",
             "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard."));
           if (story.get("t5_empty_run")) main.push(outcome("The Empty Run","Nessa got her stool steadied and Odo stamped the party through as empty barrels."));
-          if (goal.roundStep === "complete" || goal.roundStep === "north_road")
+          if (["complete","north_road","standing_order"].includes(goal.roundStep))
             main.push(outcome("The Last Round", edition.context({...goal,roundStep:"complete",runContext:null},mapState,story)));
           if (story.get("t5_trade_arrived")) main.push(outcome("The North Road","Jack and Melvin accompanied Farty to Trade Town on Guild of the Flatus business."));
+          if (story.get("nn_so_done")) main.push(outcome("The Standing Order","Trade Town found out who it had been feeding, and Jack found the arch the dinners go through."));
           for (const q of sides) if (q.done) side.push(outcome(q.title, edition.context(goal,mapState,story,q)));
           el.innerHTML = questSection("primary", main.join("")) + questSection("secondary", side.join("")) ||
             "<p>No completed quests yet.</p>";

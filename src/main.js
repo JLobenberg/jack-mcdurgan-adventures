@@ -139,9 +139,8 @@ let showCombatOutlines = false;
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
 const roads = campaign.id==="roads-remember" ? await import("./data/world/roadsRemember.js") : null;
-const network = campaign.id==="claude-npc-network" ? await import("./data/world/npcNetwork/town.js") : null; // people and quests on the Trade Town map
-const townModule = network ?? (roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") :
-  campaign.id === "claude-town-1" ? await import("./data/world/kilderkin.js") : null);
+const townModule = roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") :
+  campaign.id === "claude-town-1" ? await import("./data/world/kilderkin.js") : null;
 const town = townModule?.buildTown(characters);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
@@ -224,6 +223,8 @@ const blockedContinue = adventure
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round && campaign.id !== "test5" ? PROLOGUE_START : campaign.start]);
+const network = room.network ? await import("./data/world/npcNetwork/town.js") : null; // Trade Town’s people and quests, inside Test 5
+const layout = townModule ?? network;
 const state = createState(room, propDefs);
 if (fighter) {
   equipFighter(state.player,fighter);
@@ -261,7 +262,7 @@ const shell = (() => { try { return window.parent.dungeonPlayer; } catch { retur
 // Continue can start in this very frame. Let the shell own its player from
 // the title onward, but only carry a playhead between rooms of an active run.
 // Town rooms reload the iframe too. Reuse the player only when the mix matches.
-const townMusicKey = townModule && room.musicPlaylist?.length
+const townMusicKey = layout && room.musicPlaylist?.length
   ? campaign.id + ":" + room.musicPlaylist.join(",")
   : null;
 const dungeonAudio = shell?.(musicTracks.length ? townMusicKey ?? room.dungeon?.id : null,
@@ -373,9 +374,9 @@ if (isSkinned(skin)) {
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
-townModule?.restoreTownLayout(room,story,loaded);
-const townSquare = townModule?.SQUARE ?? "trade_square", townArrived = townModule?.ARRIVED ?? "trade_arrived";
-let townShot = town && room.id===townSquare && !story.get(townArrived) ? townModule.arrivalShot() : null;
+layout?.restoreTownLayout(room,story,loaded);
+const townSquare = layout?.SQUARE ?? "trade_square", townArrived = layout?.ARRIVED ?? "trade_arrived";
+let townShot = layout && room.id===townSquare && !story.get(townArrived) ? layout.arrivalShot() : null;
 const stillTown = townShot && matchMedia("(prefers-reduced-motion: reduce)");
 if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
@@ -448,7 +449,7 @@ const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sand
 // Keep legacy slots on their original journal and recovery behavior.
 const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
-const storyGoal = roads ? () => roads.investigation(story) : townModule?.goal ? () => townModule.goal(room,story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
+const storyGoal = roads ? () => roads.investigation(story) : layout?.goal ? () => layout.goal(room,story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
     text:"Explore the market. Read the board in the square for directions.",
     task:"Use a shop bench to buy or sell. This prototype has its own save."}) :
   pilot ? () => pilotGoal(quests, story) :
@@ -485,11 +486,9 @@ function saveNotes() {
   if (!saveProgress()) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
 }
 let reading = null;
-// Reuse the streets view only. The stand-alone investigation retains its own startup.
-const streetMap = roads ?? (room.tradeVisit ? await import("./data/world/roadsRemember.js") : null);
-const journal = network ? (await import("./ui/networkJournal.js")).createNetworkJournal({stage:stageEl,story,device:()=>device,world:registry,room,player:state.player,onClose:()=>{manualSave();compass?.journalClosed();}}) :
+const journal = network ? (await import("./ui/networkJournal.js")).createNetworkJournal({stage:stageEl,story,device:()=>device,world:registry,room,player:state.player,valley:()=>({goal:rivals.roundGoal(story,room,false),context:(goal,side)=>rivals.context(goal,state,story,side),notes:notes.pages()}),onClose:()=>{manualSave();compass?.journalClosed();}}) :
   createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, streetMap && (()=>streetMap.roadMap(state,story)));
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, roads && (()=>roads.roadMap(state,story)));
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
   if (requiredLesson || !fieldGuide.skip()) return false;
@@ -507,7 +506,7 @@ const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
-const currentRoute = fifth && objective ?
+const currentRoute = fifth && objective && !network ?
   (await import("./data/test5/route.js")).createTest5Route(world,state,story,objective,propDefs) : null;
 const compass = roads || network ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
   {campaign:true,guidanceOverride:(roads ?? network).guide(registry,room,story,state)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
@@ -522,12 +521,12 @@ let celebrated = story.get("dry_done"), rumbleTime = 0;
 // Merely inspecting a quest or drawing the compass never changes story state.
 function journalProgress() {
   const goal = objective?.(false);
-  if (goal?.questPicker && story.get("tracked_side") > 0 && !goal.questPicker.active)
+  if (!network && goal?.questPicker && story.get("tracked_side") > 0 && !goal.questPicker.active)
     story.apply({ tracked_side: 0 });
   return journalStepKey(goal);
 }
 let journalStamp = journalProgress(), journalVersion = story.version;
-const updates = fifth ? rivals.objectiveUpdates(story, objective, room) : null;
+const updates = fifth && !network ? rivals.objectiveUpdates(story, objective, room) : null;
 const banner = updates && document.createElement("div");
 let shownUpdate;
 if (banner) {
@@ -1063,7 +1062,7 @@ function goToRoom(to) {
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the Dev stories save room arrivals to durable storage.
-  if (!session.writeArrival(save, devStory || roads || network ? saves : null)) {
+  if (!session.writeArrival(save, devStory || roads ? saves : null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }

@@ -1,4 +1,4 @@
-// Who lives here: trade, home, routine, and how they're tied to each other.
+// Who lives here (and two who are only visiting): trade, home, routine, and how they're tied to each other.
 // `at` gives a place for [day, evening, night]; null means behind a locked door.
 // `ties` appear in the journal once Jack has actually learned them.
 import { reader, DAY, EVENING, NIGHT } from "./flags.js";
@@ -35,7 +35,7 @@ export const CAST = {
     ties: [[{}, "Sews Bríd’s sacks, with one blue thread in each"], [{}, "Ute spins for her, and talks for both of them"]] },
   roisin: { name: "Róisín", trade: "Cooper", guild: "Coopers’ Court", sheet: "net-roisin", haunt: "Coopers’ Court",
     about: "Believes in everything. Says it saves time.",
-    ties: [[{ ko_start: true }, "Leaves milk out for a kobold in her loft"], [{ ko_met: true }, "Her kobold is a man called Eoin"], [{ so_casks: true }, "Burns the Returning Hare on Mr. O’Body’s casks. Her gran’s old mark"]] },
+    ties: [[{ ko_start: true }, "Leaves milk out for a kobold in her loft"], [{ ko_met: true }, "Her kobold is a man called Eoin"], [{ so_casks: true }, "Burns the Returning Hare on Mr. O’Body’s casks. Her gran made them for the McGuffins"]] },
   ida: { name: "Ida", trade: "Toll keeper", guild: "Quay Office", sheet: "net-ida", haunt: "Quay Office; out on the quay at night",
     about: "Taught school for thirty years. Still can, at a moment’s notice.",
     ties: [[{ lh_ida: true }, "Her river wall is paid for by Mr. O’Body"], [{ lh_both: true }, "Her “loose horse” is Edda’s seventh cart"], [{}, "Took Ernst’s trade when she backed the bridge"]] },
@@ -59,10 +59,17 @@ export const CAST = {
     ties: [[{ np_niamh: true }, "Lodges with Edda"], [{ np_maeve: true }, "Learned the work from Maeve"], [{ np_done: true }, "Back at Maeve’s table for dinner"]] },
   eoin: { name: "Eoin", trade: "Eel man", guild: "None. Not from here", sheet: "net-eoin", haunt: "Róisín’s loft",
     about: "From Ballyvaughan. Polite to everyone. Won’t touch porridge.",
-    ties: [[{ ko_tally: true }, "Scratched six strokes and an arrow on a wall Jack knows"], [{ ko_met: true }, "Mistaken for a kobold, and too polite to say"]] },
+    ties: [[{ ko_tally: true }, "Six marks and an arrow in the Labyrinth. He left the way out for whoever came next"], [{ ko_met: true }, "Mistaken for a kobold, and too polite to say"]] },
   ernst: { name: "Ernst", trade: "Boatman", guild: "The river", sheet: "tradesman", haunt: "The quay, by the bridge that ruined him",
     about: "Bears no grudge. Will describe it to you in full.",
-    ties: [[{}, "Lost his fares to the bridge Ida backed"], [{ row_ernst: true }, "His father rowed the last passengers over"]] }
+    ties: [[{}, "Lost his fares to the bridge Ida backed"], [{ row_ernst: true }, "His father rowed the last passengers over"]] },
+  // Test 5’s own two. They come with Jack and see to their own errands.
+  farty: { name: "Mr. Farty Pants", trade: "John McGuffin", guild: "Guild of the Flatus", sprite: "mr-farty-pants", plain: true, haunt: "The Barm House by day, the Taproom by evening",
+    about: "In town on guild business. The dough has never risen so well.",
+    ties: [[{}, "The Returning Hare is his granny’s mark"], [{ farty_hare: true }, "Hasn’t ordered a cask from Róisín in years. Somebody has, in his name"]] },
+  melvin: { name: "Melvin", trade: "Zombie", guild: "Formerly freight", sprite: "melvin", plain: true, haunt: "Carters’ Hall by day, the Taproom by evening",
+    about: "Asking the carters, very politely, what became of some people.",
+    ties: [[{ melvin_list: true }, "Every name on his list is down as “gone home”, in the same hand"], [{ melvin_eoin: true }, "Has Eoin written down, in pencil"]] }
 };
 
 // Neighbours: a line or two each, and they notice what changes.
@@ -92,6 +99,13 @@ export function whereIs(id, flags = {}) {
     if (lodging === 1) return pub(15.4, 7.4);
     if (lodging === 2) return phase === DAY ? out(101.4, 57) : inside("porter", 15, 8);
     return { room: "nn_loft", x: 9, y: 7.6, facing: "south" };
+  }
+  if (id === "farty" || id === "melvin") {
+    if (!has("arrived")) return null; // still at Jack’s heels
+    if (has("meet_called") && !has("so_done") && phase === EVENING) return id === "farty" ? pub(11.4, 14) : pub(2.6, 9.6, "east");
+    if (phase === NIGHT) return null;
+    if (phase === EVENING) return id === "farty" ? pub(9.4, 7.4) : pub(11.6, 7.2);
+    return id === "farty" ? inside("yeast", 16.4, 9.6) : inside("guild", 16.4, 9.6);
   }
   if (NEIGHBOURS[id]) {
     const [, , day, evening = day] = NEIGHBOURS[id];
@@ -130,5 +144,5 @@ export function whereIs(id, flags = {}) {
     default: return home ?? null;
   }
 }
-export const personName = id => (CAST[id] ? CAST[id].name + " · " + CAST[id].trade : NEIGHBOURS[id][0]);
+export const personName = id => (CAST[id] ? CAST[id].name + (CAST[id].plain ? "" : " · " + CAST[id].trade) : NEIGHBOURS[id][0]);
 export const everyone = () => [...Object.keys(CAST), ...Object.keys(NEIGHBOURS)];

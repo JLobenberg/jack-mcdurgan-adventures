@@ -47,7 +47,7 @@ const STEPS = {
     [!has("lh_done"), "Tell Ida what her loose horse really is.", who("ida")]
   ],
   ko: has => [
-    [!has("ko_met"), has("ko_tally") ? "Whoever is up there got out of the same cell as Jack. Leave something out for him that isn’t milk." : "Have a look round Róisín’s loft.", SPOTS.loft],
+    [!has("ko_met"), has("ko_tally") ? "Whoever is up there got out of the Labyrinth too. Leave something out for him that isn’t milk." : "Have a look round Róisín’s loft.", SPOTS.loft],
     [!has("ko_home"), "Find Eoin somewhere to live. Lotte might want help, Edda might have a bed, or he could stay.", !has("ko_lotte") ? who("lotte") : !has("ko_edda") ? who("edda") : who("eoin")]
   ],
   np: has => [
@@ -66,12 +66,12 @@ const STEPS = {
 const STORY = {
   so: has => (has("so_done") ? "A town full of decent people was feeding a prison, one sack at a time. Now they all know. " + ["", "The orders have stopped.", "The next sack has a note in it.", "The next cart will be followed."][has.num("so_choice")] + " The road past the arch comes next."
     : has("so_minute") ? "Fifty-two years ago the passenger road to Ireland was shut in one night, with three people still waiting below. The town paid for their keep and charged it to nobody. Nobody ever stopped."
-    : has("so_laid") ? "Thin oats, five wicks, one kept dark. Somebody has been supplying Jack’s cell out of this town, and no one here had put the orders side by side."
-    : has.num("so_n") ? "The hare on Jack’s tankard belongs to a customer called Mr. N. O’Body. Everybody sells to him. Nobody has met him."
-    : "Jack got out of the labyrinth with a tankard, a lead seal with a hare on it, and no idea who locked him up."),
+    : has("so_laid") ? "Thin oats, five wicks, one kept dark. Somebody has been supplying the Labyrinth out of this town, and no one here had put the orders side by side."
+    : has.num("so_n") ? "Somebody called Mr. N. O’Body is trading under Farty’s hare. Everybody sells to him. Nobody has met him."
+    : "The Returning Hare is Farty’s granny’s mark, but it reached Jack on a pint in Ireland. Somebody up here is shipping under it."),
   sw: has => (has("sw_done") ? "Two ounces in every pound. The beam is true, the ovens are lit, and " + ["", "Gert has somewhere to be at two o’clock.", "Gert is allowed to hold the ladder.", "the whole square heard about it."][has.num("sw_told")] : "Nora’s scale says Agnes bakes short. Agnes says her arms don’t lie. One of them is wrong, and neither is a liar."),
   lh: has => (has("lh_done") ? "Nobody is driving. The horse does the round alone, and the town loads her in the dark. " + (has.num("lh_book") === 1 ? "It’s in the toll book now, in full." : "The toll book still says “loose horse”, on purpose.") : "On Tuesday nights something goes through town that Ida calls a horse and Edda calls a cart."),
-  ko: has => (has("ko_done") ? "Eoin got out of the same cell, six strokes and an arrow. He " + ["", "washes glasses at the Taproom, and somebody tipped him.", "has a bed at Porter’s Rest and carries things for a living.", "is the best kobold Coopers’ Court has ever had."][has.num("ko_home")] : "Somebody in Róisín’s loft sweeps the floor, sorts the staves and drinks the cat’s milk."),
+  ko: has => (has("ko_done") ? "Eoin got out of the Labyrinth, six marks and an arrow, and left the answers for Jack. He " + ["", "washes glasses at the Taproom, and somebody tipped him.", "has a bed at Porter’s Rest and carries things for a living.", "is the best kobold Coopers’ Court has ever had."][has.num("ko_home")] : "Somebody in Róisín’s loft sweeps the floor, sorts the staves and drinks the cat’s milk."),
   np: has => (has("np_done") ? "The yard is moving again. " + ["", "Every night hour is in the book, and Mr. O’Body is paying for it.", "The carters pay half, the office pays half, and there’s dinner.", "Nothing gets loaded after dark any more. Not by a porter."][has.num("np_deal")] : "The porters load a cart every Tuesday night and nobody pays them, so they’ve sat down. Maeve says they never asked."),
   td: has => (has("td_done") ? "Greta and Klaus are brewing together. " + (has.num("td_truth") === 1 ? "Lotte told them the truth, and got her hair pulled for it." : "Officially it was the frost. Nobody believes it, and nobody minds.") : "Greta and Klaus shared a cellar until one of them bolted the door. Each says it was the other."),
   mo: has => (has("mo_done") ? "Dieter rubbed the word “not” off the slate himself. " + (has("mo_carried") ? "Carried. Officially, Ireland exists." : "It wasn’t carried, but nobody laughed. Next year it’ll be close.") : "Every year the Taproom votes that Ireland does not exist. Every year it passes. Then there are sausages.")
@@ -95,16 +95,16 @@ export { SPOTS };
 export function clues(flags) {
   const has = reader(flags), list = [];
   const add = (when, title, text, extra = {}) => when && list.push({ title, text, ...extra });
-  add(has("so_n"), "Mr. N. O’Body’s orders", ORDERS.filter(o => has("so_" + o)).map(o => "· " + SOLD[o] + ".").join("\n") + (has("so_laid") ? "\n\nPut together, it’s a cell and somebody in it. Jack has eaten there." : ""));
+  add(has("so_n"), "Mr. N. O’Body’s orders", ORDERS.filter(o => has("so_" + o)).map(o => "· " + SOLD[o] + ".").join("\n") + (has("so_laid") ? "\n\nPut together, it’s the Labyrinth, and somebody in it." : ""));
   const clash = (when, title, a, b, solved, answer) => add(when, title, a + "\n" + b + (solved ? "\n\n" + answer : "\n\nThese can’t both be right."), { clash: !solved });
   clash(has("lh_ida") && has("lh_edda"), "Horse or cart?", "Ida: “Two bells for a loose horse.”", "Edda: “Loose horses don’t have iron tyres.”", has("lh_seen"), "Both right. It’s a cart, and there’s nobody holding the horse.");
   clash(has("sw_start") && has("sw_loaf"), "Fourteen or sixteen?", "Nora’s scale: fourteen ounces.", "Bríd’s scale: sixteen, on the nose.", has("sw_gert"), "Agnes was right. Gert altered the beam because a work order told him to.");
   clash(has("td_greta") && has("td_klaus"), "Who bolted the door?", "Greta: “He bolted it.”", "Klaus: “She bolted it. From her side.”", has("td_lotte"), "Neither. Lotte did, from the middle, because she heard somebody knocking.");
   clash(has("np_niamh") && has("np_maeve"), "Did Niamh ask?", "Niamh: “In writing. Eleven times.”", "Maeve: “She never asked!”", has("np_letters"), "She asked. The letters are in Fritz’s drawer, filed under Weather.");
-  clash(has("so_casks") && has("ko_hare"), "What does the hare mean?", "Róisín: “It means it’ll come home.”", "Eoin: “It’s on the inside of the door, where the handle should be.”", has("hare_two"), "It was a promise first. Somebody took it and put it on a cell.");
+  clash(has("so_casks") && has("ko_hare"), "What does the hare mean?", "Róisín: “It means it’ll come home.”", "Eoin: “It’s on the inside of the door, where the handle should be.”", has("hare_two"), "It was a promise first. Somebody took it and put it on a locked door.");
   clash(has("dieter_lug") && has("h_dieter_hello"), "Dieter’s luggage", "Dieter: “No passengers. No such place.”", "Dieter’s coach house: eleven pieces of luggage, dusted.", has("so_dieter"), "He drove the last coach. He has been minding their bags ever since.");
   add(has("sw_pivot"), "Blue thread", "A loop of blue thread round the pivot of the public scale." + (has("sw_thread") ? " Elsa says it came off an oat sack, tied by somebody very neat." : ""));
-  add(has("ko_tally"), "Six strokes and an arrow", "Scratched on a beam in Róisín’s loft. The same hand as the wall of Jack’s cell. Whoever it was, they made it out.");
+  add(has("ko_tally"), "Six strokes and an arrow", "Scratched on a beam in Róisín’s loft. The same marks as the tally in the Labyrinth. Whoever it was, they made it out.");
   add(has("so_light"), "Why alter a scale?", "So a cart with something extra on it reads as honest. Nora doesn’t know what the something is. It sloshes.");
   add(has("so_room"), "Strays", "Lotte’s family has always charged strays to Mr. O’Body. Jack is her fourth. The other three were gone by morning.");
   add(has("so_minute"), "The minute", "The passenger road shut fifty-two years ago. Three people below were to be boarded at the town’s expense until it reopened, charged to nobody. It never reopened.");
@@ -113,7 +113,7 @@ export function clues(flags) {
   add(has("so_timetable"), "The timetable", "Galway, Lisdoonvarna, Ballinasloe, all spelled right. Under the varnish: GOODS ONLY.");
   add(has("so_tags"), "Eleven pegs", "Eight labels crossed off. Three say “gone below to wait”." + (has("edda_tag") ? " One was Edda’s mother’s." : ""));
   add(has("so_arch"), "The goods arch", "Oiled hinges, fresh ruts and a chalk hare. It opens from the other side.");
-  add(has("eoin_cell") || has("td_lotte") || has("h_conor_curtain"), "Three knocks", [has("td_lotte") && "Lotte heard three polite knocks under her cellar stairs, nine winters ago.", has("eoin_cell") && "Eoin heard them through the wall of the cell a month ago.", has("h_conor_curtain") && "Conor hears them in the Bridge Cellar and says it’s pipes."].filter(Boolean).join("\n") + "\n\nSomebody is still down there.");
+  add(has("eoin_cell") || has("td_lotte") || has("h_conor_curtain"), "Three knocks", [has("td_lotte") && "Lotte heard three polite knocks under her cellar stairs, nine winters ago.", has("eoin_cell") && "Eoin heard them through a wall in the Labyrinth a month ago.", has("h_conor_curtain") && "Conor hears them in the Bridge Cellar and says it’s pipes."].filter(Boolean).join("\n") + "\n\nSomebody is still down there.");
   return list;
 }
 

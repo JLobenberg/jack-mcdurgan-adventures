@@ -276,7 +276,7 @@ test("Test 5 • chapter launcher verifies seeds and namespaces disposable runs"
     assert.ok(!resolveChapter(params,chapters));
     const resolved=resolveChapter(params,chapters,"test5");
     assert.match(resolved.sessionId,/^test5\.chapter\./);
-    const a=run(resolved.seed);
+    const a=run(resolved.seed,false,false,true);
     assert.equal(a.s.room.id,save.room);assert.ok(!a.has("tc3_bitter_paid"));
     assert.ok(!a.has("tc4_rts_complete"));a.isolated();
   }
@@ -543,7 +543,7 @@ for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • openi
 });
 test("Test 5 • no unavoidable arrival hit at a chapter entry, even empty",()=>{
   for(const {save} of Object.values(chapters)){
-    const a=run(save);a.s.player.loadout.fill=0;
+    const a=run(save,false,false,true);a.s.player.loadout.fill=0;
     const hp=a.s.player.hp;
     for(let i=0;i<60;i++){a.tick();step(a.s,{moveX:0,moveY:0},1/60);}
     assert.equal(a.s.player.hp,hp,a.s.room.id);
@@ -1305,7 +1305,7 @@ test("Empty Run • office to lift, supper, register and Trade Town, save betwee
   assert.ok(has("t5_register_seen")&&!has("t5_north"));
   auto("north_road");reload();assert.equal(goal().roundStep,"north_road");
   travel("door");travel("north");travel("north");reload();
-  assert.ok(has("t5_trade_arrived"));assert.equal(goal().roundStep,"complete");
+  assert.ok(has("t5_trade_arrived"));assert.equal(goal().roundStep,"standing_order");
   assert.match(renderMap("world",a.g,a.s),/Trade Town/);
   assert.equal(a.s.room.id,"trade_square");
   travel("trade_beer");reload();assert.equal(a.s.room.name,"Beer Guild");

@@ -104,7 +104,7 @@ const groups = {
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork", "malt-trials"],
   "Boss Design": ["claude-boss-1"],
   "Town Design": ["claude-town-1"],
-  "Quest & Systems": ["taste", "trade-town", "roads-remember", "claude-npc-network"]
+  "Quest & Systems": ["taste", "trade-town", "roads-remember"]
 };
 
 test("numbered campaign summaries stay with their rows and out of chapter selection", async () => {

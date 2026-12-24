@@ -1,6 +1,6 @@
 // Explicit Test 5 only. The named Adventure shares the script engine, so
 // attach the new beats to this registry's stations, never to a shared ID.
-import { buildTown } from "../world/tradeTown.js";
+import { buildTown, dressTown, townJob } from "../world/npcNetwork/town.js";
 
 export function needsTally(g) {
   return g("co_route") && !passedGate(g);
@@ -26,12 +26,13 @@ export function installRun(world,save,characters) {
   const east=woods.exits.find(e=>e.id==="east");
   if(!passedGate(k=>flags[k]))east.when.t5_empty_run=true;
 
-  // One boundary for the future town campaign. Use a fresh copy of the
-  // base streets and shops, without either pilot's jobs or save bootstrap.
-  const town=buildTown(characters);
+  // Trade Town, dressed from this save: its people, hours and quests live in
+  // world/npcNetwork. The party splits up once they're over the bridge (Farty
+  // and Melvin become townsfolk there) and falls in again on the way out.
+  const town=dressTown(buildTown(characters),flags);
   for(const room of Object.values(town)){
     room.test5=true;
-    room.cast=village.cast;
+    room.cast=flags.nn_arrived ? village.cast.map(n=>({...n,joinedWhen:"nn_party"})) : village.cast;
     room.tradeVisit=true;
     room.worldSite=village.worldSite;
   }
@@ -47,7 +48,7 @@ export function installRun(world,save,characters) {
   ]};
   const square=town.trade_square;
   square.exits.push({id:"south",x:56,y:87.4,w:5,h:1.2,to:{room:"dry_forest",x:68,y:3}});
-  square.conversations.trade_square_notice_52_76.lines=["River Quay · South across the bridge for the Rotten Woods."];
+  square.conversations.trade_square_notice_52_76.lines=["River Quay. South across the bridge for the Rotten Woods. "+(flags.nn_so_choice?"Below, in copperplate: “Mr. O’Body’s donation has been returned.”":"Toll one coin. Loose horses go free.")];
 }
 
 export function runScene(role,g) {
@@ -115,6 +116,12 @@ export function runGoal(goal,story,room){
   }
   if(g("co_supper")){
     if(room.tradeVisit)goal.location=room.name;
+    if(g("t5_trade_arrived") && !g("nn_so_done")){
+      const job=townJob(story);
+      goal.title=job.title;
+      goal.task=job.task;
+      return lead("standing_order","Trade Town",(room.tradeVisit?"":"Back up the north road to Trade Town. ")+job.task,job.summary,"trade_square",null,"Trade Town");
+    }
     if(g("t5_trade_arrived")){
       goal.task=room.tradeVisit?"Explore Trade Town. Cross the south bridge to return to the Rotten Woods.":"Explore the valley or follow the north road back to Trade Town.";
       goal.text=goal.task;

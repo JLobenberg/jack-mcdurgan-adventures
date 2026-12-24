@@ -1,14 +1,22 @@
-# Claude NPC Network
+# Trade Town in Test Campaign 5
 
-Trade Town, lived in: 18 people, 11 neighbours, seven questlines and eight small things to find, on the existing town map. It is a prototype. **All of its lore is provisional.**
+Trade Town, lived in: 18 people, 11 neighbours, the two who come with Jack, seven questlines and eight small things to find, on the existing town map. It began as the "Claude NPC Network" prototype. **All of its lore is provisional.**
 
-Play it: title screen → Development → Quest & Systems → **Claude NPC Network**, or `game.html?campaign=claude-npc-network&newgame=1`. It has its own save. No other campaign, town or dungeon reads or writes anything of it.
+Play it: it is where Test Campaign 5 goes after supper. Take the north road with Farty and Melvin. For a quick way in: title screen → Development → Test Campaigns → Test Campaign 5 → **Trade Town** (a disposable run, like the other chapters). The town used to have its own launcher under Quest & Systems; that is gone.
+
+It is only in Test 5. The named Adventure, the Trade Town map test, The Roads Remember and Kilderkin are untouched.
 
 ## The idea in one paragraph
 
-Everybody in town sells one harmless thing to a customer nobody has met: Mr. N. O'Body. Thin oats. Five lamp wicks. Casks with a hare on. Put the orders side by side and they describe Jack's cell. Fifty-two years ago the passenger road to Ireland was shut in one night with three people still waiting below, and the council boarded them at the town's expense, "charged to nobody, until the road reopens". It never reopened, nobody liked to mention it, and a clerk turned "nobody" into a name. So nobody here is a villain, and everybody is involved. This spring somebody new began using the account.
+Everybody in town sells one harmless thing to a customer nobody has met: Mr. N. O'Body. Thin oats. Five lamp wicks. Casks with a hare on. Put the orders side by side and they describe the Labyrinth Jack woke up in. Fifty-two years ago the passenger road to Ireland was shut in one night with three people still waiting below, and the council boarded them at the town's expense, "charged to nobody, until the road reopens". It never reopened, nobody liked to mention it, and a clerk turned "nobody" into a name. So nobody here is a villain, and everybody is involved. This spring somebody new began using the account.
 
-It is set a day before The Roads Remember: Jack is ahead of Farty and Melvin, and it ends at the closed arch.
+## How it joins on to Test 5
+
+- **What Jack already knows:** he woke in the Labyrinth, he has read the six marks and the arrow, and the Returning Hare belongs to Farty's granny. So the town's question is who is shipping *under* the hare. Eoin turns out to be the one who left those marks and the notes.
+- **Farty and Melvin** cross the bridge with Jack, then go about their own errands: Farty in the Barm House on guild business, Melvin in the Carters' Hall with his list of names. Both are in the Taproom of an evening, both come to the meeting, and both fall in behind Jack again when he crosses back over the bridge.
+- **The journal** in town is the town's own, and also lists whatever is unfinished "Back in the valley" and Jack's field notes. Outside town, the normal Test 5 journal shows the town's main job as the current objective.
+- **Tracking:** the town keeps its own pin (`nn_track`), so a side quest pinned in the valley is still pinned on the way back.
+- It ends at the closed arch in the freight yard. After that the valley is free to explore, as before.
 
 **Told here:** who has been supplying the prison, and why. **Left open on purpose:** who is using the account now, what is in the extra casks, and who is still knocking.
 
@@ -149,16 +157,17 @@ Billing Mr. O'Body is only offered if Bríd has mentioned that he pays in advanc
 | `…/quests.js` | Journal text, objectives, clues |
 | `…/town.js` | The place, and how flags change it |
 | `…/speech.js`, `…/flags.js` | Turning words into conversations; flag rules |
+| `src/data/test5/emptyRun.js`, `chapters.js` | The road in and out, the party splitting up; the Trade Town chapter |
 | `src/sim/nightCart.js` | The pony. Speed and distances in `CART` |
 | `src/render/npcNetwork.js`, `src/ui/networkJournal.js` | Dusk and the cart; the journal |
 | `assets/npc-network/` | **Placeholder art** from `tools/make-npc-network-art.py`. Redraw any file at the same size |
 
-All flags start `nn_`. Shared files only gained guarded hooks (`network` in `main.js`, one line each in the mechanisms, snapshot and renderer). One shared change is visible elsewhere: a narrator line no longer shows an empty name plate.
+All flags start `nn_`. `installRun` in `src/data/test5/emptyRun.js` puts the town into Test 5. Shared files only gained guarded hooks (`network` in `main.js`, on only in a room of this town, one line each in the mechanisms, snapshot and renderer). One shared change is visible elsewhere: a narrator line no longer shows an empty name plate.
 
 ## Tested
 
 `node --test test/npcNetwork.test.js` plays the network with the real dialogue engine: 60 runs following the journal in shuffled order with random answers, 25 runs that wander first and finish afterwards, every branch taken, every line heard at least once, rewards paid once. It walks every room in nine states of the town and checks that each person, door and object can be reached.
 
-## Before any of this joins the campaign
+## Before any of this joins the named Adventure
 
 For the director: Closing Night and its three passengers, Eoin as an earlier escapee, the hare's first meaning, Dieter as the source of the name, and the second hand on the account are all new. The Roads Remember has its own version of this town and these guilds, and Greta appears in both, so a merge would need one cast list.

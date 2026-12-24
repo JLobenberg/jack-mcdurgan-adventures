@@ -1,9 +1,10 @@
 // Story flags for the NPC Network, and the few facts worked out from them.
 //
-// Everything this prototype remembers starts nn_, so no other campaign can read
-// or trip over it. The data files write short names ("so_oats") and `own` adds the
-// prefix. The names in SHARED belong to the engine and pass through untouched.
-const SHARED = /^(nn_|mug_tier$|schnitzel_coin$|drink_|garden_)/;
+// Everything the town remembers starts nn_, so nothing else in Test 5 can trip
+// over it. The data files write short names ("so_oats") and `own` adds the prefix.
+// The names in SHARED belong to the engine and pass through untouched; Test 5’s own
+// t5_ facts can be read here, but the town never writes them.
+const SHARED = /^(nn_|t5_|mug_tier$|schnitzel_coin$|drink_|garden_)/;
 export const key = name => (SHARED.test(name) ? name : "nn_" + name);
 export const own = flags => flags && Object.fromEntries(Object.entries(flags).map(([k, v]) => [key(k), v]));
 

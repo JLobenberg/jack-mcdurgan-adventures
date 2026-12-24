@@ -1,4 +1,4 @@
-// Evening light and the night cart for the NPC Network prototype.
+// Evening light and the night cart for Test 5’s Trade Town.
 // Reads room.network (src/data/world/npcNetwork/town.js) and snapshots. Changes nothing.
 import { decodeImage } from "../areaLoad.js";
 

@@ -12,13 +12,16 @@ import { createState, findInteractable, step, createLoadout, activeColliders } f
 import { installMechanisms, tickMechanisms } from "../src/sim/mechanisms.js";
 import { resolveCircleAabb } from "../src/sim/collision.js";
 import { indexDefs } from "../src/sim/props.js";
+import { syncParty } from "../src/sim/party.js";
 import { counters } from "../src/sim/market.js";
 import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
-import { campaignById } from "../src/data/campaigns.js";
+import { chapters } from "../src/data/test5/chapters.js";
+import { buildTrial, buildWorld, roundGoal } from "../src/data/test5/index.js";
 
-const defs = indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")), "props");
-const start = { ...campaignById("claude-npc-network").initial };
+const defs = Object.assign({}, ...["props", "buildings"].map(k => indexDefs(JSON.parse(readFileSync(`assets/${k}/manifest.json`)), k)));
+// The town only reads a handful of Test 5’s facts; the long runs carry those, not all of them.
+const start = { ...Object.fromEntries(Object.entries(chapters.town.save.story.flags).filter(([k]) => /^(mug_tier$|co_supper$|t5_)/.test(k))), nn_arrived: true };
 // Walking between rooms rebuilds the town; a run asks for the same one again and again.
 const cache = new Map();
 const cached = flags => {
@@ -157,7 +160,7 @@ test("everything said in the town can actually be heard, and every flag it reads
   const read = new Set([...source.matchAll(/has(?:\.num)?\("([a-z_0-9]+)"\)/g)].map(m => m[1]));
   for (const p of Object.values(PEOPLE)) for (const b of [...p.beats, ...p.topics, ...p.idle]) for (const k of Object.keys(b.when ?? {})) read.add(k);
   const known = new Set(Object.keys({ ...flags, ...derived({}) }));
-  assert.deepEqual([...read].filter(k => !known.has("nn_" + k) && !known.has(k)), []);
+  assert.deepEqual([...read].filter(k => !known.has("nn_" + k) && !known.has(k) && k !== "t5_note_wl_bowl") /* a field note, Test 5’s own */, []);
 });
 
 test("rewards are paid once, and all of them can be had in one run", () => {
@@ -171,7 +174,7 @@ test("rewards are paid once, and all of them can be had in one run", () => {
   for (const id of ["oisin", "klara", "conor"]) visit(me, id, DAY, first);
   for (let n = 0; n < 4; n++) chat();
   const { schnitzel_coin: coins, mug_tier: mug, garden_pretzels, garden_foam } = me.flags;
-  assert.deepEqual([coins, mug, garden_pretzels, garden_foam], [start.schnitzel_coin + 8 + 8 + 6 + 10 + 20, 3, 2, 2]);
+  assert.deepEqual([coins, mug, garden_pretzels, garden_foam], [(start.schnitzel_coin ?? 0) + 8 + 8 + 6 + 10 + 20, 3, 2, 2]);
   assert.ok(me.flags.drink_stout);
   chat();
   assert.equal(me.flags.schnitzel_coin, coins);
@@ -279,7 +282,7 @@ test("lines stay short, menus fit, and nobody announces a conspiracy on day one"
     for (const t of p.topics) assert.ok(t.ask.length <= 44, t.ask);
   }
   for (const id of Object.keys(NEIGHBOURS)) assert.ok(SMALLTALK[id]?.length, id);
-  assert.equal(Object.keys(CAST).length, 18);
+  assert.equal(Object.keys(CAST).length, 18 + 2); // and the two who came with Jack
   for (const [id, c] of Object.entries(CAST)) assert.ok(c.ties.length && c.about && c.haunt, id);
 });
 
@@ -297,15 +300,15 @@ test("the town is quiet on arrival: one marker, one quest, then it opens up", ()
 test("one quest is tracked at a time, untracking hides the way, and the guide always has a door", () => {
   const flags = settled({ so_start: true, sw_start: true, ko_start: true, td_start: true }), { world } = build(flags), story = createStory(flags);
   for (const [pin, title] of [[0, "The Standing Order"], [1, "Short Weight"], [3, "The Kobold of Coopers’ Court"], [5, "Two Sides of a Door"]]) {
-    story.apply({ tracked_side: pin });
+    story.apply({ nn_track: pin });
     const g = town.goal(world[town.SQUARE], story);
     assert.equal(g.title, title); assert.equal(g.questPicker.active, pin);
     for (const room of Object.values(world)) { const cue = town.guide(world, room, story, {})({ x: 1, y: 1 }); assert.ok(Number.isFinite(cue.x) && cue.label && cue.stage.startsWith(pin ? "side:" : "job:"), room.id); }
   }
-  story.apply({ tracked_side: -1 });
+  story.apply({ nn_track: -1 });
   assert.equal(town.guide(world, world[town.SQUARE], story, {})({ x: 1, y: 1 }), null);
   assert.equal(town.goal(world[town.SQUARE], story).questPicker.active, -1);
-  story.apply({ tracked_side: 2 }); // not started: shows the main quest and marks nothing
+  story.apply({ nn_track: 2 }); // not started: shows the main quest and marks nothing
   assert.equal(town.goal(world[town.SQUARE], story).questPicker.active, -1);
 });
 
@@ -326,15 +329,40 @@ test("contradictions are listed as open, then explained; old talk can be reread 
   assert.ok(page.length && page.flatMap(p => p.lines).some(l => said.includes(l.text)));
 });
 
-test("the prototype keeps to itself", async () => {
+test("the town keeps to itself", async () => {
   const { buildTown } = await import("../src/data/world/tradeTown.js");
   const plain = buildTown({}); build(settled(TIMES.finished));
   assert.deepEqual(JSON.stringify(buildTown({})), JSON.stringify(plain));
   assert.ok(!plain.nn_yard && plain.trade_square.npcs.every(n => !n.id.startsWith("nn_")));
   const me = play(rng(9)); for (let n = 0; n < 300; n++) { const list = me.options(); me.use(list[n * 7 % list.length]); }
-  assert.deepEqual(Object.keys(me.flags).filter(k => !/^(nn_|mug_tier$|schnitzel_coin$|drink_|garden_|paid_welcome$|choice_read_|tracked_side$)/.test(k)), []);
+  const engine = /^(nn_|mug_tier$|schnitzel_coin$|drink_|garden_|choice_read_)/;
+  for (const k of new Set([...Object.keys(start), ...Object.keys(me.flags)])) if (!engine.test(k)) assert.deepEqual(me.flags[k], start[k], k);
   const { createTitleMenu } = await import("../src/ui/titleMenu.js"), { CAMPAIGNS } = await import("../src/data/campaigns.js");
-  const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c => ({ ...c, hasSave: false })) }), open = label => menu.pick(menu.view().items.indexOf(label));
-  open("Development"); open("Quest & Systems");
-  assert.equal(open("Claude NPC Network"), "new:claude-npc-network");
+  assert.ok(!CAMPAIGNS.some(c => c.id === "claude-npc-network"));
+  const menu = createTitleMenu({ campaigns: CAMPAIGNS.map(c => ({ ...c, hasSave: false })), test5Chapters: [{ id: "town", label: chapters.town.label }] });
+  for (const label of ["Development", "Test Campaigns", "Test Campaign 5"]) menu.pick(menu.view().items.indexOf(label));
+  assert.equal(menu.pick(menu.view().items.indexOf("Trade Town")), "chapter:test5:town");
+});
+
+test("Test 5 has the town, and only Test 5: way in, way out, party, goal outside", () => {
+  const seed = (flags = {}, room = town.SQUARE) => ({ ...chapters.town.save, room, story: { ...chapters.town.save.story, flags: { ...chapters.town.save.story.flags, ...flags } } });
+  const first = buildTrial(seed()), later = buildTrial(seed({ nn_arrived: true })),
+    party = r => { const s = createState(r, defs); syncParty(s, createStory(seed().story.flags)); return s.party; };
+  for (const world of [first, later]) {
+    for (const id of [town.SQUARE, town.YARD, town.LOFT, "trade_pub"]) assert.ok(world[id].test5 && world[id].network && world[id].worldSite, id);
+    assert.equal(world[town.SQUARE].exits.find(e => e.id === "south").to.room, "dry_forest");
+    assert.equal(world.dry_forest.exits.find(e => e.id === "north").to.room, town.SQUARE);
+    assert.ok(!world.dry_forest.network && !world.dry_tap.network);
+  }
+  // They walk in behind Jack, see to their own errands, and fall in again on the way home.
+  assert.equal(party(first[town.SQUARE]).length, 2);
+  assert.equal(party(later[town.SQUARE]).length, 0);
+  assert.equal(party(later.dry_forest).length, 2);
+  const lads = world => Object.values(world).flatMap(r => r.npcs ?? []).filter(n => ["farty", "melvin"].includes(n.person)).length;
+  assert.deepEqual([lads(first), lads(later)], [0, 2]);
+  assert.ok(!buildWorld(seed())[town.SQUARE], "the named Adventure is not touched");
+  const read = (flags, room) => { const story = createStory(seed({ nn_arrived: true, ...flags }).story.flags); return roundGoal(story, later[room]); };
+  assert.equal(read({}, "dry_forest").navigation.room, town.SQUARE);
+  assert.match(read({}, "dry_forest").text, /north road to Trade Town.*Lotte|north road to Trade Town.*Taproom/);
+  assert.equal(read({ nn_so_done: true }, "dry_forest").roundStep, "complete");
 });
