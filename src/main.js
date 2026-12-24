@@ -225,6 +225,8 @@ const blockedContinue = adventure
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round && campaign.id !== "test5" ? PROLOGUE_START : campaign.start]);
+const network = room.network ? await import("./data/world/npcNetwork/town.js") : null; // Trade Town’s people and quests, inside Test 5
+const layout = townModule ?? network;
 const state = createState(room, propDefs);
 if (fighter) {
   equipFighter(state.player,fighter);
@@ -262,7 +264,7 @@ const shell = (() => { try { return window.parent.dungeonPlayer; } catch { retur
 // Continue can start in this very frame. Let the shell own its player from
 // the title onward, but only carry a playhead between rooms of an active run.
 // Town rooms reload the iframe too. Reuse the player only when the mix matches.
-const townMusicKey = townModule && room.musicPlaylist?.length
+const townMusicKey = layout && room.musicPlaylist?.length
   ? campaign.id + ":" + room.musicPlaylist.join(",")
   : null;
 const dungeonAudio = shell?.(musicTracks.length ? townMusicKey ?? room.dungeon?.id : null,
@@ -284,7 +286,7 @@ const wardenSfx = room.blackthorn || room.plan?.trial || room.brawl || room.port
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const innSfx = room.dungeon?.id === "long_way_down" || room.house || room.hill ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
+const innSfx = room.dungeon?.id === "long_way_down" || room.house || room.hill || room.nightCart ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
 if (room.hill && loaded?.story?.flags?.k_rang) innSfx.play("bell"); // still ringing as the light changes
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
@@ -374,9 +376,9 @@ if (isSkinned(skin)) {
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
-townModule?.restoreTownLayout(room,story,loaded);
-const townSquare = townModule?.SQUARE ?? "trade_square", townArrived = townModule?.ARRIVED ?? "trade_arrived";
-let townShot = town && room.id===townSquare && !story.get(townArrived) ? townModule.arrivalShot() : null;
+layout?.restoreTownLayout(room,story,loaded);
+const townSquare = layout?.SQUARE ?? "trade_square", townArrived = layout?.ARRIVED ?? "trade_arrived";
+let townShot = layout && room.id===townSquare && !story.get(townArrived) ? layout.arrivalShot() : null;
 const stillTown = townShot && matchMedia("(prefers-reduced-motion: reduce)");
 if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
@@ -449,7 +451,7 @@ const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sand
 // Keep legacy slots on their original journal and recovery behavior.
 const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
-const storyGoal = roads ? () => roads.investigation(story) : townModule?.goal ? () => townModule.goal(room,story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
+const storyGoal = roads ? () => roads.investigation(story) : layout?.goal ? () => layout.goal(room,story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
     text:"Explore the market. Read the board in the square for directions.",
     task:"Use a shop bench to buy or sell. This prototype has its own save."}) :
   pilot ? () => pilotGoal(quests, story) :
@@ -487,10 +489,9 @@ function saveNotes() {
   if (!saveProgress()) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
 }
 let reading = null;
-// Reuse the streets view only. The stand-alone investigation retains its own startup.
-const streetMap = roads ?? (room.tradeVisit ? await import("./data/world/roadsRemember.js") : null);
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, streetMap && (()=>streetMap.roadMap(state,story)));
+const journal = network ? (await import("./ui/networkJournal.js")).createNetworkJournal({stage:stageEl,story,device:()=>device,world:registry,room,player:state.player,valley:()=>({goal:rivals.roundGoal(story,room,false),context:(goal,side)=>rivals.context(goal,state,story,side),notes:notes.pages()}),onClose:()=>{manualSave();compass?.journalClosed();}}) :
+  createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, roads && (()=>roads.roadMap(state,story)));
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
   if (requiredLesson || !fieldGuide.skip()) return false;
@@ -508,10 +509,10 @@ const guideLabel = document.getElementById("guide-label");
 if (guide) guideLabel.textContent = guide.name;
 const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
-const currentRoute = fifth && objective ?
+const currentRoute = fifth && objective && !network ?
   (await import("./data/test5/route.js")).createTest5Route(world,state,story,objective,propDefs) : null;
-const compass = roads ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
-  {campaign:true,guidanceOverride:roads.guide(registry,room,story)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
+const compass = roads || network ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
+  {campaign:true,guidanceOverride:(roads ?? network).guide(registry,room,story,state)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
   (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, {
     adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: currentRoute
   }) : null;
@@ -523,12 +524,12 @@ let celebrated = story.get("dry_done"), rumbleTime = 0;
 // Merely inspecting a quest or drawing the compass never changes story state.
 function journalProgress() {
   const goal = objective?.(false);
-  if (goal?.questPicker && story.get("tracked_side") > 0 && !goal.questPicker.active)
+  if (!network && goal?.questPicker && story.get("tracked_side") > 0 && !goal.questPicker.active)
     story.apply({ tracked_side: 0 });
   return journalStepKey(goal);
 }
 let journalStamp = journalProgress(), journalVersion = story.version;
-const updates = fifth ? rivals.objectiveUpdates(story, objective, room) : null;
+const updates = fifth && !network ? rivals.objectiveUpdates(story, objective, room) : null;
 const banner = updates && document.createElement("div");
 let shownUpdate;
 if (banner) {
@@ -619,7 +620,7 @@ function updateAdventure(dt) {
 }
 const dialogueInput = createDialogueInput();
 const dialogueView = createDialogueView(stageEl, {
-  hero:fighter?.name, portraitFor, measureName, skin,
+  hero:fighter?.name, portraitFor, measureName, skin, hideNarrator:!!network,
   onMove(delta) {
     if (started && !pauseOpen && !journal.open && !invOpen && dialogue.choosing) moveChoice(delta);
   },
@@ -693,6 +694,16 @@ function moveChoice(delta) {
   dialogue.moveChoice(delta);
   sfx.play("move");
 }
+// A conversation can move the town along: news to tell, a new hour, or somebody
+// who has just decided to be elsewhere (the room is rebuilt behind a short fade).
+let townLooks = network?.looks(room, story.snapshot());
+function settleTown() {
+  const [first, ...rest] = network.news(story);
+  if (first) hud.say([first, ...rest].join("  ·  "), 4200);
+  manualSave();
+  const next = network.afterTalk(room, story, state.player, townLooks);
+  if (next) goToRoom(next);
+}
 function interact(choice, space = false) {
   if(daybreak || leaving || townShot?.moving) return;
   if (dialogue.isOpen) {
@@ -710,6 +721,7 @@ function interact(choice, space = false) {
         if (room.id==="trade_beer" && !story.get("t5_p4_complete") && story.get("t5_p4_farty_away") && !story.get("t5_p4_case"))
           dialogue.open(room.npcs[0].dialogue,"Greta");
       }
+      if (network) settleTown();
       if (firstRound && story.get("smash_round")) {
         clearActions();
         saveNow();
@@ -915,7 +927,8 @@ function syncMug() {
     }
     if(ev.type==="spring") {combatSfx.play("heal");continue;}
     if (ev.type === "mechanism") {
-      if (ev.message) hud.say(ev.message,2200);
+      if (ev.message) hud.say(ev.message,ev.ms ?? 2200);
+      if (ev.sound === "bell") innSfx?.play("bell");
       if(room.plan?.wild && ev.message.startsWith("Echo Custodian")) stage.sound("echo");
       else if(room.plan?.wild && ev.message==="Plate latched") stage.sound("slide");
       else sfx.play("select");
@@ -1885,8 +1898,11 @@ function frame(now) {
     if (!entering && !townShot.active) townShot=null;
     else if (entering && townShot.active) {
       clearActions();
-      story.apply({[townArrived]:true});
-      manualSave();
+      // The network makes the split durable when the introductions finish.
+      if (!network) {
+        story.apply({[townArrived]:true});
+        manualSave();
+      }
     }
   }
   const pad = gamepad.poll(frameSeconds, !pausedForUI(), shoot.active);
@@ -2075,6 +2091,7 @@ function frame(now) {
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   if (snap.inn?.leave && !leaving) goToRoom(snap.inn.leave);
+  if (snap.nightCart?.leave && !leaving) goToRoom(snap.nightCart.leave);
   const ma = room.guild && snap.enemies.find(e=>e.guildRole==="ma");
   bossBar?.(ma ? {...ma, awake:ma.awake && ma.hp>0, phase:ma.verse, open:ma.exposed,
     call:ma.exposed ? "Winded! Strike!" : ["","West bell","East bell","Both bells"][ma.verse]} : room.blackthorn ? snap.enemies.find(e=>e.blackthorn) : snap.porter ?? snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
@@ -2150,7 +2167,7 @@ function createSigns(signs) {
     }
   };
 }
-const questMarkers = roads || fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
+const questMarkers = roads || network || fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
   .filter(npc => npc.dialogue)
   .map(npc => {
     const icon = document.createElement("span");
@@ -2165,7 +2182,7 @@ function drawQuestMarkers() {
   if (story.version !== questMarkerVersion) {
     questMarkerVersion = story.version;
     for (const marker of questMarkers) {
-      marker.kind = roads ? roads.marker(marker.npc,story) : rivals.questMarker(marker.npc, story, state);
+      marker.kind = roads || network ? (roads ?? network).marker(marker.npc,story) : rivals.questMarker(marker.npc, story, state);
       if (marker.kind) {
         marker.icon.dataset.kind = marker.kind;
         marker.icon.textContent = marker.kind === "main" ? "!" : "+";

@@ -4,7 +4,7 @@ import { setPortrait } from "./portraits.js";
 // the 16:9 picture and scales with it (sizes are multiples of --s, see index.html).
 // Only touches the DOM when something actually changed.
 
-export function createDialogueView(stage, { onAdvance, onMove, portraitFor, hero, measureName, skin } = {}) {
+export function createDialogueView(stage, { onAdvance, onMove, portraitFor, hero, measureName, skin, hideNarrator = false } = {}) {
   const box = document.createElement("div");
   box.id = "dialogue";
   box.innerHTML = '<div class="portrait" aria-hidden="true"><img alt=""></div><div class="name"><span></span></div><div class="text"></div><div class="more"></div><div class="choices"></div>';
@@ -83,7 +83,7 @@ export function createDialogueView(stage, { onAdvance, onMove, portraitFor, hero
           nameEl.style.setProperty("--np-w", width);
           nameText.style.fontSize = `${Math.min(1, (width - pad) / w)}em`;
         }
-        nameEl.style.display = view.speaker ? "block" : "none";
+        nameEl.style.display = (hideNarrator ? view.speaker?.trim() : view.speaker) ? "block" : "none";
         // Timed flashback captions bypass the paginator. Let both sentences flow.
         textEl.textContent = view.index === "memory" ? view.text.replaceAll("\n", " ") : view.text;
         moreEl.style.visibility = view.complete && !view.choices ? "visible" : "hidden";

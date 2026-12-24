@@ -3,6 +3,7 @@ import { createCaskSprites } from "./casks.js";
 import { createInnSprites } from "./inn.js";
 import { createHouseSprites } from "./house.js";
 import { createHill } from "./kilderkin.js";
+import { createNetwork } from "./npcNetwork.js";
 import { createBrawlSprites } from "./kegmaster.js";
 import { kegmasterTint } from "./kegmasterPose.js";
 import { decodeFloorImage } from "../areaLoad.js";
@@ -624,6 +625,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const drawInn = room.inn && createInnSprites(room, { ...environment.cellar, ...kit }, placeArt, veilSheet);
   const drawHouse = room.house && createHouseSprites(room, { scene, placeArt, sheet: veilSheet, props: { ...environment.cellar, ...kit, ...scenery } });
   const drawHill = room.hill && createHill(room, { sheet: veilSheet, placeArt, ambient });
+  const drawNetwork = room.network && createNetwork(room, { sheet: veilSheet, placeArt, ambient });
   let lastShift = null;
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
@@ -703,6 +705,7 @@ export function createRenderer(canvas, room, opts = {}) {
       drawInn?.(snap,frameDt);
       drawHouse?.(snap,frameDt);
       drawHill?.(snap);
+      drawNetwork?.(snap);
       if (snap.inn?.moved && snap.inn.moved !== lastShift) { lastShift = snap.inn.moved; follow.shift(lastShift.dx, lastShift.dy); }
       drawLetterProps?.(snap);
       drawWorldDetails?.(snap);
