@@ -1378,3 +1378,19 @@ test("Empty Run • compass through doors, physical reach of stations and north 
   const square=walkable(createState(rooms.trade_square,defs));
   assert.ok(square(56,87)&&square(56,75)&&square(27,18));
 });
+
+test("Village Investigation starts with the office briefing and leaves the Woods shortcut intact",()=>{
+  const a=run(chapters.investigation.save,false,false,true);
+  assert.equal(a.s.room.id,"dry_office");
+  assert.equal(a.c.scene,"route");
+  assert.ok(!a.has("visited_dry_forest")&&!a.has("co_route"));
+  a.finish();
+  assert.ok(a.log.some(line=>line.includes("Let’s investigate")));
+  a.travel("door");
+  assert.equal(game.roundGoal(a.g,a.s.room).navigation.target,"traveler");
+  a.talk("traveler");
+  assert.equal(game.roundGoal(a.g,a.s.room).navigation.target,"nessa");
+  assert.equal(chapters.woods.save.room,"dry_forest");
+  assert.ok(chapters.woods.save.story.flags.co_route);
+  a.isolated();
+});

@@ -1,8 +1,8 @@
 // Fork the verified route snapshots, never a player's Test 4 save.
 import { chapters as comparison } from "../test4Chapters.js";
 
-export const chapters = structuredClone(comparison);
-for (const {save} of Object.values(chapters)) {
+const snapshots = structuredClone(comparison);
+for (const {save} of Object.values(snapshots)) {
   const f = save.story.flags;
   save.story.visits = {};
   for (const k of Object.keys(f)) if (/^(line_|co_tc4_|pie_banter)/.test(k)) delete f[k];
@@ -12,3 +12,18 @@ for (const {save} of Object.values(chapters)) {
   if (f.co_supper) Object.assign(f, {t5_received:true,t5_suspended:true,t5_withdrawn:true,t5_register_seen:true});
   if (save.room === "dry_tap") f.t5_visit = 1;
 }
+
+// Rewind the Woods snapshot to the office briefing that opens the investigation.
+const investigation = structuredClone(snapshots.woods);
+investigation.label = "Village Investigation";
+const {save} = investigation;
+save.room = "dry_office";
+Object.assign(save.player, {x:12, y:12});
+const flags = save.story.flags;
+delete flags.visited_dry_forest;
+delete flags.patrol_dry_forest;
+delete flags.co_route;
+Object.assign(flags, {t5_scene_route:true, t5_beat:0});
+
+const {labyrinth, meadow, tap, ...later} = snapshots;
+export const chapters = {labyrinth, meadow, tap, investigation, ...later};
