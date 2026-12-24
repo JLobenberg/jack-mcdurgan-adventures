@@ -350,6 +350,8 @@ if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
 townModule?.restoreTownLayout(room,story,loaded);
+let townShot = town && room.id==="trade_square" && !story.get("trade_arrived") ? townModule.arrivalShot() : null;
+const stillTown = townShot && matchMedia("(prefers-reduced-motion: reduce)");
 if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
 // Starter kits replace the default glass. Restore saved equipment separately
@@ -655,7 +657,7 @@ function moveChoice(delta) {
   sfx.play("move");
 }
 function interact(choice, space = false) {
-  if(daybreak || leaving) return;
+  if(daybreak || leaving || townShot?.moving) return;
   if (dialogue.isOpen) {
     if (!dialogueInput.confirm(dialogue.choosing, choice !== undefined)) return;
     const firstRound = smash && !story.get("smash_round");
@@ -1460,7 +1462,7 @@ function checkSmashTips(){
   }
 }
 const menuOpen = () => smashIntro?.open || !started || pauseOpen || journal.open || invOpen || lessons.hasButtons;
-const pausedForUI = () => firstFight.paused() || (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
+const pausedForUI = () => townShot?.active || firstFight.paused() || (fifth && company.active) || !!daybreak || company?.revealing || document.hidden || dialogue.isOpen || leaving || menuOpen();
 const touchControls=createTouch({stick:shootMove,cluster:shootControls,intent:touchMove,
   allowed:id=>id==="Drink"?DRINKS.some(d=>d.id!=="lager"&&drinkUnlocked(d.id)):allowed(id),
   blocked:pausedForUI,command:padPress,skill:fighter?.skill,cancel:clearTouch,
@@ -1503,7 +1505,7 @@ const keyboard = createKeyboard(window, (action, direction) => {
 window.addEventListener("blur", clearActions);
 
 window.addEventListener("keydown", (e) => {
-  if(daybreak) {e.preventDefault(); e.titleHandled=true; return;}
+  if(daybreak || townShot?.moving) {e.preventDefault(); e.titleHandled=true; return;}
   if (e.repeat && !e.code.startsWith("Arrow")) { if (e.code === "Tab") e.preventDefault(); return; }
   // Fullscreen is available before gameplay starts. Name entry consumes its own text keys.
   if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
@@ -1607,7 +1609,7 @@ function checkTankard() {
   if (!company?.active && !dialogue.isOpen && !state.player.defeated && conversations["tankard-check"]) dialogue.open("tankard-check");
 }
 function padPress(b) {
-  if (leaving) return;
+  if (leaving || townShot?.moving) return;
   if (company?.revealing) {
     if (b === "a" || b === "b") company.skipReveal();
     return;
@@ -1780,6 +1782,16 @@ function frame(now) {
       if(!leaving) {daylight.remove();daybreak=null;}
     }
   }
+  if (townShot && !menuOpen() && !document.hidden && !leaving && (townShot.active || !dialogue.isOpen)) {
+    const entering=!townShot.active;
+    townShot.update(frameSeconds,state.player,dialogue,stillTown.matches);
+    if (!entering && !townShot.active) townShot=null;
+    else if (entering && townShot.active) {
+      clearActions();
+      story.apply({trade_arrived:true});
+      manualSave();
+    }
+  }
   const pad = gamepad.poll(frameSeconds, !pausedForUI(), shoot.active);
   if (pad.presses.length || Object.values(pad.intent).some(Boolean)) setInputMode(true);
   if (pad.presses.length) {
@@ -1921,7 +1933,7 @@ function frame(now) {
     pauseView.show(menu);
   } else if (autoDefeat) pauseView.show(autoDefeat);
   refreshStations();
-  const near = daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
+  const near = townShot?.active || daybreak || journal.open || invOpen || company?.active || dialogue.isOpen || pauseOpen ? null : findInteractable(state);
   const page = stage?.visual.memory?.page ?? dialogue.view();
   dialogueView.render(page, promptFor(near));
   dialogueInput.rendered(page.choices);
@@ -1956,6 +1968,7 @@ function frame(now) {
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
+  if (townShot?.active) snap.company = {focus:townShot.focus};
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));

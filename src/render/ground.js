@@ -111,6 +111,7 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
         const track = ruts[i % ruts.length];
         if (track) ctx.drawImage(track, x * TILE, y * TILE);
       });
+      if (setts) paintScaleCourt(ctx);
       paintEdges(ctx, room);
       art?.ground(ctx, grid);
       if (room.edges && art?.trees) paintTreeline(ctx, room, art.trees);
@@ -188,5 +189,25 @@ function paintRiverTile(ctx,x,y,seed) {
     ctx.fillStyle="#aa987b";
     if(rail!==null) ctx.fillRect(rail+1,py,4,15);
     if(edge!==null) ctx.fillRect(px,edge,15,2);
+  }
+}
+
+// Inlaid stone ring and two stepped courses under the brass scales.
+// Draw once at terrain resolution, keeping the cobbles visible between bands.
+function paintScaleCourt(ctx) {
+  const band=(r,dy,color,thickness=r) => {
+    ctx.fillStyle=color;
+    for(let y=-r;y<r;y++) {
+      const width=Math.min(r,Math.round(r*1.42)-Math.abs(y));
+      const edge=Math.min(width,Math.abs(y)>=r-thickness?width:thickness);
+      ctx.fillRect(896-width,705+y+dy,edge,1);
+      ctx.fillRect(896+width-edge,705+y+dy,edge,1);
+    }
+  };
+  band(64,0,"#443d36",6); band(63,0,"#c49b65",3);
+  band(53,0,"#4a4339",2);
+  for (const [r,y] of [[31,5],[27,2]]) {
+    band(r,y,"#392e28"); band(r,y-3,"#907c60");
+    band(r-1,y-3,"#e0bd80",2); band(r-4,y-3,"#605441");
   }
 }

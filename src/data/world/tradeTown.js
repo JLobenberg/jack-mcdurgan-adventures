@@ -10,7 +10,7 @@ const premises = [
       jack("In Ireland we give the guest the better beer. Irish beer."),"Then bring a cask. We’ll taste them blind. You can keep your eyes open."],
     record:"Cellar slate · Turn the ice. Rinse each glass cold. Leave room for two fingers of foam.",
     items:[["brewery-hearth",5,5.3],["brewery-barrel",17,6],["brewery-barrel",18.6,6],["cottage-recipe-table",7,10]]},
-  {key:"weights",name:"Weighhouse",x:56,y:30,role:"Nora · Weigh clerk",sheet:"elder-woman",
+  {key:"weights",name:"Weighhouse",x:56,y:36,role:"Nora · Weigh clerk",sheet:"elder-woman",
     lines:["Watch the beam. Thirty pounds with the sack. Two for the sacking.",{text:"What goes in the public book?",choices:[
       {text:"Twenty-eight.",lines:["Right. Now call it loud enough for the carter to hear."]},
       {text:"Thirty.",lines:["Only if you’re planning to grind the sack into flour."]}]}],
@@ -21,13 +21,13 @@ const premises = [
       "Write the grower and the filling date on both ends. A barrel rolls, a label falls off."],
     record:"Cooper’s book · Pear spirit. Two fills a year apart. Keep a sample of each.",
     items:[["home-bookcase",17,5],["brewery-barrel",5,6],["brewery-barrel",6.5,6],["brewery-barrel",8,6],["home-side-table",18,10]]},
-  {key:"provisions",name:"General Goods",x:41,y:39,role:"Bríd · Grocer",sheet:"elder-woman",
+  {key:"provisions",name:"General Goods",x:49,y:36,role:"Bríd · Grocer",sheet:"elder-woman",
     lines:["Provisions at the bench. If you’re taking the hill road, take water twice."],
     items:[["cottage-kitchen-dresser",5,5],["cottage-sacks-basket",8,6],["cottage-storage-chest",18,6]]},
-  {key:"fittings",name:"Fittings",x:71,y:39,role:"Otto · Tinker",sheet:"tradesman",
+  {key:"fittings",name:"Fittings",x:63,y:36,role:"Otto · Tinker",sheet:"tradesman",
     lines:["Band for a cask, tap for a barrel, stitching for your pack. Try the bench."],
     items:[["shop-tool-rack",6,3.8],["shop-damaged-brewing-pipe",6,6],["shop-cellar-pump-sketch",17,3.8],["shop-workbench",18,7]]},
-  {key:"pub",name:"Taproom",x:46,y:55,role:"Lotte · Innkeeper",sheet:"market-woman",
+  {key:"pub",name:"Taproom",x:43,y:45,role:"Lotte · Innkeeper",sheet:"market-woman",
     lines:["When the weighhouse shuts, the shouting moves here. At least here it’s set to music."],
     items:[["brewery-hearth",5,5.4],["brewery-barrel",17,6],["cottage-recipe-table",18,10],["cottage-wooden-chair",18,11.5]]},
   {key:"malt",name:"Brew Supplies",x:32,y:29,role:"Seán · Hop factor",sheet:"tradesman",
@@ -79,7 +79,7 @@ house("dyer","Dyer’s House",10,55,"cooper-house","Klara · Dyer",elder,
 house("mender","Mender’s Loft",24,55,"loom-house","Oisín · Mender",trader,
   "I patch the awnings at dawn. By breakfast I can tell which stall sells hot pies by the smell of the cloth.",
   [[bed,18,7],[rug,12,11],[table,6,8],[chair,6,9.6],[books,5,5]]);
-house("bakery","Bakehouse",35,55,"general-goods","Agnes · Baker",seller,
+house("bakery","Bakehouse",69,45,"general-goods","Agnes · Baker",seller,
   "Little twists for market day. A carter can eat one with a finger still through the reins.",
   [[fire,5,6],[sacks,8,6],[table,18,8],[sacks,17,11]]);
 // Freight Exchange
@@ -110,16 +110,34 @@ export function buildTown(characters) {
   function pave(x,y,w,h,tile="s") {
     for (let i=y;i<y+h;i++) rows[i].fill(tile,x,x+w);
   }
-  for(const y of [17,29,41,55,67,73]) pave(y===17?14:6,y,y===17?82:100,3,"p");
-  for(const x of [12,21,36,48,62,74,89,103]) pave(x,11,3,65,"p");
+  // Keep the cart routes broad, with narrower bends into the side courts.
+  for(const [x,y,w] of [[14,17,80],[14,29,82],[6,41,34],[77,41,29],
+    [7,55,37],[69,55,36],[32,67,67]]) pave(x,y,w,3,"p");
+  for(const [x,y,h] of [[12,40,36],[21,17,26],[36,17,49],[74,17,51],
+    [89,29,47],[103,41,17],[47,17,15],[63,20,12],[47,53,17],[66,54,16]])
+    pave(x,y,3,h,"p");
+  for(let i=0;i<12;i++){
+    pave(22+Math.floor(i/3),43+i,3,1,"p");
+    pave(82-Math.floor(i/3),43+i,3,1,"p");
+  }
+  // Flared corners give carts room to enter the plaza from the side streets.
+  for(let y=36;y<54;y++) {
+    const inset=Math.max(0,40-y,y-49);
+    pave(44+inset,y,24-2*inset,1);
+  }
+  pave(34,45,12,3,"p"); pave(66,45,13,3,"p");
+  pave(42,54,28,2,"p");
+  for(const x of [36,74]) {
+    pave(x,32,3,9,"g"); pave(x+(x===36?-3:3),32,3,9,"p");
+    pave(x-3,39,9,2,"p");
+  }
   pave(53,8,6,80);
-  pave(38,30,36,26);
   pave(77,39,26,6,"d");
   pave(80,54,23,5,"d");
   pave(6,73,100,4);
   for(const {x,y} of premises) pave(x-2,y,4,3);
   const square = {id:"trade_square",name:"Trade Town",bounds:{minX:0,minY:0,maxX:112,maxY:88},
-    tradePlaza:true,playerStart:{x:56,y:46},musicPlaylist:playlists.valley,quiet:true,
+    tradePlaza:true,playerStart:{x:56,y:85},musicPlaylist:playlists.valley,quiet:true,
     terrain:{legend:{g:"grass",d:"dirt",p:"path",s:"stone"}, rows:rows.map(r=>r.join(""))},
     enemies:[],props:[],obstacles:[],barriers:[],standing:[],signs:[],gates:[],triggers:[],targets:[],
     npcs:[],interactables:[],conversations:{},exits:[]};
@@ -171,7 +189,14 @@ export function buildTown(characters) {
     record(square,name,x,y,text);
     square.signs.push({x,y,name});
   }
-  board(56,44,"Market Square","North · Public scales. Northwest · Brewers’ Row. Northeast · Guild Walk. West · Weavers. East · Freight. South · Coopers and bridge.");
+  place(kit+"balance-scale",56,45,[48,40]);
+  square.barriers.push({x:56,y:44.1,w:3.75,h:3.75});
+  for (const x of [44,68]) for(const y of [38,52])
+    square.props.push({id:"tree-oak-a",x,y});
+  for (const x of [51,61]) for(const y of [36,53,58])
+    square.props.push({id:"bush-flowering-a",x,y});
+  square.conversations.trade_arrival={lines:[jack("Wooooow... would ye look at the size of this place!")]};
+  board(53,49,"Market Square","North · Public scales. Northwest · Brewers’ Row. Northeast · Guild Walk. West · Weavers. East · Freight. South · Coopers and bridge.");
   board(27,30,"Brewers’ Row","North for the Beer Guild. East past the barm house for coaches. West for kiln malt.");
   board(80,30,"Guild Walk","North for spirits. West for the archive. East for the carters.");
   board(21,47,"Weavers’ Quarter","Canvas and looms to the north. Repairs, dyes and hot bread to the south.");
@@ -179,30 +204,31 @@ export function buildTown(characters) {
   board(48,69,"Coopers’ Court","Casks to the west. Bridge Cellar to the east. Take the quay for tolls.");
   board(52,76,"River Quay","Cross south for the approach road. This town trial ends at the far bank.");
   // Open-air counters use the same stock, prices and sell rules as their shops.
-  for(const [y,left,right] of [[36,"kiln","provisions"],[44,"fittings","bakery"],[52,"cloth","pub"]]) {
-    place(kit+"market-stall-green",50,y,[64,48],3.75,1.5);
-    if(y===44) place("cottages/shop-rejected-fittings",50,y-.8,[32,16]);
-    else place(y===36?"cottages/cottage-sacks-basket":"cottages/cottage-storage-chest",50,y-.55,[32,24]);
+  for(const [y,left,right] of [[41,"kiln","provisions"],[46,"fittings","bakery"],[51,"cloth","pub"]]) {
+    const west=y===46?49:50, east=y===46?63:62;
+    place(kit+"market-stall-green",west,y,[64,48],3.75,1.5);
+    if(y===46) place("cottages/shop-rejected-fittings",west,y-.8,[32,16]);
+    else place(y===41?"cottages/cottage-sacks-basket":"cottages/cottage-storage-chest",west,y-.55,[32,24]);
     square.standing.at(-1).order=y;
-    place(kit+"market-stall-rust-stocked",62,y,[48,48],2.8,.85);
-    place(batch+"props/brewery-barrel-a",47,y,[24,32],1.3,.8);
-    place("cottages/cottage-sacks-basket",65,y,[32,24],1.7,1);
-    for(const [key,x,w,d] of [[left,50,3.75,1.5],[right,62,2.8,.85]])
+    place(kit+"market-stall-rust-stocked",east,y,[48,48],2.8,.85);
+    place(batch+"props/brewery-barrel-a",west-2.9,y,[24,32],1.3,.8);
+    place("cottages/cottage-sacks-basket",east+2.6,y,[32,24],1.7,1);
+    for(const [key,x,w,d] of [[left,west,3.75,1.5],[right,east,2.8,.85]])
       square.interactables.push({id:"stall_"+key,x,y,w,d,prompt:"trade · "+counters[key].name,device:{market:key}});
   }
   place(batch+"props/brewery-copper-vat-a",22,17,[48,48],2.5,1.3);
   place(batch+"props/brewery-bottle-rack-a",85,17,[48,48],2.6,1);
-  for(const [type,x,y] of [["beer",30,17],["spirits",77,17],["weighhouse",52,30]])
+  for(const [type,x,y] of [["beer",30,17],["spirits",77,17],["weighhouse",52,36]])
     place(kit+"sign-"+type,x,y,[16,32],.8,.5);
-  for(const [x,y] of [[17,17],[36,29],[43,28],[42,55],[45,67],[64,67],[72,67],[33,74],[69,75],[15,60],[98,74]])
+  for(const [x,y] of [[17,17],[36,29],[43,28],[40,45],[45,67],[64,67],[72,67],[33,74],[69,75],[15,60],[98,74]])
     place(kit+"cask-cradle",x,y,[32,24],1.8,.9);
   for(const [x,y] of [[81,41],[95,41],[103,41],[81,55],[94,55],[97,67],[86,75],[25,75],[61,15],[36,41],[30,55],[77,68]]) {
     place(kit+"crate-stack",x,y,[32,32],1.75,1);
     place(kit+"cargo-crate",x+1.7,y,[24,24],1.3,.9);
   }
-  person(square,"Lorenz · Carter",trader,81,44,["I take the west lane with a full cart. Fewer cobbles. Fewer bruises on the pears."]);
-  person(square,"Máire · Bread seller",seller,64,45,["The first loaf goes to the carter. If he gets here at noon, we call it lunch."]);
-  person(square,"Ute · Spinner",elder,19,43,["Hear the loom? When it stops for tea the whole lane comes round."]);
+  person(square,"Lorenz · Carter",trader,51,43,["I take the west lane with a full cart. Fewer cobbles. Fewer bruises on the pears."]);
+  person(square,"Máire · Bread seller",seller,61,47,["The first loaf goes to the carter. If he gets here at noon, we call it lunch."]);
+  person(square,"Ute · Spinner",elder,60,42,["Hear the loom? When it stops for tea the whole lane comes round."]);
   person(square,"Ernst · Boatman",trader,61,75,["The stone bridge cost me half my fares. Now I row folk out to see it."]);
   for(const x of [4,10,17,26,35,44,50,63,72,79,88,96,107]) {
     for(const y of [6,86]) square.props.push({id:"tree-oak-a",x,y});
@@ -212,6 +238,12 @@ export function buildTown(characters) {
       square.props.push({id:"bush-flowering-a",x:x+1.7,y:y-.5});
     }
   }
+  for(const [x,y] of [[40,34],[42,35],[71,33],[69,35],[39,51],[40,53],[71,51],
+    [73,52],[44,59],[47,60],[68,59],[71,61],[29,49],[30,47],[92,61],[96,60],
+    [24,24],[27,25],[83,24],[85,25],[51,70],[61,70]]) {
+    square.props.push({id:"tree-oak-a",x,y});
+    square.props.push({id:"bush-flowering-a",x:x-1,y:y+.8});
+  }
   for(const y of [12,19,28,35,42,55,68,75])
     for(const x of [3,109]) square.props.push({id:"tree-oak-a",x,y});
   // The six-tile stone road is the only crossing.
@@ -219,17 +251,52 @@ export function buildTown(characters) {
   return world;
 }
 
-// The original 42×36 square used a different street grid. Return loose stacks to
-// the open central aisle before restoreState builds pickups, even for indoor saves.
+// Old street grids predate the approach. Keep interior positions and place
+// displaced loose stacks in the clear central aisle before pickup creation.
 export function restoreTownLayout(room,story,loaded) {
-  if (story.get("trade_layout2")) return;
-  if (loaded && room.id==="trade_square") Object.assign(loaded.player,room.playerStart);
+  if (story.get("trade_layout3")) return;
+  const original=!story.get("trade_layout2");
+  story.apply({trade_layout2:true,trade_layout3:true,trade_arrived:!!loaded});
+  if (!loaded) return;
+  if (original && room.id==="trade_square") Object.assign(loaded.player,{x:56,y:46});
   let i=0;
-  for (const stack of loaded?.ground ?? []) {
+  for (const stack of loaded.ground ?? []) {
     if (stack.room!=="trade_square") continue;
+    if (!original && (stack.x<18 || stack.x>100 || stack.y<20 || stack.y>72)) continue;
     stack.x=53+i%7;
-    stack.y=48+Math.floor(i/7);
+    stack.y=(original?48:58)+Math.floor(i/7);
     i++;
   }
-  story.apply({trade_layout2:true});
+}
+
+// Only the establishing shot runs at 30 samples/s. The simulation is paused
+// while the camera travels and the normal dialogue controller owns the hold.
+export function arrivalShot() {
+  let phase="waiting", t=0, still=false;
+  return {
+    get active(){return phase!=="waiting" && phase!=="done";},
+    get moving(){return phase==="out" || phase==="back";},
+    get focus(){
+      if (!this.active) return;
+      const k=phase==="line"?1:Math.min(1,Math.floor(t*30)/30/(phase==="out"?2:1.35));
+      const ease=k*k*(3-2*k);
+      const amount=phase==="back"?1-ease:ease;
+      return {x:56,y:46,amount,zoom:1/(1+2.35*amount)};
+    },
+    update(dt,player,dialogue,reduce){
+      if (phase==="done") return;
+      if (phase==="waiting") {
+        if (player.y>77.5) return;
+        phase="out"; still=reduce;
+      }
+      t+=dt;
+      if (phase==="out" && (still || t>=2)) {
+        phase="line";
+        dialogue.open("trade_arrival","Jack");
+      } else if (phase==="line" && !dialogue.isOpen) {
+        phase="back"; t=0;
+      }
+      if (phase==="back" && (still || t>=1.35)) phase="done";
+    }
+  };
 }

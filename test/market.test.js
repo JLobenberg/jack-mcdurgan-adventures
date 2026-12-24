@@ -266,7 +266,7 @@ test("Schnitzelcoin labels reflect the existing balance, shortfall and price",()
   assert.equal(countOf(inv,"water"),1);
 });
 
-import { buildTown, restoreTownLayout } from "../src/data/world/tradeTown.js";
+import { buildTown, restoreTownLayout, arrivalShot } from "../src/data/world/tradeTown.js";
 import { catalogue, counters } from "../src/sim/market.js";
 import { resolveWorld } from "../src/sim/collision.js";
 import { indexDefs } from "../src/sim/props.js";
@@ -355,4 +355,39 @@ test("Old town saves migrate street positions once without resetting interiors o
     assert.equal(loaded.player.x,10);
     assert.equal(story.get("schnitzel_coin"),27);
   }
+});
+
+test("Trade Town arrival waits for the bridge, holds for one line and returns to Jack",()=>{
+  const room=buildTown({}).trade_square;
+  for(const reduce of [false,true]){
+    const story=createStory();
+    restoreTownLayout(room,story,null);
+    assert.equal(story.get("trade_arrived"),false);
+    assert.equal(room.playerStart.y,85);
+    const shot=arrivalShot(), opened=[];
+    const dialogue={open(id){opened.push(id);this.isOpen=true;}};
+    shot.update(3,room.playerStart,dialogue,reduce);
+    assert.equal(shot.active,false);
+    const tick=()=>shot.update(1/60,{y:77.4},dialogue,reduce);
+    tick();
+    assert.ok(shot.active);
+    assert.equal(shot.moving,!reduce);
+    for(let i=0;i<300;i++)tick();
+    assert.equal(shot.focus.amount,1);
+    assert.ok(shot.focus.zoom<.35);
+    dialogue.isOpen=false;
+    for(let i=0;i<200;i++)tick();
+    assert.deepEqual(opened,["trade_arrival"]);
+    assert.equal(shot.focus,undefined);
+    assert.equal(shot.active,false);
+  }
+});
+
+test("Established town visits skip arrival and retain safe street positions",()=>{
+  const room=buildTown({}).trade_square,story=createStory({trade_layout2:true});
+  const loaded={player:{x:56,y:46},ground:[{x:56,y:44,room:room.id}]};
+  restoreTownLayout(room,story,loaded);
+  assert.equal(story.get("trade_arrived"),true);
+  assert.equal(loaded.player.y,46);
+  assert.equal(loaded.ground[0].y,58);
 });

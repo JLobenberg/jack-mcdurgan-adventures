@@ -57,7 +57,7 @@ export function createFollowCamera(view = "tilted") {
       }
 
       // Frame the speaker without disturbing the normal follow position.
-      const zoom = 1 + 3.5 * (focus?.amount || 0);
+      const zoom = focus?.zoom ?? (1 + 3.5 * (focus?.amount || 0));
       if (camera.zoom !== zoom) {
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
