@@ -175,7 +175,7 @@ export function investigation(story) {
   const todo=(title,trackingId,room,text,x=12,y=9)=>({title,trackingId,room:"trade_"+room,text,x,y,objective:trackingId!==5});
   const leads=[];
   const finished=[];
-  const main=(...args)=>leads.push(todo("A Weighty Discrepancy",0,...args));
+  const main=(...args)=>leads.push(todo("Current objective",0,...args));
   let text="Farty’s been summoned over Granny’s collection house. Melvin wants to check his employment records.";
   if(!has("case")) main("beer","Meet Greta at the Beer Guild on Brewers’ Row.");
   else {
@@ -198,7 +198,7 @@ export function investigation(story) {
       !has("rope")?["warehouse","Examine the packing chest.",17,10]:["warehouse","Show Niamh the rope."]
     ];
     cases.forEach((id,i)=>{
-      if(has(id)) finished.push(jobNames[i]+" · "+["28 lb undeclared","Return predates dispatch","No bridge toll","Quick-release hitch"][i]);
+      if(has(id)) finished.push({objective:true,text:jobNames[i]+" · "+["28 lb undeclared","Return predates dispatch","No bridge toll","Quick-release hitch"][i]});
       else leads.push(todo(jobNames[i],i+1,...steps[i]));
     });
     if(!leads.length) {
@@ -218,25 +218,52 @@ export function investigation(story) {
   if(has("ticket")&&!has("passenger")) leads.push(has("trunk")?
     todo("The Last Passenger",5,"porter","Return the trunk to Edda at Porter’s Rest."):
     todo("The Last Passenger",5,"coach","Compare the luggage labels at the Old Coach House. Ticket 62, blue stitching.",17,5));
-  if(has("passenger")) finished.push("The Last Passenger · Edda has the family trunk.");
+  if(has("passenger")) finished.push({objective:false,text:"The Last Passenger · Edda has the family trunk."});
   const pin=story.get("tracked_side");
-  const active=leads.some(q=>q.trackingId===pin)?pin:pin===-1?-1:leads[0]?.trackingId;
+  // A completed pin falls back to the first unfinished main objective.
+  // A valid manual pin or explicit untrack still wins.
+  const active = leads.some(q => q.trackingId === pin) || pin === -1
+    ? pin
+    : leads.find(q => q.objective)?.trackingId;
   return {test:true,title:"A Weighty Discrepancy",text,finished,questPicker:{choices:leads,active}};
 }
 
-export function guide(world,room,story) {
-  let version=-1,cue;
-  return ()=>{
-    if(version===story.version)return cue;
-    version=story.version;
-    const {choices,active}=investigation(story).questPicker;
-    const job=choices.find(q=>q.trackingId===active);
-    if(!job)return cue=null;
-    const local=job.room===room.id;
-    if(room.tradePlaza && job.room==="trade_wayroad")return cue={x:48.5,y:1,label:"North lane west of the Old Coach House",stage:"job:road"};
-    const target=local?job:room.tradePlaza?world[job.room].cottage:room.exits[0];
-    return cue={x:target.x,y:target.y,label:local?job.text:room.tradePlaza?world[job.room].name:"Return to town",
-      stage:(active===5?"side:":"job:")+active+job.text};
+export function guide(world, room, story) {
+  let version = -1;
+  let cue, searchCue;
+  let arrived = false;
+
+  function target() {
+    const {choices, active} = investigation(story).questPicker;
+    const job = choices.find(q => q.trackingId === active);
+    if (!job) return null;
+    if (room.tradePlaza && job.room === "trade_wayroad") {
+      return {x:48.5, y:1, label:"North lane west of the Old Coach House", stage:"job:road"};
+    }
+    const local = job.room === room.id;
+    const point = local ? job : room.tradePlaza ? world[job.room].cottage : room.exits[0];
+    return {
+      x: point.x,
+      y: point.y,
+      label: local ? job.text : room.tradePlaza ? world[job.room].name : "Return to town",
+      stage: (active === 5 ? "side:" : "job:") + active + job.text
+    };
+  }
+
+  return player => {
+    if (version !== story.version) {
+      version = story.version;
+      const next = target();
+      if (!next || !cue || next.stage !== cue.stage || next.x !== cue.x || next.y !== cue.y) {
+        arrived = false;
+      }
+      cue = next;
+      searchCue = cue && {...cue, search:true};
+    }
+    if (!cue || !player) return cue;
+    const radius = arrived ? 1.7 : 1.5;
+    arrived = Math.hypot(player.x - cue.x, player.y - cue.y) <= radius;
+    return arrived ? searchCue : cue;
   };
 }
 export function marker(npc,story) {

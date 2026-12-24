@@ -503,3 +503,28 @@
 @keyframes journal-collapse {
   from { transform:translate(-50%,.5em) scale(1.22); }
 }
+
+#journal .quest-section h4 {
+  margin: .4em 0 .3em;
+  font-size: 1em;
+}
+#journal .quest-section + .quest-section {
+  border-top: 1px solid #d3dfed54;
+  margin-top: .65em;
+  padding-top: .35em;
+}
+#stage #journal .quest-section.primary h4,
+#stage #journal .quest-section.primary button[data-quest] span { color: #ffda78; }
+#stage #journal .quest-section.secondary h4,
+#stage #journal .quest-section.secondary button[data-quest] span { color: #d3dfed; }
+#journal .quest-objectives { padding-inline-start: .65em; }
+#journal .quest-progress,
+#journal .quest-completed {
+  color: #c6cbc3;
+  font-size: .95em;
+}
+#journal .quest-completed { margin: .25em 0; }
+#journal .quest-detail { margin: .4em 0 0; }
+#stage #journal .quest-section button[data-quest][aria-pressed="true"] span {
+  color: inherit;
+}

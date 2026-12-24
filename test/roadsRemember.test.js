@@ -255,3 +255,43 @@ test("walkable approaches, no diagonal bypass of locked service bolt or gorge",(
   state.gates[0].open=false;state.gates[1].open=true;
   assert.ok(explore([53,15]).reachable.has("36,56"));
 });
+
+test("investigation tracking advances in display order and honors manual pins", () => {
+  const story = createStory({...seed, t5_p4_case:true, t5_p4_ticket:true});
+  const active = () => investigation(story).questPicker.active;
+  assert.equal(active(), 1);
+  story.apply({tracked_side:3, t5_p4_weight:true});
+  assert.equal(active(), 3);
+  story.apply({t5_p4_carter:true});
+  assert.equal(active(), 2);
+  story.apply({tracked_side:5, t5_p4_records:true});
+  assert.equal(active(), 5);
+  story.apply({t5_p4_warehouse:true});
+  assert.equal(active(), 5);
+  story.apply({tracked_side:-1});
+  assert.equal(active(), -1);
+  story.apply({tracked_side:4});
+  assert.equal(active(), 0);
+  story.apply({t5_p4_access:true, t5_p4_complete:true});
+  assert.equal(active(), undefined);
+});
+
+test("Wayroad pilot compass settles near an indoor or outdoor target and resumes on departure", () => {
+  const story = createStory({...seed, t5_p4_case:true, t5_p4_ticket:true});
+  for (const room of [world.trade_square, world.trade_weights]) {
+    const bearing = guide(world, room, story);
+    const point = bearing();
+    assert.strictEqual(bearing({...point, x:point.x + 2}), point);
+    const settled = bearing({...point, x:point.x + 1.4});
+    assert.equal(settled.search, true);
+    assert.equal(settled.stage, point.stage);
+    assert.strictEqual(bearing({...point, x:point.x + 1.6}), settled);
+    assert.strictEqual(bearing({...point, x:point.x + 1.8}), point);
+    assert.strictEqual(bearing({...point, x:point.x + 1.6}), point);
+  }
+  story.apply({tracked_side:5});
+  const bearing = guide(world, world.trade_square, story);
+  const point = bearing();
+  assert.equal(bearing(point).search, true);
+  assert.match(bearing(point).stage, /^side:/);
+});

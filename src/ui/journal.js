@@ -195,15 +195,20 @@ export function createJournal(
     panel.scrollTop = el.scrollTop = 0;
     el.querySelector(".quest-picker .cursor")?.scrollIntoView({block:"nearest"});
   }
-  function questButtons(picker) {
-    if (!picker?.choices.length) return "";
+  function questSection(kind, content) {
+    if (!content) return "";
+    const heading = kind === "primary" ? "Main Quests" : "Side Quests";
+    return `<div class="quest-section ${kind}"><h4>${heading}</h4>${content}</div>`;
+  }
+  function questButtons(picker, choices = picker?.choices, grouped = false) {
+    if (!choices?.length) return "";
     if (!picker.choices.some(q => q.trackingId === cursor)) {
       cursor = picker.choices.find(q => q.trackingId === picker.active)?.trackingId ?? picker.choices[0].trackingId;
     }
-    return `<div class="quest-picker" role="group" aria-label="Compass objective">${picker.choices.map(q => {
+    return `<div class="quest-picker" role="group" aria-label="Compass objective">${choices.map(q => {
       const id = q.trackingId, active = id === picker.active;
       return `<button data-quest="${id}" aria-pressed="${active}" class="${id === cursor ? "cursor" : ""}">
-        <span>${edition ? (id ? "Side Quest" : "Main Quest") : id ? (q.objective ? "Quest" : "Side") : "Main"} · ${q.title}</span>
+        <span>${grouped ? "" : (id ? (q.objective ? "Quest" : "Side") : "Main") + " · "}${q.title}</span>
         <strong>${active ? '<i aria-hidden="true"></i>Tracked' : "Track"}</strong></button>`;
     }).join("")}</div>`;
   }
@@ -263,9 +268,22 @@ export function createJournal(
         return;
       }
       if (test && questPicker) {
-        const jobs=questPicker.choices.map(q=>`<div class="q ${q.objective?"primary":"secondary"}"><b>${q.objective?"Main":"Optional"} · ${q.title}</b><span>${q.text}</span></div>`).join("");
-        const outcomes=goal.finished.map(line=>`<div class="q done">✓ ${line}</div>`).join("");
-        el.innerHTML=`<h3>${title}</h3><p>${text}</p>${questButtons(questPicker)}${jobs}${outcomes}`;
+        const main = questPicker.choices.filter(q => q.objective);
+        const side = questPicker.choices.filter(q => !q.objective);
+        const finished = goal.finished.filter(q => q.objective);
+        const current = questPicker.choices.find(q => q.trackingId === questPicker.active);
+        const investigating = main.some(q => q.trackingId !== 0);
+        const progress = investigating || finished.length
+          ? `<small class="quest-progress">${finished.length} / 4 leads completed</small>` : "";
+        const completed = finished.map(q => `<div class="quest-completed">✓ ${q.text}</div>`).join("");
+        const mainCard = `<div class="q primary"><b>${title}</b>${current?.objective ? `<p class="context">${text}</p>` : ""}
+          ${progress}<div class="quest-objectives">${questButtons(questPicker, main, true)}${completed}</div>
+          ${current?.objective ? `<p class="quest-detail">${current.text}</p>` : ""}</div>`;
+        const sideDetail = current && !current.objective ? `<p class="quest-detail">${current.text}</p>` : "";
+        const sideOutcomes = goal.finished.filter(q => !q.objective)
+          .map(q => `<div class="q done secondary">✓ ${q.text}</div>`).join("");
+        el.innerHTML = questSection("primary", mainCard) +
+          questSection("secondary", questButtons(questPicker, side, true) + sideDetail + sideOutcomes);
         return;
       }
       if (test) {
@@ -275,13 +293,14 @@ export function createJournal(
       }
       if (company) {
         if (edition && archive) {
-          const outcomes = [];
-          const outcome = (label, prose) => outcomes.push(`<div class="q done ${label.startsWith("Side")?"secondary":"primary"}"><b>${label}</b><p>${prose}</p></div>`);
-          if (story.get("wild_crossed")) outcome("Main Quest · Escape the Labyrinth",
-            "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard.");
-          if (goal.roundStep === "complete") outcome("Main Quest · The Last Round", edition.context(goal,mapState,story));
-          for (const q of sides) if (q.done) outcome("Side Quest · " + q.title, edition.context(goal,mapState,story,q));
-          el.innerHTML = outcomes.join("") || "<p>No completed quests yet.</p>";
+          const outcome = (label, prose) => `<div class="q done"><b>${label}</b><p>${prose}</p></div>`;
+          const main = [], side = [];
+          if (story.get("wild_crossed")) main.push(outcome("Escape the Labyrinth",
+            "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard."));
+          if (goal.roundStep === "complete") main.push(outcome("The Last Round", edition.context(goal,mapState,story)));
+          for (const q of sides) if (q.done) side.push(outcome(q.title, edition.context(goal,mapState,story,q)));
+          el.innerHTML = questSection("primary", main.join("")) + questSection("secondary", side.join("")) ||
+            "<p>No completed quests yet.</p>";
           return;
         }
         const party = story.get("co_friends")
@@ -295,7 +314,8 @@ export function createJournal(
         const shortcut = device() === "pad" ? "A · " : ["touch","mouse"].includes(device()) ? "" : "T · ";
         const track = !questPicker && (goal.trackLedger || goal.trackDock)
           ? `<button data-track aria-pressed="${tracking}">${shortcut}${tracking ? "Untrack" : "Track"} ${goal.trackDock ? "dock" : "ledger"}</button>` : "";
-        const buttons = questButtons(questPicker);
+        const mainButtons = questButtons(questPicker, questPicker?.choices.filter(q => q.trackingId === 0), true);
+        const sideButtons = questButtons(questPicker, questPicker?.choices.filter(q => q.trackingId !== 0), true);
         const active = questPicker?.active && sides.find(q => q.trackingId === questPicker.active);
         const context = side => {
           if (!questPicker && !edition?.context) return "";
@@ -306,7 +326,11 @@ export function createJournal(
         const step = side => edition?.step?.(goal,story,side,mapState?.room);
         const note = q => {
           const detail=step(q);
-          return `<div class="q${edition?" secondary":""}${q.done ? " done" : ""}"><b>${questPicker && !q.trackingId && !q.done ? "LEAD" : edition ? "Side Quest" : "SIDE"} · ${q.title}${q.done ? " · Done" : ""}</b>${context(q)}${next}<span>${detail?.objective ?? q.text}</span>
+          const label = `${questPicker && !q.trackingId && !q.done ? "LEAD · " : ""}${q.title}${q.done ? " · Done" : ""}`;
+          if (questPicker && q !== active) {
+            return q.trackingId && !q.done ? "" : `<div class="q secondary"><b>${label}</b></div>`;
+          }
+          return `<div class="q secondary${q.done ? " done" : ""}"><b>${label}</b>${context(q)}${next}<span>${detail?.objective ?? q.text}</span>
             ${detail?.evidence ? `<small class="objective-label">Tasting notes</small><span>${detail.evidence}</span>` : ""}</div>`;
         };
         const help=goal.puzzleHelp;
@@ -320,15 +344,17 @@ export function createJournal(
           <span>${why ? task : text}</span>
           ${why ? `<span>${why}</span>` : text === task ? "" : `<span>${task}</span>`}</div>`;
         const lead = complete && !story.get("tc4_rts_started") && local;
-        el.innerHTML = `${hint}${track}${edition ? "" : `<h3>${buttons ? "Quest journal" : heading}</h3>`}${buttons}
-          ${active ? note(active) : ""}
-          ${main}
-          ${lead ? `<div class="q secondary"><b>LEAD · Return to Sender</b><p class="context">The Hare reached Ireland once. Perhaps there’s still a way to send something back.</p>${next}<span>${lead}</span></div>` :
-            local || why ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
-          ${returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
-          ${protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
-          ${trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}
-          ${sides.filter(q => q !== active && (!edition || !q.done)).map(note).join("")}
+        const showMain = !mainButtons || questPicker.active === 0;
+        const mainContent = `${mainButtons}${showMain ? main : ""}
+          ${showMain && !lead && (local || why) ? `<div class="q"><b>${location}</b><span>${local || text}</span></div>` : ""}
+          ${showMain && returnText ? `<div class="q"><b>Return route</b><span>${returnText}</span></div>` : ""}
+          ${showMain && protectedIngredients ? `<div class="q"><b>Protected for the recipe</b><span>${protectedIngredients}</span><span>Crafting uses backpack supplies only.</span></div>` : ""}
+          ${showMain && trail.length ? `<div class="q"><b>On the trail</b>${trail.map(note => `<span>· ${note}</span>`).join("")}</div>` : ""}`;
+        const sideContent = `${sideButtons}${active ? note(active) : ""}
+          ${lead ? `<div class="q secondary"><b>LEAD · Return to Sender</b></div>` : ""}
+          ${sides.filter(q => q !== active && (!edition || !q.done)).map(note).join("")}`.trim();
+        el.innerHTML = `${hint}${track}${edition ? "" : `<h3>${heading}</h3>`}
+          ${questSection("primary", mainContent)}${questSection("secondary", sideContent)}
           <div class="meta">${local || why ? "" : location + " · "}${party}<br>${supplyLabel ? supplyLabel + " · " : ""}Hops ${hops} · Water ${water}</div>`;
         return;
       }
@@ -372,7 +398,9 @@ export function createJournal(
     if (tab === "quests") {
       if (!(area.scrollHeight > area.clientHeight + 1)) return selectQuest(delta);
       const pin = el.querySelector(".quest-picker .cursor");
-      if (pin && (delta > 0 ? pin.nextElementSibling : pin.previousElementSibling)) {
+      const choices = pin && objective?.()?.questPicker?.choices;
+      const index = choices?.findIndex(q => q.trackingId === cursor);
+      if (pin && choices?.[index + delta]) {
         const box = area.getBoundingClientRect(), row = pin.getBoundingClientRect();
         if (row.top >= box.top - 1 && row.bottom <= box.bottom + 1) return selectQuest(delta);
       }
