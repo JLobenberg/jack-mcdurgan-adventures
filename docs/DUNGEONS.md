@@ -289,3 +289,28 @@ stand behind a stack.
   rates. Rerun it after tuning; standing still and mashing should lose.
 - Add the next boss to `DUNGEON_TEMPLATES` and the `boss-design` group in
   `src/ui/titleMenu.js`.
+
+## Dungeon2.0 · The Thirteenth Hour
+
+Choose **Development → Dungeons → Dungeon2.0** or launch
+`?campaign=dungeon-2-0&newgame=1`. Starting again discards the test run.
+It uses a separate tab session. Adventure slots and the standalone Kegmaster
+fight stay independent. Use Tab or View for the journal and floor map.
+
+The floor definitions live in `src/data/world/dungeon20.js`. Each uses
+`freightFloor` for collision, discovery and interactions. The optional survey
+shows public passages only. The clock overlay reads the same flags as the
+gates. A dial has a numeric stop index and a list of gate flags. Initialize
+exactly the first flag, and put the crank clear of every gate it moves.
+Turning the dial changes all the flags together. Shortcuts use separate
+permanent flags so a player who retraces a wing can always get back.
+
+The cellar and Boss Design share the arena factory in `claudeBoss1.js`.
+Keep the arena bounds, cover and steam controls in sync with the Kegmaster
+simulation. Only the dungeon adds the north office and the return lift.
+Completion and the payout happen together at the office bell, independently
+of inventory capacity.
+
+Run `node --test test/dungeon20.test.js` to check branch order, secret access,
+collision and interaction reach, the puzzle hint and reload, stair landings,
+the boss simulation and the one-time payout.

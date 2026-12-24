@@ -21,6 +21,8 @@ const tallBolt = pair("door-crossbar-ns", 80, true);
 
 const cellar = { stores_lock: tallBolt, rc2_shutter: sideBolt, rc2_vats: wide, east: tallIron };
 const fixtures = {
+  bell_hall: { west_cut: sideBolt, east_cut: sideBolt, bar_tab: sump },
+  bell_works: { west_hand: sideIron, east_hand: sideIron, payroll: sump },
   wild_halls: { west_plate: iron, stoneReturn: narrow, stoneMouth: narrow, flameReturn: narrow, flameMouth: narrow },
   wild_pass: { north: iron }, wild_fork: { north: iron }, wild_court: { north: iron },
   wild_grove: { north: bolt }, wild_mill: { north: bolt }, wild_basin: { north: bolt },

@@ -183,6 +183,35 @@ export function freightLayer(room,ctx,kit) {
       ring(x,y,8,metal);ring(x,y,5,brass);box(x-2,y-2,5,5,on?live:ink);
     }
   }
+  // Inlaid at native floor resolution. Each hand reads the actual gate signal.
+  function clockFace({x,y,hands,complete},flags,frame) {
+    x*=16; y*=16;
+    const lit=complete && flags[complete];
+    for(const [radius,col,width] of [[67,ink,4],[66,brass,2],[61,wood,2],[49,ink,3],[48,brass,1],[24,wood,2]])
+      ring(x,y,radius,col,width);
+    for(let i=0;i<60;i++){
+      const dx=Math.sin(i*Math.PI/30),dy=-Math.cos(i*Math.PI/30);
+      const major=i%5===0;
+      line(x+dx*60,y+dy*60,x+dx*(major?51:58),y+dy*(major?51:58),major?shine:brass,major?3:1);
+      if(major){
+        const X=x+dx*66,Y=y+dy*66;
+        box(X-3,Y-3,7,7,ink);box(X-2,Y-2,5,5,lit?live:brass);box(X-1,Y-1,2,2,shine);
+      }
+    }
+    for(const {dx,dy,flag} of lit ? [{dx:0,dy:-1,flag:complete}] : hands){
+      const at=(d,s)=>[x+dx*d-dy*s,y+dy*d+dx*s];
+      const on=flags[flag], color=on?live:wood;
+      line(x,y,...at(44,0),ink,7);
+      line(x,y,...at(44,0),color,3);
+      for(const sign of [-1,1]){
+        line(...at(44,0),...at(34,sign*7),ink,6);
+        line(...at(44,0),...at(34,sign*7),color,3);
+        if(on && (!complete || lit)) line(...at(80,0),...at(73,sign*6),frame%16<8?live:shine,3);
+      }
+    }
+    ring(x,y,10,ink,4);ring(x,y,10,brass);ring(x,y,6,lit?live:shine,3);
+    if(lit) label("XIII",x,y+34);
+  }
   const broken=new Map();
   const {doors}=plan;
   const draw=(name,x,y,time)=>kit.draw(ctx,name,x,y,time);
@@ -230,6 +259,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.setTransform(1,0,0,1,W/2-cx*16,H/2-cy*16);
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
+    if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);
     for(const path of plan.links || []) engraved(path);

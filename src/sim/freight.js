@@ -116,6 +116,13 @@ export function freightAction(state,story,a) {
     }
     return weigh(state,story)+" of "+scale.goal+" measures";
   }
+  if(a.control==="dial") {
+    // Every exit controlled by one dial changes in the same story update.
+    const next = (Number(story.get(a.flag)) + 1) % a.stops.length;
+    const gates = a.stops.map(({gate}, i) => [gate, i === next]);
+    story.apply({[a.flag]: next, ...Object.fromEntries(gates)});
+    return a.stops[next].message;
+  }
   if(a.control==="sequence") {
     if(story.get(sequence.flag)) return sequence.sealed || "The oath is sealed.";
     const key=sequence.flag+"_step", n=Number(story.get(key));
@@ -125,7 +132,8 @@ export function freightAction(state,story,a) {
     }
     const done=n+1===sequence.order.length;
     story.apply({[key]:n+1,[a.flag]:true,[sequence.flag]:done});
-    return done?(state.room.plan.discoveryOnly ? sequence.sealed : "The vault unseals."):sequence.response || "A bronze bell rings.";
+    if (!done) return sequence.response || "A bronze bell rings.";
+    return sequence.solved || (state.room.plan.discoveryOnly ? sequence.sealed : "The vault unseals.");
   }
 }
 

@@ -10,8 +10,8 @@ import { claudeBoss1 } from "../src/data/world/claudeBoss1.js";
 
 export const ROOM = claudeBoss1.rooms[0];
 const [left, top, right, bottom] = ROOM.brawl.arena;
-export function setup(flags = {}) {
-  const state = createState(roomForCombatProfile(ROOM)), story = createStory({ ...claudeBoss1.initial, ...flags });
+export function setup(flags = {}, room = ROOM) {
+  const state = createState(roomForCombatProfile(room)), story = createStory({ ...claudeBoss1.initial, ...flags });
   state.player.loadout = createLoadout(3);
   installMechanisms(state, story);
   const log = [];
@@ -25,8 +25,8 @@ export function setup(flags = {}) {
   return { state, story, tick, place, log, boss: state.enemies[0], respawn: () => respawn(state) };
 }
 
-export function play({ lag = 12, fumble = 0.2, seed = 1, style = "learn", limit = 60 * 420 } = {}) {
-  const game = setup(), { state, tick } = game, p = state.player;
+export function play({ room = ROOM, lag = 12, fumble = 0.2, seed = 1, style = "learn", limit = 60 * 420 } = {}) {
+  const game = setup({}, room), { state, tick } = game, p = state.player;
   let s = seed * 2654435761 >>> 0;
   const rnd = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return (s ^ s >>> 13) >>> 0; };
   const chance = q => rnd() / 4294967296 < q;

@@ -100,7 +100,7 @@ function pickLabel(menu, label) {
 const groups = {
   "Test Campaigns": ["test", "test2", "test3", "test4", "test5"],
   Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
-    "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon"],
+    "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon", "dungeon-2-0"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
   "Boss Design": ["claude-boss-1"],
   "Quest & Systems": ["taste", "trade-town", "roads-remember"]
