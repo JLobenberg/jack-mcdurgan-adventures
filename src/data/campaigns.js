@@ -38,7 +38,7 @@ export const CAMPAIGNS = [
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
   { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:RANGED_AIM_LABEL,
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
-  { id:"roads-remember", development:true, label:"The Roads Remember · Town pilot", start:"trade_square",
+  { id:"roads-remember", development:true, label:"The Roads Remember · Part 4 pilot", start:"trade_square",
     initial:{...farmHandoff,co_supper:true,t5_received:true,t5_suspended:true,t5_withdrawn:true,t5_register_seen:true,
       t5_p4_summons:true,paid_bridge:true,paid_fields:true,schnitzel_coin:36,paid_welcome:true}, kit:{pub_pretzel:2,oak_stave:1} },
   { id:"trade-town", development:true, label:"Trade Town · Prototype", start:"trade_square",

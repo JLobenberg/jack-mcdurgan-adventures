@@ -1,4 +1,5 @@
 // Standalone after-supper pilot. Story flags are evidence, never inventory items.
+import {connectRoad} from "./wayroad.js";
 import {cast} from "../company.js";
 import {syncParty} from "../../sim/party.js";
 import {furnishedRoom} from "../test5/cottages.js";
@@ -30,6 +31,7 @@ function furnish(room,...items) {
 }
 
 export function installRoads(world, saved={}) {
+  const road=connectRoad(world,saved);
   for (const room of Object.values(world)) room.cast=cast.map(n=>({...n,joinedWhen:"t5_p4_present_"+n.id}));
   const {trade_square:s,trade_beer:beer,trade_weights:w,trade_records:r,trade_guild:g,
     trade_warehouse:h,trade_toll:t,trade_archive:a,trade_cellar:c,trade_coach:k,trade_porter:p}=world;
@@ -38,7 +40,11 @@ export function installRoads(world, saved={}) {
   s.conversations.trade_arrival.set=flags("arrived");
   s.conversations.trade_square_notice_52_76.lines=["River Quay · South approach. We’ve a hearing to see through before we leave."];
   s.exits.push({id:"south",x:56,y:86.9,w:112,h:.7,dialogue:"south"});
-  s.conversations.south={lines:[jack("I’m not leaving McGuffin to face that hearing on his own.")]};
+  s.conversations.south={variants:[ready(["complete"],{lines:[jack("I’ll have one more look round before we head home.")]}),
+    {lines:[jack("I’m not leaving McGuffin to face that hearing on his own.")]}]};
+  inspect(s,"withdrawn",48.5,7.1,"read north road notice",ready(["access"],{lines:["North · Old Wayroad. Pass accepted."]}),
+    {lines:["Route withdrawn from public service. Persons proceeding beyond this point are responsible for their own return.",jack("Encouraging."),"Passes issued by Maeve at Carters’ Hall."]});
+  installExcursion(road,g,saved);
   const problem=done("case","You came with McGuffin?",jack("I did."),
     "Then you might be able to help him. An independent shipment's gone missing. The carter hasn't come back either.",
     jack("What's that got to do with Farty?"),
@@ -46,6 +52,14 @@ export function installRoads(world, saved={}) {
     jack("And the fellow driving the cart?"),"Apparently they're discussing the barrels first.",
     jack("Right. Where do I start?"),"Nora at the weighhouse. Fritz at dispatch. Maeve at Carters’ Hall. And Niamh in the warehouse. Ask about lot 17.");
   resident(beer,"Greta",
+    {when:{t5_p4_reunion:true,t5_p4_complete:false},set:{...flags("hearing","complete"),t5_p4_farty_away:false},lines:[
+      "The carter confirms your account. With that label and the records, the guild withdraws its objection.",
+      "The government inquiry is a separate matter. Mr. McGuffin, you may come down.",
+      pants("Ho ho! Gentlemen! You've saved my family's livelihood for the second time!"),jack("How was the hearing?"),
+      pants("Dreadful."),melvin("And the luncheon?"),pants("Exceptional."),
+      jack("I found a road with Ireland written on it."),pants("Ireland?"),jack("Aye. Somebody's still using the road, too."),
+      melvin("Somebody who'd prefer it if nobody knew."),pants("Well, then. We'd best find out who."),
+      {speaker:"Chapter complete",text:"The Roads Remember"}]},
     {when:{t5_p4_farty_away:false},set:flags("farty_away","melvin_away"),lines:[
       "Mr. McGuffin. They're waiting for you upstairs.",pants("Splendid! These gentlemen are with me."),
       "The proceedings are restricted to accredited brewery representatives.",jack("I'm an exceptionally experienced customer."),
@@ -53,8 +67,16 @@ export function installRoads(world, saved={}) {
       melvin("I might try the archive. I'd rather like to know who employed me."),jack("Aye. See if they owe you anything."),melvin("An excellent suggestion.")]},
     {when:{t5_p4_case:false},...problem});
   if(saved.t5_p4_melvin_away) {
-    a.npcs.push({...cast[0],joinedWhen:null,id:"archive_clerk",dialogue:"reference",x:8,y:8});
-    a.conversations.reference={lines:["Anselm’s found a list of employees. We’re up to the M’s. I do hope I’m a Melvin."]};
+    a.npcs.push({...cast[0],joinedWhen:null,id:"archive_clerk",leaveWhen:"t5_p4_reunion",dialogue:"reference",x:8,y:8});
+    a.conversations.reference={variants:[ready(["rescued","label","milestone"],{
+      set:{...flags("reunion"),t5_p4_melvin_away:false},lines:[
+        {speaker:"Anselm",text:"We found his reference."},"I was a receiving clerk.",jack("Were you, now?"),
+        "Apparently a rather good one. Look. They gave me an excellent reference.",jack("What about your surname?"),
+        "Water damage.",jack("Ah, Melvin. I'm sorry."),"That's all right. Somebody thought sufficiently well of me to recommend me.",
+        {speaker:" ",text:"Melvin carefully folds the reference and examines the freight label."},
+        "This isn't a destination.",jack("What is it, then?"),"A dispatch classification. They used it for goods travelling beyond the regional exchange.",
+        jack("Beyond the valley?"),"They weren't supposed to be using it anymore."]}),
+      {lines:["Anselm’s found a list of employees. We’re up to the M’s. I do hope I’m a Melvin."]}]};
   }
   inspect(c,"cellar_book",7,6,"check cellar marks",{lines:["Three rings of chalk on the wood. One for each cask in lot 17. No receipt from the quay."]});
 
@@ -92,7 +114,7 @@ export function installRoads(world, saved={}) {
     {when:{...accessRequirements,t5_p4_access:false},...done("access",
       "Heavy empties. A false return. A quick-release hitch. And no toll entry.",
       jack("He took the old road. And someone’s gone to a lot of trouble to hide it."),
-      "Take my pass for the north road. Find my brother.")},
+      "Take my pass for the north road. Find my brother.","If you find him, tell him I'm furious.",jack("Aye."),"And tell him I've kept his dinner warm.")},
     {when:{t5_p4_case:true,t5_p4_met:false},...done("met","He's a miserable, argumentative bastard who still owes me eleven pence.",
       jack("Friend of yours?"),"My brother.","Ask Lorenz by the scales and Ida at the quay. Check the road board in the square.")},
     {when:{...flags("case","lorenz","ida","board"),t5_p4_carter:false},lines:[{text:"Heavy cart going north, no toll. Where did he go?",choices:[
@@ -133,6 +155,11 @@ export function installRoads(world, saved={}) {
 }
 
 export function refreshParty(state,story) {
+  for(const n of state.npcs) if(n.leaveWhen && story.get(n.leaveWhen)){
+    state.npcs=state.npcs.filter(a=>a!==n);
+    state.colliders=state.colliders.filter(c=>c.id!=="npc:"+n.id);
+  }
+
   const present=state.room.cast.filter(n=>!story.get(n.id==="pants"?"t5_p4_farty_away":"t5_p4_melvin_away"));
   const changes={};
   for(const n of state.room.cast) if(!!story.get(n.joinedWhen)!==present.includes(n)) changes[n.joinedWhen]=present.includes(n);
@@ -175,7 +202,16 @@ export function investigation(story) {
       else leads.push(todo(jobNames[i],i+1,...steps[i]));
     });
     if(!leads.length) {
-      if(has("access")) text="Maeve issued the north road pass. Town pilot complete. The Wayroad is awaiting integration.";
+      if(has("access")) {
+        text="Maeve has kept her brother’s dinner warm. His wagon took a road that’s meant to be closed.";
+        if(has("complete")) text="The Roads Remember · The guild withdrew its objection. The old road is still carrying freight. Explore at leisure.";
+        else if(has("reunion")) main("beer","Bring the evidence to Greta at the Beer Guild.");
+        else if(has("label")&&has("milestone")) main("archive","Show Melvin the freight label at the Town Archive.",8,8);
+        else if(!has("milestone")) main("wayroad","Search the Old Wayroad. Inspect the ivy-covered direction stone.",32,45);
+        else if(!has("crossing")) main("wayroad","Restore the goods crossing. Inspect the platform for clues.",36,27);
+        else if(!has("rescued")) main("wayroad",has("wreck")?"Release Maeve’s brother beside the wreck.":"Secure the wagon clearing.",39,11);
+        else main("wayroad","Examine the sealed freight arch.",36,7);
+      }
       else main("guild","Present all four findings to Maeve at Carters’ Hall.");
     }
   }
@@ -197,6 +233,7 @@ export function guide(world,room,story) {
     const job=choices.find(q=>q.trackingId===active);
     if(!job)return cue=null;
     const local=job.room===room.id;
+    if(room.tradePlaza && job.room==="trade_wayroad")return cue={x:48.5,y:1,label:"North lane west of the Old Coach House",stage:"job:road"};
     const target=local?job:room.tradePlaza?world[job.room].cottage:room.exits[0];
     return cue={x:target.x,y:target.y,label:local?job.text:room.tradePlaza?world[job.room].name:"Return to town",
       stage:(active===5?"side:":"job:")+active+job.text};
@@ -206,8 +243,86 @@ export function marker(npc,story) {
   const name=npc.name.split(" ·")[0], has=id=>story.get("t5_p4_"+id);
   if(name==="Edda"&&(!has("ticket")||has("trunk")&&!has("passenger"))||
      name==="Dieter"&&has("ticket")&&!has("trunk"))return "side";
+  if(has("access"))return (name==="Greta"&&has("reunion")&&!has("complete")||
+    npc.id==="archive_clerk"&&has("label")&&has("milestone")&&!has("reunion")||
+    npc.id==="driver"&&has("wreck")&&!has("rescued"))?"main":null;
   if(!has("case"))return name==="Greta"?"main":null;
   const needed={Nora:!has("weight"),Fritz:!has("records"),Niamh:!has("warehouse"),Lorenz:!has("lorenz"),Ida:!has("ida"),
     Maeve:!has("carter")||story.matches(accessRequirements)&&!has("access")};
   return needed[name]?"main":null;
+}
+
+function installExcursion(road,hall,saved){
+  const npc=(room,id,name,character,x,y,variants,leaveWhen)=>{
+    room.npcs.push({id,name,character:"villager-"+character,x,y,dialogue:id,facing:"south",leaveWhen});
+    room.conversations[id]={variants};
+  };
+  npc(road,"keeper","Gerda · Roadkeeper","elder-woman",42,50,[
+    ready(["crossing"],{lines:["Now I can check the drains on the other bank. Thought I’d have to swim."]}),
+    {lines:["Coaches stopped. Rain didn’t. I keep the drains clear.","I put warning stakes out by the bridge. Someone keeps pulling them up.",
+      "Old ruts have grass in them. See the wet edges on those?"]}]);
+  inspect(road,"stone",32,45,"brush aside the ivy",done("milestone","Trade Town ↓     …     IRELAND ↑",jack("Well, I'll be damned."),
+    "Someone has chipped the distance clean off the stone."));
+  inspect(road,"platform",36,27,"inspect goods platform",
+    ready(["crossing"],{lines:["The goods platform sits level with the old stonework."]}),
+    {lines:["A broken span. A platform hangs below it. The chain runs west to the coaching inn.",
+      {text:"Look closer?",choices:[choice("Follow the chain with your eye.",["A brake in the inn. A loading rail in the yard. Both feed the same weight."]),
+        choice("Read the loading instructions.",["Release the brake. Push the yard freight onto the brass pad. Either order."]),choice("Leave it.")]}]});
+  inspect(road,"housing",41,29,"inspect counterweight",ready(["crossing"],{lines:["The platform is level."]}),
+    ready(["brake"],{lines:["Slack chain. The pan needs a load."]}),ready(["loaded"],{lines:["The pan strains against the brake."]}),
+    {lines:["The brake holds fast. The pan hangs empty."]});
+  for(const [id,x,y,name,line] of [
+    ["bench",13,32,"inspect broken bench","Two bowls and a cup. The mud beside them is still wet."],
+    ["fare",16,27,"read timetable","Adult fare · Children half price · Luggage by weight. A notice across tomorrow’s coaches reads ‘Passenger services suspended’. "],
+    ["trunk_lid",22,34,"inspect travel trunk","Dust on the luggage racks. A folded shawl waiting in the trunk."],
+    ["hoop",30,28,"inspect displaced casks","An Irish cooper’s mark under the hoop. The mud round the staves is fresh."],
+    ["scrap",43,8,"inspect torn label","Lot 17 · Empty. A second hand has struck through the destination."]])
+    inspect(road,id,x,y,name,{lines:[line.trim()]});
+  if(saved.t5_p4_rescued)npc(hall,"driver_home","Maeve’s brother","tradesman",15,11,[{lines:["She was furious. The dinner was lovely."]}]);
+  else npc(road,"driver","Carter","tradesman",39,11,[
+    ready(["wreck"],done("rescued","Have you come about the barrels?",jack("I've come about you, actually."),"Oh.","That's rather nice.",
+      "They told me to turn off the bridge road. Take the empty barrels to the old freight arch.",
+      "Another wagon was waiting. I was to leave without looking inside. Then the bridge gave way.",
+      "I can walk now. I’ll get back to Maeve and give my account.")),
+    {lines:["Clear the road first!"]}],"t5_p4_rescued");
+  inspect(road,"arch",36,7.35,"examine sealed freight arch",
+    ready(["label"],{lines:["The chain is greased. Two sets of wheel tracks end here. The arch is sealed."]}),
+    ready(["rescued"],done("label","Fresh grease shines on the lifting chain. The crate bears a discarded label from lot 17.",
+      jack("First the lift. Now this."),"Two sets of fresh wheel tracks vanish under the sealed arch.",
+      jack("Somebody's making an awful lot of deliveries for a road that's closed."))),
+    {lines:[jack("The carter first.")]});
+}
+
+export function updateRoad(state,story){
+  if(story.get("t5_p4_wreck")){
+    if(state.enemies.some(e=>e.hp>0))state.enemies=[];
+    return;
+  }
+  const north=state.player.y<19;
+  if(north && !state.player.defeated)state.wreckTicks=(state.wreckTicks||0)+1;
+  for(const enemy of state.enemies){
+    enemy.disabled=!north || enemy.kind==="swarmer" && state.wreckTicks<65;
+  }
+  if(state.enemies.length && state.enemies.every(e=>e.hp<=0))story.apply(flags("wreck"));
+}
+
+// Local schematic. Buildings use their exterior thresholds even when indoors.
+export function roadMap(state,story){
+  const outside=state.room.wayroad||state.room.tradePlaza;
+  const p=outside?state.player:state.room.cottage;
+  const road=state.room.wayroad;
+  const point=(x,y)=>road?[x*6.5,y*5]:[x*4.2,y*3.45];
+  const entries=road?[[36,58,"Town"],[32,45,"Stone"],[42,50,"Gerda"],[16,30,"Inn"],[36,24,"Crossing"],
+    ...(story.get("t5_p4_crossing")?[[35,11,"Wagon"],[36,5,"Arch"]]:[])]:
+    [[48,4,"North lane"],[27,17,"Beer Guild"],[56,15,"Coach House"],[68,29,"Archive"],[93,29,"Carters"],
+     [56,36,"Scales"],[85,41,"Office"],[99,41,"Store"],[53,49,"Market"],[92,67,"Quay"],[56,82,"South"]];
+  const [px,py]=point(p.x,p.y);
+  const routes=road?"M234 299V130 M234 160H103 M234 251H288":"M235 292V52 M53 59H395 M87 100H400 M42 143H444 M38 190H437 M51 260H435 M149 58V260 M374 58V260 M201 12V230 M307 64V231 M156 231H417";
+  return `<svg viewBox="0 0 470 310" style="width:100%;max-height:55vh;background:#212a24" role="img" aria-label="Local streets, north up">
+    ${road?'<rect y="100" width="470" height="30" fill="#385562"/>':""}
+    <path d="${routes}" stroke="#8f7a52" stroke-width="7" fill="none"/>
+    ${road&&story.get("t5_p4_crossing")?'<path d="M234 130V32" stroke="#8f7a52" stroke-width="7"/>':""}
+    ${road&&story.get("t5_p4_shortcut")?'<path d="M234 72H345L364 90V135L396 170L377 215L286 251" stroke="#8f7a52" stroke-width="5" fill="none"/>':""}
+    ${entries.map(([x,y,label])=>{const [a,b]=point(x,y);return `<circle cx="${a}" cy="${b}" r="3" fill="#ffc563"/><text x="${a}" y="${b-6}" text-anchor="middle" font-size="14" fill="#ffe4ad" stroke="#212a24" stroke-width="4" paint-order="stroke">${label}</text>`}).join("")}
+    <circle cx="${px}" cy="${py}" r="5" stroke="white" stroke-width="2" fill="#008f99"/></svg>`;
 }

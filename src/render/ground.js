@@ -94,7 +94,11 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
           const name = grid.cells[y][x];
           const mask = paving && name === "dirt" && neighbourMask(grid, x, y, "stone");
           const { col, row } = tileFor(grid, x, y, terrainDef);
-          if (setts && y>=77 && y<83 && (x<53 || x>=59)) paintRiverTile(ctx,x,y,seed);
+          if (room.wayroad && y>=20 && y<=25) {
+            ctx.fillStyle=["#223437","#223b41","#26474a","#26474a","#223b41","#223437"][y-20];
+            ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+            ctx.fillStyle="#456266";ctx.fillRect(x*TILE+seed%9,y*TILE+seed%14,3+seed%6,1);
+          } else if (setts && y>=77 && y<83 && (x<53 || x>=59)) paintRiverTile(ctx,x,y,seed);
           else if (setts && name==="stone") {
             if (!floor || (y>=77 && y<83)) stamp(setts,seed%4,0);
             else paintMarketTile(stamp, grid.cells, floor, x, y, seed);

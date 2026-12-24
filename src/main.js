@@ -389,6 +389,8 @@ if (fighter) {
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
 roads?.refreshParty(state,story);
+if(room.wayroad && state.player.y===56)state.player.facing={x:0,y:-1};
+if(roads && room.tradePlaza && state.player.y===4)state.player.facing={x:0,y:1};
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
 const spoken = round && !fifth && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
 let stationVersion;
@@ -460,7 +462,7 @@ function saveNotes() {
 }
 let reading = null;
 const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep});
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, roads && (()=>roads.roadMap(state,story)));
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
   if (requiredLesson || !fieldGuide.skip()) return false;
@@ -485,7 +487,8 @@ const compass = roads ? createObjectiveCompass(stageEl,registry,room,story,objec
   (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, {
     adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: currentRoute
   }) : null;
-const mechanismFlags = [...new Set((room.props || []).map(p => p.mechanismFlag).filter(Boolean))];
+const mechanismFlags = [...new Set([...(room.props || []).map(p => p.mechanismFlag),
+  ...(room.standing||[]).map(p=>p.flag),...(room.wayroad?["t5_p4_loaded"]:[])].filter(Boolean))];
 let pendingJournal = false, endpointShown = !!story.get("dock_trail");
 let celebrated = story.get("dry_done"), rumbleTime = 0;
 // Clear obsolete pins on load and whenever progress changes, before saving.
@@ -1867,6 +1870,7 @@ function frame(now) {
   const playSeconds = paused ? 0 : frameSeconds - stopped;
   const alpha = clock.advance(playSeconds, (dt) => {
     if (mechanisms && !state.player.defeated) tickMechanisms(state,story);
+    if (roads && room.wayroad) roads.updateRoad(state,story);
     if (rivals && room.id === "uw_1") rivals.tendVault(state);
     if (smash) {
       state.player.speed=baseWalkSpeed*(story.get("smash_speed") ? 1.25 : 1);
@@ -1979,7 +1983,10 @@ function frame(now) {
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
-  if (roads) snap.company = {actors:partyCast.map(n=>state.party.find(c=>c.id===n.id) ?? {id:n.id,hidden:true})};
+  if (roads) {
+    snap.company = {actors:partyCast.map(n=>state.party.find(c=>c.id===n.id) ?? {id:n.id,hidden:true})};
+    for(const n of room.npcs) if(n.leaveWhen && story.get(n.leaveWhen)) snap.company.actors.push({id:n.id,hidden:true});
+  }
   if (townShot?.active) snap.company = {...snap.company,focus:townShot.focus};
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);

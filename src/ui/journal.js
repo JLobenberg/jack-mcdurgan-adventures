@@ -20,7 +20,7 @@ export function createJournal(
   mapState = null,
   scope = null,
   onClose = null,
-  edition = null
+  edition = null, regionMap = null
 ) {
   const panel = document.createElement("div"),
     el = document.createElement("section");
@@ -31,6 +31,7 @@ export function createJournal(
   stage.append(shade, panel);
   shade.onclick = close;
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
+  if(regionMap) tabs.splice(1,0,"region");
   const otherFloor=mapState?.room.plan?.wild && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
   if(otherFloor) tabs.splice(2,0,"otherFloor");
   const dockSurvey=mapState?.room.id==="dry_dock" && story.get("root_v2");
@@ -49,7 +50,7 @@ export function createJournal(
     render();
     el.scrollTop = 0;
   }
-  const labels = { notes:"Field Notes", otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
+  const labels = { region:"Local map", notes:"Field Notes", otherFloor:otherFloor==="wild_halls"?"Halls":"Depths",floor:otherFloor?(otherFloor==="wild_halls"?"Depths":"Halls"):"Floor map", cellar: "Cellar", quests: "Quests", library: "Tutorials", town: "Town map", world: "World map" };
   let hintLevel=0;
   function requestHint(){
     if(archive||tab!=="quests"||!objective?.()?.puzzleHelp)return;
@@ -84,7 +85,7 @@ export function createJournal(
   }
   function render() {
     drawn = key();
-    const map = tab === "otherFloor" || tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
+    const map = tab === "region" || tab === "otherFloor" || tab === "floor" || tab === "world" || tab === "town" || tab === "cellar";
     panel.classList.toggle("field-notes", tab === "notes");
     panel.classList.toggle("cartography", map);
     panel.classList.toggle("quest-log", tab === "quests" && !!objective);
@@ -98,7 +99,8 @@ export function createJournal(
       panel.append(group);
     }
     panel.append(el);
-    if (tab==="floor") el.innerHTML=floorMap(story,mapState);
+    if (tab==="region") el.innerHTML=regionMap();
+    else if (tab==="floor") el.innerHTML=floorMap(story,mapState);
     else if(tab==="otherFloor") {
       const room=companyRooms[otherFloor];
       el.innerHTML=story.get(room.plan.survey) || room.plan.chambers.some(c=>story.get(c.visit))
@@ -147,7 +149,7 @@ export function createJournal(
   function updateFooter(footer, map) {
     if (map)
       footer.textContent =
-        ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : "Village plan") +
+        ((tab === "floor" || tab==="otherFloor") ? ((mapState.room.plan.rootV2 && mapState.room.name) || mapState.room.plan.title || (mapState.room.plan.wild ? "Wild Labyrinth" : "Underworks")) : tab === "cellar" ? "Root Cellar" : tab === "world" ? "Visited places" : tab==="region" ? "North up · Blue dot marks Jack" : "Village plan") +
         "   ·   " +
         (device() === "pad"
           ? "D-pad ← → Tabs   B Back"
@@ -261,7 +263,7 @@ export function createJournal(
         return;
       }
       if (test && questPicker) {
-        const jobs=questPicker.choices.map(q=>`<div class="q ${q.objective?"primary":"secondary"}"><b>${q.title}</b><span>${q.text}</span></div>`).join("");
+        const jobs=questPicker.choices.map(q=>`<div class="q ${q.objective?"primary":"secondary"}"><b>${q.objective?"Main":"Optional"} · ${q.title}</b><span>${q.text}</span></div>`).join("");
         const outcomes=goal.finished.map(line=>`<div class="q done">✓ ${line}</div>`).join("");
         el.innerHTML=`<h3>${title}</h3><p>${text}</p>${questButtons(questPicker)}${jobs}${outcomes}`;
         return;

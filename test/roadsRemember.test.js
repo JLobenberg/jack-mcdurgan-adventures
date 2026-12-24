@@ -131,3 +131,127 @@ test("every added indoor clue, resident and rail is reachable from its doorway",
     assert.deepEqual([...pending].map(x=>x.id),[],key);
   }
 });
+
+import {tickMechanisms} from "../src/sim/mechanisms.js";
+import {restoreState} from "../src/sim/state.js";
+import {updateRoad,accessRequirements,roadMap} from "../src/data/world/roadsRemember.js";
+import {activeColliders} from "../src/sim/gates.js";
+import {createHash} from "node:crypto";
+
+test("all Wayroad kit bytes, dimensions and live art paths",()=>{
+  const root="assets/old-wayroad/";
+  const assets=JSON.parse(readFileSync(root+"old-wayroad-art-manifest.json")).productionAssets;
+  assert.equal(Object.keys(assets).length,22);
+  for(const [file,a] of Object.entries(assets)){
+    const buf=readFileSync(root+file);
+    assert.equal(createHash("sha256").update(buf).digest("hex"),a.sha256);
+    assert.deepEqual([buf.readUInt32BE(16),buf.readUInt32BE(20)],a.size);
+  }
+  for(const d of [...world.trade_wayroad.standing,...world.trade_square.standing.filter(a=>a.alternate)]){
+    for(const file of [d.url,d.alternate].filter(Boolean)){
+      const b=readFileSync(file);
+      assert.deepEqual([b.readUInt32BE(16),b.readUInt32BE(20)],d.size,file);
+    }
+  }
+});
+test("brake or load first, reload between operations, level and return permanently",()=>{
+  for(const first of ["cargo","brake"]){
+    const story=createStory({...seed,...accessRequirements,t5_p4_access:true});
+    const room=world.trade_wayroad;
+    let state=createState(room,defs);installMechanisms(state,story);
+    function operate(id){
+      for(let i=0;i<(id==="cargo"?2:1);i++){
+        const target=state.interactables.find(t=>t.id===(id==="cargo"?"t5_p4_cargo":id));
+        Object.assign(state.player,{x:target.x,y:target.y+.65,facing:{x:0,y:-1}});
+        assert.equal(findInteractable(state).target.id,target.id);
+        useDevice(state,story,target);tickMechanisms(state,story);
+      }
+    }
+    operate(first);assert.ok(!story.get("t5_p4_crossing"));
+    const save=sanitizeSave(makeSave(state,story),room,5);
+    story.load(save.story);state=createState(room,defs);installMechanisms(state,story);restoreState(state,save);
+    operate(first==="cargo"?"brake":"cargo");
+    assert.ok(story.get("t5_p4_crossing"));
+    assert.equal(state.blocks[0].x,30);
+    assert.ok(!story.get("t5_p4_shortcut"));
+    assert.deepEqual(room.exits[0].to,{room:"trade_square",x:48,y:4});
+    assert.match(roadMap(state,story),/Wagon/);
+  }
+});
+test("the full gorge and north lane block every approach except authorized crossings",()=>{
+  for(const room of [world.trade_square,world.trade_wayroad]){
+    const state=createState(room,defs),p=state.player;
+    const town=room.tradePlaza, y=town?6.5:22;
+    const blocked=x=>activeColliders(state).some(c=>Math.abs(x-c.x)<c.w/2+p.radius&&Math.abs(y-c.y)<c.h/2+p.radius);
+    if(town){
+      for(let x=44;x<=53;x+=.1)assert.ok(blocked(x));
+      assert.ok(room.exits.find(e=>e.id==="north").when.t5_p4_access);
+    }else{
+      for(let x=0;x<72;x+=.1)if(x<55||x>=58)assert.ok(blocked(x),String(x));
+      assert.ok(state.gates.find(g=>g.id==="shortcut").y<19);
+      assert.ok(room.interactables.find(i=>i.id==="bolt").y<16);
+    }
+    state.gates[0].open=true;
+    assert.ok(!blocked(town?48:36));
+  }
+});
+test("no aggro on approach, rescue and label in order, restore companions exactly once",()=>{
+  const story=createStory({...seed,...accessRequirements,t5_p4_access:true,t5_p4_melvin_away:true,t5_p4_farty_away:true});
+  const state=createState(world.trade_wayroad,defs);
+  updateRoad(state,story);assert.ok(state.enemies.every(e=>e.disabled));
+  play(story,"wayroad","driver");play(story,"wayroad","arch");
+  assert.ok(!story.get("t5_p4_rescued")&&!story.get("t5_p4_label"));
+  state.player.y=17;updateRoad(state,story);
+  assert.equal(state.enemies.filter(e=>!e.disabled).length,2);
+  for(let i=0;i<65;i++)updateRoad(state,story);
+  assert.ok(state.enemies.every(e=>!e.disabled));
+  for(const e of state.enemies)e.hp=0;
+  updateRoad(state,story);
+  for(const id of ["stone","driver","arch"])play(story,"wayroad",id);
+  refreshParty(state,story);
+  assert.ok(!state.npcs.some(n=>n.id==="driver"));
+  const town=buildTown({});installRoads(town,story.snapshot());
+  assert.equal(town.trade_wayroad.enemies.length,0);
+  assert.equal(town.trade_guild.npcs.filter(n=>n.id==="driver_home").length,1);
+  const a=createState(town.trade_archive,defs);
+  const d=createDialogue({story,conversations:a.room.conversations});
+  d.open("reference");while(d.isOpen){d.update(30);d.advance();}
+  refreshParty(a,story);refreshParty(a,story);
+  assert.deepEqual(a.party.map(n=>n.id),["melvin"]);
+  assert.ok(!a.npcs.some(n=>n.id==="archive_clerk"));
+  play(story,"beer");refreshParty(a,story);refreshParty(a,story);
+  assert.ok(story.get("t5_p4_complete"));
+  assert.equal(a.party.length,2);
+  assert.equal(investigation(story).questPicker.choices.length,0);
+});
+test("walkable approaches, no diagonal bypass of locked service bolt or gorge",()=>{
+  const room=world.trade_wayroad,state=createState(room,defs);
+  installMechanisms(state,createStory());
+  const p=state.player;
+  function explore(start){
+    const cols=activeColliders(state),queue=[start],seen=new Set(),reachable=new Set(),targets=new Set();
+    for(const [x,y] of queue){
+      const key=x+","+y;
+      if(seen.has(key))continue;
+      seen.add(key);
+      Object.assign(p,{x,y});resolveWorld(p,room.bounds,cols);
+      if(p.x!==x||p.y!==y)continue;
+      reachable.add(key);
+      for(const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0],[-1,1],[1,1],[-1,-1],[1,-1]]){
+        p.facing={x:dx,y:dy};
+        targets.add(findInteractable(state)?.target.id);
+        queue.push([x+.5*dx,y+.5*dy]);
+      }
+    }
+    return {reachable,targets};
+  }
+  const south=explore([36,56]);
+  for(const id of ["brake","t5_p4_cargo","platform","stone","keeper","housing","fare","bench","trunk_lid","hoop"])assert.ok(south.targets.has(id),id);
+  assert.ok(!south.targets.has("bolt")&&!south.reachable.has("36,15"));
+  assert.ok(south.reachable.has("56,23"));
+  state.gates[0].open=true;
+  const north=explore([36,56]);
+  for(const id of ["driver","arch","bolt","scrap"])assert.ok(north.targets.has(id),id);
+  state.gates[0].open=false;state.gates[1].open=true;
+  assert.ok(explore([53,15]).reachable.has("36,56"));
+});

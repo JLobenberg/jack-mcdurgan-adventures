@@ -63,6 +63,7 @@ export function createRenderer(canvas, room, opts = {}) {
   // Art changes only the painted surface. Preserve the original collision boxes and doors.
   const textures = new Map();
   const covered = [], machinery = [];
+  let counterweight;
   const channels = [];
   const sceneryFor = { vat: "fermentation-vat", pillar: "celtic-pillar", barrel: "barrel-pair",
     "house-small-a": "irish-cottage", "sign-a": "crooked-signpost" };
@@ -77,7 +78,13 @@ export function createRenderer(canvas, room, opts = {}) {
   }
   for (const prop of room.cottage?.standing || room.standing || []) {
     const mesh = placeArt(prop,prop.x,prop.y);
-    if (prop.order) mesh.renderOrder = sortOrder(prop.order) + .5; // on top of its table
+    if (prop.order) mesh.renderOrder = sortOrder(prop.order) + .5;
+    if(prop.counterweight)counterweight={mesh,rest:mesh.position.y};
+    if (prop.alternate) {
+      const active=placeArt({...prop,id:prop.alternate,url:prop.alternate},prop.x,prop.y);
+      active.renderOrder=mesh.renderOrder;
+      machinery.push({idle:mesh,active,flag:prop.flag});
+    } // on top of its table
   }
   for (const o of room.obstacles || []) {
     const art = scenery[sceneryFor[o.kind]];
@@ -201,6 +208,7 @@ export function createRenderer(canvas, room, opts = {}) {
   }
   const gateMeshes = new Map(), openGates = new Map();
   for (const g of room.gates || []) {
+    if (g.customSurface) {gateMeshes.set(g.id,[]);continue;}
     if (g.water) {
       const tile = document.createElement("canvas");
       tile.width = g.w * PIXELS_PER_UNIT;
@@ -673,6 +681,10 @@ export function createRenderer(canvas, room, opts = {}) {
 
       const revealed = flag => !flag || snap.gates.some(g => g.openWhen === flag && g.open);
       for (const item of covered) item.mesh.visible = revealed(item.flag);
+      if(counterweight){
+        const {mesh,rest}=counterweight;
+        mesh.position.y=rest+(snap.mechanisms?.t5_p4_loaded?0:.45)+(snap.mechanisms?.t5_p4_brake?0:.25);
+      }
       for (const item of machinery) {
         item.active.visible = !!snap.mechanisms?.[item.flag];
         item.idle.visible = !item.active.visible;
