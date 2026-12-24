@@ -137,7 +137,7 @@ export function buildTown(characters) {
   pave(6,73,100,4);
   for(const {x,y} of premises) pave(x-2,y,4,3);
   const square = {id:"trade_square",name:"Trade Town",bounds:{minX:0,minY:0,maxX:112,maxY:88},
-    tradePlaza:true,playerStart:{x:56,y:85},musicPlaylist:playlists.valley,quiet:true,
+    tradePlaza:true,playerStart:{x:56,y:85},musicPlaylist:playlists.tradeTown,quiet:true,
     terrain:{legend:{g:"grass",d:"dirt",p:"path",s:"stone"}, rows:rows.map(r=>r.join(""))},
     enemies:[],props:[],obstacles:[],barriers:[],standing:[],signs:[],gates:[],triggers:[],targets:[],
     npcs:[],interactables:[],conversations:{},exits:[]};
@@ -174,7 +174,7 @@ export function buildTown(characters) {
       if(key==="pub") items.push(["home-copper-kettle",8,9,10]);
     }
     if(note) items.push(["cottage-recipe-table",12,6]);
-    const room=world[id]=furnishedRoom({id,name,parent:square.id,x,y,style:home||key==="pub"?"home":"shop",items},playlists.valley);
+    const room=world[id]=furnishedRoom({id,name,parent:square.id,x,y,style:home||key==="pub"?"home":"shop",items},key==="pub" ? playlists.tavern : playlists.tradeTown);
     if(key==="weights") Object.assign(room.cottage.standing.find(i=>i.id===bench),
       {url:"./assets/trade-town/props/trade-weighhouse-counter.png",size:[64,56]});
     if(key==="bakery") room.cottage.standing.push({id:"bread",url:"./assets/trade-town/props/trade-bread-display.png",size:[32,16],x:8,y:9.2,order:10});

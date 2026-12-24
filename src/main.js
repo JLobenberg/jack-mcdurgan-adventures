@@ -249,7 +249,12 @@ const clock = createAccumulator({ dt: 1 / 60, maxFrame: 0.25 });
 const shell = (() => { try { return window.parent.dungeonPlayer; } catch { return null; } })();
 // Continue can start in this very frame. Let the shell own its player from
 // the title onward, but only carry a playhead between rooms of an active run.
-const dungeonAudio = shell?.(musicTracks.length ? room.dungeon?.id : null, musicTracks, started && params.has("playing"));
+// Town rooms reload the iframe too. Reuse the player only when the mix matches.
+const townMusicKey = townModule && room.musicPlaylist?.length
+  ? campaign.id + ":" + room.musicPlaylist.join(",")
+  : null;
+const dungeonAudio = shell?.(musicTracks.length ? townMusicKey ?? room.dungeon?.id : null,
+  musicTracks, started && params.has("playing"));
 const music = dungeonAudio?.music ?? createMusic({ tracks: musicTracks });
 music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });

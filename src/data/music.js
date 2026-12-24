@@ -16,6 +16,7 @@ export const playlists = {
   dungeon: [woods2],
   clearing: [roads, valley2, woods, hills2, valley, hills, woods2],
   valley: [valley, roads, hills, woods2, valley2, woods, hills2],
+  tradeTown: [valley, roads, hills],
   woods: [woods, roads, woods2, hills],
   brewery: [hills2, woods2, hills, roads]
 };

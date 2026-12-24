@@ -295,3 +295,11 @@ test("Wayroad pilot compass settles near an indoor or outdoor target and resumes
   assert.equal(bearing(point).search, true);
   assert.match(bearing(point).stage, /^side:/);
 });
+
+test("Trade Town shares one exploration playlist indoors, with separate pub and Wayroad music", async () => {
+  const {playlists} = await import("../src/data/music.js");
+  assert.equal(world.trade_square.musicPlaylist, playlists.tradeTown);
+  assert.equal(world.trade_weights.musicPlaylist, playlists.tradeTown);
+  assert.equal(world.trade_pub.musicPlaylist, playlists.tavern);
+  assert.equal(world.trade_wayroad.musicPlaylist, playlists.woods);
+});

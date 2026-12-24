@@ -1,3 +1,5 @@
+import { playlists } from "../music.js";
+
 // The condemned route exists only in the standalone development registry.
 const kit="old-wayroad/", prop=kit+"props/wayroad-", tile=kit+"tiles/wayroad-";
 const machinery="art-staging/forgotten-underworks/F-machinery/png/under-";
@@ -24,7 +26,7 @@ export function connectRoad(world,saved){
   for(const x of [45,51])for(const y of [2,4,6])town.props.push({id:"tree-oak-a",x,y});
   boom(town,48.5,7,"access");
   town.exits.push({id:"north",x:48.5,y:1,w:3,h:2,when:{t5_p4_access:true},to:{room:"trade_wayroad",x:36,y:56}});
-  const road=world.trade_wayroad={id:"trade_wayroad",name:"The Old Wayroad",musicPlaylist:town.musicPlaylist,
+  const road=world.trade_wayroad={id:"trade_wayroad",name:"The Old Wayroad",musicPlaylist:playlists.woods,
     bounds:{minX:0,minY:0,maxX:72,maxY:60},playerStart:{x:36,y:56},wayroad:true,
     terrain:{legend:town.terrain.legend,rows:[]},props:[],barriers:[],standing:[],obstacles:[],gates:[],triggers:[],
     npcs:[],targets:[],interactables:[],conversations:{},mechanisms:true,
