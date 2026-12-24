@@ -7,6 +7,7 @@ import { ATTACKS, DODGE, GUARD, guardCapacity, attackTotal, phaseAt, phaseProgre
 import { ENEMIES } from "./enemies.js";
 import { wavesCleared } from "./waves.js";
 import { snapCasks } from "./casks.js";
+import { snapBrawl } from "./kegmaster.js";
 
 export function snapshot(state) {
   const p = state.player;
@@ -15,13 +16,15 @@ export function snapshot(state) {
   const charging = warden && warden.provoked && !warden.disabled && !p.defeated &&
     warden.mode==="chase" && Math.hypot(p.x-warden.x,p.y-warden.y)<=ENEMIES.guardian.sight;
 
+  const brawl = state.brawl ? snapBrawl(state) : null;
+
   // tickAttack has already advanced its cursor. Show the tick that actually resolved.
   const timing = p.attack && (p.attack.timing || ATTACKS[p.attack.kind]);
   const attackTick = p.attack ? Math.max(0, p.attack.t - 1) : 0;
   return {
     tick: state.tick,
     bounds: state.room.bounds,
-    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state),
+    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl,
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
@@ -35,6 +38,7 @@ export function snapshot(state) {
         sealCast:cast && cast.t<=8 ? "release" : charging && e.rootTimer>0 && e.rootTimer<=14 ? "windup" : null,
         sealTimer:e.rootTimer
       }),
+      ...(e.kind === "kegmaster" && {scenic:true, brawl}), // his health bar is on the HUD
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
       scale: e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour

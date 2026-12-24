@@ -1,3 +1,4 @@
+import { kegmasterPose } from "./kegmasterPose.js";
 // Each action sheet uses its own grid. All actors share a bottom-centre anchor.
 const valley = "./assets/art-staging/valley-batches-1-2";
 const sheet = (file, frameW, frameH, cols, rows = 1) => ({ file, frameW, frameH, cols, rows });
@@ -37,6 +38,7 @@ export function directionalAction(e) {
 }
 
 export function enemyPose(e, row, walk, tick, directionalReady = true) {
+  if (e.brawl) return kegmasterPose(e.brawl, row, walk, tick);
   const attack = e.attack;
   if (e.sealCast || e.kind === "grunt" || e.kind === "guardian" || e.kind === "shambler") {
     if (!e.sealCast && !attack) return { col:walk, row };

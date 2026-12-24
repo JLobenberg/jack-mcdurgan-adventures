@@ -325,6 +325,13 @@
     #abilities span.ready i { background: #7ed06a; }
     #abilities span.cool { opacity: .6; }
     #abilities em { color: #ffb0a0; font-style: normal; }
+    #boss-bar { position: absolute; left: 50%; top: calc(var(--s) * 5px); width: calc(var(--s) * 150px); transform: translateX(-50%); text-align: center; pointer-events: none; font-size: calc(var(--s) * 7px); color: #ffe7b0; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+    #boss-bar[hidden] { display: none; }
+    #boss-bar span { display: block; line-height: 1.25; }
+    #boss-bar i { position: relative; display: block; height: calc(var(--s) * 5px); background: #2a1512; border: calc(var(--s) * 1px) solid #d78a38; }
+    #boss-bar b { display: block; height: 100%; background: #c8382c; transition: width .12s; }
+    #boss-bar.open b { background: #4fd9bd; } #boss-bar.open span { color: #a5fff0; }
+    #boss-bar u { position: absolute; top: 0; bottom: 0; width: calc(var(--s) * 1px); background: #ffe7b0; }
     #say { position: absolute; left: 0; right: 0; top: calc(var(--s) * 38px); text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s;
       white-space: pre-line; color: #fff3c8; font: var(--reading-weight) calc(var(--s) * 9px) / 1.15 var(--game-font); text-shadow: 0 calc(var(--s) * 1px) 0 #101810, 0 0 calc(var(--s) * 4px) #000; padding: 0 calc(var(--s) * 48px); }
     #say.show { opacity: 1; }

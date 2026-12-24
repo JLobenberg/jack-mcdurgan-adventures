@@ -102,6 +102,7 @@ const groups = {
   Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
+  "Boss Design": ["claude-boss-1"],
   "Quest & Systems": ["taste", "trade-town", "roads-remember"]
 };
 
@@ -313,6 +314,7 @@ test("Development popups follow the selected category and clear on Back and insi
     "Test Campaigns": "Try different campaign revisions from oldest to newest.",
     Dungeons: "Test various dungeon concepts and layouts.",
     Combat: "Test combat systems.",
+    "Boss Design": "Fight experimental bosses.",
     "Quest & Systems": "Test various game systems."
   };
   for (const label of menu.view().items) {

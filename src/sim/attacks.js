@@ -137,7 +137,7 @@ export function tickAttack(player, targets, walls = []) {
               rayHitsBox(player.x, player.y, dx/distance, dy/distance, w, 0, 0, distance))) continue;
         }
         a.hit.push(tg.id);
-        const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg);
+        const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg) * (tg.armor ?? 1);
         if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - dmg);
         else if (tg.drill === "splash" && a.kind === "splash") tg.hp = 0;
         tg.hitTick = a.tickNow;

@@ -1,4 +1,6 @@
 import { createCaskSprites } from "./casks.js";
+import { createBrawlSprites } from "./kegmaster.js";
+import { kegmasterTint } from "./kegmasterPose.js";
 import { decodeFloorImage } from "../areaLoad.js";
 import { pipeSources, pipePose } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
@@ -599,6 +601,7 @@ export function createRenderer(canvas, room, opts = {}) {
       }
     };
   }
+  const drawBrawl = room.brawl && createBrawlSprites(room,scene,placeArt,environment.underworks);
   const drawCasks = room.casks && createCaskSprites(room,placeArt,environment.underworks);
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
@@ -674,6 +677,7 @@ export function createRenderer(canvas, room, opts = {}) {
       if (ambient) ambient.update(frameDt);
       drawFreight?.(snap);
       drawCasks?.(snap,alpha);
+      drawBrawl?.(snap,alpha);
       drawLetterProps?.(snap);
       drawWorldDetails?.(snap);
       drawCombatOutlines(snap);
@@ -761,7 +765,7 @@ export function createRenderer(canvas, room, opts = {}) {
           m.current = m.mesh;
           m.poses = {};
           if (source && !hand) {
-            if (e.kind === "lobber") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
+            if (e.kind === "lobber" || e.kind === "kegmaster") for (const name of ["throw", "hurt", "defeated"]) addPose(m, name);
             else {
               m.directional = directionalAction(e);
               if (m.directional) addPose(m, m.directional);
@@ -815,21 +819,23 @@ export function createRenderer(canvas, room, opts = {}) {
           if (!useAction && pose.sheet) spr.setFrame(0, m.row);
           else spr.setFrame(pose.col, pose.row);
           const mesh = m.current = spr.mesh;
-          const fallen = dead && e.kind === "lobber" && useAction;
+          const fallen = dead && (e.kind === "lobber" || e.kind === "kegmaster") && useAction;
           const tint = e.attack?.phase === "windup" ? 0xffe060 : e.attack?.phase === "active" ? 0xff6060 : e.mode === "stun" ? 0xffa0a0 : 0xffffff;
           mesh.material.color.setHex(dead && !fallen ? 0x777777 : e.duelOpening ? 0xc5fff0 : flash ? (e.duel ? 0xfff2c7 : 0xff3030) : tint);
           if (!flash && !dead && (!useAction || m.directional || e.kind === "swarmer")) mesh.material.color.multiply(tintColor.setHex(e.tint));
+          if (e.brawl && !flash) mesh.material.color.setHex(kegmasterTint(e.brawl, snap.tick));
           // The extra canvas around a matching attack is transparent padding.
           // Keep the same pixels per unit and foot anchor, even before it loads.
-          const heightScale = useAction || m.directional ? 1 : 1 + lift * 0.4;
+          const heightScale = useAction || m.directional || e.brawl ? 1 : 1 + lift * 0.4;
           mesh.scale.set(pose.flip && useAction ? -1 : 1, dead && !fallen ? 0.2 : heightScale, 1);
           mesh.scale.multiplyScalar(e.scale);
           // Brewhand has one walking pose. Give each planted foot a small rise.
           const bob = e.kind === "brewhand" && stride % 2 ? 1 / PIXELS_PER_UNIT : 0;
           // Single-direction combat strips need a directional cue on north/south strikes.
-          const shift = e.kind === "lobber" ? 0 : e.attack?.phase === "windup" ? -0.12 * e.attack.progress :
+          const shift = e.kind === "lobber" || e.brawl ? 0 : e.attack?.phase === "windup" ? -0.12 * e.attack.progress :
             e.attack?.phase === "active" ? 0.18 : e.attack?.phase === "recovery" ? 0.18 * (1 - e.attack.progress) ** 4 : 0;
           mesh.position.set(ex + shift * e.facing.x, mesh.geometry.parameters.height * mesh.scale.y / 2 + bob, ey + shift * e.facing.y);
+          if (e.brawl) mesh.position.y += e.brawl.height;
           mesh.visible = spr.loaded;
         }
         m.shadow.visible = !dead;
@@ -1207,7 +1213,9 @@ export function createRenderer(canvas, room, opts = {}) {
           mesh.renderOrder = sortOrder(bird.y,true)+1;
         }
       });
-      follow.update(x + (pose.panX || 0), y + (pose.panY || 0), snap.bounds, frameDt, pose.focus);
+      // A boss room is one screen. Hold it still while the fight is on.
+      const still = snap.brawl?.awake && room.brawl.view;
+      follow.update(still ? still[0] : x + (pose.panX || 0), still ? still[1] : y + (pose.panY || 0), snap.bounds, frameDt, pose.focus);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;
         const k = Math.max(0, shakeLeft / 0.25) * shakeMag, px = 1 / PIXELS_PER_UNIT;

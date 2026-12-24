@@ -257,3 +257,35 @@ Each bell sends that room's barrels home. Chalk notes give a stronger hint each 
 - `test/caskSolver.js` searches every arrangement. The dungeon test fails if a
   room can't be solved, changes its shortest solution, or can strand Jack away
   from a bell. It then replays each answer in the real simulation.
+
+## Boss Design: Claude Boss 1
+
+Open **Development → Boss Design → Claude Boss 1** or use
+`?campaign=claude-boss-1&newgame=1`. It is a temporary per-tab session.
+Bartley McCask is the keg lobber's existing art at boss size.
+
+He takes a quarter of a normal hit until something makes him stumble:
+
+| Opening | How |
+|---|---|
+| Return | Smack or foam a rolling keg back at him. From phase 2 he can swat it back, so rally. |
+| Crash | Lead his charge into one of the four barrel stacks. |
+| Slip | Lead his charge across beer his kegs have spilled. |
+| Scald | Open a steam valve (use, smack or Beer Blast) while he stands on its grates. It recharges in 13 seconds. |
+| Clash | Raise the guard in the last quarter second of a slam or charge. |
+| Winded | A short breath after he slams, leaps or hits a wall. |
+
+Amber lanes can be smacked back. Red ones must be avoided or caught. Targets
+lock about a third of a second before the blow. At two thirds and one third
+health he roars, restocks the barrels and changes his moves: steam and doubled
+attacks in phase 2, leaps and shock rings in phase 3. Dodge a ring, block it or
+stand behind a stack.
+
+- `src/sim/kegmaster.js`: the fight. `TUNING`, `PLAN` and `MOVES` at the top
+  hold every number. His health is in `ENEMIES.kegmaster`.
+- `src/data/world/claudeBoss1.js`: the room. `src/render/kegmaster.js` and
+  `kegmasterPose.js`: drawing. `src/ui/bossBar.js`: the named health bar.
+- `test/brawlBot.js` plays the fight with different reaction times and error
+  rates. Rerun it after tuning; standing still and mashing should lose.
+- Add the next boss to `DUNGEON_TEMPLATES` and the `boss-design` group in
+  `src/ui/titleMenu.js`.

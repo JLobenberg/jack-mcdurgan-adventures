@@ -1,6 +1,7 @@
 import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {paintCaskFloor} from "./casks.js";
+import {paintBrawlFloor} from "./kegmaster.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
@@ -215,7 +216,7 @@ export function freightLayer(room,ctx,kit) {
     }
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
-    const sample=crossing||running||bursting?snap.tick:frame*4;
+    const sample=crossing||running||bursting||snap.brawl?.awake?snap.tick:frame*4;
     // A shutoff or boss threshold can change between four-tick animation samples.
     const signals=pipes.length ? pipes.map(p=>+outletOpen(p,snap)).join("") :
       plan.wild ? snap.mechanismVersion : "";
@@ -230,6 +231,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
+    if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);
     for(const path of plan.links || []) engraved(path);
     for(const [path,points] of plan.pipes) {
       const active=path.every((n,i)=>Number(f[plan.circuit.nodes[i]]||0)===n);

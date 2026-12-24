@@ -156,7 +156,7 @@ test("development templates have distinct isolated room sets and open landing po
     assert.equal(c.sessionOnly,true);
     assert.equal(c.template,true);
     assert.equal(listSaves([c],{getItem:()=>JSON.stringify({v:2,room:template.start})})[0].hasSave,false);
-    assert.equal(Object.keys(registry).length,[3,2,3,6,3,1,1][i]);
+    assert.equal(Object.keys(registry).length,[3,2,3,6,3,1,1,1][i]);
     assert.ok(registry[c.start]);
     for (const r of Object.values(registry)) {
       assert.ok(!rooms[r.id] && !ROOMS[r.id] && !companyRooms[r.id]);

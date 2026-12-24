@@ -13,6 +13,7 @@ const DEV_GROUPS = [
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon"
   ] },
   { id: "combat", label: "Combat", tip: "Test combat systems.", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
+  { id: "boss-design", label: "Boss Design", tip: "Fight experimental bosses.", launches: ["claude-boss-1"] },
   { id: "systems", label: "Quest & Systems", tip: "Test various game systems.", launches: ["taste", "trade-town", "roads-remember"] }
 ];
 const REVISION_NOTES = {

@@ -61,6 +61,7 @@ import { setControlsMode, talkKey } from "./ui/controls.js";
 import { createZoneTracker } from "./audio/zones.js";
 import { createDialogue } from "./dialogue/dialogue.js";
 import { createHud, createPartyHud } from "./ui/hud.js";
+import { createBossBar } from "./ui/bossBar.js";
 import { loadDialoguePortraits } from "./ui/portraits.js";
 import { createDialogueView } from "./ui/dialogueView.js";
 import { createTitleMenu } from "./ui/titleMenu.js";
@@ -264,7 +265,7 @@ const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-
   poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
 let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
-const wardenSfx = (smash || fifth) && room.enemies.some(e=>e.boss==="warden")
+const wardenSfx = room.brawl || (smash || fifth) && room.enemies.some(e=>e.boss==="warden")
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
@@ -606,6 +607,7 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
+const bossBar = room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
 const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
@@ -841,6 +843,20 @@ function syncMug() {
       continue;
     }
     if (ev.type === "duelCounter") { hud.journalNotice("Counter!", 900); continue; }
+    if (ev.type === "brawl") {
+      const { sound } = ev;
+      if (["warn","roar"].includes(sound)) wardenSfx.play("wardenWarning");
+      if (sound === "slam") wardenSfx.play("wardenImpact");
+      if (sound === "valve") { machinerySfx.play("chain"); wardenSfx.play("wardenSteam"); }
+      if (["roll","thud","smash"].includes(sound)) machinerySfx.play("clunk");
+      if (["burst","smash"].includes(sound)) combatSfx.play("splash");
+      if (sound === "rush") combatSfx.play("dodge");
+      if (sound === "return") { combatSfx.play("heavy"); rumble.play("hit"); freeze = Math.max(freeze,.05); }
+      if (sound === "stumble") { combatSfx.play("broke"); rumble.play("kill"); freeze = Math.max(freeze,.11); }
+      const jolt = { roar:.3, slam:.26, smash:.3, thud:.16, stumble:.14 }[sound];
+      if (jolt) renderer.shake(jolt);
+      continue;
+    }
     if (ev.type === "cask") {
       if (ev.sound === "splash" || ev.sound === "smash") combatSfx.play("splash");
       if (["thump","smash","knock"].includes(ev.sound)) machinerySfx.play("clunk");
@@ -2002,6 +2018,7 @@ function frame(now) {
   if (townShot?.active) snap.company = {...snap.company,focus:townShot.focus};
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
+  bossBar?.(snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
   const partyVisible = !(fifth && company.scene==="register") && started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);

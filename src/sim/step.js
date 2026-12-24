@@ -17,6 +17,7 @@ import { addFx, stepFx, splashAt, jitter } from "./fx.js";
 import { spawnProjectile, stepProjectiles } from "./projectiles.js";
 import { stepHazards } from "./hazards.js";
 import { stepWaves } from "./waves.js";
+import { shrugOff } from "./kegmaster.js";
 
 const STILL = { moveX: 0, moveY: 0 };
 
@@ -180,6 +181,7 @@ function resolveSwing(state,actor,swing,phase,living){
       splashAt(state, hit.x, hit.y, 5);
     }
     if (hit.drill && hit.hp <= 0) p.loadout.fill = Math.max(0, p.loadout.fill - ATTACKS.splash.cost);
+    if (hit.kind === "kegmaster") shrugOff(state, hit);
     if (!hit.kind) continue; // plain dummies just take the damage
     const shove = swing.kind === "splash" ? swing.shove || { knockMul: ATTACKS.splash.knockMul, stunBonus: ATTACKS.splash.stunBonus } : onHit(state, swing.drink, hit);
     const reaction = hurtEnemy(hit, p.x, p.y, hit.boss && swing.bossShove ? swing.bossShove : shove); // enemies stagger (the drink shapes how)

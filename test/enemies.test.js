@@ -148,7 +148,7 @@ test("starter room: enemies stand in free space and out of sight of the start", 
 
 test("each melee kind commits at windup, strikes and recoils on the same cardinal axis", () => {
   for (const [kind, def] of Object.entries(ENEMIES)) {
-    if (def.attack.lob) continue;
+    if (def.attack.lob || kind === "kegmaster") continue; // the Kegmaster has his own moves (claudeBoss1.test.js)
     for (const [x, y] of [[1,0], [-1,0], [0,1], [0,-1]]) {
       const d = def.trigger - 0.1;
       const s = mk([{ kind, id: "a", x: 10 - x*d + y*0.2, y: 10 - y*d + x*0.2 }]);

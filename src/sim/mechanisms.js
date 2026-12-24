@@ -6,6 +6,7 @@ import { enterPatrolArea } from "./patrols.js";
 import {barrelDrop,initWild} from "./wild.js";
 import { addHazard } from "./hazards.js";
 import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
+import { tickBrawl, pullValve } from "./kegmaster.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
@@ -37,6 +38,7 @@ export function useDevice(state, story, target) {
     return a.lockedMessage || "Still locked";
   }
   if(a.cask) return shoveFrom(state,story,a.cask);
+  if(a.control==="steam") return pullValve(state,a.side);
   if(a.control==="recall") return recallCasks(state,story,a);
   if(a.control==="chalk") { // each reading gives a little more away
     const key="read_"+a.zone, n=Number(story.get(key))||0;
@@ -75,6 +77,7 @@ export function useDevice(state, story, target) {
 
 export function tickMechanisms(state, story) {
   tickCasks(state,story);
+  tickBrawl(state,story);
   if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;

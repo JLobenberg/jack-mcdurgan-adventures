@@ -11,6 +11,7 @@ import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
 import { addHazard, smashWarden } from "./hazards.js";
+import { stepKegmaster } from "./kegmaster.js";
 
 export const ENEMIES = {
   rooster: {
@@ -61,6 +62,12 @@ export const ENEMIES = {
     tags: ["cursed"], drops: ["hops", { kind: "beer_refill", chance: 0.45 }],
     sprite: "shambler", tint: 0xffd890
   },
+  // Claude Boss 1. His whole brain is sim/kegmaster.js; the attack here is never used.
+  kegmaster: {
+    hp: 156, radius: 0.72, speed: 2, sight: 30, trigger: 0, stun: 0, knockSpeed: 0,
+    attack: { windup: 1, active: 1, recovery: 1, reach: 0, radius: 0, damage: 0 },
+    tags: [], drops: [], sprite: "keg-lobber", scale: 1.9
+  },
   // Keg Lobbers hold their post unless hit from beyond throwing range.
   lobber: {
     hp: 3, radius: 0.4, speed: 0, pursuitSpeed: 1.5, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
@@ -108,6 +115,7 @@ export function buildEnemy(spec) {
 export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
+  if (e.kind === "kegmaster") return; // nothing but his own mistakes staggers him
   const def = ENEMIES[e.kind];
   // Once the Warden has signalled a heavy strike, contact still damages
   // him but cannot loop the windup and its sound with every party hit.
@@ -309,6 +317,7 @@ export function stepEnemies(state, dt) {
   const smash = state.room.dungeon?.id === "smash";
   const sight = state.waves.list[state.waves.next - 1]?.encounterSight ?? state.room.encounterSight;
   for (const e of state.enemies) {
+    if (e.kind === "kegmaster") { stepKegmaster(state, e, dt); continue; }
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
     if (e.practiceTarget) continue;

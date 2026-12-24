@@ -5,6 +5,7 @@ import { rayHitsBox } from "./collision.js";
 import { ATTACKS } from "./attacks.js";
 import { hurtEnemy, canTargetEnemy } from "./enemies.js";
 import { activeColliders } from "./gates.js";
+import { shrugOff } from "./kegmaster.js";
 import { addFx, splashAt, jitter } from "./fx.js";
 
 export function spawnProjectile(state, atk) {
@@ -56,11 +57,12 @@ export function stepProjectiles(state, dt) {
     if (tg) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
       if (!tg.drill && !tg.practiceTarget) {
-        tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - pr.damage);
+        tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - pr.damage * (tg.armor ?? 1));
         if (tg.kind && tg.hp > 0 && !tg.disabled) tg.provoked = true;
       }
       tg.hitTick = state.tick;
       state.events.push({ type: "hit", id: tg.id, x: tg.x, y: tg.y, kill: tg.hp <= 0, dummy: !tg.kind, ranged: true });
+      if (tg.kind === "kegmaster") shrugOff(state, tg);
       if (tg.kind) hurtEnemy(tg, pr.x - pr.dx, pr.y - pr.dy, { knockMul: 0.7 }); // a lighter shove than the tankard's
       addFx(state, "impact", tg.x, tg.y); addFx(state, "decal", tg.x, tg.y); splashAt(state, pr.x, pr.y);
       return false;
