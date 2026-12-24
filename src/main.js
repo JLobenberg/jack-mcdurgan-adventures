@@ -682,7 +682,7 @@ function interact(choice, space = false) {
       if (roads) {
         roads.refreshParty(state,story);
         manualSave();
-        if (room.id==="trade_beer" && story.get("t5_p4_farty_away") && !story.get("t5_p4_case"))
+        if (room.id==="trade_beer" && !story.get("t5_p4_complete") && story.get("t5_p4_farty_away") && !story.get("t5_p4_case"))
           dialogue.open(room.npcs[0].dialogue,"Greta");
       }
       if (firstRound && story.get("smash_round")) {

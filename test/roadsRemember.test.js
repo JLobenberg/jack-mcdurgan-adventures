@@ -222,6 +222,12 @@ test("no aggro on approach, rescue and label in order, restore companions exactl
   play(story,"beer");refreshParty(a,story);refreshParty(a,story);
   assert.ok(story.get("t5_p4_complete"));
   assert.equal(a.party.length,2);
+  const complete = story.snapshot();
+  play(story,"beer");
+  play(story,"beer");
+  refreshParty(a,story);
+  assert.deepEqual(story.snapshot(),complete);
+  assert.deepEqual(a.party.map(n=>n.id).sort(),["melvin","pants"]);
   assert.equal(investigation(story).questPicker.choices.length,0);
 });
 test("walkable approaches, no diagonal bypass of locked service bolt or gorge",()=>{
@@ -329,4 +335,31 @@ test("read freight evidence and road directions stay in the journal after reload
   assert.ok(evidence.some(line => line.includes("Old Wayroad north")));
   assert.ok(!evidence.some(line => line.startsWith("Return")));
   assert.match(roadMap(state, restored), /Main bridge south/);
+});
+
+test("a finished save with the old Greta loop restores the party and skips the archive scene", () => {
+  for (const [fartyAway, melvinAway] of [[true, true], [false, true], [true, false]]) {
+    const story = createStory({...seed, ...accessRequirements, t5_p4_complete:true,
+      t5_p4_reunion:true, t5_p4_hearing:true, t5_p4_access:true,
+      t5_p4_farty_away:fartyAway, t5_p4_melvin_away:melvinAway,
+      t5_p4_passenger:true});
+    const town = buildTown({});
+    installRoads(town, story.snapshot());
+    const state = createState(town.trade_archive, defs);
+    refreshParty(state, story);
+    const repaired = story.snapshot();
+    refreshParty(state, story);
+
+    assert.deepEqual(story.snapshot(), repaired);
+    assert.deepEqual(state.party.map(n => n.id).sort(), ["melvin", "pants"]);
+    assert.ok(!state.npcs.some(n => n.id === "archive_clerk"));
+    assert.equal(repaired.t5_p4_farty_away, false);
+    assert.equal(repaired.t5_p4_melvin_away, false);
+    assert.ok(repaired.t5_p4_complete && repaired.t5_p4_passenger);
+
+    const reloaded = createStory();
+    reloaded.load(story.toJSON());
+    play(reloaded, "beer");
+    assert.deepEqual(reloaded.snapshot(), repaired);
+  }
 });

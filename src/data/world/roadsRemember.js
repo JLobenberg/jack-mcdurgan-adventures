@@ -76,6 +76,7 @@ export function installRoads(world, saved={}) {
     jack("Then we find where the wagon actually went and see if the books tell the same story."),
     "Start wherever you like. Nora has the weights, Fritz has the records, Maeve knows the carter, and Niamh saw what was left at the warehouse.");
   resident(beer,"Greta",
+    {when:{t5_p4_complete:true},lines:["The hearing is over. McGuffin can get back to the collection house now."]},
     {when:{t5_p4_reunion:true,t5_p4_complete:false},set:{...flags("hearing","complete"),t5_p4_farty_away:false},lines:[
       "The carter confirms your account. With that label and the records, the guild withdraws its objection.",
       "The government inquiry is a separate matter. Mr. McGuffin, you may come down.",
@@ -84,13 +85,13 @@ export function installRoads(world, saved={}) {
       jack("I found a road with Ireland written on it."),pants("Ireland?"),jack("Aye. Somebody's still using the road, too."),
       melvin("Somebody who'd prefer it if nobody knew."),pants("Well, then. We'd best find out who."),
       {speaker:"Chapter complete",text:"The Roads Remember"}]},
-    {when:{t5_p4_farty_away:false},set:flags("farty_away","melvin_away"),lines:[
+    {when:{t5_p4_complete:false,t5_p4_farty_away:false},set:flags("farty_away","melvin_away"),lines:[
       "Mr. McGuffin. They're waiting for you upstairs.",pants("Splendid! These gentlemen are with me."),
       "The proceedings are restricted to accredited brewery representatives.",jack("I'm an exceptionally experienced customer."),
       "We have quite enough of those.",pants("Have a nose about, Jack. I'll find you when we've finished."),
       melvin("I might try the archive. I'd rather like to know who employed me."),jack("Aye. See if they owe you anything."),melvin("An excellent suggestion.")]},
-    {when:{t5_p4_case:false},...problem});
-  if(saved.t5_p4_melvin_away) {
+    {when:{t5_p4_complete:false,t5_p4_case:false},...problem});
+  if(saved.t5_p4_melvin_away && !saved.t5_p4_complete) {
     a.npcs.push({...cast[0],joinedWhen:null,id:"archive_clerk",leaveWhen:"t5_p4_reunion",dialogue:"reference",x:8,y:8});
     a.conversations.reference={variants:[ready(["rescued","label","milestone"],{
       set:{...flags("reunion"),t5_p4_melvin_away:false},lines:[
@@ -194,8 +195,16 @@ export function refreshParty(state,story) {
     state.colliders=state.colliders.filter(c=>c.id!=="npc:"+n.id);
   }
 
-  const present=state.room.cast.filter(n=>!story.get(n.id==="pants"?"t5_p4_farty_away":"t5_p4_melvin_away"));
-  const changes={};
+  // Older finished saves can carry both away flags if Greta replayed the introduction.
+  const complete = story.get("t5_p4_complete");
+  const changes = {};
+  if (complete) {
+    for (const flag of ["t5_p4_farty_away", "t5_p4_melvin_away"]) {
+      if (story.get(flag)) changes[flag] = false;
+    }
+  }
+  const present = state.room.cast.filter(n => complete ||
+    !story.get(n.id === "pants" ? "t5_p4_farty_away" : "t5_p4_melvin_away"));
   for(const n of state.room.cast) if(!!story.get(n.joinedWhen)!==present.includes(n)) changes[n.joinedWhen]=present.includes(n);
   if(Object.keys(changes).length) story.apply(changes);
   state.party=(state.party||[]).filter(c=>present.some(n=>n.id===c.id));
