@@ -10,7 +10,7 @@ const DEV_GROUPS = [
   { id: "test-campaigns", label: "Test Campaigns", tip: "Try different campaign revisions from oldest to newest.", launches: ["test", "test2", "test3", "test4", "test5"] },
   { id: "dungeons", label: "Dungeons", tip: "Test various dungeon concepts and layouts.", launches: [
     "labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
-    "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"
+    "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3", "claude-dungeon"
   ] },
   { id: "combat", label: "Combat", tip: "Test combat systems.", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
   { id: "systems", label: "Quest & Systems", tip: "Test various game systems.", launches: ["taste", "trade-town", "roads-remember"] }

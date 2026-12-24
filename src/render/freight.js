@@ -1,5 +1,6 @@
 import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
+import {paintCaskFloor} from "./casks.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
@@ -228,6 +229,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.setTransform(1,0,0,1,W/2-cx*16,H/2-cy*16);
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
+    if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     for(const path of plan.links || []) engraved(path);
     for(const [path,points] of plan.pipes) {
       const active=path.every((n,i)=>Number(f[plan.circuit.nodes[i]]||0)===n);
@@ -290,7 +292,7 @@ export function freightLayer(room,ctx,kit) {
     for(const o of plan.fixtures) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
-      if(k==="desk" || k==="bridge") continue;
+      if(k==="desk" || k==="bridge" || k==="handbell") continue;
       if(k==="pennant"){
         strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
         continue;

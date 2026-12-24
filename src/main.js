@@ -841,6 +841,13 @@ function syncMug() {
       continue;
     }
     if (ev.type === "duelCounter") { hud.journalNotice("Counter!", 900); continue; }
+    if (ev.type === "cask") {
+      if (ev.sound === "splash" || ev.sound === "smash") combatSfx.play("splash");
+      if (["thump","smash","knock"].includes(ev.sound)) machinerySfx.play("clunk");
+      else if (["plate","shut"].includes(ev.sound)) machinerySfx.play("chain");
+      if (ev.sound === "smash") { renderer.shake(.2); rumble.play("hit"); }
+      continue;
+    }
     if(ev.type==="spring") {combatSfx.play("heal");continue;}
     if (ev.type === "mechanism") {
       if (ev.message) hud.say(ev.message,2200);

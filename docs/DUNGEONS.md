@@ -223,3 +223,37 @@ and Woods. The Woods north hoist descends to the Vault north landing.
 Earlier slots with a legacy chamber, visit, progress, loot or encounter
 record retain the old graph and coordinates. No save conversion is needed.
 See `test/rootCellarV2.test.js` for the route and compatibility checks.
+
+## Claude Dungeon
+
+Open **Development → Dungeons → Claude Dungeon** or use
+`?campaign=claude-dungeon&newgame=1`. It is a temporary per-tab session.
+Adventure, the test campaigns and their saves are untouched.
+
+One rule drives every room: **a shoved barrel rolls until something stops it.**
+Smack it, use the interaction button, or hit it with a Beer Blast from up to
+six tiles away. Walls, stones, shut gates, other barrels and Jack all stop one.
+Doorway sills stop barrels only. A channel swallows the first barrel to reach
+it and becomes a crossing. A shutter is open only while a barrel, or Jack, is on its plate.
+Each bell sends that room's barrels home. Chalk notes give a stronger hint each time they are read.
+
+### Room order (spoilers)
+
+| Room | What it asks |
+|---|---|
+| Loading Bay | Roll one barrel onto one plate. Rolled north instead, it breaks into the Snug. |
+| Skittle Alley | Six sleeping hens and one barrel. |
+| The Long Cellar | Two plates at once. Impossible until both wings have raised their stones. |
+| West: The Soak, The Deep End | Sink a barrel to cross. Then blast one across water Jack can't cross. |
+| East: The Held Door, The Long Shot | Stop one barrel with another. Then hold a door from its plate and shoot through it. |
+| Last Orders | Barrels do 5 damage to the Cellarman and are hoisted back in after they break. |
+
+### Changing a puzzle
+
+- `PLANS` in `src/data/world/claudeDungeon.js` holds each room as text. The
+  floor, walls, plates and shutters are all built from it.
+- `src/sim/casks.js` has the rules and `src/render/casks.js` the drawing.
+  Any room can opt in with a `casks` block.
+- `test/caskSolver.js` searches every arrangement. The dungeon test fails if a
+  room can't be solved, changes its shortest solution, or can strand Jack away
+  from a bell. It then replays each answer in the real simulation.

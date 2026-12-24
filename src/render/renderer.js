@@ -1,3 +1,4 @@
+import { createCaskSprites } from "./casks.js";
 import { decodeFloorImage } from "../areaLoad.js";
 import { pipeSources, pipePose } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
@@ -241,7 +242,7 @@ export function createRenderer(canvas, room, opts = {}) {
       openGates.set(g.id, placeGate(art.open));
       continue;
     }
-    if (room.plan && ["bars","crack"].includes(g.art)) { gateMeshes.set(g.id,[]); continue; }
+    if (room.plan && ["bars","crack","rolled"].includes(g.art)) { gateMeshes.set(g.id,[]); continue; }
     if (room.plan && g.art==="barrel") {
       gateMeshes.set(g.id,[placeArt(kit["barrel-small-intact"],g.x,g.y+.5)]);
       continue;
@@ -598,6 +599,7 @@ export function createRenderer(canvas, room, opts = {}) {
       }
     };
   }
+  const drawCasks = room.casks && createCaskSprites(room,placeArt,environment.underworks);
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
       const x=rail.x+i*rail.dx,y=rail.y+i*rail.dy;
@@ -671,6 +673,7 @@ export function createRenderer(canvas, room, opts = {}) {
     draw(snap, alpha, frameDt) {
       if (ambient) ambient.update(frameDt);
       drawFreight?.(snap);
+      drawCasks?.(snap,alpha);
       drawLetterProps?.(snap);
       drawWorldDetails?.(snap);
       drawCombatOutlines(snap);

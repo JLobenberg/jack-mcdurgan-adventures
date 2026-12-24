@@ -29,7 +29,7 @@ const overlapsBox = (x, y, r, b) => {
 export function stepProjectiles(state, dt) {
   if (!state.projectiles.length) return;
   const targets = [...state.targets, ...state.enemies.filter((e) => e.hp > 0 && canTargetEnemy(e, state.player))];
-  const walls = activeColliders(state).filter((b) => b.kind !== "target");
+  const walls = activeColliders(state).filter((b) => b.kind !== "target" && b.kind !== "channel"); // beer clears a channel
   const b = state.room.bounds;
   state.projectiles = state.projectiles.filter((pr) => {
     // The range lab shows an exact lifetime; avoid traveling a whole extra
@@ -65,6 +65,8 @@ export function stepProjectiles(state, dt) {
       addFx(state, "impact", tg.x, tg.y); addFx(state, "decal", tg.x, tg.y); splashAt(state, pr.x, pr.y);
       return false;
     }
+    const cask = walls.find((w) => w.kind === "cask" && overlapsBox(pr.x, pr.y, pr.radius, w));
+    if (cask) cask.struck = { dx: pr.dx, dy: pr.dy }; // rolls on the next tick (sim/casks.js)
     const hitWall = walls.some((w) => overlapsBox(pr.x, pr.y, pr.radius, w)) || pr.x < b.minX || pr.x > b.maxX || pr.y < b.minY || pr.y > b.maxY;
     if (hitWall) { state.events.push({type:"impact"}); splashAt(state, pr.x - pr.dx * 0.2, pr.y - pr.dy * 0.2, 5); return false; }
     if (pr.travelled >= pr.range) { state.events.push({type:"impact"}); splashAt(state, pr.x, pr.y, 4); return false; } // spent: falls as a small splash

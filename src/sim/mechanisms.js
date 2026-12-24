@@ -5,6 +5,7 @@ import { activeColliders } from "./gates.js";
 import { enterPatrolArea } from "./patrols.js";
 import {barrelDrop,initWild} from "./wild.js";
 import { addHazard } from "./hazards.js";
+import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
@@ -22,6 +23,7 @@ export function installMechanisms(state, story) {
   state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
     id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
+  installCasks(state,story);
 }
 
 export function useDevice(state, story, target) {
@@ -33,6 +35,13 @@ export function useDevice(state, story, target) {
     }
     if(a.inspect) story.apply({[a.inspect]:true});
     return a.lockedMessage || "Still locked";
+  }
+  if(a.cask) return shoveFrom(state,story,a.cask);
+  if(a.control==="recall") return recallCasks(state,story,a);
+  if(a.control==="chalk") { // each reading gives a little more away
+    const key="read_"+a.zone, n=Number(story.get(key))||0;
+    story.apply({[key]:n+1});
+    return a.lines[Math.min(n,a.lines.length-1)];
   }
   if(a.control==="rest") {
     if(state.player.hp>=state.player.maxHp) return "Already at full health.";
@@ -65,6 +74,7 @@ export function useDevice(state, story, target) {
 }
 
 export function tickMechanisms(state, story) {
+  tickCasks(state,story);
   if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;
