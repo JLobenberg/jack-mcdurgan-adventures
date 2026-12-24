@@ -26,17 +26,17 @@ export function kegmasterCellar(chambers = [], passages = []) {
   gate("cb1_door", 17, 22.5, 4, 1, "cb1_free", "bars", "freight");
 
   const chalk = (id, x, y, ...lines) => device(id, x, y, "note", "read the pinned notice", { flag: null, control: "chalk", zone: id, lines });
-  chalk("cb1_moves", 14.5, 26.5,
+  chalk("cb1_moves", 13.6, 26.5,
     "‘He’s built like a barrel. Hitting him does nothing. Hit him when he’s seeing stars.’",
     "‘He rolls it at you? Roll it back. One good smack.’",
     "‘Slams and charges bounce off a mug raised at the last second. Not before.’");
-  chalk("cb1_room", 19.5, 26.5,
+  chalk("cb1_room", 20.4, 26.5,
     "‘Three men stacked those barrels. He’d run through them if you let him. Let him.’",
     "‘Spilled beer’s slippery. He’s the only one spilling it.’",
     "‘West valve, west grates. East valve, east grates. Mind they’re under HIM.’");
   fixture("desk", 17, 25.2);
   r.barriers.push({ kind: "fitting", x: 17, y: 25.2, w: 2.4, h: .8 });
-  posts("barrel", [13, 25], [21, 25], [13, 29], [21, 29]);
+  posts("barrel", [12.5, 24.5], [21.5, 24.5], [12.5, 29.5], [21.5, 29.5]);
   r.pickups.push({ id: "cb1_pretzel", kind: "pub_pretzel", x: 17, y: 26.7 });
 
   r.hint = "Make the Kegmaster stumble, then hit him. The notices by the door explain how.";

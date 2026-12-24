@@ -471,7 +471,7 @@ test("barred passages use native pairs matching their span in all room registrie
       files.add(def.url);
     }
   }
-  assert.equal(placements.size, 59);
+  assert.equal(placements.size, 81);
   assert.equal(files.size, 18);
   for (const key of ["wild_halls/west_wall", "wild_halls/stoneGrille", "lab_explore/north",
     "dry_orchard/north", "rotten_woods_01/woods-thicket"]) assert.ok(!placements.has(key), key);

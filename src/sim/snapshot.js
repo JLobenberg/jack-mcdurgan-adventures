@@ -8,6 +8,7 @@ import { ENEMIES } from "./enemies.js";
 import { wavesCleared } from "./waves.js";
 import { snapCasks } from "./casks.js";
 import { snapBrawl } from "./kegmaster.js";
+import { snapInn } from "./inn.js";
 
 export function snapshot(state) {
   const p = state.player;
@@ -24,7 +25,7 @@ export function snapshot(state) {
   return {
     tick: state.tick,
     bounds: state.room.bounds,
-    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl,
+    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl, inn: snapInn(state),
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only

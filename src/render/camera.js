@@ -43,6 +43,8 @@ export function createFollowCamera(view = "tilted") {
       camera.top = (h / 2) * Math.sin(pitch); camera.bottom = -camera.top;
       camera.updateProjectionMatrix();
     },
+    // Carry the view along when the floor under Jack repeats itself.
+    shift(dx, dy) { cx += dx; cz += dy; },
     // Sim (x, y) maps to three (x, 0, z=y). `frameDt` is REAL elapsed seconds.
     update(targetX, targetY, bounds, frameDt, focus) {
       // Keep the view inside the room so the void never shows.

@@ -7,6 +7,7 @@ import {barrelDrop,initWild} from "./wild.js";
 import { addHazard } from "./hazards.js";
 import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
 import { tickBrawl, pullValve } from "./kegmaster.js";
+import { installInn, tickInn, ringBell, turnBridge, takeSpoon, pullRope, lightLamp } from "./inn.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
 export function installMechanisms(state, story) {
@@ -25,6 +26,7 @@ export function installMechanisms(state, story) {
     id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
   installCasks(state,story);
+  installInn(state,story);
 }
 
 export function useDevice(state, story, target) {
@@ -38,6 +40,11 @@ export function useDevice(state, story, target) {
     return a.lockedMessage || "Still locked";
   }
   if(a.cask) return shoveFrom(state,story,a.cask);
+  if(a.control==="bell") return ringBell(state,story);
+  if(a.control==="turn") return turnBridge(state,story);
+  if(a.control==="spoon") return takeSpoon(state,story,a);
+  if(a.control==="rope") return pullRope(state,story,a);
+  if(a.control==="lamp") return lightLamp(state,story,a);
   if(a.control==="steam") return pullValve(state,a.side);
   if(a.control==="recall") return recallCasks(state,story,a);
   if(a.control==="chalk") { // each reading gives a little more away
@@ -78,6 +85,7 @@ export function useDevice(state, story, target) {
 export function tickMechanisms(state, story) {
   tickCasks(state,story);
   tickBrawl(state,story);
+  tickInn(state,story);
   if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;

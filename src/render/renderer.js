@@ -1,4 +1,5 @@
 import { createCaskSprites } from "./casks.js";
+import { createInnSprites } from "./inn.js";
 import { createBrawlSprites } from "./kegmaster.js";
 import { kegmasterTint } from "./kegmasterPose.js";
 import { decodeFloorImage } from "../areaLoad.js";
@@ -277,7 +278,7 @@ export function createRenderer(canvas, room, opts = {}) {
   // (including the Foreman) stand in frame 0 of their own combat strip.
   const bases = new Map();
   const roster = [...(room.enemies || []), ...(room.ordinary?.members || []),
-    ...(room.waves || []).flatMap(w => w.enemies)];
+    ...(room.waves || []).flatMap(w => w.enemies), ...(room.inn?.fights || []).flatMap(f => f.waves.flat())];
   const baseFiles = {grunt:characters.grunt, shambler:characters.shambler,
     guardian:characters.shambler, brewhand:actionSheets.brewhand.file};
   const files = new Set(tilted ? roster.map(e => baseFiles[e.kind]).filter(Boolean) : []);
@@ -603,6 +604,20 @@ export function createRenderer(canvas, room, opts = {}) {
   }
   const drawBrawl = room.brawl && createBrawlSprites(room,scene,placeArt,environment.underworks);
   const drawCasks = room.casks && createCaskSprites(room,placeArt,environment.underworks);
+  // A see-through sheet over the whole picture: night, darkness, unvisited rooms.
+  const veilSheet = (canvas, w, h) => {
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.minFilter = map.magFilter = THREE.NearestFilter;
+    map.generateMipmaps = false;
+    const mesh = buildFootprintOverlay({ x: 0, y: 0, w, h }, 0xffffff);
+    Object.assign(mesh.material, { map, transparent: true, opacity: 1, depthTest: false, depthWrite: false });
+    mesh.renderOrder = 90000;
+    scene.add(mesh);
+    return mesh;
+  };
+  const drawInn = room.inn && createInnSprites(room, { ...environment.cellar, ...kit }, placeArt, veilSheet);
+  let lastShift = null;
   for (const rail of room.blocks || []) {
     for (let i=0;i<=rail.steps;i++) {
       const x=rail.x+i*rail.dx,y=rail.y+i*rail.dy;
@@ -678,6 +693,8 @@ export function createRenderer(canvas, room, opts = {}) {
       drawFreight?.(snap);
       drawCasks?.(snap,alpha);
       drawBrawl?.(snap,alpha);
+      drawInn?.(snap,frameDt);
+      if (snap.inn?.moved && snap.inn.moved !== lastShift) { lastShift = snap.inn.moved; follow.shift(lastShift.dx, lastShift.dy); }
       drawLetterProps?.(snap);
       drawWorldDetails?.(snap);
       drawCombatOutlines(snap);

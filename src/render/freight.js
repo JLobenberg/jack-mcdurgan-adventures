@@ -2,6 +2,7 @@ import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {paintCaskFloor} from "./casks.js";
 import {paintBrawlFloor} from "./kegmaster.js";
+import {INN_KINDS,createInnFloor} from "./inn.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
@@ -23,14 +24,14 @@ export async function paintMasonry(ctx,plan,kit) {
   const inlays=plan.job && image("./assets/sprites/smash/inlays.png");
   if(inlays)await decodeFloorImage(inlays);
   const trim=plan.job && ["ransom","bell","well","yeast"].indexOf(plan.job.id);
-  const {rows}=plan;
+  const {rows,repeat}=plan;
   const grid={w:rows[0].length,h:rows.length,cells:rows};
   const corners=[[3,1,-1,"ne"],[6,1,1,"se"],[12,-1,1,"sw"],[9,-1,-1,"nw"]];
   ctx.fillStyle="#111217";
   ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
   rows.forEach((row,y)=>{
     for(let x=0;x<row.length;x++){
-      const seed=cellHash(x,y);
+      const seed=repeat?cellHash(x%repeat[0],y%repeat[1]):cellHash(x,y);
       if(row[x]===".") {
         const chamber=plan.chambers.find(c=>insideRect({x,y},c.rect));
         const band=plan.finishes?.[chamber?.id];
@@ -134,6 +135,7 @@ export async function paintMasonry(ctx,plan,kit) {
 export function freightLayer(room,ctx,kit) {
   const pipes=pipeSources(room);
   const {plan}=room;
+  const paintInn=room.inn && createInnFloor(room,kit,paintMasonry);
   const sources=new Map();
   for(const o of plan.fixtures) if(o.kind==="vent")
     sources.set(o,pipes.find(p=>p.x===o.x && p.y===o.y));
@@ -245,7 +247,7 @@ export function freightLayer(room,ctx,kit) {
     }
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
-    const sample=crossing||running||bursting||snap.brawl?.awake?snap.tick:frame*4;
+    const sample=crossing||running||bursting||snap.brawl?.awake||snap.inn?.struck||(snap.inn && snap.inn.angle%1)?snap.tick:frame*4;
     // A shutoff or boss threshold can change between four-tick animation samples.
     const signals=pipes.length ? pipes.map(p=>+outletOpen(p,snap)).join("") :
       plan.wild ? snap.mechanismVersion : "";
@@ -261,6 +263,7 @@ export function freightLayer(room,ctx,kit) {
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
+    if(paintInn) paintInn(ctx,snap,draw,near);
     if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);
     for(const path of plan.links || []) engraved(path);
     for(const [path,points] of plan.pipes) {
@@ -324,7 +327,7 @@ export function freightLayer(room,ctx,kit) {
     for(const o of plan.fixtures) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
-      if(k==="desk" || k==="bridge" || k==="handbell") continue;
+      if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k)) continue;
       if(k==="pennant"){
         strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
         continue;

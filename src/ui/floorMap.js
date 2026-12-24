@@ -7,7 +7,8 @@ export function floorMap(story,{room,player,gates}) {
   const visible=plan.chambers.filter(c=>story.get(c.visit) || surveyed && !c.secret);
   const known=plan.passages.filter(p=>story.get(p.visit) ||
     surveyed && [p.a,p.b].every(id=>visible.some(c=>c.id===id)));
-  const scale=124/room.bounds.maxY;
+  // Wide floors shrink to stay clear of the key on the right.
+  const scale=Math.min(124/room.bounds.maxY,room.inn ? 184/(1.28*room.bounds.maxX) : Infinity);
   const rect=([x,y,r,b],color)=>`<rect x="${x}" y="${y}" width="${r-x}" height="${b-y}" fill="${color}"/>`;
   const rooms=visible.map(c=>rect(c.rect,story.get(c.visit)?"#906032":"#cdb581")).join("");
   const roads=known.map(p=>p.parts.map(box=>rect(box,story.get(p.visit)?"#96663b":"#cdb581")).join("")).join("");

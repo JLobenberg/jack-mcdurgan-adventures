@@ -42,8 +42,16 @@ const fixtures = {
   brewery_dungeon_01: { "clear-gate": iron }, rotten_woods_01: { "brewery-gate": bolt }
 };
 
+// Newer floors name a skin on the gate itself and let its span choose the art.
+const skins = { grille: { 48: narrow, 64: iron, 176: wide }, bolt: { 64: bolt } };
+const sideSkins = { grille: { 48: sump, 64: sideIron, 80: tallIron }, bolt: { 64: sideBolt, 80: tallBolt } };
+function bySkin(room, gate) {
+  const skin = gate.skin ?? room.gates?.find(g => g.id === gate.id)?.skin;
+  return gate.h > gate.w ? sideSkins[skin]?.[gate.h * 16] : skins[skin]?.[gate.w * 16];
+}
+
 export function gateArt(room, gate) {
-  const art = fixtures[room.id]?.[gate.id];
+  const art = fixtures[room.id]?.[gate.id] ?? bySkin(room, gate);
   if (!art || room.plan?.doors?.[gate.id] || gate.water) return null;
   const [width, height] = art.closed.size;
   const fits = art.side ? gate.h * 16 === height && gate.w <= 1 : gate.w * 16 === width && gate.h <= 1;

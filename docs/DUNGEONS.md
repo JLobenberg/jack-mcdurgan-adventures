@@ -314,3 +314,18 @@ of inventory capacity.
 Run `node --test test/dungeon20.test.js` to check branch order, secret access,
 collision and interaction reach, the puzzle hint and reload, stair landings,
 the boss simulation and the one-time payout.
+
+## Claude Dungeon 2: The Long Way Down
+
+Development → Dungeons → **Claude Dungeon 2** (`src/data/world/longWayDown.js`). An inn built downwards: Front of House, the Guest Halls, the corridor to Room 7, the Dig, then the Kegmaster. Its mechanics are data in `room.inn`, run by `src/sim/inn.js` and drawn by `src/render/inn.js`.
+
+- **Bells** (`inn.bells`) flip `inn_night` everywhere: smack, Interact or Beer Blast. Doors (`inn.doors`) follow a story condition and never close on anybody. Enemies with `requires: "inn_night"` sleep by day.
+- **Turning bridge** (`inn.turn`), **planks** and **drops**: `inn.chasm` cells block Jack, not shots.
+- **Barred rooms** (`inn.fights`): doors with `inn_busy: false` shut until the waves are beaten. Losing opens them again, and the next try starts at the wave that won.
+- **False walls** (`inn.veils`) are drawn as wall until walked into. Footprints on the floor lead into each one.
+- **The corridor** (`inn.walk`) repeats until Jack takes the exit with the dark lamp four times. South always leads out.
+- **Darkness** (`inn.dark`) and rooms nobody has entered are one see-through layer over the picture.
+
+`test/longWayDown.test.js` uses `test/innSolver.js` to search every order the floors can be played in, on the real collision boxes, and fails if any of them leaves Jack stuck. Fights count as winnable there. The boss room is shared: `kegmasterCellar()` in `claudeBoss1.js` builds every copy.
+
+`inn-bell.wav` and `inn-knock.wav` are synthesized placeholders.
