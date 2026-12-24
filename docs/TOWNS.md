@@ -11,6 +11,8 @@ Two takes on a hub, kept side by side so either can be drawn from.
 | Doors | 24 buildings, all open | 7 buildings, 4 doors that only answer a knock |
 | Changes | None yet | Day and evening, four repairs, a fair |
 
+A lived-in version of Trade Town, with people, hours and quests, is in [NPC_NETWORK.md](NPC_NETWORK.md).
+
 ## Kilderkin
 
 `?campaign=claude-town-1&newgame=1`. It has its own save. Nothing in the story campaigns knows about it.

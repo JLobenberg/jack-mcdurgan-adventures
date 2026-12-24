@@ -83,7 +83,7 @@ export function createDialogueView(stage, { onAdvance, onMove, portraitFor, hero
           nameEl.style.setProperty("--np-w", width);
           nameText.style.fontSize = `${Math.min(1, (width - pad) / w)}em`;
         }
-        nameEl.style.display = view.speaker ? "block" : "none";
+        nameEl.style.display = view.speaker?.trim() ? "block" : "none";
         // Timed flashback captions bypass the paginator. Let both sentences flow.
         textEl.textContent = view.index === "memory" ? view.text.replaceAll("\n", " ") : view.text;
         moreEl.style.visibility = view.complete && !view.choices ? "visible" : "hidden";

@@ -139,8 +139,9 @@ let showCombatOutlines = false;
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
 const roads = campaign.id==="roads-remember" ? await import("./data/world/roadsRemember.js") : null;
-const townModule = roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") :
-  campaign.id === "claude-town-1" ? await import("./data/world/kilderkin.js") : null;
+const network = campaign.id==="claude-npc-network" ? await import("./data/world/npcNetwork/town.js") : null; // people and quests on the Trade Town map
+const townModule = network ?? (roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") :
+  campaign.id === "claude-town-1" ? await import("./data/world/kilderkin.js") : null);
 const town = townModule?.buildTown(characters);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
@@ -282,7 +283,7 @@ const wardenSfx = room.blackthorn || room.plan?.trial || room.brawl || (smash ||
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const innSfx = room.dungeon?.id === "long_way_down" || room.hill ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
+const innSfx = room.dungeon?.id === "long_way_down" || room.hill || room.nightCart ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
 if (room.hill && loaded?.story?.flags?.k_rang) innSfx.play("bell"); // still ringing as the light changes
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
@@ -484,7 +485,8 @@ function saveNotes() {
   if (!saveProgress()) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
 }
 let reading = null;
-const journal = createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
+const journal = network ? (await import("./ui/networkJournal.js")).createNetworkJournal({stage:stageEl,story,device:()=>device,world:registry,room,player:state.player,onClose:()=>{manualSave();compass?.journalClosed();}}) :
+  createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
   storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, roads && (()=>roads.roadMap(state,story)));
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
@@ -505,8 +507,8 @@ const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
 const currentRoute = fifth && objective ?
   (await import("./data/test5/route.js")).createTest5Route(world,state,story,objective,propDefs) : null;
-const compass = roads ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
-  {campaign:true,guidanceOverride:roads.guide(registry,room,story)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
+const compass = roads || network ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
+  {campaign:true,guidanceOverride:(roads ?? network).guide(registry,room,story,state)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
   (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, {
     adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: currentRoute
   }) : null;
@@ -688,6 +690,16 @@ function moveChoice(delta) {
   dialogue.moveChoice(delta);
   sfx.play("move");
 }
+// A conversation can move the town along: news to tell, a new hour, or somebody
+// who has just decided to be elsewhere (the room is rebuilt behind a short fade).
+let townLooks = network?.looks(room, story.snapshot());
+function settleTown() {
+  const [first, ...rest] = network.news(story);
+  if (first) hud.say([first, ...rest].join("  ·  "), 4200);
+  manualSave();
+  const next = network.afterTalk(room, story, state.player, townLooks);
+  if (next) goToRoom(next);
+}
 function interact(choice, space = false) {
   if(daybreak || leaving || townShot?.moving) return;
   if (dialogue.isOpen) {
@@ -705,6 +717,7 @@ function interact(choice, space = false) {
         if (room.id==="trade_beer" && !story.get("t5_p4_complete") && story.get("t5_p4_farty_away") && !story.get("t5_p4_case"))
           dialogue.open(room.npcs[0].dialogue,"Greta");
       }
+      if (network) settleTown();
       if (firstRound && story.get("smash_round")) {
         clearActions();
         saveNow();
@@ -910,7 +923,8 @@ function syncMug() {
     }
     if(ev.type==="spring") {combatSfx.play("heal");continue;}
     if (ev.type === "mechanism") {
-      if (ev.message) hud.say(ev.message,2200);
+      if (ev.message) hud.say(ev.message,ev.ms ?? 2200);
+      if (ev.sound === "bell") innSfx?.play("bell");
       if(room.plan?.wild && ev.message.startsWith("Echo Custodian")) stage.sound("echo");
       else if(room.plan?.wild && ev.message==="Plate latched") stage.sound("slide");
       else sfx.play("select");
@@ -1047,7 +1061,7 @@ function goToRoom(to) {
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the Dev stories save room arrivals to durable storage.
-  if (!session.writeArrival(save, devStory || roads ? saves : null)) {
+  if (!session.writeArrival(save, devStory || roads || network ? saves : null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }
@@ -2070,6 +2084,7 @@ function frame(now) {
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   if (snap.inn?.leave && !leaving) goToRoom(snap.inn.leave);
+  if (snap.nightCart?.leave && !leaving) goToRoom(snap.nightCart.leave);
   const ma = room.guild && snap.enemies.find(e=>e.guildRole==="ma");
   bossBar?.(ma ? {...ma, awake:ma.awake && ma.hp>0, phase:ma.verse, open:ma.exposed,
     call:ma.exposed ? "Winded! Strike!" : ["","West bell","East bell","Both bells"][ma.verse]} : room.blackthorn ? snap.enemies.find(e=>e.blackthorn) : snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
@@ -2145,7 +2160,7 @@ function createSigns(signs) {
     }
   };
 }
-const questMarkers = roads || fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
+const questMarkers = roads || network || fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
   .filter(npc => npc.dialogue)
   .map(npc => {
     const icon = document.createElement("span");
@@ -2160,7 +2175,7 @@ function drawQuestMarkers() {
   if (story.version !== questMarkerVersion) {
     questMarkerVersion = story.version;
     for (const marker of questMarkers) {
-      marker.kind = roads ? roads.marker(marker.npc,story) : rivals.questMarker(marker.npc, story, state);
+      marker.kind = roads || network ? (roads ?? network).marker(marker.npc,story) : rivals.questMarker(marker.npc, story, state);
       if (marker.kind) {
         marker.icon.dataset.kind = marker.kind;
         marker.icon.textContent = marker.kind === "main" ? "!" : "+";

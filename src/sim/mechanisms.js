@@ -10,6 +10,7 @@ import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
 import { trialStamp } from "./blackthorn.js";
 import { tickBrawl, pullValve } from "./kegmaster.js";
 import { installVillage, tickVillage } from "./village.js";
+import { installNightCart, tickNightCart } from "./nightCart.js";
 import { installInn, tickInn, ringBell, turnBridge, takeSpoon, pullRope, lightLamp } from "./inn.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
@@ -31,6 +32,7 @@ export function installMechanisms(state, story) {
   installCasks(state,story);
   installInn(state,story);
   installVillage(state);
+  installNightCart(state);
 }
 
 export function useDevice(state, story, target) {
@@ -94,6 +96,7 @@ export function tickMechanisms(state, story) {
   tickInn(state,story);
   if(state.room.plan?.trial) trialStamp(state,story);
   tickVillage(state,story);
+  tickNightCart(state);
   if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;

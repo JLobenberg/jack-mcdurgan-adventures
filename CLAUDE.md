@@ -102,6 +102,8 @@ movement (diagonals normalised), circle-vs-AABB collision with sliding, smooth f
 
 **The real campaign (boilerplate):** title button **Begin the Adventure** (`adventure` in `src/data/campaigns.js`, own save slot, first in the list) starts in `schnitzelfritz_01` (`src/data/room04.js`, Jack's corner of Schnitzelfritz Valley: an empty calm area, no NPCs or enemies yet, no exits yet). How to grow it: `docs/WORLD.md`. The realm's name is **Schnitzelfritz Valley** (two words, player-facing everywhere).
 
+**Claude NPC Network (Development → Quest & Systems, `claude-npc-network`):** an isolated prototype of a living Trade Town: 18 people with hours and ties, seven interlinked questlines, a town that changes. Lore provisional, art placeholder. Words in `src/data/world/npcNetwork/talk.js`; map of people, quests and town changes in `docs/NPC_NETWORK.md`.
+
 ## Next ideas (not started; ask first)
 - Real art for tiles, props and buildings (art side), then remove the placeholder flags
 - Room transitions using door triggers
