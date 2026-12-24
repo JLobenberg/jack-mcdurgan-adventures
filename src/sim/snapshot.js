@@ -9,6 +9,8 @@ import { wavesCleared } from "./waves.js";
 import { snapCasks } from "./casks.js";
 import { snapBrawl } from "./kegmaster.js";
 import { snapInn } from "./inn.js";
+import { snapHouse } from "./house.js";
+import { snapPorter, partOf } from "./porter.js";
 
 export function snapshot(state) {
   const p = state.player;
@@ -25,7 +27,7 @@ export function snapshot(state) {
   return {
     tick: state.tick,
     bounds: state.room.bounds,
-    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl, inn: snapInn(state), ...(state.village && { village: { ...state.village } }),
+    plates: state.plates?.map(p=>({...p})), blocks: state.blocks?.map(b=>({...b})), opened: state.opened, casks: snapCasks(state), brawl, inn: snapInn(state), ...(state.house && { house: snapHouse(state) }), ...(state.porter && { porter: snapPorter(state) }), ...(state.village && { village: { ...state.village } }),
     colliders: state.colliders, // static, read-only (used by the debug overlay)
     triggers: state.triggers,
     npcs: state.npcs, // static, read-only
@@ -41,6 +43,7 @@ export function snapshot(state) {
         sealCast:cast && cast.t<=8 ? "release" : charging && e.rootTimer>0 && e.rootTimer<=14 ? "windup" : null,
         sealTimer:e.rootTimer
       }),
+      ...(e.kind === "porter" && {scenic:true, porter:{ open:e.open>0 || e.move==="wait", move:e.move, part:partOf(e) }}),
       ...(e.kind === "kegmaster" && {scenic:true, brawl}), // his health bar is on the HUD
       ...(e.boss==="blackthorn" && {blackthorn:true,scenic:true,broken:e.broken,awake:e.awake,
         seal:e.seal?e.broken:null,casting:e.cast>0 || !!e.seal?.mark,

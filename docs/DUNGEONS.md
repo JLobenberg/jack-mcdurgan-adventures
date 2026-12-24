@@ -330,6 +330,12 @@ Development → Dungeons → **Claude Dungeon 2** (`src/data/world/longWayDown.j
 
 `inn-bell.wav` and `inn-knock.wav` are synthesized placeholders.
 
+## Claude Dungeon 3 (WL): The Temporary House
+
+Development → Dungeons → **Claude Dungeon 3 (WL)** (`src/data/world/temporaryHouse.js`). A guest house built to lose witnesses in, over a straight road. All its lore is provisional. Story, mechanics, route and what needs approval: `docs/TEMPORARY_HOUSE.md`.
+
+A dungeon template with `autosave: true` keeps an ordinary save, so Continue works. The rest stay session-only.
+
 ## Blackthorn Keep
 
 Open **Development → Dungeons → Blackthorn Keep** or start a fresh run with

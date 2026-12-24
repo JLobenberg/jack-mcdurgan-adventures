@@ -16,6 +16,7 @@ import { addHazard, smashWarden } from "./hazards.js";
 import { guildVolley, guildWeapons } from "./guild.js";
 import { stepBlackthorn } from "./blackthorn.js";
 import { stepKegmaster } from "./kegmaster.js";
+import { stepPorter } from "./porter.js";
 
 export const ENEMIES = {
   rooster: {
@@ -72,6 +73,12 @@ export const ENEMIES = {
     attack: { windup: 1, active: 1, recovery: 1, reach: 0, radius: 0, damage: 0 },
     tags: [], drops: [], sprite: "keg-lobber", scale: 1.9
   },
+  // The Night Porter of the Temporary House. His whole brain is sim/porter.js.
+  porter: {
+    hp: 76, radius: 0.62, speed: 2, sight: 30, trigger: 0, stun: 0, knockSpeed: 0,
+    attack: { windup: 1, active: 1, recovery: 1, reach: 0, radius: 0, damage: 0 },
+    tags: [], drops: [], sprite: "porter", scale: 1.3
+  },
   // Keg Lobbers hold their post unless hit from beyond throwing range.
   lobber: {
     hp: 3, radius: 0.4, speed: 0, pursuitSpeed: 1.5, sight: 9, trigger: 9, stun: 12, knockSpeed: 5,
@@ -122,7 +129,7 @@ export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
   if (e.trialRole) return interruptTrial(e);
-  if (e.kind === "kegmaster" || e.guildRole==="ma") return; // only their own mechanics stagger these bosses
+  if (e.kind === "kegmaster" || e.kind === "porter" || e.guildRole==="ma") return; // only their own mechanics stagger these bosses
   const def = ENEMIES[e.kind];
   // Once the Warden has signalled a heavy strike, contact still damages
   // him but cannot loop the windup and its sound with every party hit.
@@ -327,6 +334,7 @@ export function stepEnemies(state, dt) {
   for (const e of state.enemies) {
     if (e.boss === "blackthorn") { stepBlackthorn(state,e,dt); continue; }
     if (e.kind === "kegmaster") { stepKegmaster(state, e, dt); continue; }
+    if (e.kind === "porter") { stepPorter(state, e, dt); continue; }
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
     if (e.trialRole) { stepTrial(state,e,dt); continue; }

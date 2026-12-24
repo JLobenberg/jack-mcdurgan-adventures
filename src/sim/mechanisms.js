@@ -10,6 +10,7 @@ import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
 import { trialStamp } from "./blackthorn.js";
 import { tickBrawl, pullValve } from "./kegmaster.js";
 import { installVillage, tickVillage } from "./village.js";
+import { installHouse, tickHouse, useHouse, HOUSE_CONTROLS } from "./house.js";
 import { installInn, tickInn, ringBell, turnBridge, takeSpoon, pullRope, lightLamp } from "./inn.js";
 
 // Install before restoreState so saved positions resolve against moved crates.
@@ -29,6 +30,7 @@ export function installMechanisms(state, story) {
     id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : state.room.plan?.scale?.units ? "move "+b.weight+" "+state.room.plan.scale.units+" cask" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
   installCasks(state,story);
+  installHouse(state,story);
   installInn(state,story);
   installVillage(state);
 }
@@ -45,6 +47,7 @@ export function useDevice(state, story, target) {
   }
   if(a.control==="rewind") return rewindWind(state.room,story,a.network);
   if(a.cask) return shoveFrom(state,story,a.cask);
+  if(HOUSE_CONTROLS.has(a.control)) return useHouse(state,story,a);
   if(a.control==="bell") return ringBell(state,story);
   if(a.control==="turn") return turnBridge(state,story);
   if(a.control==="spoon") return takeSpoon(state,story,a);
@@ -92,6 +95,7 @@ export function tickMechanisms(state, story) {
   tickCasks(state,story);
   tickBrawl(state,story);
   tickInn(state,story);
+  tickHouse(state,story);
   if(state.room.plan?.trial) trialStamp(state,story);
   tickVillage(state,story);
   if(state.room.plan) tickFreight(state,story);

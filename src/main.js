@@ -131,6 +131,8 @@ const fighter = smash ? fighterById(params.get("fighter")) : null;
 const smashSeed = smash ? (params.has("seed") ? Number(params.get("seed")) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]) : null;
 const trials = campaign.id==="malt-trials" ? (await import("./data/world/maltTrials.js")).maltRooms : null;
 const dungeonTemplate = !!campaign.template;
+// Long enough to want its own durable save, written as Jack goes along.
+const keepsItself = !!trials || !!campaign.autosave;
 const shootTest = campaign.id === RANGED_AIM_TEST;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
 const canShowCombatOutlines = shootTest || campaign.id === BREWHAND_PILOT;
@@ -147,7 +149,7 @@ const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
 const saves = chapterRun || tasting || campaign.sessionOnly ? null :
   adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1, undefined, params.get("bank") === "v3") :
-  createSaveStore({ campaign: campaign.id, remember: !devStory && !town && !trials });
+  createSaveStore({ campaign: campaign.id, remember: !devStory && !town && !keepsItself });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? adventureQuery(saves) : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
@@ -219,7 +221,7 @@ function beginSession() {
 if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectLaunch();
 const blockedContinue = adventure
   ? params.has("slot") && (!permanent || !loaded || playback?.replaced)
-  : (devStory || trials) && saves && !newGame && !loaded &&
+  : (devStory || keepsItself) && saves && !newGame && !loaded &&
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round && campaign.id !== "test5" ? PROLOGUE_START : campaign.start]);
@@ -278,11 +280,11 @@ const combatSounds = room.guild ? {...COMBAT_SFX,
   poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
 let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
-const wardenSfx = room.blackthorn || room.plan?.trial || room.brawl || (smash || fifth) && room.enemies.some(e=>e.boss==="warden")
+const wardenSfx = room.blackthorn || room.plan?.trial || room.brawl || room.porter || (smash || fifth) && room.enemies.some(e=>e.boss==="warden")
   ? createSfx({sounds:WARDEN_SFX, volume:combatSfx.volume, isMuted:()=>music.muted, isHidden:()=>document.hidden})
   : null;
 const machinerySfx = room.plan && createSfx({sounds:{chain:"freight-chain.wav",clunk:"keg-thump.wav",...(fifth&&room.id==="uw_2"?{pressure:WARDEN_SFX.wardenSteam}:{})}, volume:.28, isMuted:()=>music.muted, isHidden:()=>document.hidden});
-const innSfx = room.dungeon?.id === "long_way_down" || room.hill ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
+const innSfx = room.dungeon?.id === "long_way_down" || room.house || room.hill ? createSfx({ sounds: { bell: "inn-bell.wav", knock: "inn-knock.wav" }, volume: .42, isMuted: () => music.muted, isHidden: () => document.hidden }) : null;
 if (room.hill && loaded?.story?.flags?.k_rang) innSfx.play("bell"); // still ringing as the light changes
 const gamepad = createGamepad({ filterSnapback: smash || adventure || !!campaign.development });
 const rumble = createRumble(); // controller vibration; the Vibration option in the menus turns it off
@@ -627,7 +629,7 @@ const dialogueView = createDialogueView(stageEl, {
 });
 const hud = createHud(stageEl);
 const trialHud = trials && createTrialHud(stageEl,state,story);
-const bossBar = room.blackthorn ? createBossBar(stageEl,"Malachy Blackthorn",[1/3,2/3]) : room.guild ? createBossBar(stageEl,"Ma Bríd",[1/3,2/3]) : room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
+const bossBar = room.porter ? createBossBar(stageEl,"Mr Tully, Night Porter",[1/3,2/3]) : room.blackthorn ? createBossBar(stageEl,"Malachy Blackthorn",[1/3,2/3]) : room.guild ? createBossBar(stageEl,"Ma Bríd",[1/3,2/3]) : room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
 const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
@@ -1195,7 +1197,7 @@ const partyRoster = () => [
   `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : room.plan?.keep ? "Restart Blackthorn Keep" : room.guild ? "Restart Guild" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : room.plan?.keep ? "Restart Blackthorn Keep" : room.guild ? "Restart Guild" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : room.house ? "Restart Claude Dungeon 3" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -1782,7 +1784,7 @@ function saveNow() {
   if (!started || leaving) return;
   const save=makeSave(state,story);
   session.write(save,music.introTime);
-  if(trials && save && !saves.write(save) && !saves.isCurrent(save)) hud.say("Trial save failed. Check browser storage.",3000);
+  if(keepsItself && save && !saves.write(save) && !saves.isCurrent(save)) hud.say("Save failed. Check browser storage.",3000);
 }
 if (started && !resume) {
   saveNow();
@@ -2060,7 +2062,7 @@ function frame(now) {
   if(daybreak) snap.daylight=Math.min(1,Math.max(0,(daybreak.time-.45)/1.55));
   snap.showCombatOutlines = canShowCombatOutlines && showCombatOutlines && !paused;
   setHidden(collisionLegend, !snap.showCombatOutlines);
-  if (room.plan || fifth) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
+  if (room.plan || fifth || room.house) { snap.mechanisms = story.snapshot(); snap.mechanismVersion = story.version; }
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
@@ -2074,7 +2076,7 @@ function frame(now) {
   if (snap.inn?.leave && !leaving) goToRoom(snap.inn.leave);
   const ma = room.guild && snap.enemies.find(e=>e.guildRole==="ma");
   bossBar?.(ma ? {...ma, awake:ma.awake && ma.hp>0, phase:ma.verse, open:ma.exposed,
-    call:ma.exposed ? "Winded! Strike!" : ["","West bell","East bell","Both bells"][ma.verse]} : room.blackthorn ? snap.enemies.find(e=>e.blackthorn) : snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
+    call:ma.exposed ? "Winded! Strike!" : ["","West bell","East bell","Both bells"][ma.verse]} : room.blackthorn ? snap.enemies.find(e=>e.blackthorn) : snap.porter ?? snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
   const partyVisible = !(fifth && company.scene==="register") && started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);

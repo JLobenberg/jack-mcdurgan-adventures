@@ -55,8 +55,8 @@ export const CAMPAIGNS = [
   { id:"test5", label:"Test Campaign 5", development:true, start:WICKS, initial:{...LAST_ROUND_START} },
   { id: BREWHAND_FORK, development:true, dungeon:true, sessionOnly:true, label:"Combat Test · Labyrinth Fork",
     start:"wild_fork", initial:{ mug_tier:2 } },
-  ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit})=>({id,label,start,development:true,dungeon:true,
-    sessionOnly:true,template:true,initial:initial || {mug_tier:2},...(kit && {kit})})),
+  ...DUNGEON_TEMPLATES.map(({id,label,start,initial,kit,autosave})=>({id,label,start,development:true,dungeon:true,
+    ...(autosave ? {autosave:true} : {sessionOnly:true}),template:true,initial:initial || {mug_tier:2},...(kit && {kit})})),
   {id:"labyrinth-legacy",development:true,dungeon:true,sessionOnly:true,label:"Original Labyrinth",start:"wild_grove",
     initial:{mug_tier:2,co_pint:true,co_wake:true}},
 ];

@@ -6,6 +6,7 @@ import { gateArt } from "./gateArt.js";
 import {paintCaskFloor} from "./casks.js";
 import {paintBrawlFloor} from "./kegmaster.js";
 import {INN_KINDS,createInnFloor} from "./inn.js";
+import {HOUSE_KINDS,createHouseFloor,paintOldRoad} from "./house.js";
 import {insideRect,cartPose} from "../sim/freight.js";
 import {artFrame,decodeFloorImage} from "./underworksArt.js";
 import {cellHash,neighbourMask} from "./terrain.js";
@@ -82,6 +83,7 @@ export async function paintMasonry(ctx,plan,kit) {
     for(let y=t;y<b;y++) for(let x=l;x<r;x++) if(rows[y][x]===".") ctx.fillRect(x*16,y*16,16,16);
   }
   if(plan.keep) keepMasonry(ctx,plan);
+  if(plan.house) paintOldRoad(ctx,plan,kit);
   if(decor) for(const {rect:[l,t,r,b]} of plan.chambers) {
     // Room corners stay outside approach lanes and the cart tracks.
     for(const [x,y] of [[l+1,b-3],[r-3,t+1],[l+1,t+1]]){
@@ -141,6 +143,7 @@ export function freightLayer(room,ctx,kit) {
   const pipes=pipeSources(room);
   const {plan}=room;
   const paintInn=room.inn && createInnFloor(room,kit,paintMasonry);
+  const paintHouse=room.house && createHouseFloor(room);
   const sources=new Map();
   for(const o of plan.fixtures) if(o.kind==="vent")
     sources.set(o,pipes.find(p=>p.x===o.x && p.y===o.y));
@@ -252,7 +255,7 @@ export function freightLayer(room,ctx,kit) {
     }
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
-    const sample=room.bouts||crossing||running||bursting||snap.brawl?.awake||snap.inn?.struck||(snap.inn && snap.inn.angle%1)?snap.tick:frame*4;
+    const sample=room.bouts||crossing||running||bursting||snap.brawl?.awake||snap.porter?.awake||snap.inn?.struck||(snap.inn && snap.inn.angle%1)?snap.tick:frame*4;
     // A shutoff or boss threshold can change between four-tick animation samples.
     const signals=pipes.length ? pipes.map(p=>+outletOpen(p,snap)).join("") :
       plan.wild ? snap.mechanismVersion : "";
@@ -272,6 +275,7 @@ export function freightLayer(room,ctx,kit) {
     if(room.guild) paintGuild(ctx,room,snap,draw,near,committee,box,line);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     if(paintInn) paintInn(ctx,snap,draw,near);
+    if(paintHouse) paintHouse(ctx,snap,draw,near);
     if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);
     // Bronze grooves show the full neighbourhood, even while dormant.
     // Each lamp colours its own half. A complete path glows end to end.
@@ -367,7 +371,7 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(plan.keep && keepFixture(ctx,k,x,y,on,snap.tick,{box,line,ring,draw})) continue;
-      if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k)) continue;
+      if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k) || HOUSE_KINDS.has(k)) continue;
       if(k==="pennant"){
         strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
         continue;

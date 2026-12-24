@@ -153,10 +153,10 @@ test("development templates have distinct isolated room sets and open landing po
   const {campaignById,listSaves}=await Promise.all([import("../src/data/campaigns.js"),import("../src/save/save.js")]).then(parts=>({...parts[0],...parts[1]}));
   for (const [i,template] of DUNGEON_TEMPLATES.entries()) {
     const c=campaignById(template.id), registry=templateRegistry(c.id);
-    assert.equal(c.sessionOnly,true);
+    assert.equal(!!c.sessionOnly,!template.autosave); // Claude Dungeon 3 is long enough to be kept
     assert.equal(c.template,true);
-    assert.equal(listSaves([c],{getItem:()=>JSON.stringify({v:2,room:template.start})})[0].hasSave,false);
-    assert.equal(Object.keys(registry).length,[3,2,3,6,3,1,1,1,3,5,1,4][i]);
+    if (!template.autosave) assert.equal(listSaves([c],{getItem:()=>JSON.stringify({v:2,room:template.start})})[0].hasSave,false);
+    assert.equal(Object.keys(registry).length,[3,2,3,6,3,1,1,1,3,5,1,4,3][i]);
     assert.ok(registry[c.start]);
     for (const r of Object.values(registry)) {
       assert.ok(!rooms[r.id] && !ROOMS[r.id] && !companyRooms[r.id]);

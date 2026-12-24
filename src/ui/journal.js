@@ -292,7 +292,7 @@ export function createJournal(
       }
       if (test) {
         el.innerHTML = `<h3>${title}</h3><div class="q"><b>Next step</b><span>${text}</span>
-          ${task ? `<span>${task}</span>` : ""}</div><div class="meta">Hops ${hops} · Water ${water}</div>`;
+          ${task ? `<span>${task}</span>` : ""}</div>${goal.casebook ? `<div class="q"><b>${goal.casebook.title}</b>${goal.casebook.rows.map(([name, line]) => `<span><strong>${name}.</strong> ${line}</span>`).join("")}</div>` : ""}<div class="meta">Hops ${hops} · Water ${water}</div>`;
         return;
       }
       if (company) {

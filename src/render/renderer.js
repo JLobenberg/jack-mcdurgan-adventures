@@ -1,6 +1,7 @@
 import { guildPose } from "./guild.js";
 import { createCaskSprites } from "./casks.js";
 import { createInnSprites } from "./inn.js";
+import { createHouseSprites } from "./house.js";
 import { createHill } from "./kilderkin.js";
 import { createBrawlSprites } from "./kegmaster.js";
 import { kegmasterTint } from "./kegmasterPose.js";
@@ -621,6 +622,7 @@ export function createRenderer(canvas, room, opts = {}) {
     return mesh;
   };
   const drawInn = room.inn && createInnSprites(room, { ...environment.cellar, ...kit }, placeArt, veilSheet);
+  const drawHouse = room.house && createHouseSprites(room, { scene, placeArt, sheet: veilSheet, props: { ...environment.cellar, ...kit, ...scenery } });
   const drawHill = room.hill && createHill(room, { sheet: veilSheet, placeArt, ambient });
   let lastShift = null;
   for (const rail of room.blocks || []) {
@@ -699,6 +701,7 @@ export function createRenderer(canvas, room, opts = {}) {
       drawCasks?.(snap,alpha);
       drawBrawl?.(snap,alpha);
       drawInn?.(snap,frameDt);
+      drawHouse?.(snap,frameDt);
       drawHill?.(snap);
       if (snap.inn?.moved && snap.inn.moved !== lastShift) { lastShift = snap.inn.moved; follow.shift(lastShift.dx, lastShift.dy); }
       drawLetterProps?.(snap);
@@ -778,7 +781,7 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
-          const hand = e.blackthorn ? {file:"./assets/sprites/opening-stranger.png",frameW:40,frameH:40,cols:2,rows:1} :
+          const hand = e.porter ? {file:"./assets/temporary-house/porter.png",frameW:32,frameH:40,cols:8,rows:4} : e.blackthorn ? {file:"./assets/sprites/opening-stranger.png",frameW:40,frameH:40,cols:2,rows:1} :
             e.trialRole ? {file:"./assets/sprites/malt/"+e.trialRole+".png",frameW:32,frameH:40,cols:8,rows:4} :
             e.guildRole ? {file:"./assets/sprites/guild/"+e.guildRole+".png",frameW:32,frameH:40,cols:8,rows:4} :
             e.kind === "brewhand" ? actionSheets.brewhand : null;
@@ -838,7 +841,7 @@ export function createRenderer(canvas, room, opts = {}) {
             charge.mesh.scale.setScalar(.4+.6*progress);
             charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
           }
-          const pose = e.trialRole ? {row:m.row,col:e.open?7:e.attack?.phase==="windup"?5:e.attack?.phase==="active"?6:stride} : e.guildRole ? guildPose(e,m.row,stride,snap.tick) : enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
+          const pose = e.porter ? {row:m.row,col:e.porter.open?7:e.porter.move==="bash"||e.porter.move==="charge"?(e.porter.part==="windup"?5:6):e.porter.move?5:stride} : e.trialRole ? {row:m.row,col:e.open?7:e.attack?.phase==="windup"?5:e.attack?.phase==="active"?6:stride} : e.guildRole ? guildPose(e,m.row,stride,snap.tick) : enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
           const action = pose.sheet === "brewhand" ? m : m.poses[pose.sheet];
           const useAction = !!action?.loaded;
           const spr = useAction ? action : m;
@@ -868,7 +871,7 @@ export function createRenderer(canvas, room, opts = {}) {
           mesh.position.set(ex + shift * e.facing.x, mesh.geometry.parameters.height * mesh.scale.y / 2 + bob, ey + shift * e.facing.y);
           if(e.blackthorn && !dead) mesh.position.y+=.16+.1*Math.sin(snap.tick/15);
           if (e.brawl) mesh.position.y += e.brawl.height;
-          mesh.visible = spr.loaded && !(e.blackthorn && dead);
+          mesh.visible = spr.loaded && !((e.blackthorn || e.porter) && dead);
         }
         m.shadow.visible = !dead;
         const showBar = !dead && !e.scenic;
@@ -1257,7 +1260,7 @@ export function createRenderer(canvas, room, opts = {}) {
       });
       // A boss room is one screen. Hold it still while the fight is on.
       const still = room.blackthorn && snap.enemies.some(e=>e.blackthorn && e.awake)
-        ? room.blackthorn.view : snap.brawl?.awake && room.brawl.view;
+        ? room.blackthorn.view : snap.porter?.awake ? room.porter.view : snap.brawl?.awake && room.brawl.view;
       follow.update(still ? still[0] : x + (pose.panX || 0), still ? still[1] : y + (pose.panY || 0), snap.bounds, frameDt, pose.focus);
       if (shakeLeft > 0) { // jolt the camera by whole internal pixels so the picture stays crisp
         shakeLeft -= frameDt;
