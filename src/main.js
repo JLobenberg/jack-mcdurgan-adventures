@@ -790,6 +790,8 @@ function interact(choice, space = false) {
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
     const message = useDevice(state,story,hit.target);
+    // A quick unlock can otherwise leave the key quip over Jack’s next line.
+    if (room.plan?.prison && device.flag==="cell_unlocked" && story.get(device.flag)) hud.dismissRemark(true);
     if (roads && previous!==story.version) manualSave();
     if (fifth && (device.flag==="uw_hook"||device.flag==="uw_wheel") && previous!==story.version)
       company.signal(device.flag);

@@ -104,8 +104,8 @@ export function createHud(stage) {
     },
     // A message in the middle of the picture for a moment.
     get speaking() { return say.classList.contains("show"); },
-    dismissRemark() {
-      if (passiveRemark) {
+    dismissRemark(force = false) {
+      if (passiveRemark || force) {
         clearTimeout(sayTimer);
         say.classList.remove("show");
         passiveRemark = false;
