@@ -121,8 +121,9 @@ export function createRenderer(canvas, room, opts = {}) {
       } else {
         const mesh = placeArt(art, p.x, p.y);
         if (p.cover) covered.push({mesh,flag:p.cover});
-        if (p.mechanismFlag && cellar?.[p.art + "-open"]) {
-          const active = placeArt(cellar[p.art + "-open"], p.x, p.y);
+        const mechanismArt = room.id==="trade_warehouse" ? environment.cellar : cellar;
+        if (p.mechanismFlag && mechanismArt?.[p.art + "-open"]) {
+          const active = placeArt(mechanismArt[p.art + "-open"], p.x, p.y);
           active.visible = false;
           machinery.push({idle:mesh, active, flag:p.mechanismFlag});
         }
@@ -548,7 +549,7 @@ export function createRenderer(canvas, room, opts = {}) {
   scene.add(shadow);
 
   const overlays = [];
-  const blockArt = (room.blocks || []).map(b => !b.weight && environment.cellar ? placeArt(b.reinforced ? kit["barrel-reinforced-intact"] : environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
+  const blockArt = (room.blocks || []).map(b => (!b.weight || room.localScale) && environment.cellar ? placeArt(b.reinforced ? kit["barrel-reinforced-intact"] : environment.cellar["brewery-barrel-a"],b.x,b.y+.5) : null);
   // Opaque floor inlays sort below boots and casks, unlike debug overlays.
   function inlay(x,y,w,h,color,layer) {
     const m=buildFootprintOverlay({x,y,w,h},color);

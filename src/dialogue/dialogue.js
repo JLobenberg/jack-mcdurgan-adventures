@@ -130,6 +130,8 @@ export function createDialogue({ conversations = {}, charsPerSecond = 45, pagina
     const node = lines[index];
     if (story) story.apply({ [opt.readKey]: true });
     else read.add(opt.readKey);
+    // Deduction rewards wait for the last reply. Closing early discards them.
+    if (opt.onFinish) onFinish = {...onFinish, ...opt.onFinish};
     if (opt.set && story) story.apply(opt.set);
     let inserted = opt.lines ? pages(opt.lines, opt.readKey) : [];
     if (opt.again) inserted = [...inserted, { ...node, instant: true }];

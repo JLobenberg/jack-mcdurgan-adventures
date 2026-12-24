@@ -132,7 +132,8 @@ let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
-const townModule = campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") : null;
+const roads = campaign.id==="roads-remember" ? await import("./data/world/roadsRemember.js") : null;
+const townModule = roads || campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") : null;
 const town = townModule?.buildTown(characters);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
@@ -179,6 +180,7 @@ function prepareRun(rawSave) {
   const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
   return { world, registry, debugRoom, candidate, loaded };
 }
+roads?.installRoads(town,rawSave?.story?.flags);
 let initial = prepareRun(rawSave);
 // Rebuild from durable flags if a tab names a retired room or invalid position.
 // A replaced run has no eligible checkpoint.
@@ -386,6 +388,7 @@ if (fighter) {
 }
 if (room.clearFlag && story.get(room.clearFlag)) state.waves.next = state.waves.list.length; // already cleared: no waves again on reload
 Object.assign(conversations, room.conversations);
+roads?.refreshParty(state,story);
 const baseDialogue = createDialogue({ conversations, paginate: paginateText, story });
 const spoken = round && !fifth && musicOn ? round.roundDialogue(baseDialogue,story,room,music) : baseDialogue;
 let stationVersion;
@@ -419,7 +422,7 @@ const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sand
 // Keep legacy slots on their original journal and recovery behavior.
 const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
-const storyGoal = town ? () => ({test:true,title:"Trade Town · "+room.name,
+const storyGoal = roads ? () => roads.investigation(story) : town ? () => ({test:true,title:"Trade Town · "+room.name,
     text:"Explore the market. Read the board in the square for directions.",
     task:"Use a shop bench to buy or sell. This prototype has its own save."}) :
   pilot ? () => pilotGoal(quests, story) :
@@ -477,7 +480,8 @@ const chapter = document.getElementById("chapter");
 const tips = smash ? tutorialPreference(window) : null;
 const currentRoute = fifth && objective ?
   (await import("./data/test5/route.js")).createTest5Route(world,state,story,objective,propDefs) : null;
-const compass = smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
+const compass = roads ? createObjectiveCompass(stageEl,registry,room,story,objective,state,null,
+  {campaign:true,guidanceOverride:roads.guide(registry,room,story)}) : smash ? createObjectiveCompass(stageEl,registry,room,story,objective,state,createSmashRoute(state,story)) :
   (storyRun || pilot) && objective ? createObjectiveCompass(stageEl, pilot ? registry : world, room, story, objective, state, null, {
     adventure: quietAdventure, campaign: routed || pilot, guidanceOverride: currentRoute
   }) : null;
@@ -632,7 +636,7 @@ const c01Pending = fifth && rivals.needsC01(campaign.id,room,story);
 const showPub = started && c01Pending;
 if (showPub) stageEl.classList.add("c01-active");
 const openingView = showPub ? await (await import("./render/c01.js")).loadC01(stageEl) : null;
-const stage = room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
+const stage = roads ? null : room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
   openingLessons:true, notes,
   deferOpening:c01Pending && !started,
@@ -667,6 +671,12 @@ function interact(choice, space = false) {
       if (reading && notes.finish(reading) && !story.get("t5_notes_pending")) saveNotes();
       dialogueInput.closed(space);
       releaseNpcFacing();
+      if (roads) {
+        roads.refreshParty(state,story);
+        manualSave();
+        if (room.id==="trade_beer" && story.get("t5_p4_farty_away") && !story.get("t5_p4_case"))
+          dialogue.open(room.npcs[0].dialogue,"Greta");
+      }
       if (firstRound && story.get("smash_round")) {
         clearActions();
         saveNow();
@@ -727,6 +737,7 @@ function interact(choice, space = false) {
     const sequence=room.plan?.sequence, scale=room.plan?.scale;
     const misses=sequence && story.get(sequence.flag+"_misses");
     const message = useDevice(state,story,hit.target);
+    if (roads && previous!==story.version) manualSave();
     if (fifth && (device.flag==="uw_hook"||device.flag==="uw_wheel") && previous!==story.version)
       company.signal(device.flag);
     if (fifth && device.flag==="uw_complete" && story.get("uw_complete")) {
@@ -961,7 +972,7 @@ function goToRoom(to) {
   const save = makeTransitionSave(state, nextStory, to);
   save.enemies = enemies;
   // Only the Dev stories save room arrivals to durable storage.
-  if (!session.writeArrival(save, devStory ? saves : null)) {
+  if (!session.writeArrival(save, devStory || roads ? saves : null)) {
     flash("Could not save. Check browser storage and try entering again.");
     return;
   }
@@ -1968,7 +1979,8 @@ function frame(now) {
   else if (mechanismFlags.length) snap.mechanisms = Object.fromEntries(mechanismFlags.map(flag => [flag, story.get(flag)]));
   if (sandbox) snap.showBounds = !!story.get("lab_bounds");
   if (stage) snap.company = stage.visual;
-  if (townShot?.active) snap.company = {focus:townShot.focus};
+  if (roads) snap.company = {actors:partyCast.map(n=>state.party.find(c=>c.id===n.id) ?? {id:n.id,hidden:true})};
+  if (townShot?.active) snap.company = {...snap.company,focus:townShot.focus};
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
@@ -2043,7 +2055,7 @@ function createSigns(signs) {
     }
   };
 }
-const questMarkers = fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
+const questMarkers = roads || fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
   .filter(npc => npc.dialogue)
   .map(npc => {
     const icon = document.createElement("span");
@@ -2058,7 +2070,7 @@ function drawQuestMarkers() {
   if (story.version !== questMarkerVersion) {
     questMarkerVersion = story.version;
     for (const marker of questMarkers) {
-      marker.kind = rivals.questMarker(marker.npc, story, state);
+      marker.kind = roads ? roads.marker(marker.npc,story) : rivals.questMarker(marker.npc, story, state);
       if (marker.kind) {
         marker.icon.dataset.kind = marker.kind;
         marker.icon.textContent = marker.kind === "main" ? "!" : "+";

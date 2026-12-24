@@ -27,7 +27,7 @@ function placeCargo(state,story,b,n) {
 }
 
 export function weigh(state,story) {
-  const {scale}=state.room.plan;
+  const scale=state.room.localScale ?? state.room.plan.scale;
   let sum=0;
   for(const plate of state.plates) if(plate.requires==="weight") {
     const b=state.blocks.find(b=>b.id===plate.block);
@@ -39,7 +39,7 @@ export function weigh(state,story) {
 }
 
 export function moveCargo(state,story,b) {
-  const {scale}=state.room.plan;
+  const scale=state.room.localScale ?? state.room.plan.scale;
   if(story.get(scale.flag)) return "The scales are locked level.";
   const n=b.n ? 0 : b.steps;
   const start=state.room.blocks.find(s=>s.id===b.id);
@@ -48,6 +48,7 @@ export function moveCargo(state,story,b) {
     return "Step clear of the landing.";
   placeCargo(state,story,b,n);
   const sum=weigh(state,story);
+  if(state.room.localScale) return sum===scale.goal ? "Level · Show Nora the reading." : sum+" lb · Move a load again to remove it.";
   if(state.room.test5)return sum===scale.goal?"The scales lock level. Freight passage open.":
     sum+" of "+scale.goal+" measures. "+(sum>scale.goal?"Overloaded. Unload at the lever.":"Pointer short.");
   return sum===scale.goal ? "Freight balanced. The eastern lock rises." :

@@ -260,6 +260,12 @@ export function createJournal(
         drawJobs(sides, questButtons(questPicker), hops, water);
         return;
       }
+      if (test && questPicker) {
+        const jobs=questPicker.choices.map(q=>`<div class="q ${q.objective?"primary":"secondary"}"><b>${q.title}</b><span>${q.text}</span></div>`).join("");
+        const outcomes=goal.finished.map(line=>`<div class="q done">✓ ${line}</div>`).join("");
+        el.innerHTML=`<h3>${title}</h3><p>${text}</p>${questButtons(questPicker)}${jobs}${outcomes}`;
+        return;
+      }
       if (test) {
         el.innerHTML = `<h3>${title}</h3><div class="q"><b>Next step</b><span>${text}</span>
           ${task ? `<span>${task}</span>` : ""}</div><div class="meta">Hops ${hops} · Water ${water}</div>`;

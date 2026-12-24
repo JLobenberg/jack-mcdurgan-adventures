@@ -20,7 +20,7 @@ export function installMechanisms(state, story) {
   });
   state.colliders.push(...state.blocks);
   state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
-    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
+    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
 }
 
