@@ -18,7 +18,7 @@ export const keepScenes = {
   melvin:{variants:[
     {when:{bk_done:true},lines:[mel("They’ve offered me the night coach."),jack("Afraid of the dark?"),mel("Afraid of the luggage rack.")]},
     {when:{bk_first:true},lines:[mel("Pour it into the hearth, Jack. It’s a road you’re opening."),jack("I was only smelling it.")]},
-    {lines:[mel("The portcullis takes a guard’s key. The west sluice drains a passage under the wall."),
+    {lines:[mel("The east tower takes the captain’s key. The west sluice drains a passage under the wall."),
       jack("How long have you known the way in?"),mel("I used to deliver here. I’m rather hoping nobody’s expecting me back.")]}]},
   host:{lines:[farty("Granny’s rule. Set a chair for a late arrival and a bowl for a stranger."),
     jack("And if the stranger’s a murderer?"),farty("He’s got to put the knife down to eat the soup, hasn’t he?")]},
@@ -31,7 +31,7 @@ export const keepScenes = {
     jack("Which direction?"),page("Away from Grandmaster Flushmore.")]},
   hearth:{variants:[
     {when:{bk_done:true,bk_list:true},lines:[mel("They’ve put all three of them on the board."),jack("There’ll be a crowd at the other end."),mel("That was rather the idea.")]},
-    {when:{bk_done:true,bk_jack:true},lines:[jack("Light in the window. Rain coming sideways. I’d know it anywhere.")]},
+    {when:{bk_done:true,bk_jack:true},lines:[jack("Lamplight on the sill. Rain coming sideways. I’d know it anywhere.")]},
     {when:{bk_done:true},lines:[farty("Postcard from Edda. ‘It’s lovely.’"),jack("Told her it was.")]},
     {when:{bk_first:true},lines:[
       farty("Go on, then. Mind the good rug."),
@@ -83,7 +83,7 @@ export const keepScenes = {
     lord("I kept the wagons running. Coal. Medicine. Seed. Nobody paid to bring the coach back."),
     jack("So you locked the gate and charged ’em for the key?"),lord("I made sure there would always be a gate.")],set:{bk_warning:true}},
   tag3:ticket("bk_tag3",page("NELL BLACKTHORN. Blue thread through the corner. Mother of Fergus Grimble."),
-    clerk("She took her own name back when she left my uncle. He took it off the passenger list the next morning."),
+    clerk("Mum called her brother a thief at supper. My uncle took her off the list before pudding."),
     jack("I’ll read it out where he can hear it.")),
   challenge:{lines:[
     lord("Jack McDurgan. Still looking for a pub of your own?"),

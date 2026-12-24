@@ -329,3 +329,25 @@ Development → Dungeons → **Claude Dungeon 2** (`src/data/world/longWayDown.j
 `test/longWayDown.test.js` uses `test/innSolver.js` to search every order the floors can be played in, on the real collision boxes, and fails if any of them leaves Jack stuck. Fights count as winnable there. The boss room is shared: `kegmasterCellar()` in `claudeBoss1.js` builds every copy.
 
 `inn-bell.wav` and `inn-knock.wav` are synthesized placeholders.
+
+## Blackthorn Keep
+
+Open **Development → Dungeons → Blackthorn Keep** or start a fresh run with
+`?campaign=blackthorn-keep&newgame=1`. This is a self-contained story experiment.
+Progress between floors and checkpoints belongs to the test session. Adventure
+slots are untouched. The Journal tracks the objective, next step and tickets.
+
+- **The Bawn** offers two break-ins. Look for watch orders, copy the public map
+  and lower the bridge from inside. The map omits secret rooms.
+- **Customs** accepts its two proofs in either order. Freight records and
+  corrections to Lot 17 explain the puzzles. The journal helps after mistakes.
+- **The abbey** teaches the stamp before the fight. Wait on gold until red
+  appears, then move. After three misses the ring itself releases the lock.
+- **The High Hall** uses that lesson twice. The lift returns Jack to the
+  public hearth. Bring all three optional tickets before choosing the first
+  passengers for a third ending. Read the coach board for the epilogue.
+
+Floor layouts, gates and encounter data live in `src/data/world/blackthorn.js`.
+Dialogue and choices live in `keepStory.js` alongside it. The trial and boss
+share the stamp simulation in `src/sim/blackthorn.js`. Run the route, ending
+and combat checks with `node --test test/blackthorn.test.js`.
