@@ -276,13 +276,16 @@ export function createJournal(
         const progress = investigating || finished.length
           ? `<small class="quest-progress">${finished.length} / 4 leads completed</small>` : "";
         const completed = finished.map(q => `<div class="quest-completed">✓ ${q.text}</div>`).join("");
+        const evidence = goal.evidence?.length
+          ? `<div class="q"><b>Clues collected</b><ul>${goal.evidence.map(line => `<li>${line}</li>`).join("")}</ul></div>`
+          : "";
         const mainCard = `<div class="q primary"><b>${title}</b>${current?.objective ? `<p class="context">${text}</p>` : ""}
           ${progress}<div class="quest-objectives">${questButtons(questPicker, main, true)}${completed}</div>
-          ${current?.objective ? `<p class="quest-detail">${current.text}</p>` : ""}</div>`;
+          ${current?.objective ? `<p class="quest-detail">${current.question ? `<b>${current.question}</b><br>` : ""}${current.text}</p>` : ""}</div>`;
         const sideDetail = current && !current.objective ? `<p class="quest-detail">${current.text}</p>` : "";
         const sideOutcomes = goal.finished.filter(q => !q.objective)
           .map(q => `<div class="q done secondary">✓ ${q.text}</div>`).join("");
-        el.innerHTML = questSection("primary", mainCard) +
+        el.innerHTML = questSection("primary", mainCard + evidence) +
           questSection("secondary", questButtons(questPicker, side, true) + sideDetail + sideOutcomes);
         return;
       }

@@ -303,3 +303,30 @@ test("Trade Town shares one exploration playlist indoors, with separate pub and 
   assert.equal(world.trade_pub.musicPlaylist, playlists.tavern);
   assert.equal(world.trade_wayroad.musicPlaylist, playlists.woods);
 });
+
+test("read freight evidence and road directions stay in the journal after reload", () => {
+  const story = createStory({...seed, t5_p4_case:true});
+  const state = {room:world.trade_square, player:{x:53,y:49}};
+  assert.deepEqual(investigation(story).evidence, []);
+  assert.doesNotMatch(roadMap(state, story), /Main bridge south/);
+
+  const board = createDialogue({story, conversations:world.trade_square.conversations});
+  assert.ok(board.open("trade_square_notice_53_49"));
+  board.update(30);
+  assert.deepEqual(investigation(story).evidence, []);
+  for (let i = 0; i < 10 && board.isOpen; i++) {
+    board.update(30);
+    board.advance();
+  }
+  play(story, "records", "dispatch");
+  play(story, "records", "dispatch");
+  const restored = createStory();
+  restored.load(story.toJSON());
+
+  const evidence = investigation(restored).evidence;
+  assert.equal(evidence.filter(line => line.startsWith("Dispatch")).length, 1);
+  assert.ok(evidence.some(line => line.includes("9 o’clock")));
+  assert.ok(evidence.some(line => line.includes("Old Wayroad north")));
+  assert.ok(!evidence.some(line => line.startsWith("Return")));
+  assert.match(roadMap(state, restored), /Main bridge south/);
+});

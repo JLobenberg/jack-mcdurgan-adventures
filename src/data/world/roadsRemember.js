@@ -14,6 +14,29 @@ const retry = text => ({text,lines:["That doesn’t fit. Check the evidence agai
 const cases = ["weight","records","carter","warehouse"];
 export const accessRequirements = flags("case",...cases);
 
+const freightRecords = [
+  ["release", 6, 5, "Warehouse release · Lot 17 · 7 o’clock. Released to the carter."],
+  ["dispatch", 17, 8, "Dispatch · Lot 17 · 9 o’clock. Cart left for the main bridge."],
+  ["return", 18, 5, "Return · Lot 17 · 8 o’clock, same morning. Received back in full."]
+];
+const roadDirections = "Main bridge south. Stores east. Old Wayroad north, out of service.";
+const milestoneInscription = "Trade Town south. Ireland north. The distance has been chipped away.";
+const journalEvidence = [
+  ["standard", "Standard empty cask · 12 lb."],
+  ["tally", "Lot 17 tally · Declared empty. Beam reading 40 lb."],
+  ...freightRecords.map(([id, , , text]) => [id, text]),
+  ["lorenz", "Lorenz saw Lot 17 go north past the scales. The team was pulling hard."],
+  ["ida", "Ida’s bridge register shows no toll entry for Lot 17."],
+  ["board", "Market Square road board · " + roadDirections],
+  ["marks", "Warehouse · Fresh floor marks behind the sacks."],
+  ["rope", "Packing chest · A cut rope with a loop that slips free with one pull."],
+  ["warehouse", "Jack recognized the hitch from behind a pub in Ireland."],
+  ["milestone", "Old Wayroad milestone · " + milestoneInscription],
+  ["rescued", "The carter says he was diverted to the old freight arch. Another wagon was waiting."],
+  ["label", "Sealed freight arch · Fresh grease, two sets of recent wheel tracks and a discarded Lot 17 label."]
+];
+
+
 function resident(room,name,...variants) {
   const actor = room.npcs.find(n=>n.name.startsWith(name+" ·"));
   const old = room.conversations[actor.dialogue];
@@ -46,11 +69,12 @@ export function installRoads(world, saved={}) {
     {lines:["Route withdrawn from public service. Persons proceeding beyond this point are responsible for their own return.",jack("Encouraging."),"Passes issued by Maeve at Carters’ Hall."]});
   installExcursion(road,g,saved);
   const problem=done("case","You came with McGuffin?",jack("I did."),
-    "Then you might be able to help him. An independent shipment's gone missing. The carter hasn't come back either.",
+    "Then you might be able to help him. Lot 17 went missing. The carter hasn't come back either.",
     jack("What's that got to do with Farty?"),
-    "They're arguing that independent houses can't be trusted with freight. His is the first they're reviewing.",
+    "They're arguing that independent houses can't be trusted with freight. If the guild agrees, Farty could lose his collection house. The others could be next.",
     jack("And the fellow driving the cart?"),"Apparently they're discussing the barrels first.",
-    jack("Right. Where do I start?"),"Nora at the weighhouse. Fritz at dispatch. Maeve at Carters’ Hall. And Niamh in the warehouse. Ask about lot 17.");
+    jack("Then we find where the wagon actually went and see if the books tell the same story."),
+    "Start wherever you like. Nora has the weights, Fritz has the records, Maeve knows the carter, and Niamh saw what was left at the warehouse.");
   resident(beer,"Greta",
     {when:{t5_p4_reunion:true,t5_p4_complete:false},set:{...flags("hearing","complete"),t5_p4_farty_away:false},lines:[
       "The carter confirms your account. With that label and the records, the guild withdraws its objection.",
@@ -87,33 +111,43 @@ export function installRoads(world, saved={}) {
   w.plates=w.blocks.map(b=>({block:b.id,x:b.x,y:11,requires:"weight",flag:b.id}));
   w.conversations.trade_weights_notice_12_6.variants=[done("tally","Lot 17 · Empty cask. Beam reading 40 lb.",w.conversations.trade_weights_notice_12_6.lines[0])];
   furnish(w,["brewery-barrel",8,5.8]);
-  inspect(w,"standard",8,5.8,"inspect standard cask",done("standard","Empty standard · 12 lb. Move the standard and test loads onto the brass pads. Move them again to unload."));
+  inspect(w,"standard",8,5.8,"inspect standard cask",done("standard","Empty reference cask · 12 lb. This one stays here."));
   resident(w,"Nora",
     {when:{...flags("case","standard","tally","level"),t5_p4_weight:false},
-      ...done("weight","Twenty-eight pounds they didn't declare.",jack("And nobody noticed?"),"I noticed. That's why they've taken my good pen away.")},
+      ...done("weight","Forty on the scale, twelve for the empty cask. That leaves twenty-eight pounds they didn’t declare.",
+        jack("So it went out as empty with something inside."),"Aye. What it was, the scale can’t tell you. That’s why I wrote down the weight before they took my good pen.")},
     {when:{t5_p4_case:true,t5_p4_weight:false},lines:["Forty pounds, empty.",jack("That's a substantial amount of nothing."),
-      "Exactly. An empty cask of that size weighs twelve.","Check the standard and the tally, then balance the four rails to match the load."]});
+      "Exactly. An empty cask of that size weighs twelve.","Use Interact on a cask on any of the four rails to load or unload it. Re-create Lot 17’s recorded 40 lb reading."]});
 
-  const docs=[["release",6,5,"Warehouse release · Lot 17 · 7 o’clock. Released to the carter."],
-    ["dispatch",17,8,"Dispatch · Lot 17 · 9 o’clock. Cart left for the main bridge."],
-    ["return",18,5,"Return · Lot 17 · 8 o’clock, same morning. Received back in full."]];
-  for(const [id,x,y,line] of docs) inspect(r,id,x,y,"read "+id,done(id,line));
+  for(const [id,x,y,line] of freightRecords) {
+    inspect(r,id,x,y,id === "dispatch" ? "read dispatch book" : "read "+id,done(id,line));
+  }
+  r.cottage.standing.push({
+    id: "dispatch-book",
+    url: "./assets/art-staging/forgotten-underworks/H-objectives/png/under-dispatch-ledger-world.png",
+    size: [16, 16],
+    x: 18.2,
+    y: 7.05,
+    order: 8
+  });
   resident(r,"Fritz",
-    {when:{...flags("case",...docs.map(d=>d[0])),t5_p4_records:false},lines:[
+    {when:{...flags("case",...freightRecords.map(d=>d[0])),t5_p4_records:false},lines:[
       "It was entered as a return.",jack("Returned to whom?"),"An excellent question. I was rather hoping you'd know.",
       {text:"Which entry puts the cart back before it left?",choices:[retry("Warehouse release"),retry("Outward dispatch"),
-        choice("Return declaration",["Oh dear.",jack("How dear?"),"Somewhere between a disciplinary hearing and a very long holiday."],flags("records"))]}]},
-    {when:{t5_p4_case:true,t5_p4_records:false},lines:["Read the release on the left shelf, dispatch on the desk and return on the right shelf. Look at the times."]});
+        choice("Return declaration",["The return was logged an hour before dispatch.",jack("So the times can’t both be right."),"Exactly. I can’t tell you who got it wrong. Somewhere between a disciplinary hearing and a very long holiday for somebody, though."],flags("records"))]}]},
+    {when:{t5_p4_case:true,t5_p4_records:false},lines:["Read the release on the left shelf, the dispatch book on the desk and the return on the right shelf. Look at the times."]});
 
   resident(s,"Lorenz",{when:{t5_p4_lorenz:false},...done("lorenz","Lot 17 rolled north past the scales. Never seen a team pull so hard on a cart of empty barrels.")});
   resident(t,"Ida",{when:{t5_p4_ida:false},...done("ida","I checked the register twice. Lot 17 never crossed the main bridge.")});
   const board=s.conversations.trade_square_notice_53_49;
-  board.lines.push("Cart routes · Main bridge south. Stores east. Old Wayroad north, out of service.");
+  board.lines.push("Cart routes · " + roadDirections);
   board.set=flags("board");
   resident(g,"Maeve",
     {when:{...accessRequirements,t5_p4_access:false},...done("access",
-      "Heavy empties. A false return. A quick-release hitch. And no toll entry.",
-      jack("He took the old road. And someone’s gone to a lot of trouble to hide it."),
+      jack("Forty pounds for a cask that weighs twelve. Looks like there was cargo nobody declared."),
+      "And the books have the cart back before it left.",
+      jack("Lorenz saw it heading north and Ida has no bridge toll. The Old Wayroad fits. I’ve seen that hitch in Ireland, too."),
+      "That gives us a route. My brother might know what they were carrying.",
       "Take my pass for the north road. Find my brother.","If you find him, tell him I'm furious.",jack("Aye."),"And tell him I've kept his dinner warm.")},
     {when:{t5_p4_case:true,t5_p4_met:false},...done("met","He's a miserable, argumentative bastard who still owes me eleven pence.",
       jack("Friend of yours?"),"My brother.","Ask Lorenz by the scales and Ida at the quay. Check the road board in the square.")},
@@ -169,6 +203,18 @@ export function refreshParty(state,story) {
 }
 
 const jobNames=["A Little Overweight","The Wrong Way Round","One Carter Short","An Empty Warehouse"];
+const jobQuestions = [
+  "Was Lot 17 really empty?",
+  "Do the freight records agree on when the wagon left and returned?",
+  "Which road did the missing carter take?",
+  "What did the wagon leave behind at the warehouse?"
+];
+const jobFindings = [
+  "Declared empty. Recorded at 40 lb against a 12 lb empty reference. 28 lb undeclared.",
+  "Return logged at 8, dispatch at 9. The records conflict.",
+  "The cart went north and has no bridge toll entry. The Old Wayroad fits.",
+  "Fresh grooves led to a one-pull hitch Jack recognized from behind the pub in Ireland."
+];
 // A step is shared by the pin and journal. Never overwrite an unrelated pin.
 export function investigation(story) {
   const has=id=>story.get("t5_p4_"+id);
@@ -179,13 +225,13 @@ export function investigation(story) {
   let text="Farty’s been summoned over Granny’s collection house. Melvin wants to check his employment records.";
   if(!has("case")) main("beer","Meet Greta at the Beer Guild on Brewers’ Row.");
   else {
-    text="The hearing may cost Farty his livelihood. Find out what happened to lot 17 and its missing carter.";
+    text="The hearing may cost Farty his livelihood. Find out where the missing carter took Lot 17 and whether the freight records tell the same story.";
     const steps=[
       !has("standard")?["weights","Inspect the standard cask at the Weighhouse.",8,5.8]:
       !has("tally")?["weights","Read the tally on the Weighhouse table.",12,6]:
-      !has("level")?["weights","Match the tally with the rail loads. Push again to unload.",6,12]:["weights","Show Nora the balance."],
+      !has("level")?["weights","Re-create the recorded 40 lb reading. Use Interact on the rail casks to load or unload them.",6,12]:["weights","Show Nora the result."],
       !has("release")?["records","Read the release on the Freight Office’s left shelf.",6,5]:
-      !has("dispatch")?["records","Read dispatch at the desk.",17,8]:
+      !has("dispatch")?["records","Read the dispatch book on the Freight Office desk.",17,8]:
       !has("return")?["records","Read the return on the right shelf.",18,5]:["records","Tell Fritz which time conflicts."],
       !has("met")?["guild","Meet Maeve at Carters’ Hall."]:
       !has("lorenz")?["square","Ask Lorenz by the public scales.",51,43]:
@@ -198,8 +244,8 @@ export function investigation(story) {
       !has("rope")?["warehouse","Examine the packing chest.",17,10]:["warehouse","Show Niamh the rope."]
     ];
     cases.forEach((id,i)=>{
-      if(has(id)) finished.push({objective:true,text:jobNames[i]+" · "+["28 lb undeclared","Return predates dispatch","No bridge toll","Quick-release hitch"][i]});
-      else leads.push(todo(jobNames[i],i+1,...steps[i]));
+      if(has(id)) finished.push({objective:true,text:jobNames[i] + " · " + jobFindings[i]});
+      else leads.push({...todo(jobNames[i],i+1,...steps[i]), question:jobQuestions[i]});
     });
     if(!leads.length) {
       if(has("access")) {
@@ -225,7 +271,8 @@ export function investigation(story) {
   const active = leads.some(q => q.trackingId === pin) || pin === -1
     ? pin
     : leads.find(q => q.objective)?.trackingId;
-  return {test:true,title:"A Weighty Discrepancy",text,finished,questPicker:{choices:leads,active}};
+  const evidence = journalEvidence.filter(([id]) => has(id)).map(([, line]) => line);
+  return {test:true,title:"A Weighty Discrepancy",text,finished,evidence,questPicker:{choices:leads,active}};
 }
 
 export function guide(world, room, story) {
@@ -345,11 +392,14 @@ export function roadMap(state,story){
      [56,36,"Scales"],[85,41,"Office"],[99,41,"Store"],[53,49,"Market"],[92,67,"Quay"],[56,82,"South"]];
   const [px,py]=point(p.x,p.y);
   const routes=road?"M234 299V130 M234 160H103 M234 251H288":"M235 292V52 M53 59H395 M87 100H400 M42 143H444 M38 190H437 M51 260H435 M149 58V260 M374 58V260 M201 12V230 M307 64V231 M156 231H417";
+  const directions = road
+    ? story.get("t5_p4_milestone") && milestoneInscription
+    : story.get("t5_p4_board") && roadDirections;
   return `<svg viewBox="0 0 470 310" style="width:100%;max-height:55vh;background:#212a24" role="img" aria-label="Local streets, north up">
     ${road?'<rect y="100" width="470" height="30" fill="#385562"/>':""}
     <path d="${routes}" stroke="#8f7a52" stroke-width="7" fill="none"/>
     ${road&&story.get("t5_p4_crossing")?'<path d="M234 130V32" stroke="#8f7a52" stroke-width="7"/>':""}
     ${road&&story.get("t5_p4_shortcut")?'<path d="M234 72H345L364 90V135L396 170L377 215L286 251" stroke="#8f7a52" stroke-width="5" fill="none"/>':""}
     ${entries.map(([x,y,label])=>{const [a,b]=point(x,y);return `<circle cx="${a}" cy="${b}" r="3" fill="#ffc563"/><text x="${a}" y="${b-6}" text-anchor="middle" font-size="14" fill="#ffe4ad" stroke="#212a24" stroke-width="4" paint-order="stroke">${label}</text>`}).join("")}
-    <circle cx="${px}" cy="${py}" r="5" stroke="white" stroke-width="2" fill="#008f99"/></svg>`;
+    <circle cx="${px}" cy="${py}" r="5" stroke="white" stroke-width="2" fill="#008f99"/></svg>${directions ? `<p class="quest-detail">${directions}</p>` : ""}`;
 }

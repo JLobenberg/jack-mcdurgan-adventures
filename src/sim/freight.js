@@ -48,7 +48,8 @@ export function moveCargo(state,story,b) {
     return "Step clear of the landing.";
   placeCargo(state,story,b,n);
   const sum=weigh(state,story);
-  if(state.room.localScale) return sum===scale.goal ? "Level · Show Nora the reading." : sum+" lb · Move a load again to remove it.";
+  if(state.room.localScale) return sum + " / " + scale.goal + " lb · " +
+    (sum === scale.goal ? "Show Nora the result." : "Use Interact again to unload.");
   if(state.room.test5)return sum===scale.goal?"The scales lock level. Freight passage open.":
     sum+" of "+scale.goal+" measures. "+(sum>scale.goal?"Overloaded. Unload at the lever.":"Pointer short.");
   return sum===scale.goal ? "Freight balanced. The eastern lock rises." :
