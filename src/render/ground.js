@@ -70,8 +70,9 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
     ready = Promise.all([
       load(cellar ? env.floorUrl : atlasUrl, true),
       room.tradePlaza ? load("./assets/trade-town/tiles/trade-town-plaza-atlas.png",true) : null,
+      room.tradePlaza ? load("./assets/trade-town/tiles/trade-town-flooring-atlas.png").catch(() => null) : null,
       ...extras.map((url) => url && load(url).catch(() => null))
-    ]).then(([img, setts, grass, paving, ...marks]) => {
+    ]).then(([img, setts, floor, grass, paving, ...marks]) => {
       const ruts = marks.splice(decals.length);
       const roads = forest && grass && woodlandRoads(img);
       for (let y = 0; y < grid.h; y++) {
@@ -94,7 +95,10 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
           const mask = paving && name === "dirt" && neighbourMask(grid, x, y, "stone");
           const { col, row } = tileFor(grid, x, y, terrainDef);
           if (setts && y>=77 && y<83 && (x<53 || x>=59)) paintRiverTile(ctx,x,y,seed);
-          else if (setts && name==="stone") stamp(setts,seed%4,0);
+          else if (setts && name==="stone") {
+            if (!floor || (y>=77 && y<83)) stamp(setts,seed%4,0);
+            else paintMarketTile(stamp, grid.cells, floor, x, y, seed);
+          }
           else if (mask) stamp(paving, mask % 4, Math.floor(mask / 4));
           else if (name === "grass" && grass && (!row || roads)) {
             const family = grassRow(room.id, x, y);
@@ -209,5 +213,21 @@ function paintScaleCourt(ctx) {
   for (const [r,y] of [[31,5],[27,2]]) {
     band(r,y,"#392e28"); band(r,y-3,"#907c60");
     band(r-1,y-3,"#e0bd80",2); band(r-4,y-3,"#605441");
+  }
+}
+
+// Atlas rows 0–2 are opaque paving, rows 3–4 are compass-ordered trims.
+const aprons = [[25,17],[78,17],[66,29],[91,29],[54,36]];
+const edges = [[0,-1],[1,0],[0,1],[-1,0]];
+function paintMarketTile(stamp, cells, floor, x, y, seed) {
+  const brick = aprons.find(([a,b]) => x>=a && x<a+4 && y>=b && y<b+2);
+  const inset = Math.max(0,40-y,y-49);
+  const market = y>=37 && y<53 && x>=45+inset && x<67-inset;
+  stamp(floor, seed%4, brick ? 2 : market ? 0 : 1);
+  if (brick) {
+    if (y===brick[1]+1 && cells[y+1][x]==="stone") stamp(floor,2,3);
+  } else if (y<73 && seed%3===0) {
+    const side = edges.findIndex(([dx,dy]) => ["grass","dirt"].includes(cells[y+dy]?.[x+dx]));
+    if (side>=0) stamp(floor,side,4);
   }
 }
