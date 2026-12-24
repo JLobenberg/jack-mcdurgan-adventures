@@ -3,6 +3,7 @@
 // disappears; it also disappears at its maximum range or when it hits a wall or prop.
 import { rayHitsBox } from "./collision.js";
 import { ATTACKS } from "./attacks.js";
+import { trialArmor } from "./maltMoves.js";
 import { hurtEnemy, canTargetEnemy } from "./enemies.js";
 import { activeColliders } from "./gates.js";
 import { shrugOff } from "./kegmaster.js";
@@ -57,7 +58,7 @@ export function stepProjectiles(state, dt) {
     if (tg) {
       pr.hit.push(tg.id); // (it vanishes now, so a projectile can never hit the same enemy twice)
       if (!tg.drill && !tg.practiceTarget) {
-        tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - pr.damage * (tg.armor ?? 1));
+        tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - pr.damage * (tg.trialRole ? trialArmor(tg,tg.x-pr.dx,tg.y-pr.dy) : tg.armor ?? 1));
         if (tg.kind && tg.hp > 0 && !tg.disabled) tg.provoked = true;
       }
       tg.hitTick = state.tick;

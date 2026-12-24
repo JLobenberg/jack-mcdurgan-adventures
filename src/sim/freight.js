@@ -144,7 +144,7 @@ export function tickFreight(state,story) {
   for(const c of r.plan.chambers)
     if(!story.get(c.visit) && insideRect(p,c.rect)) {
       story.apply({[c.visit]:true});
-      state.events.push({type:"mechanism",message:r.name+" · "+c.label});
+      if(!r.bouts) state.events.push({type:"mechanism",message:r.name+" · "+c.label});
     }
   if(!r.plan.discoveryOnly || !r.plan.chambers.some(c=>insideRect(p,c.rect)))
     for(const road of r.plan.passages)if(!story.get(road.visit) && road.parts.some(rect=>insideRect(p,rect))) story.apply({[road.visit]:true});
@@ -164,6 +164,7 @@ export function tickFreight(state,story) {
     story.apply({[arena.flag]:true});
     state.events.push({type:"mechanism",message:"Stores cleared · Prize pot unlocked!"});
   }
+  if(r.bouts) state.retryPoint=r.bouts.find(b=>!story.get(b.flag))?.retry;
   const check=r.plan.checkpoint;
   const last=r.plan.finalCheckpoint;
   if(last && story.matches(last.when) && insideRect(p,last.rect) && !story.get(last.flag))

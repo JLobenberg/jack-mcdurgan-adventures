@@ -22,6 +22,7 @@ export const CAMPAIGNS = [
   { id: "test", development: true, label: "Test Campaign 1", start: START_ROOM },
   // Dev shortcut: jump straight into the Brewery cellar combat test with a decent kit (own save slot, so it never
   // touches the Test Campaign). `initial` = story flags set on a fresh start: a pewter stein, stout and IPA unlocked, a little hops and water.
+  { id:"malt-trials", label:"Malt Trials", development:true, start:"malt_floor", initial:{mug_tier:2,malt_map:true} },
   { id: "combat", development: true, dungeon: true, label: "Combat Test", start: "brewery_dungeon_01",
     initial: { mug_tier: 3, drink_stout: true, drink_ipa: true, hops: 3, water: 3 } },
   { id: "sandbox", development: true, dungeon: true, label: "Dungeon Sandbox", start: "lab_prep",

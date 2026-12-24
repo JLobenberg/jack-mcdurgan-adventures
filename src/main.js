@@ -21,6 +21,8 @@ import {trackChamber,retreat,resumeTrail,deathLine} from "./sim/smashTrail.js";
 import { fighterById, portrait } from "./data/smashFighters.js";
 import { equipFighter } from "./sim/smashCombat.js";
 import { smashRegistry, smashScenery, smashResults } from "./data/world/smashRun.js";
+import { rank, installProgression } from "./sim/progression.js";
+import { createTrialHud } from "./ui/trialHud.js";
 import { templateRegistry } from "./data/world/dungeonTemplates.js";
 import { checkpointBattle, chamberReset, installMechanisms, tickMechanisms, useDevice } from "./sim/mechanisms.js";
 import { labPanel, supply } from "./ui/labPanel.js";
@@ -127,6 +129,7 @@ const forkPilot = campaign.id === BREWHAND_FORK;
 const smash = campaign.id === "smash";
 const fighter = smash ? fighterById(params.get("fighter")) : null;
 const smashSeed = smash ? (params.has("seed") ? Number(params.get("seed")) >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]) : null;
+const trials = campaign.id==="malt-trials" ? (await import("./data/world/maltTrials.js")).maltRooms : null;
 const dungeonTemplate = !!campaign.template;
 const shootTest = campaign.id === RANGED_AIM_TEST;
 const combatPilot = campaign.id === BREWHAND_PILOT || forkPilot;
@@ -144,7 +147,7 @@ const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
 const saves = chapterRun || tasting || campaign.sessionOnly ? null :
   adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1, undefined, params.get("bank") === "v3") :
-  createSaveStore({ campaign: campaign.id, remember: !devStory && !town });
+  createSaveStore({ campaign: campaign.id, remember: !devStory && !town && !trials });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? adventureQuery(saves) : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
@@ -179,10 +182,11 @@ function prepareRun(rawSave) {
     campaign.id === "test5" ? rivals.buildTrial(seed,characters,portraits) :
     rivals ? rivals.buildWorld(seed,characters,portraits) :
     routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-  const registry = town ?? (smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
+  const registry = trials ?? town ?? (smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
   const debugRoom = !devStory && !round && Object.hasOwn(registry, params.get("room")) && registry[params.get("room")];
   const candidate = debugRoom || (Object.hasOwn(registry, rawSave?.room) && registry[rawSave.room]);
-  const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
+  const maxHp=candidate?.progression ? rank(candidate.progression,k=>rawSave?.story?.flags?.[k]).maxHp : fighter?.hearts ?? PLAYER_MAX_HP;
+  const loaded = candidate ? sanitizeSave(rawSave, candidate, maxHp) : null;
   return { world, registry, debugRoom, candidate, loaded };
 }
 roads?.installRoads(town,rawSave?.story?.flags);
@@ -215,7 +219,7 @@ function beginSession() {
 if (chapterRun && (!loaded || !Object.hasOwn(registry, rawSave.room))) await rejectLaunch();
 const blockedContinue = adventure
   ? params.has("slot") && (!permanent || !loaded || playback?.replaced)
-  : devStory && saves && !newGame && !loaded &&
+  : (devStory || trials) && saves && !newGame && !loaded &&
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
 const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round && campaign.id !== "test5" ? PROLOGUE_START : campaign.start]);
@@ -400,6 +404,7 @@ if (loaded) {
   const highest = Math.max(...loadout.ownedWeapons.map(id => mugDef(id).tier));
   if (!sandbox && highest > (Number(story.get("mug_tier")) || 1)) story.apply({ mug_tier:highest });
 }
+if(room.progression) installProgression(state,story);
 if (fighter) {
   applySmashFittings();
   state.player.guard=guardCapacity(state.player);
@@ -619,6 +624,7 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
+const trialHud = trials && createTrialHud(stageEl,state,story);
 const bossBar = room.blackthorn ? createBossBar(stageEl,"Malachy Blackthorn",[1/3,2/3]) : room.guild ? createBossBar(stageEl,"Ma Bríd",[1/3,2/3]) : room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
 const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
@@ -859,6 +865,7 @@ function syncMug() {
     }else combatSfx.play(cue);
   }
   for (const ev of events) {
+    if (ev.type==="earned") { trialHud?.earned(ev); continue; }
     if (ev.type === "guildSound") {
       if (ev.sound==="clunk" || ev.sound==="chain") machinerySfx.play(ev.sound);
       else combatSfx.play(ev.sound);
@@ -1769,7 +1776,12 @@ function padPress(b) {
 // position and health. Only manualSave commits progress to the named slot.
 let lastStoryVersion = story.version, sinceSave = 0;
 const roundCheckpoint = devStory && saves ? round?.watchRoundCheckpoints(story) : null;
-function saveNow() { if (started && !leaving) session.write(makeSave(state, story), music.introTime); }
+function saveNow() {
+  if (!started || leaving) return;
+  const save=makeSave(state,story);
+  session.write(save,music.introTime);
+  if(trials && save && !saves.write(save) && !saves.isCurrent(save)) hud.say("Trial save failed. Check browser storage.",3000);
+}
 if (started && !resume) {
   saveNow();
   if ((devStory || town) && saves && !loaded) manualSave();
@@ -1957,6 +1969,7 @@ function frame(now) {
   if (started && company && !daybreak) company.update(frameSeconds, firstFight.paused() || menuOpen() || document.hidden || leaving, lessons.visible);
   if (started && !paused) roomFeedback(frameSeconds);
   if (!menuOpen()) syncMug();
+  trialHud?.update(!started || menuOpen() || state.player.defeated);
   if (!menuOpen() && hasEconomy && (!room.plan || room.plan.rootV2) && story.version !== paidVersion) {
     const earned = settlePayments(story);
     paidVersion = story.version;

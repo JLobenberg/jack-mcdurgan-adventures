@@ -5,6 +5,8 @@ import { rayHitsBox } from "./collision.js";
 // An attack is windup (telegraph, harmless) -> active (the hitbox exists, damage happens)
 // -> recovery (vulnerable, can't act). Art is drawn to match these phases.
 
+import { trialArmor } from "./maltMoves.js";
+
 export const ATTACKS = {
   tankard: {
     windup: 6,     // ticks  = 0.10 s
@@ -137,7 +139,8 @@ export function tickAttack(player, targets, walls = []) {
               rayHitsBox(player.x, player.y, dx/distance, dy/distance, w, 0, 0, distance))) continue;
         }
         a.hit.push(tg.id);
-        const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg) * (tg.armor ?? 1);
+        const armor = tg.trialRole ? trialArmor(tg,player.x,player.y,a.kind==="splash") : tg.armor ?? 1;
+        const dmg = (a.damage ?? def.damage) * hitMultiplier(a, tg) * armor;
         if (!tg.drill && !tg.practiceTarget) tg.hp = Math.max(tg.lessonFloor ?? 0, tg.hp - dmg);
         else if (tg.drill === "splash" && a.kind === "splash") tg.hp = 0;
         tg.hitTick = a.tickNow;

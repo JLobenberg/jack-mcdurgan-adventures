@@ -1,3 +1,4 @@
+import { paintTrials } from "./malt.js";
 import { paintGuild } from "./guild.js";
 import { keepMasonry, keepMarks, keepFixture } from "./blackthorn.js";
 import { pipeSources, outletOpen } from "./pipeEffects.js";
@@ -251,7 +252,7 @@ export function freightLayer(room,ctx,kit) {
     }
     const running=plan.fixtures.some(o=>o.size && o.kind==="wheel" && snap.mechanisms[o.flag] &&
       Math.abs(o.x-snap.player.x)<24 && Math.abs(o.y-snap.player.y)<16);
-    const sample=crossing||running||bursting||snap.brawl?.awake||snap.inn?.struck||(snap.inn && snap.inn.angle%1)?snap.tick:frame*4;
+    const sample=room.bouts||crossing||running||bursting||snap.brawl?.awake||snap.inn?.struck||(snap.inn && snap.inn.angle%1)?snap.tick:frame*4;
     // A shutoff or boss threshold can change between four-tick animation samples.
     const signals=pipes.length ? pipes.map(p=>+outletOpen(p,snap)).join("") :
       plan.wild ? snap.mechanismVersion : "";
@@ -267,6 +268,7 @@ export function freightLayer(room,ctx,kit) {
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
     if(plan.keep) keepMarks(ctx,room,snap,near,{box,line,ring});
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
+    if(room.bouts) paintTrials(room,snap,near,{box,line,ring,label});
     if(room.guild) paintGuild(ctx,room,snap,draw,near,committee,box,line);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     if(paintInn) paintInn(ctx,snap,draw,near);

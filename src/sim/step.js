@@ -1,3 +1,4 @@
+import { awardXP } from "./progression.js";
 import { releaseSmashAttack } from "./smashCombat.js";
 import { sampleTankardSteering, noteMeleeRecovery, retainRecoveryFacing } from "./tankardSteering.js";
 import { cardinal, octant } from "./movement.js";
@@ -116,6 +117,7 @@ export function step(state, intent, dt) {
   resolveWorld(p, state.room.bounds, activeColliders(state));
 
   if (p.attack) p.attack.tickNow = state.tick;
+  const firstHit=state.events.length;
   const living = state.enemies.filter((e) => e.hp > 0 && canTargetEnemy(e, p));
   const swing = p.attack; // tickAttack clears it on the last tick, so keep a reference
   const swingT = swing ? swing.t : -1;
@@ -154,6 +156,9 @@ export function step(state, intent, dt) {
     if (swing.freeAfterRelease) swing.releasedForMovement = true;
   }
   stepProjectiles(state, dt);
+  if (state.progression && state.events.length>firstHit) for (const hit of state.events.slice(firstHit)) {
+    if (hit.type==="hit" && hit.kill && !hit.dummy) awardXP(state,hit.id);
+  }
 
   if (p.invuln > 0) p.invuln -= 1; // before enemies act, so a fresh hit keeps its full window
   stepParty(state, dt);

@@ -33,6 +33,7 @@ export function snapshot(state) {
     enemies: state.enemies.map((e) => ({
       id: e.id, kind: e.kind, x: e.x, y: e.y, prevX: e.prevX, prevY: e.prevY, radius: e.radius,
       hp: e.hp, maxHp: e.maxHp, mode: e.mode, facing: { x: e.facing.x, y: e.facing.y },
+      ...(e.trialRole && {trialRole:e.trialRole, move:e.move, mark:e.mark, open:e.open}),
       ...(e.guildRole && {guildRole:e.guildRole, scenic:e.guildRole==="ma", exhaling:e.rest>0, exposed:e.exposed, awake:e.awake, verse:e.verse}),
       ...(e.tankardReceiverPad && {tankardReceiverPad:e.tankardReceiverPad}),
       ...(e.duel && {duel:true, duelCommit:!!e.duelCommit, duelOpening:!!e.duelOpening}),
@@ -45,8 +46,8 @@ export function snapshot(state) {
         seal:e.seal?e.broken:null,casting:e.cast>0 || !!e.seal?.mark,
         phase:e.seal ? e.broken+1 : 0,call:e.seal ? (e.broken ? "East ring" : "West ring") : ""}),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
-      scale: e.guildRole ? (e.guildRole==="ma"?1.45:1) : e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
-      tint: e.guildRole ? 0xffffff : ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
+      scale: e.trialRole ? (e.trialRole==="golem"?1.28:1) : e.guildRole ? (e.guildRole==="ma"?1.45:1) : e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
+      tint: e.trialRole || e.guildRole ? 0xffffff : ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour
     })),
     hazards: state.hazards.map((h) => ({ x: h.x, y: h.y, r: h.r, kind: h.source?.kind,
       ...(h.source?.kind==="steam" && state.room.emitters?.includes(h.source) && {pipe:true}),

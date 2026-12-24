@@ -779,6 +779,7 @@ export function createRenderer(canvas, room, opts = {}) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
           const hand = e.blackthorn ? {file:"./assets/sprites/opening-stranger.png",frameW:40,frameH:40,cols:2,rows:1} :
+            e.trialRole ? {file:"./assets/sprites/malt/"+e.trialRole+".png",frameW:32,frameH:40,cols:8,rows:4} :
             e.guildRole ? {file:"./assets/sprites/guild/"+e.guildRole+".png",frameW:32,frameH:40,cols:8,rows:4} :
             e.kind === "brewhand" ? actionSheets.brewhand : null;
           const url = tilted && (hand ? hand.file : characters[e.sprite]);
@@ -837,7 +838,7 @@ export function createRenderer(canvas, room, opts = {}) {
             charge.mesh.scale.setScalar(.4+.6*progress);
             charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
           }
-          const pose = e.guildRole ? guildPose(e,m.row,stride,snap.tick) : enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
+          const pose = e.trialRole ? {row:m.row,col:e.open?7:e.attack?.phase==="windup"?5:e.attack?.phase==="active"?6:stride} : e.guildRole ? guildPose(e,m.row,stride,snap.tick) : enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
           const action = pose.sheet === "brewhand" ? m : m.poses[pose.sheet];
           const useAction = !!action?.loaded;
           const spr = useAction ? action : m;
@@ -873,7 +874,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const showBar = !dead && !e.scenic;
         m.bar.group.visible = showBar;
         if (showBar) {
-          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(e.guildRole ? 40 : frame.frameH) * e.scale) + 0.15, ey);
+          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(e.trialRole || e.guildRole ? 40 : frame.frameH) * e.scale) + 0.15, ey);
           if (crown && e.id===room.bossReward.id) {
             crown.mesh.visible=true;
             crown.setFrame(e.sealCast ? 1 : 0);

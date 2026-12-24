@@ -1,6 +1,8 @@
 // Enemies: simulation only. A simple brain (idle -> chase -> attack -> chase), with the attack
 // built from the same windup / active / recovery phases as Jack's swing, so the windup is
 // a fair, readable telegraph and damage only happens in the active ticks.
+import { moves, interruptTrial } from "./maltMoves.js";
+import { stepTrial } from "./malt.js";
 import { phaseAt, hitboxAt, phaseProgress, attackTotal } from "./attacks.js";
 import { smashSeals } from "./smashSeals.js";
 import { test5Pattern } from "./test5Bosses.js";
@@ -83,7 +85,7 @@ export const ENEMIES = {
 export const DUEL_GUARD_WINDOW = 15;
 const duelAttack = { ...ENEMIES.brewhand.attack, recovery:18 };
 const duelOpened = { ...duelAttack, recovery:46 };
-const attackFor = e => guildWeapons[e.guildRole] ?? (e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack);
+const attackFor = e => e.trialRole ? moves[e.move] : guildWeapons[e.guildRole] ?? (e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack);
 
 // Only bounded duels opt in. Check Jack’s current position at impact as
 // well as at aim time, since movement can cross the boundary in one tick.
@@ -97,6 +99,7 @@ export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.trialRole && {trialRole:spec.trialRole}),
       ...(spec.guildRole && {guildRole:spec.guildRole, ...(spec.guildRole==="ma" && {armor:0})}),
       ...(spec.heavyStrike && {heavyStrike:true}),
       ...(spec.committed && {committed:true}),
@@ -105,7 +108,7 @@ export function buildEnemy(spec) {
       id: spec.id, kind: spec.kind, ...(spec.kind === "brewhand" && spec.duel ? { duel:true } : {}), x: spec.x, y: spec.y, prevX: spec.x, prevY: spec.y,
       ...(spec.kind === "brewhand" && spec.duel && spec.tankardReceiverPad
         ? {tankardReceiverPad:spec.tankardReceiverPad} : {}),
-      radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
+      radius: spec.trialRole==="golem" ? .66 : def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: spec.practiceTarget ? {...spec.facing} : { x: 0, y: 1 },
       ...(spec.practiceTarget ? {practiceTarget:true} : {}), mode: "idle", // idle | chase | attack | stun | dead
       tags: spec.guildRole ? ["gas"] : def.tags || [], dropped: !!spec.noDrops,
@@ -118,6 +121,7 @@ export function buildEnemy(spec) {
 export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
+  if (e.trialRole) return interruptTrial(e);
   if (e.kind === "kegmaster" || e.guildRole==="ma") return; // only their own mechanics stagger these bosses
   const def = ENEMIES[e.kind];
   // Once the Warden has signalled a heavy strike, contact still damages
@@ -325,6 +329,7 @@ export function stepEnemies(state, dt) {
     if (e.kind === "kegmaster") { stepKegmaster(state, e, dt); continue; }
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
+    if (e.trialRole) { stepTrial(state,e,dt); continue; }
     if (e.practiceTarget || e.guildRole==="ma") continue;
     const def = ENEMIES[e.kind];
     const toX = p.x - e.x, toY = p.y - e.y;
