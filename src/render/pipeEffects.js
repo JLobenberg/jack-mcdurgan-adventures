@@ -3,7 +3,7 @@ import { artFrame } from "./underworksArt.js";
 // Only these floors pair fixed steam sources with the 24px pressure outlet.
 // Foreman lunges and other ground attacks have no physical nozzle.
 export function pipeSources(room) {
-  return ["guild_flatus","smash","smash_rail","uw_1","uw_2","uw_3","bell_hall","bell_works"].includes(room.id)
+  return ["guild_flatus","smash","smash_rail","uw_1","uw_2","uw_3","bell_hall","bell_works","bk_abbey"].includes(room.id)
     ? room.emitters.filter(e=>e.kind==="steam") : [];
 }
 

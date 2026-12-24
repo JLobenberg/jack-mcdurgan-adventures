@@ -1,3 +1,4 @@
+import { keepGoal } from "../data/world/blackthorn.js";
 import { tankardTip } from "../data/tutorials.js";
 import {jobStep} from "../data/world/smashJobs.js";
 // Derive the displayed next step without adding quest flags or changing
@@ -11,6 +12,7 @@ export function journalStepKey(goal) {
 
 export function testJournalGoal({room,story,kind,complete=false,padMode=false}) {
   if (!kind) return null;
+  if(room.plan?.keep) return keepGoal(room,story);
   if (kind === "aim") {
     const ranged = padMode ? "RB" : "X";
     return {test:true,title:"4-Axis Combat",

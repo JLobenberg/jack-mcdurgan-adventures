@@ -48,6 +48,7 @@ export function moveCargo(state,story,b) {
     return "Step clear of the landing.";
   placeCargo(state,story,b,n);
   const sum=weigh(state,story);
+  if(scale.units) return sum+" / "+scale.goal+" "+scale.units+(sum===scale.goal?" · West die set.":" · Interact again to unload.");
   if(state.room.localScale) return sum + " / " + scale.goal + " lb · " +
     (sum === scale.goal ? "Show Nora the result." : "Use Interact again to unload.");
   if(state.room.test5)return sum===scale.goal?"The scales lock level. Freight passage open.":
@@ -114,7 +115,7 @@ export function freightAction(state,story,a) {
       weigh(state,story);
       return "Cargo returned to the loading line.";
     }
-    return weigh(state,story)+" of "+scale.goal+" measures";
+    return weigh(state,story)+" of "+scale.goal+" "+(scale.units || "measures");
   }
   if(a.control==="dial") {
     // Every exit controlled by one dial changes in the same story update.

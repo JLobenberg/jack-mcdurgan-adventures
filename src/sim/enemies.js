@@ -12,6 +12,7 @@ import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
 import { addHazard, smashWarden } from "./hazards.js";
 import { guildVolley, guildWeapons } from "./guild.js";
+import { stepBlackthorn } from "./blackthorn.js";
 import { stepKegmaster } from "./kegmaster.js";
 
 export const ENEMIES = {
@@ -320,6 +321,7 @@ export function stepEnemies(state, dt) {
   const smash = state.room.dungeon?.id === "smash";
   const sight = state.waves.list[state.waves.next - 1]?.encounterSight ?? state.room.encounterSight;
   for (const e of state.enemies) {
+    if (e.boss === "blackthorn") { stepBlackthorn(state,e,dt); continue; }
     if (e.kind === "kegmaster") { stepKegmaster(state, e, dt); continue; }
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }

@@ -1,4 +1,5 @@
 import { paintGuild } from "./guild.js";
+import { keepMasonry, keepMarks, keepFixture } from "./blackthorn.js";
 import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {paintCaskFloor} from "./casks.js";
@@ -79,6 +80,7 @@ export async function paintMasonry(ctx,plan,kit) {
     ctx.fillStyle=light;
     for(let y=t;y<b;y++) for(let x=l;x<r;x++) if(rows[y][x]===".") ctx.fillRect(x*16,y*16,16,16);
   }
+  if(plan.keep) keepMasonry(ctx,plan);
   if(decor) for(const {rect:[l,t,r,b]} of plan.chambers) {
     // Room corners stay outside approach lanes and the cart tracks.
     for(const [x,y] of [[l+1,b-3],[r-3,t+1],[l+1,t+1]]){
@@ -263,6 +265,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.setTransform(1,0,0,1,W/2-cx*16,H/2-cy*16);
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
+    if(plan.keep) keepMarks(ctx,room,snap,near,{box,line,ring});
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
     if(room.guild) paintGuild(ctx,room,snap,draw,near,committee,box,line);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
@@ -330,6 +333,7 @@ export function freightLayer(room,ctx,kit) {
     for(const o of plan.fixtures) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
+      if(plan.keep && keepFixture(ctx,k,x,y,on,snap.tick,{box,line,ring,draw})) continue;
       if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k)) continue;
       if(k==="pennant"){
         strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
@@ -519,7 +523,7 @@ export function freightLayer(room,ctx,kit) {
       }
     }
     for(const b of snap.blocks || []) if(b.weight) {
-      const x=b.x*16,y=b.y*16,w=7+b.weight;
+      const x=b.x*16,y=b.y*16,w=plan.scale?.units?12:7+b.weight;
       box(x-w,y-10,2*w,18,ink);box(x-w+1,y-9,2*w-2,16,wood);
       for(const n of [-1,1]) box(x+n*(w-3),y-8,2,15,b.weight===6?"#96a7b7":brass);
       label(String(b.weight),x,y+3);

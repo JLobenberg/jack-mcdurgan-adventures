@@ -47,6 +47,10 @@ function dialogueCast(state, portraits) {
     room.npcs?.some(n => n.id === id && n.name === name && n.character === character &&
       (!dialogue || n.dialogue === dialogue));
   const bind = (speaker, id, ...scenes) => cast.set(speaker, { id, scenes });
+  if(room.plan?.keep) {
+    bind("Malachy Blackthorn","stranger");
+    bind("Fergus Grimble","company-representative");
+  }
   const commissioner = "Commissioner Sir Reginald B. Coddington";
 
   if (room.id === "wild_halls") {

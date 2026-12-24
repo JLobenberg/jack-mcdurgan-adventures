@@ -41,6 +41,7 @@ export function snapshot(state) {
         sealTimer:e.rootTimer
       }),
       ...(e.kind === "kegmaster" && {scenic:true, brawl}), // his health bar is on the HUD
+      ...(e.boss==="blackthorn" && {blackthorn:true,scenic:true,broken:e.broken,awake:e.awake,seal:e.seal?e.broken:null,casting:e.cast>0 || !!e.seal?.mark}),
       attack: enemyPhase(e), // { phase, progress } while attacking, else null
       scale: e.guildRole ? (e.guildRole==="ma"?1.45:1) : e.boss==="foreman" ? 1.65 : ENEMIES[e.kind].scale || 1, hitTick: e.hitTick, sprite: ENEMIES[e.kind].sprite === undefined ? e.kind : ENEMIES[e.kind].sprite, // which sheet to draw (null = a box)
       tint: e.guildRole ? 0xffffff : ENEMIES[e.kind].tint || 0xffffff, color: ENEMIES[e.kind].color || 0x6a8f3a // sheet tint / box colour

@@ -7,6 +7,7 @@ import { enterPatrolArea } from "./patrols.js";
 import {barrelDrop,initWild} from "./wild.js";
 import { addHazard } from "./hazards.js";
 import { installCasks, tickCasks, shoveFrom, recallCasks } from "./casks.js";
+import { trialStamp } from "./blackthorn.js";
 import { tickBrawl, pullValve } from "./kegmaster.js";
 import { installInn, tickInn, ringBell, turnBridge, takeSpoon, pullRope, lightLamp } from "./inn.js";
 
@@ -24,7 +25,7 @@ export function installMechanisms(state, story) {
   });
   state.colliders.push(...state.blocks);
   state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
-    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
+    id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : state.room.plan?.scale?.units ? "move "+b.weight+" "+state.room.plan.scale.units+" cask" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
   installCasks(state,story);
   installInn(state,story);
@@ -89,6 +90,7 @@ export function tickMechanisms(state, story) {
   tickCasks(state,story);
   tickBrawl(state,story);
   tickInn(state,story);
+  if(state.room.plan?.trial) trialStamp(state,story);
   if(state.room.plan) tickFreight(state,story);
   // Preserve a missed ration across retreat, full backpacks, reload and respawn.
   const ration = state.room.provision;
