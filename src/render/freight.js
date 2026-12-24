@@ -1,3 +1,4 @@
+import { drawGulf, grille } from "./witnessRoad.js";
 import { paintTrials } from "./malt.js";
 import { paintGuild } from "./guild.js";
 import { keepMasonry, keepMarks, keepFixture } from "./blackthorn.js";
@@ -269,6 +270,11 @@ export function freightLayer(room,ctx,kit) {
     ctx.setTransform(1,0,0,1,W/2-cx*16,H/2-cy*16);
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
+    if(plan.chasm) drawGulf(ctx,snap,draw,box);
+    if(plan.prison) {
+      for(const x of [7,13,23])for(let j=0;j<4;j++)box(16*x+3*j,16*22-6,1,7,"#d0bb8e");
+      for(const x of [7,13,23])line(x*16-1,22*16,x*16+11,22*16-6,"#e0cba1",1);
+    }
     if(plan.keep) keepMarks(ctx,room,snap,near,{box,line,ring});
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
     if(room.bouts) paintTrials(room,snap,near,{box,line,ring,label});
@@ -325,7 +331,8 @@ export function freightLayer(room,ctx,kit) {
     for(const g of snap.gates) if(near(g.x,g.y)) {
       if (gateArt(room, g)) continue; // Both states have dedicated meshes.
       const x=g.x*16,y=g.y*16;
-      if(g.art==="barrel" && g.open) {
+      if(g.art==="grille" && !g.open)grille(box,x,y,g.w);
+      else if(g.art==="barrel" && g.open) {
         draw("barrel-small-destroyed",x,y+8);
         if(broken.has(g.id)) draw("barrel-break-fx",x,y+8,snap.tick-broken.get(g.id));
       } else if(doors[g.id]) {
@@ -371,7 +378,8 @@ export function freightLayer(room,ctx,kit) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
       if(plan.keep && keepFixture(ctx,k,x,y,on,snap.tick,{box,line,ring,draw})) continue;
-      if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k) || HOUSE_KINDS.has(k)) continue;
+      if(plan.chasm && ["bell","wheel","hook"].includes(k))label(k.toUpperCase(),x,y-(k==="bell"?46:28));
+      if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k) || (!plan.prison && HOUSE_KINDS.has(k))) continue;
       if(k==="pennant"){
         strip("contract",12+Math.floor(frame/4)%4,32,40,x-16,y-27);
         continue;
@@ -438,7 +446,7 @@ export function freightLayer(room,ctx,kit) {
       else if(k==="brokenPillar") draw("broken-wall-end",x,y);
       else if(k==="alcove") draw("recessed-alcove",x,y);
       else if(k==="portal") {
-        draw("monumental-gateway-"+(f.wild_guard?"activated":"closed"),x,y+8);
+        draw("monumental-gateway-"+((plan.chasm?f.span:f.wild_guard)?"activated":"closed"),x,y+8);
         if(snap.daylight) {
           const t=snap.daylight;
           kit.draw(ctx,"monumental-gateway-open",x,y+8,0,t);

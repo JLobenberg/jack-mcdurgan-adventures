@@ -1,4 +1,4 @@
-import { WICKS } from "../data/world/awakening.js";
+import { PRISON, WICKS } from "../data/world/awakening.js";
 import { createDescent } from "./descent.js";
 import { drawSeal } from "./vesselReveal.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
@@ -141,7 +141,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.hidden = true;
   root.append(canvas);
   let title, skip, lastReveal = 0;
-  const opening = !externalPub && [WICKS,"wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
+  const opening = !externalPub && [PRISON,WICKS,"wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voiceOptions = { isMuted: () => music.muted, isHidden: () => document.hidden };
   const voice = fart && (state.room.test5
@@ -320,6 +320,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
         } else bird.height = 0.9 + 0.1 * Math.cos(performance.now() / 240);
         v.actors.push(bird);
       }
+      if (key === "chasm_view") v.panY = -3.8;
       if (key === "c01_tankard") {
         // Pose only. Keep the real facing, guard, weapon and attack state.
         v.facing = { x: -1, y: 0 };

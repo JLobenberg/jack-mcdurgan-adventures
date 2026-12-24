@@ -1,3 +1,4 @@
+import { installWitnessRoad, witnessGoal } from "./witnessRoad.js";
 import { installRun, runScene, runGoal, needsTally } from "./emptyRun.js";
 import { wickHalls } from "./wickHalls.js";
 import { WICKS } from "../world/awakening.js";
@@ -24,6 +25,7 @@ export function buildTrial(save,characters={},portraits=new Map()){
   world[WICKS]=wickHalls(world.dry_arrival);
   world[WICKS].test5=true;
   installRun(world,save,characters);
+  installWitnessRoad(world,save);
   return world;
 }
 
@@ -188,6 +190,7 @@ export function talkPrompt(t,s){
 }
 
 export function roundGoal(story,room,pad){
+  if(room.witnessRoad)return witnessGoal(room,story);
   const g=story.get;
   const goal=mergeReturnToSenderGoal(campaignGoal(story,room,pad),story,null);
   if(room.plan?.wild){

@@ -23,8 +23,16 @@ export function sceneBook(story) {
     const flag="co_"+id.replace("wild_","");
     add(id,lines[id],{[flag]:true,...(id.startsWith("wild_")?{[id]:true}:{})},id==="pies"?"friends":null);
   }
+  add("cell_free",[["Jack","That's it! Let's be gettin' out of here."]],{cell_free:true});
+  add("house_entry",[["Jack","Ah, shite. This isn't going to be easy, is it?"]],{house_entry:true});
+  add("chasm_view",[["look_out"],["Jack","Ah, shite. A great bloody chasm. Of course there's a chasm. There's always a chasm!"]],{chasm_view:true});
+  add("arch_arrival",[["emerge"],["Jack","Ah. So that's that, then."],["Jack","Grass. Birds. A barstool. Now if I can find the rest of the pub, I can ask where I am."]],{arch_arrival:true});
   add("wild_inscription",g("wl_survey")?[lines.wild_inscription[0],["Jack","A map and no mention of a gents."]]:lines.wild_inscription,{wild_inscription:true});
-  add("meeting",lines.meeting,{co_leaf:true,co_affliction:true,co_seal:true});
+  const meeting=g("in_threshold") ? [...lines.meeting.slice(0,9),
+    ["Jack","I walked out through that stone gate down there."],
+    ["Melvin","Through it? Those old gates only work in nursery rhymes. Did you bump your head?"],
+    ["Jack","Only on the way out."],...lines.meeting.slice(9)] : lines.meeting;
+  add("meeting",meeting,{co_leaf:true,co_affliction:true,co_seal:true});
   talk("wake",lines.wake,{t5_wake:true});
   talk("rope",lines.rope,{t5_rope:true});
   note("strapped","The crate’s strapped down.");
@@ -102,6 +110,13 @@ export function nextScene(state,story) {
   if(room.emptyRun && g("co_supper") && !g("t5_north"))return "north_road";
   if(g("tc3_bitter_book")&&!g("tc3_bitter_spoken"))return g("co_supper")?"later":"exchange";
   switch(room.id) {
+    case "prison_block":
+      if(!g("co_pint"))return "wild_pint";
+      if(!g("co_wake"))return "wild_wake";
+      if(g("cell_open")&&!g("cell_free"))return "cell_free";
+      break;
+    case "tr_house":if(room.witnessRoad&&g("tr_house_seen_nine")&&!g("house_entry"))return "house_entry";break;
+    case "last_threshold":if(!g("chasm_view"))return "chasm_view";break;
     case "wild_wicks":
     case "wild_halls":
       if(!g("co_pint"))return "wild_pint";
@@ -109,6 +124,7 @@ export function nextScene(state,story) {
       if(g("wl_seen_hub")&&!g("wild_inscription"))return "wild_inscription";
       break;
     case "dry_arrival":
+      if(room.valleyArch && !g("arch_arrival"))return "arch_arrival";
       if(!g("co_chicken")&&near(16,12,4.6))return "chicken";
       if(g("co_first")&&!g("co_gravy"))return "gravy";
       if(g("co_gravy")&&!g("co_seal")&&near(19,11.25,3))return "meeting";

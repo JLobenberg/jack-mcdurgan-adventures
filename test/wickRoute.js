@@ -41,7 +41,8 @@ export function* wickRoute(s, story, guide) {
     yield {interact:id};
     yield* wait(4);
   };
-  yield* use(40.5,71.5,"wild_broken");
+  if(s.room.plan.prison)yield* use(16.5,21.5,"wild_broken");
+  else yield* use(40.5,71.5,"wild_broken");
   for(let n=0;!story.get("t5_c01_first_spoken");n++){
     if(n>160)throw Error("No aggro");
     yield {moveY:-1};
@@ -56,6 +57,7 @@ export function* wickRoute(s, story, guide) {
   expect("wild_raised");
   yield* fight(["wl_first"]);
   yield* wait(28);
+  if(s.room.plan.prison)return;
   yield* path([40.5,72],[40.5,67],[35,67],[35,60],[40,60]);
   yield* use(41,58,"wick_0_0");
   expect("wick_pair");

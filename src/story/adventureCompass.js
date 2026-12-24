@@ -19,6 +19,7 @@ export function destination(room, story, goal, cue, here) {
   const nav = goal?.navigation;
   const local = (stage, label) => ({ stage, label, search: true });
   if (!cue) return null;
+  if(room.witnessRoad)return {...cue,stage:cue.key};
   if (nav?.id === "t5_freight_road" && cue.search)
     return local(goal.questPicker?.active ? cue.key : "offer", cue.label);
   const point = (stage, label, p) => p ? { stage, label, x:p.x, y:p.y } : local(stage, label);

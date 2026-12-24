@@ -467,9 +467,10 @@ const objective = (routed || pilot) && storyGoal ? mode => questSelection(guided
 if (storyRun && started) recordVisit(story, room.id);
 // Test 4 shares the expanded world. Only named Adventure slots opt into this UI.
 const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
-const firstFight=createFirstFight(state,story,fifth && !chapterRun,loaded?.enemies?.wl_first);
+const openingPractice=fifth && (!chapterRun || chapterRun.id==="labyrinth");
+const firstFight=createFirstFight(state,story,openingPractice,loaded?.enemies?.wl_first);
 const allowed=firstFight.allowed;
-if (fifth && !chapterRun && isAwakening(room.id) && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
+if (openingPractice && isAwakening(room.id) && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 const touchScreen = matchMedia("(pointer:coarse)");
 let device = touchScreen.matches ? "touch" : "keys";
@@ -797,7 +798,7 @@ function interact(choice, space = false) {
       const heavy=scale && state.blocks.reduce((n,b)=>n+(b.n===b.steps?b.weight:0),0)>scale.goal;
       if(room.dungeon?.id==="dungeon-2-0" && (device.flag==="bell_paid" || device.control==="sequence" && !rejected))
         sfx.play("open");
-      else if(room.plan.wild && device.control==="sequence" && !rejected)
+      else if(room.plan.wild && !room.plan.chasm && device.control==="sequence" && !rejected)
         stage.sound(device.symbol==="echo"?"resonance":device.symbol);
       else if(room.plan.wild && ["wl_handle","wl_bound"].includes(device.flag)) stage.sound("slide");
       else machinerySfx.play(rejected || heavy ? "clunk" : "chain");
@@ -1197,7 +1198,7 @@ const partyRoster = () => [
   `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : room.plan?.keep ? "Restart Blackthorn Keep" : room.guild ? "Restart Guild" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : room.house ? "Restart Claude Dungeon 3" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : room.plan?.keep ? "Restart Blackthorn Keep" : room.guild ? "Restart Guild" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : room.house && !fifth ? "Restart Claude Dungeon 3" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";

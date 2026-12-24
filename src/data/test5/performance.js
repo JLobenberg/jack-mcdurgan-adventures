@@ -9,7 +9,7 @@ import { startRegionMusic } from "../../audio/music.js";
 import { createC01, openingLines, scriptVersion, migrateC01 } from "./c01.js";
 import { director } from "../test4.js";
 
-const duration={blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
+const duration={look_out:1.7,emerge:1.55,blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
 const sceneFlag=k=>"t5_scene_"+k;
 const cottageScene = key => key==="entrance" || key==="pies";
 const introScene=key=>key==="meeting"||key==="publican";
@@ -31,7 +31,8 @@ function migrateCottage(story,key){
   story.apply({t5_cottage_version:1,t5_beat:beat??0,t5_page:0,t5_read:0});
   return true;
 }
-function pose(key,i,row){
+function pose(key,i,row,gateStory){
+  if(key==="meeting" && gateStory && i>=9)i=Math.max(8,i-3);
   if(key==="wild_pint")return [key,Math.max(0,i-8)];
   if(key==="meeting")return director.staging.tc4_meeting.pose(i>=7 && i<=9 ? i-1 : i);
   if(key==="entrance")return ["pies",row[0]==="blast"?17+pieBanter.length:i===4||i===8?4:0];
@@ -85,8 +86,8 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       return {...entry,rows:[...entry.rows.slice(0,-1),["Jack","That’s both ingredients. Before we head east we need "+next]]};
     }
     if(halls && id==="wild_wake" && g("t5_c01_first_pending"))return {...entry,rows:[
-      ["Jack","Well. This isn't the pub. Where in God's name am I?"],entry.rows[1],
-      ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"],entry.rows[2]
+      ["Jack","Well. This isn't the pub. Where in God's name am I?"],room.plan?.prison?["Jack","Where’s the door?"]:entry.rows[1],
+      ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"],room.plan?.prison?["Jack","Ah, shite. A bloody prison! Well, I've still me tankard and a drop left in it. Right so, let's see about getting out of here."]:entry.rows[2]
     ]};
     return draft(id) ? {...entry,rows:openingLines} : entry;
   }
@@ -148,7 +149,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       return;
     }
     if(key==="mend"&&(!index||resuming))music?.play(PUB_MUSIC);
-    const [action,frame]=pose(key,index,row);
+    const [action,frame]=pose(key,index,row,g("in_threshold"));
     if(!resuming){
       if(key!=="wild_pint"||index>=8)stage.cue(action,frame);
       if(name==="bell")stage.sound("resonance");
@@ -268,7 +269,15 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
         return;
       }
       age+=dt;
-      const [action,frame]=pose(key,index,row);
+      if(key==="arch_arrival" && index===0){
+        const p=state.player;
+        p.y=p.prevY=room.valleyArch.y+.5+1.5*Math.min(1,age/1.25);
+        if(age>=duration.emerge){
+          story.apply({arch_sealed:true});
+          stage.sound("slide");
+        }
+      }
+      const [action,frame]=pose(key,index,row,g("in_threshold"));
       if(row[0]==="memory"){
         const prior=Number(g("t5_memory_ms")), ms=Math.floor(age*1000);
         // Save at sound boundaries as well as every second of the walk.

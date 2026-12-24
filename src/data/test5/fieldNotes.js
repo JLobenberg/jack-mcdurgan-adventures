@@ -3,6 +3,8 @@ import { sceneBook, notices, leaves } from "./scenes.js";
 // Only authored readings belong here. Loose books are switches, surveys
 // unlock maps, and examination prompts and signposts aren't documents.
 const readings = {
+  prison_block:{cell_tally:"Nine tallies",cell_copy:"The hidden copy",cell_catch:"Warders’ lever"},
+  last_threshold:{span_order:"Withdrawal order",span_reply:"How to cross"},
   wild_wicks: { wick_lesson:"Lamplighter’s rule", wick_row:"Slate rubbing", wick_ring:"Kiln tally & freight slip", wl_bowl:"Charcoal rubbing", wick_cross:"Echo inscription" },
   wild_halls: { wild_stone:"Entrance engraving", wl_watch:"Traveller’s note", wl_west_hint:"Divided stone", wl_fire_hint:"Scorched tablet" },
   wild_depths: { wl_journal:"Traveller’s journal", wl_tablet:"Archive tablet" },

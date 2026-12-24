@@ -33,7 +33,7 @@ export function createJournal(
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
   if(mapState?.room.tradeVisit) tabs.splice(tabs.indexOf("town"),1);
   if(regionMap) tabs.splice(1,0,"region");
-  const otherFloor=mapState?.room.plan?.wild && !mapState.room.plan.wicks && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
+  const otherFloor=mapState?.room.plan?.wild && !mapState.room.witnessRoad && !mapState.room.plan.wicks && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
   if(otherFloor) tabs.splice(2,0,"otherFloor");
   const dockSurvey=mapState?.room.id==="dry_dock" && story.get("root_v2");
   if (mapState?.room.dungeon?.id === "dry_root" && !mapState.room.plan) tabs.splice(2,0,"cellar");
@@ -300,6 +300,7 @@ export function createJournal(
           const outcome = (label, prose) => `<div class="q done"><b>${label}</b><p>${prose}</p></div>`;
           const main = [], side = [];
           if (story.get("wild_crossed")) main.push(outcome("Escape the Labyrinth",
+            story.get("in_threshold") ? "Jack escaped the prison, opened the Temporary House and crossed the chasm to Barstool Meadow. The arch sealed behind him." :
             "Jack broke the seal on the passage, defeated the Guardian and stepped out into Barstool Meadow. Still holding his tankard."));
           if (story.get("t5_empty_run")) main.push(outcome("The Empty Run","Nessa got her stool steadied and Odo stamped the party through as empty barrels."));
           if (goal.roundStep === "complete" || goal.roundStep === "north_road")

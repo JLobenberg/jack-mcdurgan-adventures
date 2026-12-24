@@ -1,10 +1,14 @@
 // Fork the verified route snapshots, never a player's Test 4 save.
 import { chapters as comparison } from "../test4Chapters.js";
 
+import { PRISON } from "../world/awakening.js";
+import { cellStart } from "./witnessRoad.js";
+
 const snapshots = structuredClone(comparison);
 for (const {save} of Object.values(snapshots)) {
   const f = save.story.flags;
   save.story.visits = {};
+  if(f.wild_crossed)Object.assign(f,{in_threshold:true,arch_sealed:true,arch_arrival:true});
   for (const k of Object.keys(f)) if (/^(line_|co_tc4_|pie_banter)/.test(k)) delete f[k];
   if (f.co_route) Object.assign(f, {t5_fields:true,t5_flock:true,t5_leaf:5,t5_search:true});
   if (f.visited_underworks) f.t5_package_declined = true;
@@ -26,4 +30,9 @@ delete flags.co_route;
 Object.assign(flags, {t5_scene_route:true, t5_beat:0});
 
 const {labyrinth, meadow, tap, ...later} = snapshots;
+labyrinth.label="The Prison Block";
+labyrinth.save.room=PRISON;
+Object.assign(labyrinth.save.player,cellStart);
+for(const key of Object.keys(labyrinth.save.story.flags))
+  if(key.startsWith("wl_") || key==="visited_wild_halls")delete labyrinth.save.story.flags[key];
 export const chapters = {labyrinth, meadow, tap, investigation, ...later};

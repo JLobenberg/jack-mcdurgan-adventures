@@ -159,6 +159,10 @@ export function journalStep(goal,{get:g},side,room) {
 // Compare durable milestones only. Waypoints, pins, hints and the player's
 // location can change without changing the job.
 const milestones = {
+  prison_block:["cell_watch","cell_open"],
+  tr_house:["tr_hub","tr_st_kitchen","tr_st_goods","tr_st_records","tr_form","tr_porter","tr_road"],
+  tr_goods:["tr_st_goods"],
+  last_threshold:["span"],
   wild:["wild_inscription","wl_stone","wl_flame","wl_echo","wl_bound","wild_guard"],
   co_recipe:["co_fields_clear"],
   round_hops:["round_water","forest_camp"],
@@ -172,7 +176,7 @@ const milestones = {
 export function objectiveUpdates(story, read, room) {
   function snapshot() {
     const goal=read(false);
-    const step=goal.number===0?"wild":goal.roundStep;
+    const step=goal.number===0 && !room?.witnessRoad?"wild":goal.roundStep;
     const key=id=>id+":"+(milestones[id]||[]).map(flag=>Number(!!story.get(flag))).join("");
     const sides=new Map();
     for(const q of goal.sides||[]){

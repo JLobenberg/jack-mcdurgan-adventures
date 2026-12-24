@@ -221,6 +221,21 @@ export function createInserts(root,state,story){
 // same flags as the stations, including reloads and late side work.
 export function createWorldDetails({THREE,scene,sortOrder,room,document}){
   const props=[];
+  function existing(url,x,y,w,h,show){
+    const map=new THREE.TextureLoader().load(url);
+    map.magFilter=map.minFilter=THREE.NearestFilter;map.colorSpace=THREE.SRGBColorSpace;
+    const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:false,alphaTest:.5,depthTest:false}));
+    sprite.scale.set(w,h,1);sprite.position.set(x,h/2,y);sprite.renderOrder=sortOrder(y)+1;
+    scene.add(sprite);props.push([sprite,show]);
+  }
+  if(room.valleyArch){
+    const {x,y}=room.valleyArch;
+    for(const kind of ["open","activated","closed"])
+      existing("./assets/art-staging/forgotten-underworks/A-entrances/png/under-monumental-gateway-"+kind+".png",
+        x,y,4.9,4.2,f=>kind===(f.arch_sealed?"closed":f.t5_scene_arch_arrival?"activated":"open"));
+  }
+  if(room.plan?.prison)for(const x of room.plan.beds)
+    existing("./assets/cottages/cottage-bed-teal.png",x,27.5,2,3,()=>true);
   function place(x,y,paint,show=()=>true){
     const c=document.createElement("canvas");c.width=40;c.height=32;
     const ctx=c.getContext("2d");paint(palette(ctx));

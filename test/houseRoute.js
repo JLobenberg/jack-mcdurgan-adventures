@@ -19,15 +19,15 @@ const json = path => JSON.parse(readFileSync(new URL("../" + path, import.meta.u
 const propDefs = { ...indexDefs(json("assets/props/manifest.json"), "props", "./assets"), ...indexDefs(json("assets/buildings/manifest.json"), "buildings", "./assets") };
 export const rooms = Object.fromEntries(temporaryHouse.rooms.map(r => [r.id, r]));
 
-export function begin(save = null, { room = temporaryHouse.start, flags = {}, at } = {}) {
-  const spec = rooms[save?.room ?? room], state = createState(roomForCombatProfile(spec), propDefs), story = createStory();
+export function begin(save = null, { room = temporaryHouse.start, flags = {}, at, registry = rooms } = {}) {
+  const spec = registry[save?.room ?? room], state = createState(roomForCombatProfile(spec), propDefs), story = createStory();
   if (save) story.load(save.story); else story.apply({ ...temporaryHouse.initial, ...flags });
   state.player.loadout = createLoadout(3);
   if (!save) for (const [id, n] of Object.entries(temporaryHouse.kit)) addItem(state.player.inventory, id, n);
   installMechanisms(state, story);
   if (save) restoreState(state, sanitizeSave(JSON.parse(JSON.stringify(save)), spec));
   if (at) Object.assign(state.player, { x: at[0], y: at[1], prevX: at[0], prevY: at[1] });
-  const game = { state, story, room: spec, heard: [], read: [], inside: new Set() };
+  const game = { registry, state, story, room: spec, heard: [], read: [], inside: new Set() };
   game.dialogue = createDialogue({ conversations: spec.conversations, story });
   game.tick = (intent = {}) => {
     tickMechanisms(state, story);
@@ -125,12 +125,12 @@ export function follow(game) {
   assert.ok(game.travel, "there is somewhere to go");
   const to = game.travel, { state, story } = game;
   if (to.set) story.apply(to.set);
-  const next = begin(makeTransitionSave(state, story, to));
+  const next = begin(makeTransitionSave(state, story, to), { registry: game.registry });
   next.read = [...game.read, ...next.read]; next.heard = [...game.heard, ...next.heard];
   return next;
 }
 export function reload(game) {
-  const next = begin(makeSave(game.state, game.story));
+  const next = begin(makeSave(game.state, game.story), { registry: game.registry });
   assert.deepEqual(next.read, [], "nothing says itself twice after a reload");
   next.read = game.read; next.heard = game.heard;
   return next;

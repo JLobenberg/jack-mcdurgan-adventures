@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import * as game from "../src/data/test5/index.js";
 import { nextScene, sceneBook } from "../src/data/test5/scenes.js";
 import { chapters } from "../src/data/test5/chapters.js";
+import { chapters as legacyChapters } from "../src/data/test4Chapters.js";
 import { chapterLaunchUrl,resolveChapter } from "../src/data/test4ChapterRouting.js";
 import { createTitleMenu } from "../src/ui/titleMenu.js";
 import { campaignById,CAMPAIGNS } from "../src/data/campaigns.js";
@@ -276,7 +277,7 @@ test("Test 5 • chapter launcher verifies seeds and namespaces disposable runs"
     assert.ok(!resolveChapter(params,chapters));
     const resolved=resolveChapter(params,chapters,"test5");
     assert.match(resolved.sessionId,/^test5\.chapter\./);
-    const a=run(resolved.seed);
+    const a=run(resolved.seed,false,false,true);
     assert.equal(a.s.room.id,save.room);assert.ok(!a.has("tc3_bitter_paid"));
     assert.ok(!a.has("tc4_rts_complete"));a.isolated();
   }
@@ -543,7 +544,7 @@ for(const named of [false,true])test((named?"Adventure v3":"Test 5")+" • openi
 });
 test("Test 5 • no unavoidable arrival hit at a chapter entry, even empty",()=>{
   for(const {save} of Object.values(chapters)){
-    const a=run(save);a.s.player.loadout.fill=0;
+    const a=run(save,false,false,true);a.s.player.loadout.fill=0;
     const hp=a.s.player.hp;
     for(let i=0;i<60;i++){a.tick();step(a.s,{moveX:0,moveY:0},1/60);}
     assert.equal(a.s.player.hp,hp,a.s.room.id);
@@ -630,7 +631,7 @@ for(const [where,x,y,mx,my,wallX,wallY] of [
   ["west",26,6,-1,0,24.68,6], ["east",46,6,1,0,47.32,6],
   ["northwest",24.68,7.2,0,-1,24.68,5.68], ["northeast",47.32,7.2,0,-1,47.32,5.68]
 ])test("Test 5 • Custodian stays reachable at "+where+" through victory and reload",()=>{
-  const seed=structuredClone(chapters.labyrinth.save);
+  const seed=structuredClone(legacyChapters.labyrinth.save);
   seed.room="wild_depths";
   Object.assign(seed.player,{x:x-2.5*mx,y:where==="center"?16:y-2.5*my});
   Object.assign(seed.story.flags,{co_pint:true,co_wake:true,wl_seen_hub:true,wl_song:true,wl_song_step:4});

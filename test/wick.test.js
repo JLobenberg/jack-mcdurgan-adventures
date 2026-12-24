@@ -19,7 +19,7 @@ import { wickRoute } from "./wickRoute.js";
 
 const campaign=campaignById("test5");
 const world=buildTrial();
-const room=roomForCombatProfile(world[campaign.start]);
+const room=roomForCombatProfile(world.wild_wicks);
 function game(flags={}) {
   const s=createState(room), story=createStory({...campaign.initial,...flags});
   s.player.loadout=createLoadout(2);
@@ -68,7 +68,7 @@ test("walk through Ash and Echo with lesson gates, both shortcuts and the two bo
   assert.ok(arrival.story.flags.wild_crossed && arrival.story.flags.wild_restored);
 });
 
-test("new Test 5 uses a separate start and preserves old positions, puzzles and other campaigns",()=>{
+test("legacy Test 5 keeps a separate start and preserves old positions, puzzles and other campaigns",()=>{
   assert.equal(room.id,"wild_wicks");
   assert.ok(needsC01("test5",room,createStory()));
   const adventure=buildWorld();
