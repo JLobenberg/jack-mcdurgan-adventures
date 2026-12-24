@@ -42,8 +42,22 @@ export const stock = {
   Upgrade: [{ id:"reinforced", price:18 }]
 };
 
-export function quote(inv, story, tab, id, qty = 1) {
-  const row = Object.hasOwn(stock, tab) && stock[tab].find(r => r.id === id);
+// Each counter has its own buy list. All use the same buyback and inventory safeguards.
+const supplies = (...ids) => stock.Buy.filter(item=>ids.includes(item.id));
+export const counters = {
+  provisions:{name:"General goods", Buy:supplies("water","pub_pretzel")},
+  malt:{name:"Brew supplies", Buy:[{id:"hops",price:2},...supplies("water","yeast_clump")]},
+  fittings:{name:"Fittings", Buy:[{id:"iron_band",price:7},{id:"oak_stave",price:5},{id:"brass_tap",price:7}], Upgrade:stock.Upgrade},
+  pub:{name:"Taproom", Buy:supplies("pub_pretzel","fresh_foam_refill")}
+};
+export function catalogue(key) {
+  if (key === undefined) return stock;
+  const shop = Object.hasOwn(counters,key) && counters[key];
+  return shop ? {Buy:shop.Buy,Sell:stock.Sell,...(shop.Upgrade && {Upgrade:shop.Upgrade})} : {};
+}
+export function quote(inv, story, tab, id, qty = 1, key) {
+  const rows = catalogue(key);
+  const row = Object.hasOwn(rows, tab) && rows[tab].find(r => r.id === id);
   if (!row) return { error:"Unavailable at this stall." };
   const coins = balance(story), capacity = inv.backpack.length;
   const upgrade = tab === "Upgrade", sale = tab === "Sell";
@@ -63,8 +77,8 @@ export function quote(inv, story, tab, id, qty = 1) {
   return { id, name, held, qty, price, after, error };
 }
 
-export function trade(inv, story, tab, id, qty = 1) {
-  const offer = quote(inv, story, tab, id, qty);
+export function trade(inv, story, tab, id, qty = 1, key) {
+  const offer = quote(inv, story, tab, id, qty, key);
   if (offer.error) return { ok:false, message:offer.error };
   if (tab === "Upgrade") {
     inv.backpack.push(...Array(REINFORCED_SLOTS - BACKPACK_SLOTS).fill(null));

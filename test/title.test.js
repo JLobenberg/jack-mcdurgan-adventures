@@ -102,7 +102,7 @@ const groups = {
   Dungeons: ["labyrinth", "labyrinth-legacy", "sandbox", "cellar", "root-cellar-v2", "dock",
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"],
   Combat: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"],
-  "Quest & Systems": ["taste"]
+  "Quest & Systems": ["taste", "trade-town"]
 };
 
 test("numbered campaign summaries stay with their rows and out of chapter selection", async () => {

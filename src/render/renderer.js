@@ -75,7 +75,7 @@ export function createRenderer(canvas, room, opts = {}) {
     scene.add(mesh);
     return mesh;
   }
-  for (const prop of room.cottage?.standing || []) {
+  for (const prop of room.cottage?.standing || room.standing || []) {
     const mesh = placeArt(prop,prop.x,prop.y);
     if (prop.order) mesh.renderOrder = sortOrder(prop.order) + .5; // on top of its table
   }

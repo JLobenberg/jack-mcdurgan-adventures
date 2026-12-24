@@ -132,12 +132,13 @@ let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
+const town = campaign.id === "trade-town" ? (await import("./data/world/tradeTown.js")).buildTown(characters) : null;
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
 const saves = chapterRun || tasting || campaign.sessionOnly ? null :
   adventure ? adventureSlot(SLOT_IDS.includes(slotId) ? slotId : 1, undefined, params.get("bank") === "v3") :
-  createSaveStore({ campaign: campaign.id, remember: !devStory });
+  createSaveStore({ campaign: campaign.id, remember: !devStory && !town });
 const campaignUrl = (extra) => `${location.pathname}?campaign=${campaign.id}${chapterQuery(chapterRun)}${tasting ? "&slice=taste" : ""}${adventure ? adventureQuery(saves) : ""}${extra ? "&" + extra : ""}`;
 if (newGame) {
   // A reload should resume the new run, never repeat the erase.
@@ -171,7 +172,7 @@ function prepareRun(rawSave) {
   const world = adventure ? storyRooms(route, rawSave, characters, portraits) :
     rivals ? rivals.buildWorld(seed,characters,portraits) :
     routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-  const registry = smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS;
+  const registry = town ?? (smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
   const debugRoom = !devStory && !round && Object.hasOwn(registry, params.get("room")) && registry[params.get("room")];
   const candidate = debugRoom || (Object.hasOwn(registry, rawSave?.room) && registry[rawSave.room]);
   const loaded = candidate ? sanitizeSave(rawSave, candidate, fighter?.hearts ?? PLAYER_MAX_HP) : null;
@@ -414,7 +415,10 @@ const testGoalKind = shootTest ? "aim" : combatPilot ? "pilot" : sandbox ? "sand
 // Keep legacy slots on their original journal and recovery behavior.
 const updatedGameplay = !!campaign.development || fifth || route === EXPANDED_ROUND;
 const pilot = campaign.id === "test" && !testGoalKind;
-const storyGoal = pilot ? () => pilotGoal(quests, story) :
+const storyGoal = town ? () => ({test:true,title:"Trade Town · "+room.name,
+    text:"Explore the market. Read the board in the square for directions.",
+    task:"Use a shop bench to buy or sell. This prototype has its own save."}) :
+  pilot ? () => pilotGoal(quests, story) :
   round ? (mode = padMode) => round.roundGoal(story,room,mode) :
   room.cast ? (mode = padMode) => companyObjective(story, room.id, mode, room) :
   originalStory ? () => dryObjective(story, room.id) :
@@ -590,7 +594,7 @@ const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
 });
-const hasEconomy = room.plan || (storyRun && room.cast);
+const hasEconomy = !!town || room.plan || (storyRun && room.cast);
 // Keep the lesson outside the centered row. The parked compass inserts
 // itself before the wallet and continues to measure its own slide.
 const partyRow = fifth ? document.createElement("div") : upperHud;
@@ -699,7 +703,7 @@ function interact(choice, space = false) {
         state.player.guard = Math.min(state.player.guard,guardCapacity(state.player));
         saveNow();
         sfx.play("select");
-      });
+      }, town ? device.market : undefined);
       invOpen = true;
       invDrawn = "";
       sfx.play("select");
@@ -1085,7 +1089,7 @@ function titleAction(action) {
       titleView.hide();
       startGameMusic();
       saveNow();
-      if (devStory && saves && !loaded) manualSave();
+      if ((devStory || town) && saves && !loaded) manualSave();
     } else {
       const extra = verb === "continue" ? "skiptitle=1" : "newgame=1";
       leave(`${location.pathname}?campaign=${id}&${extra}`, true);
@@ -1684,7 +1688,7 @@ const roundCheckpoint = devStory && saves ? round?.watchRoundCheckpoints(story) 
 function saveNow() { if (started && !leaving) session.write(makeSave(state, story), music.introTime); }
 if (started && !resume) {
   saveNow();
-  if (devStory && saves && !loaded) manualSave();
+  if ((devStory || town) && saves && !loaded) manualSave();
 }
 function autosave(dt) {
   const completed = roundCheckpoint?.();
@@ -1993,6 +1997,7 @@ function frame(now) {
     aimMark.classList.toggle("locked",!!picked);
   }
   drawQuestMarkers();
+  drawSigns?.();
   if (guide) {
     guideLabel.hidden = pausedForUI() || !!practice || !!company?.active || story.get("dry_guide");
     if (!guideLabel.hidden) {
@@ -2002,6 +2007,26 @@ function frame(now) {
     }
   }
   requestAnimationFrame(frame);
+}
+const drawSigns = room.signs && createSigns(room.signs);
+function createSigns(signs) {
+  const labels = signs.map(sign => {
+    const label = document.createElement("span");
+    label.textContent = sign.name;
+    label.style.cssText = "position:absolute;transform:translate(-50%,-50%);background:#322018ed;color:#ffe7a7;border:1px solid #bf9554;border-radius:3px;padding:1px 5px;white-space:nowrap;font:bold clamp(11px,1.35vw,24px) Georgia;pointer-events:none";
+    stageEl.append(label);
+    return {label,sign};
+  });
+  return () => {
+    for (const {label,sign} of labels) {
+      const {left,top} = renderer.npcLabelPosition(sign);
+      label.hidden = !started || pausedForUI() || left<7 || left>93 || top<12 || top>87;
+      if (!label.hidden) {
+        label.style.left = left+"%";
+        label.style.top = top+"%";
+      }
+    }
+  };
 }
 const questMarkers = fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
   .filter(npc => npc.dialogue)

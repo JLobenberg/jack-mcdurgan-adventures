@@ -13,7 +13,7 @@ const DEV_GROUPS = [
     "dungeon-crawl", "dungeon-crawl-v2", "dungeon-type-1", "dungeon-type-2", "dungeon-type-3"
   ] },
   { id: "combat", label: "Combat", tip: "Test combat systems.", launches: ["combat", "ranged-aim-test", "brewhand-pilot", "brewhand-fork"] },
-  { id: "systems", label: "Quest & Systems", tip: "Test various game systems.", launches: ["taste"] }
+  { id: "systems", label: "Quest & Systems", tip: "Test various game systems.", launches: ["taste", "trade-town"] }
 ];
 const REVISION_NOTES = {
   test: "Rotten Woods · Brewery of Doom",

@@ -1,13 +1,13 @@
 import { currencyName } from "../data/currency.js";
-import { balance, quote, stock, trade } from "../sim/market.js";
+import { balance, quote, catalogue, counters, trade } from "../sim/market.js";
 import { BACKPACK_SLOTS, REINFORCED_SLOTS } from "../data/inventory_items.js";
 import { ICON_FOR, iconCell } from "../data/inventory_icons.js";
 
-const tabs = Object.keys(stock);
-export function createMarket(inv, story, close, save) {
+export function createMarket(inv, story, close, save, key) {
+  const stock = catalogue(key), tabs = Object.keys(stock);
   let tab = "Buy", cursor = 0, pending = null, yes = false, message = "";
   function offers() {
-    const rows = stock[tab].map(({id}) => quote(inv,story,tab,id))
+    const rows = stock[tab].map(({id}) => quote(inv,story,tab,id,1,key))
       .filter(row => tab !== "Sell" || row.held > 0);
     cursor = Math.max(0,Math.min(cursor,rows.length-1));
     return rows;
@@ -23,7 +23,7 @@ export function createMarket(inv, story, close, save) {
       // Never resolve confirmation against a row index. A stack may have
       // disappeared, moving an unrelated item into the same visible row.
       const {id,qty,held,price,after} = pending;
-      const now = quote(inv,story,tab,id,qty);
+      const now = quote(inv,story,tab,id,qty,key);
       if (now.error || now.held !== held || now.price !== price || now.after !== after) {
         pending = null;
         message = "Offer changed. Review again.";
@@ -31,13 +31,13 @@ export function createMarket(inv, story, close, save) {
       }
       if (tab === "Sell" && (action === "more" || action === "less")) {
         const next = Math.max(1,Math.min(held,qty + (action === "more" ? 1 : -1)));
-        const offer = quote(inv,story,tab,id,next);
+        const offer = quote(inv,story,tab,id,next,key);
         if (!offer.error) pending = offer;
         message = offer.error;
         yes = false;
       } else if (action === "yes") {
         pending = null;
-        const result = trade(inv,story,tab,id,qty);
+        const result = trade(inv,story,tab,id,qty,key);
         message = result.message;
         if (result.ok) save();
       }
@@ -76,7 +76,7 @@ export function createMarket(inv, story, close, save) {
     },
     view() {
       const rows = offers();
-      return { tab, rows, cursor, pending, yes, message, coins:balance(story),
+      return { tabs, title:counters[key]?.name ?? "Village Market", tab, rows, cursor, pending, yes, message, coins:balance(story),
         slots:inv.backpack.length, used:inv.backpack.filter(Boolean).length };
     }
   };
@@ -99,13 +99,13 @@ export function marketHtml(v, device, iconHtml) {
     <p>Schnitzelcoins · ${coins} → ${current.after}</p>
     ${v.message ? `<div class="msg">${v.message}</div>` : ""}
     <div class="choice">${button("back","Cancel",!yes)}${button("yes",tab + " · " + current.price,yes)}</div>`
-    : `<div class="choice tabs">${tabs.map(t=>button(t,t,t===tab)).join("")}</div>
+    : `<div class="choice tabs">${v.tabs.map(t=>button(t,t,t===tab)).join("")}</div>
     <div class="goods${sale ? " sales" : ""}">${rows.map((r,i) => button(r.id, upgrade ? r.name + " · " + r.price :
       iconHtml(iconCell(ICON_FOR,r.id)) + r.name + " <small>Held " + r.held + "</small><b>" + r.price + "</b>", i===cursor)).join("") || "Nothing to sell."}</div>
     <div class="msg">${v.message || (upgrade ? current.error || preview : sale ?
       "Prices per item · Key items stay with you" : "Prices per item · Select to review")}</div>`;
-  return `<div class="panel market" role="dialog" aria-label="Village Market">
-    <h3>Village Market <span class="coin">${coins} ${currencyName(coins)}</span>
+  return `<div class="panel market" role="dialog" aria-label="${v.title}">
+    <h3>${v.title} <span class="coin">${coins} ${currencyName(coins)}</span>
     <button class="x" data-market="back" aria-label="Back">×</button></h3>
     <div class="eq">${sale && !pending && rows.length ? `Item ${cursor + 1} of ${rows.length} · ` : ""}${v.slots === REINFORCED_SLOTS ? "Reinforced " : ""}Backpack · ${v.used} / ${v.slots} slots used</div>
     ${content}<div class="hint">${hint}</div></div>`;

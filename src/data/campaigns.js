@@ -38,6 +38,8 @@ export const CAMPAIGNS = [
     start:BREWHAND_PILOT, initial:{ mug_tier:2 } },
   { id: RANGED_AIM_TEST, development:true, sessionOnly:true, label:RANGED_AIM_LABEL,
     start:RANGED_AIM_TEST, initial:{ mug_tier:3 } },
+  { id:"trade-town", development:true, label:"Trade Town · Prototype", start:"trade_square",
+    initial:{mug_tier:2,schnitzel_coin:36,paid_welcome:true}, kit:{pub_pretzel:2,oak_stave:1} },
   { id:"test2", label:"Test Campaign 2", development:true, start:PROLOGUE_START, initial:{mug_tier:2} },
   { id:"test3", label:"Test Campaign 3", development:true, start:PROLOGUE_START,
     initial:LAST_ROUND_START },

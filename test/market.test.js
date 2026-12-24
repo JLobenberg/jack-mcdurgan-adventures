@@ -265,3 +265,64 @@ test("Schnitzelcoin labels reflect the existing balance, shortfall and price",()
   assert.equal(balance(story),10);
   assert.equal(countOf(inv,"water"),1);
 });
+
+import { buildTown } from "../src/data/world/tradeTown.js";
+import { catalogue, counters } from "../src/sim/market.js";
+import { resolveWorld } from "../src/sim/collision.js";
+import { indexDefs } from "../src/sim/props.js";
+import { readFileSync, existsSync } from "node:fs";
+
+test("Trade Town counters share Sell and key protection but reject another stall's stock",()=>{
+  for(const key of Object.keys(counters)){
+    const inv=createInventory(), story=createStory({schnitzel_coin:36});
+    addItem(inv,"master_tap_key",1);
+    assert.equal(catalogue(key).Sell,stock.Sell);
+    assert.equal(trade(inv,story,"Sell","master_tap_key",1,key).ok,false);
+    assert.equal(trade(inv,story,"Buy","iron_band",1,key).ok,key==="fittings");
+    for(const {id} of catalogue(key).Buy){
+      assert.ok(trade(inv,story,"Buy",id,1,key).ok,id);
+      assert.ok(trade(inv,story,"Sell",id,1,key).ok,id);
+    }
+    assert.equal(trade(inv,story,"Upgrade","reinforced",1,key).ok,key==="fittings");
+    assert.deepEqual(inv.keyItems,["master_tap_key"]);
+  }
+});
+
+test("Trade Town connects every door, conversation, ledger and counter on foot",()=>{
+  const defs=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const characters={},world=buildTown(characters);
+  assert.equal(Object.keys(world).length,10);
+  for(const path of Object.values(characters)) assert.ok(existsSync(path),path);
+  for(const room of Object.values(world)){
+    const state=createState(room,defs), p=state.player;
+    for(const prop of [...room.standing||[],...room.cottage?.standing||[],...room.cottage?.ground||[]])
+      assert.ok(existsSync(prop.url),prop.url);
+    const pending=new Set([...state.npcs,...state.interactables]);
+    for(const obj of pending){
+      if(obj.door){
+        const target=world[obj.door.room];
+        assert.ok(target.interactables.some(t=>t.door?.room===room.id));
+        const arrival={...obj.door,radius:p.radius};
+        resolveWorld(arrival,target.bounds,createState(target,defs).colliders);
+        assert.deepEqual(arrival,{...obj.door,radius:p.radius});
+      }else if(obj.device) assert.ok(counters[obj.device.market]);
+      else assert.ok(room.conversations[obj.dialogue].lines.length);
+    }
+    const queue=[[p.x,p.y]], seen=new Set();
+    for(const [x,y] of queue){
+      const k=x+","+y;
+      if(seen.has(k))continue;
+      seen.add(k);
+      Object.assign(p,{x,y});
+      resolveWorld(p,room.bounds,state.colliders);
+      if(p.x!==x||p.y!==y)continue;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        p.facing={x:dx,y:dy};
+        pending.delete(findInteractable(state)?.target);
+        queue.push([x+dx/2,y+dy/2]);
+      }
+      if(!pending.size)break;
+    }
+    assert.deepEqual([...pending].map(t=>t.id),[],room.id);
+  }
+});

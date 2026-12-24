@@ -22,11 +22,12 @@ const furniture = {
   "shop-workbench": [64, 32, 3.75, 1.5],
   "cottage-recessed-window": [32,40,0,0]
 };
+export const recessedWindow = "cottage-recessed-window";
 const homes = [
   {id:"dry_cottage_east", name:"Eastern Cottage", parent:"dry_village", x:38, y:26, style:"home", edge:1, items:[
     ["brewery-hearth", 4.5, 5.3],
     ["home-bookcase", 8, 4.6],
-    ["cottage-recessed-window", 12, 3.9],
+    [recessedWindow, 12, 3.9],
     ["cottage-kitchen-dresser", 16, 5.1],
     ["cottage-bed-teal", 20, 7.0],
     ["home-knot-rug", 15, 10.0],
@@ -53,7 +54,7 @@ const homes = [
   ]},
   {id:"dry_meadow_cottage", name:"Meadow Cottage", parent:"dry_arrival", x:6, y:7, style:"home", edge:3, items:[
     ["brewery-hearth", 6, 5.3],
-    ["cottage-recessed-window", 11, 3.9],
+    [recessedWindow, 11, 3.9],
     ["cottage-kitchen-dresser", 15, 5.1],
     ["cottage-bed-teal", 18.5, 7.3],
     ["cottage-recipe-table", 8, 8.7],
@@ -64,7 +65,7 @@ const homes = [
   ]},
   {id:"dry_fields_cottage", name:"Common Fields Farmhouse", parent:"dry_fields", x:7, y:7, style:"home", edge:3, items:[
     ["cottage-kitchen-dresser", 7, 5.1],
-    ["cottage-recessed-window", 12, 3.9],
+    [recessedWindow, 12, 3.9],
     ["cottage-bed-teal", 18, 7.1],
     ["cottage-sacks-basket", 5.5, 8.0],
     ["cottage-recipe-table", 9.5, 8.9],
@@ -111,22 +112,10 @@ export function addCottages(world, characters) {
       ...(east ? {t5:true,revealWhen:"co_friends",when:{co_friends:true}} : {})
     });
     const room = world[id] = {
-      id, name, indoor:"cottage", townExits:world.dry_village.exits, worldSite:world.dry_tap.worldSite, quiet:true, lastRound:true, returnToSender:true,
-      cast:world.dry_tap.cast, musicPlaylist:world[parent].musicPlaylist,
-      bounds:{minX:0,minY:0,maxX:24,maxY:16}, playerStart:{x:12,y:12.5},
-      terrain:world.dry_tap.terrain, enemies:[], props:[], obstacles:[], gates:[], triggers:[], targets:[],
-      conversations:{}, npcs:[], interactables:[{id:"leave",dialogue:"leave",prompt:"leave "+name,x:12,y:15.45,w:2,d:.55,door:{room:parent,x,y:y+1.25}}],
-      exits:[{id:"door",x:12,y:15.45,w:2,h:1.1,to:{room:parent,x,y:y+1.25}}],
-      barriers:[{x:12,y:2,w:24,h:4}, ...[edge+1,47-edge].map(x=>({x:x/2,y:8,w:edge+1,h:16})),
-        {x:5.5,y:15,w:11,h:2},{x:18.5,y:15,w:11,h:2}],
-      cottage:{parent,x,y,edge,style,ground:[],standing:[]}
+      ...furnishedRoom({id,name,parent,x,y,style,edge,items}, world[parent].musicPlaylist),
+      townExits:world.dry_village.exits, worldSite:world.dry_tap.worldSite, lastRound:true, returnToSender:true,
+      cast:world.dry_tap.cast, terrain:world.dry_tap.terrain
     };
-    for(const [item,x,y,order] of items) {
-      const [width,height,w,d]=furniture[item];
-      if(w && d) room.barriers.push({x,y:y-d/2,w,h:d});
-      const layer = w || order ? room.cottage.standing : room.cottage.ground;
-      layer.push({id:item,url:url(item),size:[width,height],x,y,order});
-    }
     if(residents[id]){
       const [sheet,name,x,y,lines]=residents[id], character="villager-"+sheet;
       characters[character]=url(character);
@@ -134,4 +123,25 @@ export function addCottages(world, characters) {
       room.conversations[character]={lines};
     }
   }
+}
+
+export function furnishedRoom({id,name,parent,x,y,style,edge=1,items}, musicPlaylist) {
+  const room = {
+    id, name, indoor:"cottage", quiet:true,
+    musicPlaylist,
+    bounds:{minX:0,minY:0,maxX:24,maxY:16}, playerStart:{x:12,y:12.5},
+    enemies:[], props:[], obstacles:[], gates:[], triggers:[], targets:[],
+    conversations:{}, npcs:[], interactables:[{id:"leave",dialogue:"leave",prompt:"leave "+name,x:12,y:15.45,w:2,d:.55,door:{room:parent,x,y:y+1.25}}],
+    exits:[{id:"door",x:12,y:15.45,w:2,h:1.1,to:{room:parent,x,y:y+1.25}}],
+    barriers:[{x:12,y:2,w:24,h:4}, ...[edge+1,47-edge].map(x=>({x:x/2,y:8,w:edge+1,h:16})),
+      {x:5.5,y:15,w:11,h:2},{x:18.5,y:15,w:11,h:2}],
+    cottage:{parent,x,y,edge,style,ground:[],standing:[]}
+  };
+  for(const [item,x,y,order] of items) {
+    const [width,height,w,d]=furniture[item];
+    if(w && d) room.barriers.push({x,y:y-d/2,w,h:d});
+    const layer = w || order ? room.cottage.standing : room.cottage.ground;
+    layer.push({id:item,url:url(item),size:[width,height],x,y,order});
+  }
+  return room;
 }
