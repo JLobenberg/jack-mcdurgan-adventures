@@ -76,9 +76,10 @@ export function recordVisit(story, id) {
 }
 
 export function worldMap(story, id, site) {
+  const trade = story.get("t5_north") && id?.startsWith("trade_");
   const inside = site?.floors.includes(id);
   const here = inside ? site.key : outdoors(id),
-    modern = !!(inside || company[here] || wild[here]);
+    modern = !!(trade || inside || company[here] || wild[here]);
   const rooms = modern ? companyRooms : ROOMS;
   const nodes = Object.entries(wild[here] ? wild : modern ? company : legacy)
     .filter(([key]) => key === here || story.get("visited_" + key))
@@ -104,6 +105,14 @@ export function worldMap(story, id, site) {
     const approach = nodes.find(n => n.key === site.from);
     nodes.push(marker);
     if (approach) roads.push([approach, marker]);
+  }
+  if (modern && !wild[here] && story.get("t5_north")) {
+    // Fit a fifth stop above the Woods without covering the compass.
+    for(const n of nodes)n.y=35+(n.y-14)*.8;
+    const marker={key:"trade_square",name:"Trade Town",x:150,y:8,current:trade};
+    nodes.push(marker);
+    const woods=nodes.find(n=>n.key==="dry_forest");
+    if(woods)roads.push([woods,marker]);
   }
   return { nodes, roads };
 }
@@ -263,7 +272,7 @@ function cellar(story,state) {
 
 export function renderMap(tab, story, state) {
   const site = state.room.worldSite;
-  const region = site?.floors.includes(state.room.id) ? site.name :
+  const region = state.room.tradeVisit ? state.room.name : site?.floors.includes(state.room.id) ? site.name :
     (state.room.cottage && state.room.name) || places[state.room.id] || WORLD_GRAPHS.adventure.regions[state.room.id]?.name;
   return `<svg viewBox="0 0 300 138" role="img" aria-label="${tab} map. Jack is in ${region}." fill="#452d19" style="display:block;width:100%;font-size:7px">
     ${tab === "cellar" ? cellar(story,state) : tab === "town" ? town(story, state) : world(story, state)}</svg>`;

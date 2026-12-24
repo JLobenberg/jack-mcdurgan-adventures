@@ -1,3 +1,4 @@
+import { installRun, runScene, runGoal, needsTally } from "./emptyRun.js";
 import { wickHalls } from "./wickHalls.js";
 import { WICKS } from "../world/awakening.js";
 import { addCottages } from "./cottages.js";
@@ -22,6 +23,7 @@ export function buildTrial(save,characters={},portraits=new Map()){
   const world=buildWorld(save,characters,portraits);
   world[WICKS]=wickHalls(world.dry_arrival);
   world[WICKS].test5=true;
+  installRun(world,save,characters);
   return world;
 }
 
@@ -103,6 +105,10 @@ export function buildWorld(save,characters={},portraits=new Map()){
 
 export function stationScene(target,story){
   if(target.door)return null;
+  if(target.run){
+    const scene=runScene(target.run,story.get);
+    if(scene)return scene;
+  }
   const g=story.get, key=target.dialogue??target.id;
   switch(key){
     case "round_guild":return g("co_publican")?"bar":"publican";
@@ -135,6 +141,7 @@ export function stationScene(target,story){
 export function questMarker(npc, story, state) {
   const g = story.get;
   const scene = stationScene(npc, story);
+  if (npc.run && ["dray","carter","stamp"].includes(scene)) return "main";
   if (npc.homeRoom) {
     if (npc.homeRoom !== state.room.id || g(npc.joinedWhen)) return null;
     if (npc.id === "melvin" && g("co_gravy") && !g("co_seal")) return "main";
@@ -164,6 +171,7 @@ export function syncReturnToSenderStations(state,story){
   const east=state.room.id==="dry_forest"&&state.room.exits.find(e=>e.id==="east");
   if(east){
     const missing=[!g("round_hops")&&"wild hops",!g("round_water")&&"spring water"].filter(Boolean);
+    if(state.room.emptyRun && needsTally(g))missing.push(g("t5_brass")&&g("t5_dray")?"Odo’s stamp at the southern fork":"an empties pass · see the village Traveler");
     east.lockedMessage=missing.length?"Still needed: "+missing.join(", "):"The representative is waiting by the freight road.";
   }
 }
@@ -172,7 +180,7 @@ export function talkPrompt(t,s){
   const key=stationScene(t,s);
   if(t.id==="uw_complete"&&!key&&s.get("uw_seal"))return "Restore freight lift";
   if(t.id==="search"&&s.get("t5_search"))return s.get("co_route")?"Review freight records":"Resume freight search";
-  return ({bar:s.get("round_offering")&&!s.get("co_supper")?"Present the Hare’s jug / Guild":"Ask about the Bottomless Cask",
+  return ({take_brass:"Steady the stool",stamp:"Stamp the tally",dray:"Ask about the freight gate",carter:"Ask about empties",bar:s.get("round_offering")&&!s.get("co_supper")?"Present the Hare’s jug / Guild":"Ask about the Bottomless Cask",
     brew:"Brew Granny’s recipe",pour:"Pour the first serving",examine:"Examine jug",signature:"Unfold",ride:"Ride lift to the woods",
     dispute:"Settle a brewing dispute",verdict:"Settle a brewing dispute",mend:"Mend the seam",water:"Ask for water",cart:"Taste water / Inspect fastening",
     rope:"Inspect fastening",strapped:"Inspect fastening",laundry:"Inspect Melvin’s peg",linen:"Inspect blue thread",
@@ -239,7 +247,7 @@ export function roundGoal(story,room,pad){
       else if(!g("tc3_bitter_seen_gauge"))q.text="Receiving Halls • inspect the tasting sign on Survey’s south wall.";
     }
   }
-  return goal;
+  return room.emptyRun ? runGoal(goal,story,room) : goal;
 }
 
 // The journal reveals one extra level only when requested. No solved

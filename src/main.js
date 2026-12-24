@@ -485,9 +485,11 @@ function saveNotes() {
   if (!saveProgress()) hud.say("Checkpoint unavailable. Check browser storage.", 3500);
 }
 let reading = null;
+// Reuse the streets view only. The stand-alone investigation retains its own startup.
+const streetMap = roads ?? (room.tradeVisit ? await import("./data/world/roadsRemember.js") : null);
 const journal = network ? (await import("./ui/networkJournal.js")).createNetworkJournal({stage:stageEl,story,device:()=>device,world:registry,room,player:state.player,onClose:()=>{manualSave();compass?.journalClosed();}}) :
   createJournal(stageEl, quests, story, resources, objective, fieldGuide, () => device,
-  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, roads && (()=>roads.roadMap(state,story)));
+  storyRun || room.plan ? state : null, journalScope, () => compass?.journalClosed(), notes && {notes, context:rivals.context, step:rivals.journalStep}, streetMap && (()=>streetMap.roadMap(state,story)));
 let practice = null, skipHeld = null, requiredLesson = false;
 function skipLesson() {
   if (requiredLesson || !fieldGuide.skip()) return false;
@@ -758,7 +760,7 @@ function interact(choice, space = false) {
         state.player.guard = Math.min(state.player.guard,guardCapacity(state.player));
         saveNow();
         sfx.play("select");
-      }, town ? device.market : undefined);
+      }, town || room.tradeVisit ? device.market : undefined);
       invOpen = true;
       invDrawn = "";
       sfx.play("select");

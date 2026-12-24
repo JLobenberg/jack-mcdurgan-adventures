@@ -99,6 +99,7 @@ function sideStory(q, g) {
 
 export function context(goal, {room, player}, {get:g}, side) {
   if (side) return sideStory(side,g);
+  if (goal.runContext) return goal.runContext;
   if (goal.number === 0) return labyrinth(g,room,player.x);
   const step = goal.roundStep;
   if (step === "co_recipe" && g("co_fields_clear")) return "The hens have reconsidered their authority over the property. Jack still needs Granny’s recipe before Farty signs it away.";
@@ -137,6 +138,7 @@ export function journalStep(goal,{get:g},side,room) {
     return {objective};
   }
   const step=goal.roundStep;
+  if(goal.runHeading)return {heading:goal.runHeading,objective:goal.text};
   let objective=goal.text;
   if(goal.number===0 && !g("wl_seen_hub") && !g("wl_bound") && !g("wild_guard") && isAwakening(room?.id))
     objective="Follow the passage north and look for a way out.";
@@ -189,7 +191,8 @@ export function objectiveUpdates(story, read, room) {
       if(card?.id && !next.sides.has(card.id))card=null;
       if(main || (side && !(card && !card.id && !elapsed))){
         const q=main?null:side;
-        const text=next.goal.roundStep==="complete" && main?"Explore the valley.":journalStep(next.goal,story,q,room).objective;
+        const complete=next.goal.roundStep==="complete" && main;
+        const text=complete ? (story.get("t5_trade_arrived")?"Arrived in Trade Town.":"Explore the valley.") : journalStep(next.goal,story,q,room).objective;
         const label=main?"Main Objective Updated":prev.sides.has(q.id)?"Side Objective Updated":"New Side Quest";
         card={id:q?.id,label,text,compact:false};
         last=null;
