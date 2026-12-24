@@ -3,7 +3,7 @@ import { sceneBook, notices, leaves } from "./scenes.js";
 // Only authored readings belong here. Loose books are switches, surveys
 // unlock maps, and examination prompts and signposts aren't documents.
 const readings = {
-  wild_wicks: { wick_lesson:"Lamplighter’s rule", wick_row:"Slate rubbing", wick_ring:"Kiln tally", wick_cross:"Echo inscription" },
+  wild_wicks: { wick_lesson:"Lamplighter’s rule", wick_row:"Slate rubbing", wick_ring:"Kiln tally & freight slip", wl_bowl:"Charcoal rubbing", wick_cross:"Echo inscription" },
   wild_halls: { wild_stone:"Entrance engraving", wl_watch:"Traveller’s note", wl_west_hint:"Divided stone", wl_fire_hint:"Scorched tablet" },
   wild_depths: { wl_journal:"Traveller’s journal", wl_tablet:"Archive tablet" },
   uw_1: { uw_memo:"Warden’s docket", uw_note:"Stocktake ledger", tc3_bitter_docket:"Master’s docket" },
@@ -27,7 +27,8 @@ export function createNotes(world, story, {chapter, loaded} = {}) {
       const variant = source.conversations[id]?.variants[0];
       if (variant) {
         const read = Object.keys(variant.set)[0];
-        add(id,title,source.name,variant.lines.map(l=>l.text ?? l),g(read));
+        // Older saves could inspect the empty bowl before there was a rubbing.
+        add(id,title,source.name,variant.lines.map(l=>l.text ?? l),id!=="wl_bowl" && g(read));
       } else {
         const message = source.interactables.find(i=>i.id===id)?.device?.message;
         if (!message) continue; // The optional tasting gallery may not be installed yet.

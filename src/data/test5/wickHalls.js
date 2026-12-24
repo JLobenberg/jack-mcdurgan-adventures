@@ -49,7 +49,7 @@ export function wickHalls(meadow) {
   // approach to the shambler. No damaging action is needed to leave spawn.
   posts("pillar",[32,76],[48,76],[33,83],[47,83]);
   read("wl_boots",33,80,"inspect the travelling sack",["Someone’s left their boots. I sincerely hope they’ve taken their feet."],"sack");
-  read("wild_stone",43,74,"read the engraving",["‘Those who drink shall wander.’ That’s a fierce long way of saying ‘last orders’."],"bottle");
+  read("wild_stone",43,74,"read the engraving",["‘Arrivals through here. Bolt behind them.’ The bolt’s on the far side. Naturally."],"bottle");
   breakable("wild_broken",40.5,71.5,"barrel","pub_pretzel");
   breakable("wl_cask1",39.5,71.5,"barrel","roll");
   breakable("wl_cask2",41.5,71.5,"barrel","roll");
@@ -57,16 +57,18 @@ export function wickHalls(meadow) {
   r.triggers.push({id:"wick_watch",whenDefeated:["wl_first"],set:{wick_watch:true}});
   gate("watch",35,64,4,1,"wick_watch");
   fixture("fallen",43,66);
-  read("wick_lesson",38,61,"read the lamplighter’s rule",["Turn a lamp. It changes too, along with every lamp one groove away. Light the lot to open the bars."]);
-  lamps("Wicks","wick_pair",[[41,58],[46,58]],[[0,1]],[],"Two lights. North to the Rotunda.","Touch either lamp.");
+  read("wick_lesson",38,61,"read the lamplighter’s rule",["‘Staff only. Witnesses in custody. Keep at least one lamp dark.’",
+    "Scratched below — ‘Turn either one. It flips itself and every lamp one groove away. Light the lot to lift the bars.’"]);
+  lamps("Wicks","wick_pair",[[41,58],[46,58]],[[0,1]],[],"Both lit. The bolt slides back. North to the Rotunda.","Touch either lamp.");
   gate("pair",46,53,4,1,"wick_pair");
   device("wl_survey",43,61,"desk","take the survey",{message:"Ash and Echo · Floor map added to the Journal."});
   fixture("signStone",29,46);fixture("signFlame",51,46);fixture("signEcho",43,34);
   device("wl_rest",33,49,"rest","rest at the spring",{control:"rest"});
   posts("pillar",[32,40],[48,40],[35,35],[45,35]);
-  read("wick_cross",47,43,"read the Echo inscription",["Stone and Flame wake the five. The middle speaks to every arm. Each arm answers only the middle."]);
+  read("wick_cross",47,43,"read the Echo inscription",["‘Stone and Flame arm the five. Centre turns all. Each arm turns itself and the centre.’",
+    "‘Custodian to keep the third seal north of the altar. Under no circumstances lend it out again.’"]);
   lamps("Echoes","wl_song",[[40,45],[35,45],[40,41],[45,45],[40,49]],
-    [[0,1],[0,2],[0,3],[0,4]],[1,4],"Echoes · The Custodian waits north of the altar.",
+    [[0,1],[0,2],[0,3],[0,4]],[1,4],"North bars open. The Custodian has the last seal.",
     "From reset, turn the centre, west and south lamps.",[48,49],{wl_stone:true,wl_flame:true});
   for(const [i,key] of seals.entries()){
     const x=35+i*5;
@@ -74,7 +76,7 @@ export function wickHalls(meadow) {
     r.barriers.push({kind:"fitting",x,y:37,w:1.5,h:1});
   }
   r.interactables.push({id:"wl_bound",x:40,y:37.5,w:1.5,d:1,hideWhen:"wl_bound",prompt:"Place the seals in the altar",
-    device:{flag:"wl_bound",when:{wl_stone:true,wl_flame:true,wl_echo:true},message:"Three seals seated. The northern barrier sinks."}});
+    device:{flag:"wl_bound",when:{wl_stone:true,wl_flame:true,wl_echo:true},message:"Bars down. A second guard stands between you and the gate."}});
 
   group("cut",["grunt",16,55],["swarmer",7,53]);
   posts("pillar",[7,57],[16,50],[19,35],[7,32]);
@@ -82,23 +84,27 @@ export function wickHalls(meadow) {
   fixture("fallen",9,51);
   fixture("alcove",13,31);
   fixture("alcove",67,31);
-  read("wick_row",17,40,"read the slate rubbing",["Three wicks in a row. The ends cannot see one another. The middle sees both."]);
+  read("wick_row",17,40,"read the slate rubbing",["‘To lock the vault, leave only the middle burning.’",
+    "In a different hand — ‘To get OUT, turn both ends. Middle goes out, then back on. Took me six days. You can have it for free.’"]);
   lamps("Slate","wl_divided",[[9,36],[13,36],[17,36]],[[0,1],[1,2]],[1],
     "Stone Vault open. Take the seal to the north.","From reset, turn both ends.",[7,40]);
   gate("slate",13,27,4,1,"wl_divided");
   seal("stone",13,21,"wl_divided");
   gate("stoneReturn",25.5,31,3,1,"wl_stone");
-  read("wl_marker",19,18,"inspect a tally",["Six days scratched into the stone. Then somebody’s scratched out the seventh."]);
+  read("wl_marker",19,18,"inspect a tally",["Six tally marks. The seventh’s an arrow. ‘Take Stone. The high passage east goes straight back. Mind the knees.’"]);
   group("kiln",["shambler",63,51],["swarmer",71,55]);
   posts("vat",[64,58],[73,51],[72,59]);
   fixture("bowl",65,51);
-  read("wick_ring",60,39,"read the kiln tally",["The fire went right round the square. Never jumped the diagonal, mind."]);
+  read("wick_ring",60,39,"read the kiln tally",["‘Turn the two dark corners after a reset. Fire runs along the sides, never across.’",
+    "Folded inside the tally — ‘FREIGHT • One barrel • Received at back door.’ Someone’s scraped the mark off.",
+    "‘I took a rubbing before they did it. Hid it under the bowl beyond the north bars. Get it to the publican.’"]);
   lamps("Fires","wl_lit",[[64,34],[70,34],[70,40],[64,40]],[[0,1],[1,2],[2,3],[3,0]],[0,2],
     "Flame Vault open. Take the seal to the north.","From reset, turn the two dark corners.",[73,37]);
   gate("kiln",67,27,4,1,"wl_lit");
   seal("flame",67,21,"wl_lit");
   gate("flameReturn",54.5,31,3,1,"wl_flame");
-  read("wl_bowl",60,19,"inspect the offering bowl",["The flame’s gone. The stone underneath is still warm."],"bowl");
+  read("wl_bowl",60,19,"look under the offering bowl",["A scrap of paper. A hare in charcoal. Same wee mark as the lead seal under me tankard handle.",
+    "I saw a barrel go round the back. Who round here would know that mark?"],"bowl");
   for(const [flag,x,prompt] of [["wl_crack",16.5,"pry the cracked stones"],["wl_book",62.5,"pull the loose volume"]]){
     gate(flag,x,62,3,1,flag,"crack");
     r.interactables.push({id:flag,x,y:62.5,w:3,d:1,prompt,hideWhen:flag,device:{flag,message:"A draught through the stone."}});
@@ -112,12 +118,12 @@ export function wickHalls(meadow) {
   gate("echoDoor",40,31.5,4,1,"wl_song");
   posts("pillar",[32,24],[48,24],[32,8],[48,8],[33,14],[47,14]);
   group("sentinel",["guardian",40,24,{id:"wl_custodian",hp:6,requires:"wl_song",sight:12}]);
-  r.echoReward={id:"wl_custodian",flag:"wl_echo",item:"wl_echo",message:"Seal of Echoes recovered. Return south to the altar."};
+  r.echoReward={id:"wl_custodian",flag:"wl_echo",item:"wl_echo",message:"Echoes recovered. Take all three south to the altar."};
   gate("sentinel",40,18.5,6,1,"wl_bound","bars","boss");
   group("arena",["guardian",40,10,{id:"wild_keeper",hp:10,requires:"wl_bound",sight:14}]);
-  r.bossReward={id:"wild_keeper",flag:"wild_guard",name:"Guardian",message:"The gate is quiet."};
+  r.bossReward={id:"wild_keeper",flag:"wild_guard",name:"Guardian",message:"All that to keep me in? I only told half the parish."};
   device("wild_threshold",40,5,"portal","open the ancient gateway",{when:{wild_guard:true,wl_bound:true},
-    lockedMessage:"Something still guards the passage.",to:{room:meadow.id,...meadow.playerStart,set:{wild_crossed:true,wild_restored:true}}});
+    lockedMessage:"The Guardian’s posted inside. Defeat him first.",to:{room:meadow.id,...meadow.playerStart,set:{wild_crossed:true,wild_restored:true}}});
   return finish([29,71,34,74],[46,71,51,74],[29,83,32,86],[48,83,51,86],
     [28,33,34,36],[46,33,52,36],[28,49,32,52],[48,50,52,52],
     [10,49,14,55],[10,58,14,61],[4,38,7,43],[20,39,22,43],[5,29,9,31],

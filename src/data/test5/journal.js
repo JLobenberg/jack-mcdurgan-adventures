@@ -27,6 +27,16 @@ const register = [
 ];
 
 function labyrinth(g, room, x) {
+  if (room.plan?.wicks) {
+    if (g("wild_guard")) return "Jack’s got a pub to open back in Ireland. Outside that gate, someone might recognise the lead seal under his tankard handle.";
+    if (g("wl_bound")) return "The Guardian’s on the inside of the gate. Jack reckons the stranger meant him to stay.";
+    if (g("wl_echo")) return "The Custodian carried the one seal nobody inside could fetch off a shelf. All three belong in the Rotunda altar.";
+    if (g("wl_song")) return "The north bars are open. The Custodian stands between Jack and the last seal.";
+    if (g("t5_note_wl_bowl")) return "The hare under the bowl matches the mark on Jack’s tankard. Someone outside might know whose mark it is.";
+    if (g("wick_ring")) return "Somebody saved a copy of a brewer’s mark. Look under the bowl beyond the Flame Vault bars.";
+    if (g("wick_row")) return "Six days to work out the lock, and they left the answer for the next poor soul. Jack hopes they made it.";
+    if (g("wick_lesson")) return "A holding room for witnesses. Jack remembers the barrel, the back door and how very interested the stranger was in buying him a pint.";
+  }
   if (g("wild_guard")) return "The Guardian has fallen. Jack can finally find out where that extraordinary pint took him.";
   if (g("wl_bound")) return "The barrier has fallen. An enormous Guardian has taken personal offence.";
   if (g("wl_stone") && g("wl_flame") && g("wl_echo")) return "All three seals are Jack’s. With any luck the altar is easier to operate than everything leading up to it.";

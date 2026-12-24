@@ -5,7 +5,7 @@ import { nextScene, sceneBook } from "../src/data/test5/scenes.js";
 import { createSaveStore } from "../src/save/save.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildTrial, buildWorld, needsC01, roundGoal } from "../src/data/test5/index.js";
+import { context, createNotes, buildTrial, buildWorld, needsC01, roundGoal } from "../src/data/test5/index.js";
 import { campaignById } from "../src/data/campaigns.js";
 import { createState, createLoadout, step, findInteractable, respawn, restoreState } from "../src/sim/index.js";
 import { installMechanisms, tickMechanisms, useDevice } from "../src/sim/mechanisms.js";
@@ -211,4 +211,33 @@ test("named Adventure and Test 5 retain separate rooms through durable saves and
   assert.equal(nextScene(meadow,story),"meeting");
   story.apply(sceneBook(story).meeting.set);
   assert.ok(story.matches({co_leaf:true,co_affliction:true,co_seal:true}));
+});
+
+test("witness evidence is optional, survives reload and leaves the brewer’s name to Melvin",()=>{
+  const {s,story}=game({wl_bowl:true,co_wake:true});
+  const notes=createNotes(world,story,{loaded:true});
+  const prose=()=>context({number:0},s,story);
+  assert.equal(notes.pages().length,0); // an old inspection is not a new discovery
+  for(const id of ["wick_lesson","wick_row","wick_ring","wl_bowl","wick_cross"]){
+    const variant=room.conversations[id].variants[0];
+    story.apply(variant.set);
+    notes.finish(id);
+    notes.finish(id);
+    if(id==="wick_lesson")assert.match(prose(),/witnesses/);
+    if(id==="wick_ring")assert.match(prose(),/bowl/);
+    if(id==="wl_bowl")assert.match(prose(),/tankard/);
+  }
+  const save=sanitizeSave(makeSave(s,story),room,5);
+  const restored=createStory();
+  restored.load(save.story);
+  const pages=createNotes(buildTrial(save),restored,{loaded:true}).pages();
+  assert.equal(pages.length,5);
+  const text=id=>pages.find(p=>p.id===id).text;
+  assert.match(text("wick_row"),/both ends/);
+  assert.match(text("wick_ring"),/back door/);
+  assert.match(text("wick_cross"),/third seal/);
+  assert.doesNotMatch(pages.map(p=>p.text).join(" "),/Returning Hare|Coddington|Blackmalt/);
+  story.apply({wild_guard:true});
+  assert.match(prose(),/Ireland/);
+  assert.doesNotMatch(context({number:0},{room:world.wild_halls,player:s.player},story),/lead seal/);
 });
