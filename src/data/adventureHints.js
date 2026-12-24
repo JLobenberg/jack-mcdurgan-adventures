@@ -50,14 +50,17 @@ const firstSteps = {
   t5_threat:{when:c=>c.firstThreat,touch:"Tap Smack or Dodge",keys:"Tankard • Z   Dodge • Space",pad:"Tankard • X   Dodge • B"},
   wild_aim:{...hints.wild_aim,when:c=>c.flags?.t5_fired&&c.blastReady}
 };
-export function adventureHints(tutorials, status, fifth=false) {
+export function adventureHints(tutorials, status, fifth=false, prison=false) {
   const equip = { id: "equip", category: "pack", title: "Equipping a vessel", steps: [hints.equip] };
   const lessons = [...tutorials,equip];
   if(fifth)lessons.splice(1,0,
     {id:"t5_threat",category:"combat",title:"First defence",steps:[firstSteps.t5_threat]},
     {id:"t5_inspect",category:"movement",title:"Look closer",steps:[firstSteps.t5_inspect]});
   return lessons.map(t => {
-    const hint = fifth && firstSteps[t.id] || hints[t.id];
+    const hint = prison && t.id==="t5_inspect" ? {
+      touch:"Face the bunk or bars and tap Use", keys:"Inspect bunk or bars • E", pad:"Inspect bunk or bars • A",
+      when:c=>firstSteps.t5_inspect.when(c)&&!c.flags.cell_unlocked
+    } : fifth && firstSteps[t.id] || hints[t.id];
     if (!hint || status(t.id) > 0) return t;
     const summary = hint.keys ? hint : t.steps[0];
     return {

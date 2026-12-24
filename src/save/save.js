@@ -89,6 +89,11 @@ export function sanitizeSave(raw, room, maxHp) {
     }
     let pl = raw.player || {};
     const b = room.bounds;
+    // Older Prison Block saves may be in the new grille, beyond it, or
+    // back at the bed after prying a barrel. Preserve their return path.
+    if (room.id==="prison_block" && (flags.cell_unlocked || flags.cell_watch || flags.cell_open ||
+        flags.wild_broken || flags.wl_cask1 || flags.wl_cask2 || flags.t5_c01_first_spoken ||
+        (isNum(pl.y) && pl.y<23.8))) flags.cell_key=flags.cell_unlocked=true;
     // Validate against the old 76 × 60 footprint before placing Jack on
     // the new landing. A valid old position can be outside today's bounds.
     if (room.id === "wild_depths" && !flags.wl_revision &&

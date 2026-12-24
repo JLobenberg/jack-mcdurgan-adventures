@@ -21,13 +21,25 @@ function prison(house) {
     gate("cell_"+x,x,20.5,4,1,"sealed_cell","grille");
     gate("store_"+x,x,11.5,4,1,"sealed_cell","grille");
   }
+  // The inner grille and the three outer casks have separate footprints.
+  // Use the existing bed as the search target, with no extra solid fitting.
+  gate("cell_nine",16.5,23,4,1.2,"cell_unlocked","grille");
+  r.interactables.push(
+    {id:"cell_key",x:19.5,y:27.475,w:1.7,d:2.35,hideWhen:"cell_key",
+      prompt:"search the loose bedding",device:{flag:"cell_key",
+        message:"A key? In the cell? Ah, that's some mighty fine prison-keepin', that is."}},
+    {id:"cell_nine",x:16.5,y:23.6,w:4,d:1.2,hideWhen:"cell_unlocked",
+      prompt:"unlock Cell 9",device:{flag:"cell_unlocked",set:{cell_pub_pending:true},when:{cell_key:true},
+        lockedMessage:"Scratched into the lock: ‘I hid a spare under the blanket. Pass it on.’",
+        message:""}}
+  );
   for(const [i,id] of ["wl_cask1","wild_broken","wl_cask2"].entries())
     breakable(id,15.5+i,21.5,"barrel",i===1?"pub_pretzel":"roll");
   group("breach",["shambler",16.5,16,{id:"wl_first",hp:4}]);
   r.triggers.push({id:"cell_watch",whenDefeated:["wl_first"],set:{cell_watch:true}});
   gate("watch",16.5,12,3,1,"cell_watch","grille");
   read("cell_tally",13.5,23,"inspect the tally",[
-    "Nine scratches. Nine little barrels. ‘They counted us in with the freight.’",
+    "Nine scratches. ‘They counted us in with the freight. I stitched a spare key under the blanket for the next poor sod.’",
     "‘Lift a stave out of any cask in the doorway. Quietly. The last fellow tried biting one.’"]);
   plan.beds=[7,19.5,26];
   for(const x of plan.beds)r.barriers.push({kind:"bed",x,y:26.3,w:1.7,h:2.35});
@@ -150,7 +162,7 @@ export function witnessGoal(room,story){
   }
   const cell=room.plan.prison;
   const text=cell?"Escape the prison block.":"Cross the chasm and reach the light.";
-  const task=cell ? g("cell_open")?"Go north through the service door.":g("cell_watch")?"Read the brass between the two levers.":g("wild_broken")||g("wl_cask1")||g("wl_cask2")?"Get past the watchman.":"Face any barrel to the north and pry it apart." :
+  const task=cell ? g("cell_open")?"Go north through the service door.":g("cell_watch")?"Read the brass between the two levers.":g("wild_broken")||g("wl_cask1")||g("wl_cask2")?"Get past the watchman.":!g("cell_key")?"Search the bedding on the right for a hidden key.":!g("cell_unlocked")?"Unlock the bars at the north end of Cell 9.":"Face any barrel to the north and pry it apart." :
     g("span")?"Cross the bridge and step into the daylight.":"Compare the order and the scratches at the edge. Reverse the warders’ sequence.";
   return {company:true,number:0,title:room.name,location:room.name,text:task,task,runContext:text,runHeading:"Escape",
     roundStep:room.id,clues:[],sides:[],navigation:{id:room.id,search:true,label:cell?"Escape the prison block":g("span")?"Cross the bridge":"Raise the bridge"}};

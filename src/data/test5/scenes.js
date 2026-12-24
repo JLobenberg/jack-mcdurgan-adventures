@@ -23,6 +23,7 @@ export function sceneBook(story) {
     const flag="co_"+id.replace("wild_","");
     add(id,lines[id],{[flag]:true,...(id.startsWith("wild_")?{[id]:true}:{})},id==="pies"?"friends":null);
   }
+  add("cell_pub",[["Jack","Ah, sure, I don't suppose there's a pub in this bloody prison, is there?"]],{cell_pub_pending:false});
   add("cell_free",[["Jack","That's it! Let's be gettin' out of here."]],{cell_free:true});
   add("house_entry",[["Jack","Ah, shite. This isn't going to be easy, is it?"]],{house_entry:true});
   add("chasm_view",[["look_out"],["Jack","Ah, shite. A great bloody chasm. Of course there's a chasm. There's always a chasm!"]],{chasm_view:true});
@@ -113,6 +114,8 @@ export function nextScene(state,story) {
     case "prison_block":
       if(!g("co_pint"))return "wild_pint";
       if(!g("co_wake"))return "wild_wake";
+      // Only an actual unlock arms this beat. Old saves can already be outside.
+      if(g("cell_pub_pending") && p.y<=23 && !g("t5_c01_first_spoken"))return "cell_pub";
       if(g("cell_open")&&!g("cell_free"))return "cell_free";
       break;
     case "tr_house":if(room.witnessRoad&&g("tr_house_seen_nine")&&!g("house_entry"))return "house_entry";break;

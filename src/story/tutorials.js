@@ -109,7 +109,7 @@ const trainingRooms = {
 export function createFieldGuide(state, story, { quietAdventure = false } = {}) {
   const training = state.room.training ?? trainingRooms[state.room.id];
   const job = state.room.plan?.job;
-  const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id)), state.room.test5) : tutorials;
+  const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id)), state.room.test5, state.room.plan?.prison) : tutorials;
   if (state.room.plan?.wicks) {
     const map=definitions.find(t=>t.id==="wl_map");
     if(map?.summary)map.summary={...map.summary,

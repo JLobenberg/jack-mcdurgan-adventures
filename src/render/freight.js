@@ -272,6 +272,16 @@ export function freightLayer(room,ctx,kit) {
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
     if(plan.chasm) drawGulf(ctx,snap,draw,box);
     if(plan.prison) {
+      if(!f.cell_key){
+        // Scored into the floor beside the bunk, clear of the sleeper and HUD.
+        const x=18.45*16,y=26.65*16;
+        for(const [color,width] of [["#271a1a",4],["#ffe0a1",2]]){
+          line(x-22,y+4,x,y,color,width);
+          line(x-8,y-5,x,y,color,width);
+          line(x-6,y+8,x,y,color,width);
+        }
+        label("SPARE",15.75*16,27.2*16);
+      }
       for(const x of [7,13,23])for(let j=0;j<4;j++)box(16*x+3*j,16*22-6,1,7,"#d0bb8e");
       for(const x of [7,13,23])line(x*16-1,22*16,x*16+11,22*16-6,"#e0cba1",1);
     }
