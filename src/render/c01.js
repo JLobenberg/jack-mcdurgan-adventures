@@ -242,10 +242,16 @@ export function createC01Painter(ctx,images,extra,still,backdrop,seal) {
     if(pose==="reach" && sample!=="bar")draw(cells.grips.jack_reach,marks.jack);
   }
   let prior,showShaft;
-  return (i,t)=>{
+  return (i,t,reaction)=>{
     // Split the original set-down and lift around the inspection.
     const inspecting=i===13 && t<1000;
     const frame=i===13 ? shot(12,2220+Math.max(0,t-1000),still) : shot(i>13?i-1:i,t,still);
+    if(reaction){
+      const laugh=reaction==="laugh" || reaction==="chuckle";
+      const nod=!still && (t>=380 && t<550 || reaction==="laugh" && t>=700 && t<840);
+      frame.pub=[laugh && nod ? "nod" : reaction==="listen" ? "folded_arms" : "listen",marks.stand];
+      frame.pose=laugh ? (nod ? "nod" : "delight") : reaction==="listen" ? "idle" : reaction;
+    }
     attached=i>13 || (i===13 && t>=720);
     if(i===12 && t>=2190)frame.pose="idle";
     if(inspecting)frame.pose=t<180?"reach":t<720?"grasp":"stow_tankard";
@@ -291,10 +297,10 @@ export async function loadC01(root) {
   let paint=createC01Painter(canvas.getContext("2d",{alpha:false}),images,extra,
     matchMedia("(prefers-reduced-motion: reduce)").matches,backdrop,hareSeal());
   return {
-    paint(i,t) {
+    paint(i,t,reaction) {
       // Reveal Jack’s belt only after the player releases the inspection or fall.
       root.classList.toggle("c01-fall",(i===13 && t>550)||(i===15 && t>0));
-      paint(i,t);
+      paint(i,t,reaction);
       if(!canvas.isConnected){root.classList.add("c01-active");root.append(canvas);}
     },
     close() {

@@ -6,7 +6,7 @@ import { buildEnemies } from "../../sim/enemies.js";
 import { DROP_SECONDS, pieBanter } from "../companyLines.js";
 import { PUB_MUSIC } from "../music.js";
 import { startRegionMusic } from "../../audio/music.js";
-import { createC01, openingLines, scriptVersion, migrateC01 } from "./c01.js";
+import { createC01, openingLines, scriptVersion, migrateC01, pubLines, pubCue, pubVersion, migratePub } from "./c01.js";
 import { director } from "../test4.js";
 
 const duration={look_out:1.7,emerge:1.55,blast:2.3,quiet:1,wait:2.3,door:1.65,table:2.1,pause:2,hood:2.2,chain:1.8,blot:2,close:1.4};
@@ -44,7 +44,7 @@ function pose(key,i,row,gateStory){
 
 // One node at a time through the normal page layout and choice UI. Story
 // mutations and the next unfinished node share one serialized snapshot.
-export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,openingThud,notes,openingLessons=false,deferOpening=false}){
+export function createPerformance({state,story,conversations,dialogue,stage,music,commit,notify,draw=()=>{},openingView,pubPrelude=false,openingThud,notes,openingLessons=false,deferOpening=false}){
   const g=story.get, room=state.room;
   const c01=openingView && createC01({
     view:openingView, sound:id=>id==="thud" ? openingThud() : stage.sound(id),
@@ -89,7 +89,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       ["Jack","Well. This isn't the pub. Where in God's name am I?"],room.plan?.prison?["Jack","Where’s the door?"]:entry.rows[1],
       ["Jack","Ah, look at the state of me! The publican’s called me a blockhead before, but I don’t think this is what he had in mind! (Jack notices his new, decidedly blocky appearance.)"],room.plan?.prison?["Jack","Ah, shite. A bloody prison! Well, I've still me tankard and a drop left in it. Right so, let's see about getting out of here."]:entry.rows[2]
     ]};
-    return draft(id) ? {...entry,rows:openingLines} : entry;
+    return draft(id) ? {...entry,rows:pubPrelude ? pubLines : openingLines} : entry;
   }
   // Only a newly finished C01 pub arms this encounter. Earlier saves
   // already in the halls must never acquire a new interruption on return.
@@ -145,7 +145,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       dialogue.open("t5_performance");
     }
     if(draft(key)){
-      c01.start(index,resuming);
+      c01.start(pubPrelude ? pubCue(index) : index,resuming,row[2]);
       return;
     }
     if(key==="mend"&&(!index||resuming))music?.play(PUB_MUSIC);
@@ -166,7 +166,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
       ...(next==="c01_tankard" ? {t5_c01_first_pending:false,t5_c01_first_spoken:true} : {}),
       ...(introScene(next)?{t5_intro_version:1}:{}),
       ...(cottageScene(next)?{t5_cottage_version:1}:{}),
-      ...(draft(next)?{t5_c01_version:scriptVersion}:{}),
+      ...(draft(next)?{t5_c01_version:pubPrelude ? pubVersion : scriptVersion}:{}),
       ...(next?{[sceneFlag(next)]:true}:{}),t5_beat:beat,t5_page:0,t5_read:0,t5_memory_ms:0});
     if(registration&&!persist(true)){
       story.load(before);
@@ -295,7 +295,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
   };
   if(pending && !(deferOpening && pending==="t5_scene_wild_pint")){
     key=pending.slice(9);
-    const migrated=draft(key) ? migrateC01(story) : migrateIntro(story,key)||migrateCottage(story,key);
+    const migrated=draft(key) ? (pubPrelude ? migratePub : migrateC01)(story) : migrateIntro(story,key)||migrateCottage(story,key);
     scene=script(key);
     index=Number(g("t5_beat"));
     if(scene?.rows[index]){

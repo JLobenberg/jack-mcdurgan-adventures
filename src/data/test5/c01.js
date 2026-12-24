@@ -47,7 +47,36 @@ export const openingLines = [
   ["Jack", "The journey? OHOHO! There's not a man alive could drink Jack McDurgan under the—"]
 ];
 
+// Test 5 replaces the first two lines. Only the dialogue cursor grows.
+// Each extra reaction uses the settled bar after the keg is put down.
+const greeting = [
+  ["Publican", "Ah, Jack. Back again, are ye? Did ye even leave yesterday? I can't rightly remember."],
+  ["Jack", "And abandon your fine establishment? Sure, what would ye do without me?"],
+  ["Publican", "Ah, fewer dishes to wash and a good deal less money to me name, I'd say!", "chuckle"],
+  ["Publican", "By the way, did ye hear about the two lads missing over by the old road? Haven't been seen in days.", "listen"],
+  ["Jack", "Ah, sure, don't tell me the fairies are at it again.", "gesture_left"],
+  ["Publican", "That's what some of the old folk are saying.", "listen"],
+  ["Jack", "If I went missing for three days, I'd wager you'd find me in another pub.", "boast"],
+  ["Publican", "Only till they asked ye to pay your tab.", "laugh"],
+  ["Jack", "Speaking of pubs, when I get a place of me own, the fire'll be opposite the door. You'll see it from the road.", "gesture_right"]
+];
+export const pubLines = [...greeting, ...openingLines.slice(2)];
+const added = greeting.length - 2;
+export const pubCue = i => i < 2 ? i : i < greeting.length ? 2 : i - added;
+
 export const scriptVersion = 3;
+export const pubVersion = 4;
+export function migratePub(story) {
+  const beat = story.get("t5_beat");
+  if (story.get("t5_c01_version") === pubVersion && Number.isInteger(beat) && pubLines[beat]) return false;
+  migrateC01(story);
+  const old = story.get("t5_beat");
+  // The fire opposite the door was the second line. Only rewritten lines
+  // lose their reading offset. Later pages resume at the same word.
+  story.apply({ t5_c01_version: pubVersion, t5_beat: old ? old + added : 0,
+    ...(old < 2 ? { t5_page: 0, t5_read: 0 } : {}) });
+  return true;
+}
 // Resume at an equivalent exchange, never at an offset into rewritten text.
 // The horse boast no longer exists. Rejoin at the stranger's introduction.
 const fromOriginal = [0,1,1,5,5,5,6,6,7,7,7,11,12,14];
@@ -70,10 +99,12 @@ export function migrateC01(story) {
 const holds = [1200,2780,740,550,1950,450,1900,1600,450,1050,450,0,2220,2170,500,3450];
 const cues = {1:[1830,"thud"], 4:[1580,"clink"], 12:[1890,"clink"], 15:[3100,"thud"]};
 export function createC01({view, sound, onEnd}) {
-  let beat = null, ms = 0, confirmed = false, restoring = false;
-  const paint = () => view.paint(beat, ms);
+  let beat = null, reaction, ms = 0, confirmed = false, restoring = false;
+  const paint = () => view.paint(beat, ms, reaction);
+  const duration = () => reaction ? 880 : holds[beat];
   return {
-    start(i, resuming) {
+    start(i, resuming, pose) {
+      reaction = pose;
       beat = i;
       ms = 0;
       confirmed = false;
@@ -81,14 +112,14 @@ export function createC01({view, sound, onEnd}) {
       paint();
     },
     confirm() { confirmed = true; },
-    get ready() { return ms >= holds[beat]; },
+    get ready() { return !!reaction || ms >= duration(); },
     update(dt) {
       if (beat === null) return false;
       // Keep the room warm while reading the final boast. The player's
       // last advance releases the fall, including on a paginated line.
       if (beat === 15 && !confirmed) return false;
       const prev = ms;
-      ms = Math.min(beat===13 && !confirmed ? 550 : holds[beat], ms + dt*1000);
+      ms = Math.min(beat===13 && !confirmed ? 550 : duration(), ms + dt*1000);
       const cue = cues[beat];
       if (cue && prev < cue[0] && ms >= cue[0] && (!restoring || beat === 15)) sound(cue[1]);
       if (prev !== ms) paint();

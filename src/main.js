@@ -672,7 +672,7 @@ if (showPub) stageEl.classList.add("c01-active");
 const openingView = showPub ? await (await import("./render/c01.js")).loadC01(stageEl) : null;
 const stage = roads ? null : room.cast && createCompanyStage(stageEl,state,story,music,renderer,companyArt,c01Pending);
 const company = fifth ? rivals.createPerformance({
-  openingLessons:true, notes,
+  openingLessons:true, pubPrelude:campaign.id==="test5", notes,
   deferOpening:c01Pending && !started,
   openingThud:()=>machinerySfx?.play("clunk"),
   openingView,

@@ -6,7 +6,7 @@ import { createStory } from "../src/story/story.js";
 import { createDialogue } from "../src/dialogue/dialogue.js";
 import { lines } from "../src/data/test5/lines.js";
 import { createPerformance } from "../src/data/test5/performance.js";
-import { needsC01, restoreOpening, openingLines, scriptVersion, migrateC01 } from "../src/data/test5/c01.js";
+import { needsC01, restoreOpening, openingLines, scriptVersion, migrateC01, pubLines, pubCue, pubVersion, migratePub } from "../src/data/test5/c01.js";
 import { sheets, floorSheets, cells, marks, contact, setDown, hand, supplemental } from "../src/render/c01Art.js";
 import { shot, createC01Painter } from "../src/render/c01.js";
 
@@ -221,11 +221,11 @@ test("C01 backs away before the reach, clips the dressed actor through the foreg
   }
 });
 
-function run(draft,initial={},paginate=null,openingLessons=draft){
+function run(draft,initial={},paginate=null,openingLessons=draft,pubPrelude=false){
   const story=createStory(initial),conversations={},dialogue=createDialogue({story,conversations,paginate});
   const state={room:{id:"wild_halls",test5:true,interactables:[]},player:{},enemies:[],hazards:[],projectiles:[]};
   const old=[],events=[],shots=[],checkpoints=[],notices=[];
-  const c=createPerformance({state,story,conversations,dialogue,openingLessons,
+  const c=createPerformance({state,story,conversations,dialogue,openingLessons,pubPrelude,
     notify:(text,ms)=>notices.push([text,ms]),
     stage:{pose:k=>old.push(k),end:k=>old.push(k),cue:k=>old.push(k),sound:k=>events.push(k)},
     music:{playlist:()=>events.push("playlist")},openingThud:()=>events.push("thud"),
@@ -745,5 +745,44 @@ test("the hare passes from the stationary sample to Jack’s grip, then travels 
       paint(beat,t);
       assert.equal(log.filter(a=>a[0]==="seal"&&a[3]===12).length,1);
     }
+  }
+});
+
+test("Test 5 prelude keeps the original witness, stranger, sample and fall cues",()=>{
+  assert.deepEqual(pubLines.slice(9),openingLines.slice(2));
+  assert.deepEqual(pubLines.slice(9).map((_,i)=>pubCue(i+9)),openingLines.slice(2).map((_,i)=>i+2));
+  const {c,dialogue,story,events,shots}=run(true,{},null,true,true);
+  c.update(0,false);
+  for(const [i,[name,text]] of pubLines.entries()){
+    assert.equal(c.beat,i);
+    assert.equal(shots.at(-1)[0],pubCue(i));
+    assert.equal(story.get("t5_c01_version"),pubVersion);
+    c.advance();
+    assert.equal(dialogue.view().speaker,name);
+    assert.equal(dialogue.view().text,text);
+    if(i===22){c.update(10,false);assert.deepEqual(shots.at(-1),[15,0]);}
+    c.advance();
+    if(c.beat===i)c.update(10,false);
+  }
+  assert.deepEqual(events,["thud","clink","clink","thud","close","playlist"]);
+  assert.ok(story.get("co_pint") && story.get("t5_c01_first_pending"));
+});
+
+test("Test 5 reload maps older pub cursors once and retains unchanged page offsets",()=>{
+  for(const [version,n] of [[1,14],[2,15],[3,16],[4,23]])for(let i=0;i<n;i++){
+    const initial={t5_scene_wild_pint:true,t5_beat:i,t5_c01_version:version,t5_page:1,t5_read:9};
+    const s=createStory(initial), old=createStory(initial);
+    migrateC01(old);
+    const prior=old.get("t5_beat");
+    const next=version===4?i:prior?prior+7:0;
+    assert.equal(migratePub(s),version!==4);
+    assert.equal(s.get("t5_beat"),next);
+    assert.equal(s.get("t5_read"),version===4||version>=2&&prior>=2?9:0);
+    assert.equal(migratePub(s),false);
+    const resumed=run(true,{...initial,t5_page:0,t5_read:0},null,true,true);
+    assert.equal(resumed.c.beat,next);
+    assert.deepEqual(resumed.shots.at(-1),[pubCue(next),0]);
+    resumed.c.update(10,false);
+    assert.deepEqual(resumed.events,[]);
   }
 });
