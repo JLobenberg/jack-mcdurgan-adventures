@@ -120,6 +120,31 @@ export function stationScene(target,story){
     default:return target.t5?key:null;
   }
 }
+// Only speakers with a currently actionable quest beat receive an icon.
+export function questMarker(npc, story, state) {
+  const g = story.get;
+  const scene = stationScene(npc, story);
+  if (npc.homeRoom) {
+    if (npc.homeRoom !== state.room.id || g(npc.joinedWhen)) return null;
+    if (npc.id === "melvin" && g("co_gravy") && !g("co_seal")) return "main";
+    if (npc.id === "pants" && g("co_publican") && !g("co_friends")) return "main";
+  }
+  if (npc.id === "publican") {
+    if (scene === "publican" || (scene === "bar" && g("round_offering") && !g("t5_received"))) return "main";
+    if (scene === "bar" && !g("round_cask_member") && (g("round_exposed") || !g("round_tasting"))) return "side";
+  }
+  if (npc.id === "mayor") {
+    if (scene === "mayor" || (scene === "desk_menu" && !g("co_route"))) return "main";
+    // The outgoing-record request is the interaction just beside the mayor.
+    const request = state.interactables.find(t => t.id === "tc4_rts_mayor");
+    if (g("tc4_rts_started") && !g("tc4_rts_complete") && request && stationScene(request, story) === "request") return "side";
+  }
+  // Mike and Mark share this conversation. Marking Mike avoids two icons for one quest.
+  if (npc.id === "mike-mcgurk" && (scene === "dispute" || scene === "verdict")) return "side";
+  if (npc.id === "visitor" && scene === "seller") return "side";
+  return null;
+}
+
 export function syncReturnToSenderStations(state,story){
   const g=story.get;
   const visible={wake:g("co_seal")&&!g("t5_wake"),lane:g("co_assist")&&!g("t5_lane"),dry_cottage_east:g("co_friends"),cottage:g("co_friends"),margin:g("co_friends"),

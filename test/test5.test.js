@@ -1242,3 +1242,46 @@ test("Current campaign • cottage thresholds, furniture and local conversations
   Object.assign(village.player,{x:38,y:27,facing:{x:0,y:-1}});
   assert.equal(findInteractable(village)?.target.id,"cottage");
 });
+
+test("Current campaign • NPC markers follow available quest conversations", () => {
+  const world = game.buildWorld({story:{flags:{co_friends:true}}});
+  const story = createStory();
+  const at = id => createState(world[id], defs);
+  const tavern = at("dry_tap"), village = at("dry_village"), office = at("dry_office");
+  const marker = (state, id, g = story) => game.questMarker(
+    [...state.npcs, ...(state.room.cast || [])].find(npc => npc.id === id), g, state
+  );
+  assert.equal(marker(tavern, "publican"), "main");
+  assert.equal(marker(village, "pants"), null);
+  story.apply({ co_publican: true });
+  assert.equal(marker(village, "pants"), "main");
+  assert.equal(marker(tavern, "publican"), "side");
+  story.apply({ round_offering: true });
+  assert.equal(marker(tavern, "publican"), "main");
+  story.apply({ t5_received: true, round_tasting: true });
+  assert.equal(marker(tavern, "publican"), null);
+  assert.equal(marker(village, "visitor"), null);
+  story.apply({ round_barrel: true, round_porter: true, round_cart: true });
+  assert.equal(marker(village, "visitor"), "side");
+  story.apply({ round_exposed: true });
+  assert.equal(marker(village, "visitor"), null);
+  assert.equal(marker(tavern, "publican"), "side");
+  story.apply({ round_cask_member: true, co_friends: true, co_recipe: true });
+  assert.equal(marker(village, "pants"), null);
+  assert.equal(marker(tavern, "publican"), null);
+  assert.equal(marker(office, "mayor"), "main");
+  assert.equal(marker(tavern, "mike-mcgurk"), "side");
+  story.apply({ tc3_bitter_accepted: true, t5_search: true });
+  assert.equal(marker(tavern, "mike-mcgurk"), null);
+  assert.equal(marker(office, "mayor"), "main");
+  story.apply({ tc3_bitter_book: true, co_route: true, tc4_rts_started: true });
+  game.syncReturnToSenderStations(office, story);
+  const resumed = createStory();
+  resumed.load(story.toJSON());
+  assert.equal(marker(office, "mayor", resumed), "side");
+  assert.equal(marker(tavern, "mike-mcgurk", resumed), "side");
+  resumed.apply({ tc4_rts_requested: true, tc3_bitter_paid: true });
+  assert.equal(marker(office, "mayor", resumed), null);
+  assert.equal(marker(tavern, "mike-mcgurk", resumed), null);
+  assert.equal(marker(at("dry_workshop_ne"), "villager-tradesman"), null);
+});

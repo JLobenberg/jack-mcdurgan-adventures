@@ -1992,6 +1992,7 @@ function frame(now) {
     aimMark.style.top = top+"%";
     aimMark.classList.toggle("locked",!!picked);
   }
+  drawQuestMarkers();
   if (guide) {
     guideLabel.hidden = pausedForUI() || !!practice || !!company?.active || story.get("dry_guide");
     if (!guideLabel.hidden) {
@@ -2001,6 +2002,43 @@ function frame(now) {
     }
   }
   requestAnimationFrame(frame);
+}
+const questMarkers = fifth ? [...state.npcs, ...(room.cast || []).filter(npc => npc.homeRoom === room.id)]
+  .filter(npc => npc.dialogue)
+  .map(npc => {
+    const icon = document.createElement("span");
+    icon.className = "quest-marker";
+    icon.hidden = true;
+    stageEl.append(icon);
+    return { npc, icon, kind: null };
+  }) : [];
+let questMarkerVersion = -1;
+function drawQuestMarkers() {
+  if (!questMarkers.length) return;
+  if (story.version !== questMarkerVersion) {
+    questMarkerVersion = story.version;
+    for (const marker of questMarkers) {
+      marker.kind = rivals.questMarker(marker.npc, story, state);
+      if (marker.kind) {
+        marker.icon.dataset.kind = marker.kind;
+        marker.icon.textContent = marker.kind === "main" ? "!" : "+";
+        marker.icon.setAttribute("role", "img");
+        marker.icon.setAttribute("aria-label", marker.kind === "main" ? "Main quest available" : "Side quest available");
+      }
+    }
+  }
+  const covered = !started || pausedForUI() || state.player.defeated;
+  for (const { npc, icon, kind } of questMarkers) {
+    if (covered || !kind) {
+      icon.hidden = true;
+      continue;
+    }
+    const { left, top } = renderer.npcLabelPosition(npc);
+    icon.hidden = left < 3 || left > 97 || top < 9 || top > 95;
+    if (icon.hidden) continue;
+    icon.style.left = left + "%";
+    icon.style.top = top + "%";
+  }
 }
 await new Promise((resolve, reject) => requestAnimationFrame(now => {
   try { last = now; frame(now); resolve(); }
