@@ -45,6 +45,10 @@ export const stock = {
 // Each counter has its own buy list. All use the same buyback and inventory safeguards.
 const supplies = (...ids) => stock.Buy.filter(item=>ids.includes(item.id));
 export const counters = {
+  bakery:{name:"Bakehouse",Buy:supplies("pub_pretzel","yeast_clump")},
+  cellar:{name:"Bridge Cellar",Buy:[{id:"stout_charge_flask",price:6},...supplies("water")]},
+  cloth:{name:"Canvas Works",Buy:[{id:"cellar_apron",price:10}]},
+  kiln:{name:"Malt Kiln",Buy:[{id:"spiced_peat",price:5},{id:"hops",price:2}]},
   provisions:{name:"General goods", Buy:supplies("water","pub_pretzel")},
   malt:{name:"Brew supplies", Buy:[{id:"hops",price:2},...supplies("water","yeast_clump")]},
   fittings:{name:"Fittings", Buy:[{id:"iron_band",price:7},{id:"oak_stave",price:5},{id:"brass_tap",price:7}], Upgrade:stock.Upgrade},

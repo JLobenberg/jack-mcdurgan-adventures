@@ -132,7 +132,8 @@ let showCombatOutlines = false;
 // Temporary development runs share Company rooms and objectives, never its slot store.
 const cellarTest = campaign.id==="root-cellar-v2";
 const devStory = ["test2", "test3", "test4", "test5"].includes(campaign.id);
-const town = campaign.id === "trade-town" ? (await import("./data/world/tradeTown.js")).buildTown(characters) : null;
+const townModule = campaign.id === "trade-town" ? await import("./data/world/tradeTown.js") : null;
+const town = townModule?.buildTown(characters);
 const routed = adventure || devStory;
 const storyRun = routed || cellarTest || (!!campaign.sessionOnly && !combatPilot && !dungeonTemplate && !shootTest);
 const newGame = !chapterRun && !adventure && params.get("newgame") === "1";
@@ -348,6 +349,7 @@ if (isSkinned(skin)) {
 if (loaded) { story.load(loaded.story); }
 else if (tasting) story.apply(rivals.practiceStart);
 else if (campaign.initial) story.apply(campaign.initial); // a fresh start of a campaign with a starter kit (the Combat Test)
+townModule?.restoreTownLayout(room,story,loaded);
 if (fifth && loaded) rivals.restoreOpening(story);
 if (rivals) rivals.upgradeTest3Health(story, registry, room, loaded);
 // Starter kits replace the default glass. Restore saved equipment separately

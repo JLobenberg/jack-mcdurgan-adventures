@@ -266,7 +266,7 @@ test("Schnitzelcoin labels reflect the existing balance, shortfall and price",()
   assert.equal(countOf(inv,"water"),1);
 });
 
-import { buildTown } from "../src/data/world/tradeTown.js";
+import { buildTown, restoreTownLayout } from "../src/data/world/tradeTown.js";
 import { catalogue, counters } from "../src/sim/market.js";
 import { resolveWorld } from "../src/sim/collision.js";
 import { indexDefs } from "../src/sim/props.js";
@@ -291,7 +291,7 @@ test("Trade Town counters share Sell and key protection but reject another stall
 test("Trade Town connects every door, conversation, ledger and counter on foot",()=>{
   const defs=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
   const characters={},world=buildTown(characters);
-  assert.equal(Object.keys(world).length,10);
+  assert.equal(Object.keys(world).length,25);
   for(const path of Object.values(characters)) assert.ok(existsSync(path),path);
   for(const room of Object.values(world)){
     const state=createState(room,defs), p=state.player;
@@ -324,5 +324,35 @@ test("Trade Town connects every door, conversation, ledger and counter on foot",
       if(!pending.size)break;
     }
     assert.deepEqual([...pending].map(t=>t.id),[],room.id);
+  }
+});
+
+test("Trade Town has distinct indoor counters and a walkable bridge across the quay",()=>{
+  const world=buildTown({}), square=world.trade_square;
+  const vendors=Object.values(world).filter(r=>r!==square).flatMap(r=>r.interactables.filter(t=>t.device).map(t=>t.device.market));
+  assert.equal(new Set(vendors).size,8);
+  assert.equal(new Set(vendors.map(k=>catalogue(k).Buy.map(o=>o.id).sort().join())).size,8);
+  assert.equal(Object.values(world).flatMap(r=>r.npcs).length,28);
+  const defs=indexDefs(JSON.parse(readFileSync("assets/props/manifest.json")),"props");
+  const state=createState(square,defs);
+  for(const x of [50,56,61]) {
+    const p={x,y:77.1,radius:state.player.radius};
+    resolveWorld(p,square.bounds,state.colliders);
+    assert.equal(p.y===77.1,x===56);
+  }
+});
+
+test("Old town saves migrate street positions once without resetting interiors or coin",()=>{
+  const world=buildTown({});
+  for (const room of [world.trade_square,world.trade_malt]) {
+    const story=createStory({schnitzel_coin:27});
+    const loaded={player:{x:8,y:11,hp:3},ground:[{room:"trade_square",x:27,y:16},{room:"trade_malt",x:5,y:9}]};
+    restoreTownLayout(room,story,loaded);
+    assert.deepEqual(loaded.player,room.indoor?{x:8,y:11,hp:3}:{x:56,y:46,hp:3});
+    assert.deepEqual(loaded.ground,[{room:"trade_square",x:53,y:48},{room:"trade_malt",x:5,y:9}]);
+    loaded.player.x=10;
+    restoreTownLayout(room,story,loaded);
+    assert.equal(loaded.player.x,10);
+    assert.equal(story.get("schnitzel_coin"),27);
   }
 });

@@ -69,8 +69,9 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
     const extras = [cellar ? null : env.grass, room.bridge ? env.paving : null, ...decals, ...(room.ruts ? env.ruts : [])];
     ready = Promise.all([
       load(cellar ? env.floorUrl : atlasUrl, true),
+      room.tradePlaza ? load("./assets/trade-town/tiles/trade-town-plaza-atlas.png",true) : null,
       ...extras.map((url) => url && load(url).catch(() => null))
-    ]).then(([img, grass, paving, ...marks]) => {
+    ]).then(([img, setts, grass, paving, ...marks]) => {
       const ruts = marks.splice(decals.length);
       const roads = forest && grass && woodlandRoads(img);
       for (let y = 0; y < grid.h; y++) {
@@ -92,7 +93,9 @@ export function createGround(room, terrainDef, atlasUrl, propDefs, env, art) {
           const name = grid.cells[y][x];
           const mask = paving && name === "dirt" && neighbourMask(grid, x, y, "stone");
           const { col, row } = tileFor(grid, x, y, terrainDef);
-          if (mask) stamp(paving, mask % 4, Math.floor(mask / 4));
+          if (setts && y>=77 && y<83 && (x<53 || x>=59)) paintRiverTile(ctx,x,y,seed);
+          else if (setts && name==="stone") stamp(setts,seed%4,0);
+          else if (mask) stamp(paving, mask % 4, Math.floor(mask / 4));
           else if (name === "grass" && grass && (!row || roads)) {
             const family = grassRow(room.id, x, y);
             stamp(grass, seed % 4, family);
@@ -168,4 +171,22 @@ async function paintCottage(ctx,{style,edge,ground}) {
   ctx.drawImage(sill,176,240);
   ground.forEach(({x,y},i)=>ctx.drawImage(decals[i],Math.round(x*16)-decals[i].width/2,Math.round(y*16)-decals[i].height));
   ctx.restore();
+}
+
+function paintRiverTile(ctx,x,y,seed) {
+  const px=x*TILE, py=y*TILE;
+  ctx.fillStyle=["#263f46","#315457","#396163","#396163","#315457","#263f46"][y-77];
+  ctx.fillRect(px,py,TILE,TILE);
+  ctx.fillStyle="#62847b";
+  ctx.fillRect(px+seed%7,py+3+seed%10,3+seed%6,1);
+  const edge = y===77 ? py : y===82 ? py+12 : null;
+  if(edge!==null || x===52 || x===59) {
+    const rail=x===52 ? px+10 : x===59 ? px : null;
+    ctx.fillStyle="#463c39";
+    if(rail!==null) ctx.fillRect(rail,py,6,16);
+    if(edge!==null) ctx.fillRect(px,edge,16,4);
+    ctx.fillStyle="#aa987b";
+    if(rail!==null) ctx.fillRect(rail+1,py,4,15);
+    if(edge!==null) ctx.fillRect(px,edge,15,2);
+  }
 }
