@@ -1,3 +1,4 @@
+import { tickGuild, rewindWind } from "./guild.js";
 import { freightAction, tickFreight, moveCargo } from "./freight.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
@@ -39,6 +40,7 @@ export function useDevice(state, story, target) {
     if(a.inspect) story.apply({[a.inspect]:true});
     return a.lockedMessage || "Still locked";
   }
+  if(a.control==="rewind") return rewindWind(state.room,story,a.network);
   if(a.cask) return shoveFrom(state,story,a.cask);
   if(a.control==="bell") return ringBell(state,story);
   if(a.control==="turn") return turnBridge(state,story);
@@ -83,6 +85,7 @@ export function useDevice(state, story, target) {
 }
 
 export function tickMechanisms(state, story) {
+  if(state.room.guild) tickGuild(state,story);
   tickCasks(state,story);
   tickBrawl(state,story);
   tickInn(state,story);

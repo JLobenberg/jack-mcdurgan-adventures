@@ -1,5 +1,6 @@
 import { rootCellarV2 } from "./rootCellarV2.js";
 import { underworks } from "./underworks.js";
+import { guildOfTheFlatus } from "./guildOfTheFlatus.js";
 import { claudeDungeon } from "./claudeDungeon.js";
 import { dungeon20 } from "./dungeon20.js";
 import { claudeBoss1 } from "./claudeBoss1.js";
@@ -92,7 +93,7 @@ export const DUNGEON_TEMPLATES = [
   {id:"dungeon-type-1",label:"Type 1 · Shortcut Loop",start:entry.id,rooms:[entry,turn,cache]},
   {id:"dungeon-type-2",label:"Type 2 · Pumpworks",start:floor.id,rooms:[floor,store]},
   {id:"dungeon-type-3",label:"Type 3 · Guardian Route",start:porch.id,rooms:[porch,ward,boss]},
-  dungeonCrawl, underworks, rootCellarV2, claudeDungeon, claudeBoss1, dungeon20, longWayDown
+  dungeonCrawl, underworks, rootCellarV2, claudeDungeon, claudeBoss1, dungeon20, longWayDown, guildOfTheFlatus
 ];
 export function templateRegistry(id) {
   const t=DUNGEON_TEMPLATES.find(spec=>spec.id===id);

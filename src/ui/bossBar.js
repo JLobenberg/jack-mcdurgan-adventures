@@ -14,7 +14,7 @@ export function createBossBar(stage, name, notches) {
     root.hidden = !show;
     if (!show) return;
     root.classList.toggle("open", !!b.open);
-    label.textContent = b.open ? "Stumbling! Hit him!" : name;
+    label.textContent = b.call ? name+" · "+b.call : b.open ? "Stumbling! Hit him!" : name;
     fill.style.width = share * 100 + "%";
     root.setAttribute("aria-valuenow", String(Math.round(share * 100)));
   };

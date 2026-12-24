@@ -261,7 +261,11 @@ music.setHidden(document.hidden);
 const zones = createZoneTracker({ defaultTrack: room.music || null, zones: room.musicZones || [] });
 // Dialogue open / close chimes: preloaded now, muted together with the music, one voice at a time.
 const sfx = createSfx({ volume: 0.4, isMuted: () => music.muted, isHidden: () => document.hidden });
-const combatSounds = fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-pants/fart-heavy.wav",gain:1.9,group:"poot"},
+const combatSounds = room.guild ? {...COMBAT_SFX,
+  toot:{file:"farty-pants/fart-regular-1.wav",gain:1.6,group:"poot"},
+  sizzle:{file:"farty-pants/fart-regular-2.wav",gain:1.6,group:"poot"},
+  blast:{file:"farty-pants/fart-heavy.wav",gain:1.8,group:"poot"}
+} : fighter?.id==="farty" ? {...COMBAT_SFX,splash:{file:"farty-pants/fart-heavy.wav",gain:1.9,group:"poot"},
   poot:{file:"farty-pants/fart-regular-1.wav",gain:2,group:"poot"}} : COMBAT_SFX;
 let lastPoot=false;
 const combatSfx = createSfx({ sounds: combatSounds, volume: 0.5, isMuted: () => music.muted, isHidden: () => document.hidden });
@@ -608,7 +612,7 @@ const dialogueView = createDialogueView(stageEl, {
   }
 });
 const hud = createHud(stageEl);
-const bossBar = room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
+const bossBar = room.guild ? createBossBar(stageEl,"Ma Bríd",[1/3,2/3]) : room.brawl && createBossBar(stageEl, "Bartley McCask", [1 / 3, 2 / 3]);
 const tradePrompt = document.getElementById("prompt");
 tradePrompt.addEventListener("click", () => {
   if (started && !pausedForUI() && findInteractable(state)?.target.device?.market) interact();
@@ -840,6 +844,11 @@ function syncMug() {
     }else combatSfx.play(cue);
   }
   for (const ev of events) {
+    if (ev.type === "guildSound") {
+      if (ev.sound==="clunk" || ev.sound==="chain") machinerySfx.play(ev.sound);
+      else combatSfx.play(ev.sound);
+      continue;
+    }
     if (ev.type === "duelBrace") { hud.journalNotice("Planted · Read the lane", 800); continue; }
     if (ev.type === "duelOpening") {
       hud.journalNotice(ev.blocked ? "Clash · Counter now" : "Evaded · Counter now", 850);
@@ -1161,7 +1170,7 @@ const partyRoster = () => [
   `${fighter?.name || "Jack"} · ${state.player.hp}/${state.player.maxHp} hearts`,
   ...partyCast.filter(n => state.party?.some(c => c.id === n.id)).map(n => n.name)
 ];
-const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
+const pauseMenu = createPauseMenu({ allowed, getOptions, party: partyRoster, sessionOnly: !!chapterRun || tasting || campaign.sessionOnly, smash, retry:smash ? "New Dungeon" : room.guild ? "Restart Guild" : cellarTest ? "Restart Root Cellar V2" : room.dungeon?.id === "dungeon-2-0" ? "Restart Dungeon2.0" : room.dungeon?.id === "long_way_down" ? "Restart Claude Dungeon 2" : dungeonTemplate && room.plan && !room.plan.wild ? "Restart Underworks" : dungeonTemplate ? "Restart Template" : shootTest ? "Reset " + room.name : combatPilot, panel: sandbox ? labPanel(state,story) : null });
 const pauseView = createTitleView(stageEl, { onScroll: () => sfx.play("move"), id: "pause", onPick: (i) => { sfx.play("menuselect"); pauseAction(pauseMenu.pick(i)); }, onHover: (i) => { if (pauseMenu.view().selected !== i) { pauseMenu.select(i); sfx.play("menumove"); } } });
 function manualSave() {
   if (!saves) return "Temporary session · Saving disabled";
@@ -2032,7 +2041,9 @@ function frame(now) {
   if (roaming) roaming(snap,playSeconds,pausedForUI() || wasPaused || company.active ||
     lessons.visible || !!near || !!freeze || !!rumbleTime);
   if (snap.inn?.leave && !leaving) goToRoom(snap.inn.leave);
-  bossBar?.(snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
+  const ma = room.guild && snap.enemies.find(e=>e.guildRole==="ma");
+  bossBar?.(ma ? {...ma, awake:ma.awake && ma.hp>0, phase:ma.verse, open:ma.exposed,
+    call:ma.exposed ? "Winded! Strike!" : ["","West bell","East bell","Both bells"][ma.verse]} : snap.brawl, started && !pauseOpen && !journal.open && !invOpen);
   hud.render(snap.player, !updatedGameplay && !(room.retryOnDefeat && pauseOpen));
   const partyVisible = !(fifth && company.scene==="register") && started && !pauseOpen && !invOpen && !journal.open && !leaving;
   renderParty(state.party, partyVisible, state.player);

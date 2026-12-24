@@ -1,3 +1,4 @@
+import { paintGuild } from "./guild.js";
 import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
 import {paintCaskFloor} from "./casks.js";
@@ -133,6 +134,7 @@ export async function paintMasonry(ctx,plan,kit) {
 
 // Only upload the nearby animated machinery, never a whole floor per tick.
 export function freightLayer(room,ctx,kit) {
+  const committee=room.guild && image("./assets/sprites/guild/committee.png");
   const pipes=pipeSources(room);
   const {plan}=room;
   const paintInn=room.inn && createInnFloor(room,kit,paintMasonry);
@@ -262,6 +264,7 @@ export function freightLayer(room,ctx,kit) {
     ctx.clearRect(cx*16-W/2,cy*16-H/2,W,H);
     const near=(x,y)=>Math.abs(x-cx)<W/32+5 && Math.abs(y-cy)<H/32+5;
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
+    if(room.guild) paintGuild(ctx,room,snap,draw,near,committee,box,line);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     if(paintInn) paintInn(ctx,snap,draw,near);
     if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);

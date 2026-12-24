@@ -1,3 +1,4 @@
+import { guildPose } from "./guild.js";
 import { createCaskSprites } from "./casks.js";
 import { createInnSprites } from "./inn.js";
 import { createBrawlSprites } from "./kegmaster.js";
@@ -203,7 +204,7 @@ export function createRenderer(canvas, room, opts = {}) {
   // Training dummies (sim "targets"): a box that flashes red when hit and flops over at 0 hp.
   const targetMeshes = new Map();
   for (const t of room.targets || []) {
-    if (t.breakFlag) continue; // Its linked gate supplies the scenery and collision.
+    if (t.breakFlag || t.rotor) continue; // Its linked gate supplies the scenery and collision.
     const m = buildObstacle({ kind: "target", x: t.x, y: t.y, w: 0.8, h: 0.8 });
     m.renderOrder = sortOrder(t.y + 0.4, false);
     m.userData.base = m.material.color.getHex();
@@ -392,7 +393,7 @@ export function createRenderer(canvas, room, opts = {}) {
   const floorStrip = art => createEffectStrip(art.file, art.cols, art.frameW / PIXELS_PER_UNIT,
     art.frameH / PIXELS_PER_UNIT, { flat: true, key: false });
   const warning = floorStrip(kegTarget), spill = floorStrip(kegSpill), spray = kegStrip(kegSpray);
-  const kegEffects = Array.from({ length: room.plan ? 8 + room.emitters.length : 8 }, () => {
+  const kegEffects = Array.from({ length: room.guild ? 16 : room.plan ? 8 + room.emitters.length : 8 }, () => {
     const flight = flying.make(), burst = landing.make();
     const target = warning.make(), puddle = spill.make(), jets = spray.make();
     target.mesh.renderOrder = puddle.mesh.renderOrder = LAYER.SHADOW - 30;
@@ -424,6 +425,8 @@ export function createRenderer(canvas, room, opts = {}) {
       return q;
     });
   }
+  const gust = room.guild && createEffectStrip("./assets/art-staging/valley-batches-1-2/effects/fart-cloud.png",4,2,spriteWorldHeight(32),{key:false});
+  const gusts=marks(gust);
   const seals=marks(sealMark), spikes=marks(spikeMark);
   const boltStrip = tilted && (room.plan?.wild || room.id === "wild_gate" || room.enemies?.some(e=>e.boss==="warden")) && createEffectStrip(
     vesselBolt.file, vesselBolt.cols, 1, spriteWorldHeight(16), { key: false });
@@ -772,7 +775,8 @@ export function createRenderer(canvas, room, opts = {}) {
       for (const e of snap.enemies) {
         let m = enemyMeshes.get(e.id);
         if (!m) {
-          const hand = e.kind === "brewhand" ? actionSheets.brewhand : null;
+          const hand = e.guildRole ? {file:"./assets/sprites/guild/"+e.guildRole+".png",frameW:32,frameH:40,cols:8,rows:4} :
+            e.kind === "brewhand" ? actionSheets.brewhand : null;
           const url = tilted && (hand ? hand.file : characters[e.sprite]);
           const source = bases.has(url) ? bases.get(url) : url;
           const grid = hand || frame;
@@ -791,7 +795,7 @@ export function createRenderer(canvas, room, opts = {}) {
           }
           m.stride = createStride(0.32); m.row = ROW.south;
           m.shadow = buildShadow();
-          if (e.duel) m.duel = duelMark();
+          if (e.duel || e.guildRole) m.duel = duelMark();
           m.bar = buildHpBar();
           scene.add(m.mesh); scene.add(m.shadow); scene.add(m.bar.group);
           enemyMeshes.set(e.id, m);
@@ -829,7 +833,7 @@ export function createRenderer(canvas, room, opts = {}) {
             charge.mesh.scale.setScalar(.4+.6*progress);
             charge.mesh.position.set(ex+sealHand(e.facing.x,e.facing.y),spriteWorldHeight(30),ey);
           }
-          const pose = enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
+          const pose = e.guildRole ? guildPose(e,m.row,stride,snap.tick) : enemyPose(e, m.row, stride, snap.tick, !!m.poses[m.directional]?.loaded);
           const action = pose.sheet === "brewhand" ? m : m.poses[pose.sheet];
           const useAction = !!action?.loaded;
           const spr = useAction ? action : m;
@@ -859,7 +863,7 @@ export function createRenderer(canvas, room, opts = {}) {
         const showBar = !dead && !e.scenic;
         m.bar.group.visible = showBar;
         if (showBar) {
-          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(frame.frameH) * e.scale) + 0.15, ey);
+          m.bar.group.position.set(ex, (m.box ? 1.15 : spriteWorldHeight(e.guildRole ? 40 : frame.frameH) * e.scale) + 0.15, ey);
           if (crown && e.id===room.bossReward.id) {
             crown.mesh.visible=true;
             crown.setFrame(e.sealCast ? 1 : 0);
@@ -1026,6 +1030,16 @@ export function createRenderer(canvas, room, opts = {}) {
             puff.mesh.renderOrder = sortOrder(h.y)-1;
           }
         }
+        if(gusts) {
+          const q=gusts[i];
+          q.mesh.visible=!!(gust.loaded && h?.kind==="flatus" && h.active);
+          if(q.mesh.visible) {
+            q.setFrame(h.t*4);
+            q.mesh.position.set(h.x,spriteWorldHeight(9),h.y);
+            q.mesh.scale.setScalar(h.r);
+            q.mesh.renderOrder=sortOrder(h.y)-1;
+          }
+        }
         if(seals)seals[i].mesh.visible=false;
         if(spikes)spikes[i].mesh.visible=false;
         if(h?.bolt?.warden && sealMark.loaded){
@@ -1069,8 +1083,8 @@ export function createRenderer(canvas, room, opts = {}) {
         }
         if (!g.visible) return;
         g.position.set(h.x, 0.05, h.y); g.scale.setScalar(h.r);
-        g.ring.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
-        g.disc.material.color.setHex(h.kind==="pool" ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
+        g.ring.material.color.setHex((h.kind==="pool" || (h.kind==="flatus" && h.active)) ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
+        g.disc.material.color.setHex((h.kind==="pool" || (h.kind==="flatus" && h.active)) ? 0x86bc29 : h.active ? (h.kind==="steam" ? 0xcaedff : 0xff8a1e) : 0xff2a2a);
         if (h.bolt) {
           g.ring.material.color.setHex(h.active ? 0xffd187 : 0x20edd3);
           g.disc.material.color.setHex(h.active ? 0xe96b32 : 0x05655e);

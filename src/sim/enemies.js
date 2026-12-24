@@ -11,6 +11,7 @@ import { hurtPlayer, guardFacing, guardUp } from "./damage.js";
 import { activeColliders } from "./gates.js";
 import { slowFactor } from "./loadout.js";
 import { addHazard, smashWarden } from "./hazards.js";
+import { guildVolley, guildWeapons } from "./guild.js";
 import { stepKegmaster } from "./kegmaster.js";
 
 export const ENEMIES = {
@@ -81,7 +82,7 @@ export const ENEMIES = {
 export const DUEL_GUARD_WINDOW = 15;
 const duelAttack = { ...ENEMIES.brewhand.attack, recovery:18 };
 const duelOpened = { ...duelAttack, recovery:46 };
-const attackFor = e => e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack;
+const attackFor = e => guildWeapons[e.guildRole] ?? (e.duel ? (e.duelOpening ? duelOpened : duelAttack) : ENEMIES[e.kind].attack);
 
 // Only bounded duels opt in. Check Jack’s current position at impact as
 // well as at aim time, since movement can cross the boundary in one tick.
@@ -95,6 +96,7 @@ export function buildEnemy(spec) {
     const def = ENEMIES[spec.kind];
     if (!def) throw new Error(`enemy "${spec.id}": unknown kind "${spec.kind}"`);
     return {
+      ...(spec.guildRole && {guildRole:spec.guildRole, ...(spec.guildRole==="ma" && {armor:0})}),
       ...(spec.heavyStrike && {heavyStrike:true}),
       ...(spec.committed && {committed:true}),
       ...(spec.targetZones && {targetZones:spec.targetZones}),
@@ -105,7 +107,7 @@ export function buildEnemy(spec) {
       radius: def.radius, hp: spec.hp ?? def.hp, maxHp: spec.hp ?? def.hp,
       facing: spec.practiceTarget ? {...spec.facing} : { x: 0, y: 1 },
       ...(spec.practiceTarget ? {practiceTarget:true} : {}), mode: "idle", // idle | chase | attack | stun | dead
-      tags: def.tags || [], dropped: !!spec.noDrops,
+      tags: spec.guildRole ? ["gas"] : def.tags || [], dropped: !!spec.noDrops,
       t: 0, hitPlayer: false, stun: 0, stunMax: def.stun, knockMul: 1, kx: 0, ky: 0, hitTick: -999
     };
 }
@@ -115,7 +117,7 @@ export function buildEnemy(spec) {
 export function hurtEnemy(e, fromX, fromY, opts = {}) {
   if (e.practiceTarget) return;
   if (e.hp <= 0) { e.mode = "dead"; return; }
-  if (e.kind === "kegmaster") return; // nothing but his own mistakes staggers him
+  if (e.kind === "kegmaster" || e.guildRole==="ma") return; // only their own mechanics stagger these bosses
   const def = ENEMIES[e.kind];
   // Once the Warden has signalled a heavy strike, contact still damages
   // him but cannot loop the windup and its sound with every party hit.
@@ -246,7 +248,7 @@ function approach(state, e, def, dx, dy, dist, dt) {
   const a = attackFor(e);
   const aim = dist ? { x: dx / dist, y: dy / dist } : { x: 0, y: 1 };
   let direction = aim;
-  if (dist <= (e.boss==="foreman" ? 4 : def.trigger)) {
+  if (dist <= (e.boss==="foreman" ? 4 : a.trigger ?? def.trigger)) {
     const facing = a.lob ? aim : cardinal(aim.x, aim.y);
     if (a.lob || inLane(facing, dx, dy, a.radius)) {
       e.mode = "attack";
@@ -290,6 +292,7 @@ function lunge(state, e, stride) {
 // encounters still wait for their own region and unlock conditions.
 const NOTICE_RANGE = 9;
 function seesPlayer(state, e, range, dx, dy, dist) {
+  if (e.guildRole && !insideRect(state.player,e.zone)) return false;
   if (!e.provoked) {
     if (dist > range) return false;
     if (e.zone && !insideRect(state.player,e.zone) &&
@@ -320,7 +323,7 @@ export function stepEnemies(state, dt) {
     if (e.kind === "kegmaster") { stepKegmaster(state, e, dt); continue; }
     e.prevX = e.x; e.prevY = e.y;
     if (e.hp <= 0) { e.mode = "dead"; continue; }
-    if (e.practiceTarget) continue;
+    if (e.practiceTarget || e.guildRole==="ma") continue;
     const def = ENEMIES[e.kind];
     const toX = p.x - e.x, toY = p.y - e.y;
     const dist = Math.hypot(toX, toY);
@@ -349,6 +352,7 @@ export function stepEnemies(state, dt) {
       e.t = 0;
       continue;
     }
+    if (e.guildRole && engaged) guildVolley(state,e,toX,toY);
     // The Guardian marks Jack's last position more often below half health.
     if (smashWarden(state,e) && engaged && dist<=def.sight) {
       smashSeals(state,e);
@@ -400,6 +404,7 @@ export function stepEnemies(state, dt) {
           inLane(e.facing, beforeX, beforeY, a.radius) && Math.hypot(beforeX, beforeY) <= 2.2;
       }
       if (e.t === a.windup && (smashWarden(state, e) || (state.room.test5 && e.boss==="warden"))) state.events.push({type:"wardenImpact", attack:"melee"});
+      if (e.guildRole==="pan" && e.t===a.windup) state.events.push({type:"guildSound",sound:"clunk"});
       if (e.duel && e.duelCommit && e.t === a.windup) state.events.push({type:"duelStrike",id:e.id});
       if (a.lob && e.t === 0) addHazard(state, p.x, p.y, a.lob, { x: e.x, y: e.y, release: a.windup + 1 }); // the keg is aimed when the throw starts
       if (a.lunge && phase === "active") {
@@ -462,7 +467,7 @@ export function stepEnemies(state, dt) {
       p.x = e.x - (od > 1e-6 ? ox / od : -e.facing.x) * min;
       p.y = e.y - (od > 1e-6 ? oy / od : -e.facing.y) * min;
       resolveWorld(p, state.room.bounds, activeColliders(state));
-    } else if ((state.room.test5 || smash) && od < min) {
+    } else if ((state.room.test5 || smash || e.guildRole) && od < min) {
       // Yield only as far as the wall allows. Otherwise separation can put
       // the enemy inside a wall, where it loses sight and stops updating.
       const walls = activeColliders(state);
