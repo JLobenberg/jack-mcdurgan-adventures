@@ -8,6 +8,8 @@ function lamps(plan,lit=false) {
 
 export function initWild(state,story) {
   const {plan}=state.room;
+  if(plan.wicks && !story.get("wl_wicks"))
+    story.apply({wl_wicks:true,...Object.assign({},...plan.wicks.map(w=>w.initial))});
   if(plan.torches && !story.get("wl_circuit"))
     story.apply({wl_circuit:true,...lamps(plan,story.get("wl_lit") || story.get("wl_flame"))});
   if(!story.get("wl_revision")) {
@@ -49,4 +51,20 @@ export function barrelDrop(state,story,t) {
   }
   const prize=barrelPrize(roll);
   return prize==="coin"?null:prize;
+}
+
+// A flame travels exactly one edge. Touching the same lamp twice undoes
+// a move, and a completed circuit is latched even across defeat and reload.
+export function changeWicks(group,story,action) {
+  if(story.get(group.done))return "All lit. The way is open.";
+  if(action.reset) {
+    story.apply(group.initial);
+    return "Lamps restored to their starting pattern.";
+  }
+  const changes=Object.fromEntries(action.flip.map(id=>[id,!story.get(id)]));
+  const flags=Object.keys(group.initial);
+  const lit=flags.filter(id=>changes[id] ?? story.get(id)).length;
+  const solved=lit===flags.length;
+  story.apply({...changes,wl_tried_fire:true,[group.done]:solved});
+  return solved ? group.message : lit+" / "+flags.length+" lit · Touch again to undo.";
 }

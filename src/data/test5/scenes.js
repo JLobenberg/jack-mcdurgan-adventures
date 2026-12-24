@@ -99,6 +99,7 @@ export function nextScene(state,story) {
   if(g("t5_register_pending")&&!g("t5_register_seen"))return "register";
   if(g("tc3_bitter_book")&&!g("tc3_bitter_spoken"))return g("co_supper")?"later":"exchange";
   switch(room.id) {
+    case "wild_wicks":
     case "wild_halls":
       if(!g("co_pint"))return "wild_pint";
       if(!g("co_wake"))return "wild_wake";

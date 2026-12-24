@@ -1,3 +1,4 @@
+import { isAwakening } from "../data/world/awakening.js";
 import { adventureHints } from "../data/adventureHints.js";
 import { smashLessons } from "../data/smashLessons.js";
 import { capacity } from "../sim/loadout.js";
@@ -109,6 +110,12 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
   const training = state.room.training ?? trainingRooms[state.room.id];
   const job = state.room.plan?.job;
   const definitions = quietAdventure ? adventureHints(tutorials, id => story.get(key(id)), state.room.test5) : tutorials;
+  if (state.room.plan?.wicks) {
+    const map=definitions.find(t=>t.id==="wl_map");
+    if(map?.summary)map.summary={...map.summary,
+      keys:"Tab opens the journal. Use ← and → to find Floor map. Gold marks your position.",
+      pad:"Press View, then use the D-pad to find Floor map. Gold marks your position."};
+  }
   const lessons = createTutorials(story, job ? [] : definitions);
   let quietSeconds = 0, cooldown = 0;
   if (job) {
@@ -147,7 +154,7 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
     },
     event(ev) {
       if (ev.type === "swing") lessons.discover({ fought: true });
-      if (["wild_fork","wild_halls"].includes(state.room.id)) {
+      if ((state.room.id==="wild_fork" || isAwakening(state.room.id))) {
         if (state.room.test5 && ev.type==="spill") story.apply({t5_fired:true});
         if (ev.type === "dodge") story.apply({wild_dodged:true});
         if (ev.type === "splash") story.apply({wild_splash:true});
@@ -182,10 +189,10 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
       const has = (id) => countOf(p.inventory, id) > 0;
       const available = (id) => has(id) || state.pickups.some((k) => k.kind === id);
       const bird = train();
-      if (["wild_grove","wild_halls"].includes(state.room.id) && (p.vx || p.vy) && !story.get("wild_moved")) story.apply({wild_moved:true});
-      if (["wild_fork","wild_halls"].includes(state.room.id) && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
+      if ((state.room.id==="wild_grove" || isAwakening(state.room.id)) && (p.vx || p.vy) && !story.get("wild_moved")) story.apply({wild_moved:true});
+      if ((state.room.id==="wild_fork" || isAwakening(state.room.id)) && p.blocking && !story.get("wild_raised")) story.apply({wild_raised:true});
       const context = {
-        room: state.room.id,
+        room: isAwakening(state.room.id) ? "wild_halls" : state.room.id,
         // All equipped vessels allow Beer Blast, including an empty mug.
         blastReady: !p.defeated && !p.blocking && !p.attack && !p.knockTicks && !p.dodge && !(p.cooldowns.spill > 0),
         fired: p.cooldowns.spill > 0,
@@ -224,7 +231,7 @@ export function createFieldGuide(state, story, { quietAdventure = false } = {}) 
         const dt = ui.elapsed ?? 0;
         quietSeconds = quiet ? quietSeconds + dt : 0;
         if (quiet) cooldown = Math.max(0, cooldown - dt);
-        if(state.room.test5 && state.room.id==="wild_halls"){
+        if(state.room.test5 && isAwakening(state.room.id)){
           context.firstThreat=!ui.deferThreat && !story.get("wl_seen_hub") && !story.get("wild_crossed") &&
             !story.get("t5_c01_first_resolved") && state.enemies.some(e=>e.id==="wl_first"&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<13);
           if(context.firstThreat&&!story.get("lesson_t5_threat")){

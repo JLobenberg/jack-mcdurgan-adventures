@@ -32,7 +32,7 @@ export function createJournal(
   shade.onclick = close;
   const tabs = mapState?.room.plan ? ["quests","floor","library"] : mapState ? ["quests", "library", "town", "world"] : ["quests", "library"];
   if(regionMap) tabs.splice(1,0,"region");
-  const otherFloor=mapState?.room.plan?.wild && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
+  const otherFloor=mapState?.room.plan?.wild && !mapState.room.plan.wicks && (mapState.room.id==="wild_halls"?"wild_depths":"wild_halls");
   if(otherFloor) tabs.splice(2,0,"otherFloor");
   const dockSurvey=mapState?.room.id==="dry_dock" && story.get("root_v2");
   if (mapState?.room.dungeon?.id === "dry_root" && !mapState.room.plan) tabs.splice(2,0,"cellar");

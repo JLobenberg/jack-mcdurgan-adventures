@@ -1,3 +1,4 @@
+import { isAwakening } from "../world/awakening.js";
 import { nextScene, safe, sceneBook } from "./scenes.js";
 import { syncParty } from "../../sim/party.js";
 import { buildEnemies } from "../../sim/enemies.js";
@@ -48,7 +49,7 @@ export function createPerformance({state,story,conversations,dialogue,stage,musi
     onEnd:()=>music?.playlist(room.musicPlaylist)
   });
   const draft=id=>c01 && id==="wild_pint";
-  const halls=openingLessons && room.test5 && room.id==="wild_halls";
+  const halls=openingLessons && room.test5 && isAwakening(room.id);
   if (halls) state.lessonTarget = "wl_first";
   let nextRemark = 0;
   function lessonRemark(events) {

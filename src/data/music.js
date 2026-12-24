@@ -1,3 +1,4 @@
+import { WICKS } from "./world/awakening.js";
 // The title theme is independent of the room selected by Continue.
 export const TITLE_MUSIC = "quiet-morning-in-schnitzlefritz";
 
@@ -25,7 +26,7 @@ export const playlists = {
 
 // Old sessions may have carried an opening playhead into an unrelated room.
 export function openingMusic(room, flags, resume) {
-  if (["wild_halls","wild_grove"].includes(room.id) && !flags?.co_pint) return { intro: PUB_MUSIC, offset: resume?.introTime ?? 0 };
+  if ([WICKS,"wild_halls","wild_grove"].includes(room.id) && !flags?.co_pint) return { intro: PUB_MUSIC, offset: resume?.introTime ?? 0 };
   if (room.id !== "dry_arrival" || flags?.co_pint || (resume && resume.introTime == null)) return {};
   return { intro: PUB_MUSIC, offset: resume?.introTime ?? 0 };
 }

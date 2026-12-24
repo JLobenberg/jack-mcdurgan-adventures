@@ -1,3 +1,5 @@
+import { wickHalls } from "./wickHalls.js";
+import { WICKS } from "../world/awakening.js";
 import { addCottages } from "./cottages.js";
 import * as base from "../test4.js";
 import { roundGoal as campaignGoal } from "../bitterRivals.js";
@@ -14,6 +16,15 @@ export { createPerformance } from "./performance.js";
 const station=(room,id,x,y,prompt,w=1.5,d=.85)=>{
   room.interactables.push({id,x,y,w,d,prompt,dialogue:id,t5:true});
 };
+// Test 5 alone opts into the trial. Adventure and old chapter snapshots
+// still resolve the original two floors by ID.
+export function buildTrial(save,characters={},portraits=new Map()){
+  const world=buildWorld(save,characters,portraits);
+  world[WICKS]=wickHalls(world.dry_arrival);
+  world[WICKS].test5=true;
+  return world;
+}
+
 export function buildWorld(save,characters={},portraits=new Map()){
   const world=base.buildWorld(save,characters,portraits);
   addCottages(world, characters);
@@ -174,6 +185,16 @@ export function roundGoal(story,room,pad){
   if(room.plan?.wild){
     goal.clues=goal.clues.filter(c=>!c.startsWith("Hint"));
     if(room.id==="wild_depths")return goal;
+    if(room.plan.wicks) {
+      goal.clues=["Each lamp changes itself and the lamps one groove away. Light the whole group."];
+      if(!g("wild_guard")) goal.navigation={id:"wl_search",search:true,label:"Wild Labyrinth"};
+      if(g("wl_seen_hub")&&!g("wl_echo")) {
+        goal.text=!g("wl_stone")||!g("wl_flame") ?
+          "Recover "+[!g("wl_stone")&&"Stone to the west",!g("wl_flame")&&"Flame to the east"].filter(Boolean).join(" and ")+". Follow the low passages." :
+          g("wl_song")?"Face the Echo Custodian north of the altar.":"Light the five lamps in the Rotunda for Echoes.";
+        return goal;
+      }
+    }
     if(!g("wl_seen_hub"))goal.text="A stranger bought me a pint in Ireland. I woke up here. Find a way out.";
     else if(!g("wl_bound")&&!g("wild_guard")){
       const missing=["Stone","Flame","Echoes"].filter((_,i)=>!g(["wl_stone","wl_flame","wl_echo"][i]));
@@ -225,6 +246,11 @@ export function roundGoal(story,room,pad){
 // switch or secret location is used as a compass waypoint.
 export function puzzleHelp(room,g,p){
   const id=room.id;
+  if(room.plan?.wicks){
+    const help=room.plan.wicks.find(w=>!g(w.done) && (!w.when||Object.keys(w.when).every(g)) &&
+      Math.hypot(p.x-w.x,p.y-w.y)<13);
+    return help && [help.title,"Only direct neighbours change. A second touch undoes the first.",help.hint];
+  }
   if(id==="wild_halls"){
     if(!g("wl_divided")&&g("wl_seen_west")&&(g("wl_lit")||p.x<52))
       return ["Stone","The halves have separate catches.","Break the barrels by the western handle. Pull it and push the rail cask east onto the plate."];

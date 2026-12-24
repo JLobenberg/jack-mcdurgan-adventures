@@ -1,3 +1,4 @@
+import { WICKS } from "../data/world/awakening.js";
 import { createDescent } from "./descent.js";
 import { drawSeal } from "./vesselReveal.js";
 import { lines, wakeBanter, pieBanter } from "../data/companyLines.js";
@@ -140,7 +141,7 @@ export function createCompanyStage(root, state, story, music, renderer, art = {}
   canvas.hidden = true;
   root.append(canvas);
   let title, skip, lastReveal = 0;
-  const opening = !externalPub && ["wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
+  const opening = !externalPub && [WICKS,"wild_halls","wild_grove","dry_arrival"].includes(state.room.id) && !story.get("co_pint") ? pub(canvas, art["jack-drink"]) : null;
   const fart = state.room.id === "dry_village" ? art["mr-farty-pants-fart"] : null;
   const voiceOptions = { isMuted: () => music.muted, isHidden: () => document.hidden };
   const voice = fart && (state.room.test5

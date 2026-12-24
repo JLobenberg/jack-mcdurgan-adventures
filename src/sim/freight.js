@@ -1,5 +1,5 @@
 import { currencyName } from "../data/currency.js";
-import {changeFlame} from "./wild.js";
+import {changeFlame,changeWicks} from "./wild.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
 import { hurtPlayer } from "./damage.js";
@@ -59,6 +59,7 @@ export function moveCargo(state,story,b) {
 
 export function freightAction(state,story,a) {
   const {circuit,scale,sequence}=state.room.plan;
+  if(a.control==="wick") return changeWicks(state.room.plan.wicks[a.group],story,a);
   if(a.control==="points"){
     const {flag,start}=state.room.plan.siding;
     if(story.get(flag))return "Porter delivered to the quay.";
@@ -182,7 +183,12 @@ export function tickFreight(state,story) {
     if(at.armed && Math.hypot(at.x-p.x,at.y-p.y)<.91) hurtPlayer(state,1,at.x,at.y,{blockable:false});
   }
   for(const e of state.enemies) if(e.requires) e.disabled=!story.get(e.requires);
-  const reward=r.bossReward;
+  if(r.echoReward) grantReward(state,story,r.echoReward);
+  grantReward(state,story,r.bossReward);
+}
+
+function grantReward(state,story,reward){
+  const p=state.player;
   if(!reward) return;
   const boss=state.enemies.find(e=>e.id===reward.id);
   if(boss && boss.hp<=0 && !story.get(reward.flag)) {

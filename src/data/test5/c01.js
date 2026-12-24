@@ -1,8 +1,9 @@
+import { isAwakening } from "../world/awakening.js";
 // Only the current Adventure bank and its Development counterpart use
 // these rooms. Earlier editions can also have a room named wild_halls.
 export function needsC01(campaign, room, story) {
   return (campaign === "test5" || campaign === "adventure") && room.test5 === true &&
-    room.id === "wild_halls" && !story.get("co_pint");
+    isAwakening(room.id) && !story.get("co_pint");
 }
 
 // A completed milestone wins over a stale scene cursor. Do not infer

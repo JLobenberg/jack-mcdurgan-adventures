@@ -1,3 +1,4 @@
+import { isAwakening } from "../data/world/awakening.js";
 import { findInteractable, objectBox } from "../sim/interact.js";
 import { insideRect } from "../sim/freight.js";
 import { objectiveCue } from "./ledgerCompass.js";
@@ -44,18 +45,25 @@ export function destination(room, story, goal, cue, here) {
     return { ...cue, stage };
   }
 
-  if (room.id === "wild_halls") {
+  if (isAwakening(room.id)) {
     if (get("wild_guard")) return { ...cue, stage:"daylight", label:"Leave the halls" };
     if (get("wl_bound")) return region("guardian", "Defeat the Guardian", "arena");
+    if (room.plan?.wicks && !get("wick_watch"))
+      return local("awakening",get("t5_c01_first_spoken")?"Face the shambler":"Explore the entrance");
+    if (room.plan?.wicks && !get("wick_pair")) return region("wicks","Light both lamps","pair");
     if (!get("wl_seen_hub")) return region("awakening", "Explore the halls", "hub");
     if (get("wl_echo") && get("wl_stone") && get("wl_flame"))
       return point("altar", "Return the seals", room.interactables.find(i => i.id === "wl_bound"));
+    if (room.plan?.wicks && get("wl_stone") && get("wl_flame"))
+      return get("wl_song") ? region("custodian","Defeat the Custodian","sentinel") : region("echo","Light the Rotunda","hub");
     if (cue.room === "wild_depths") return { ...cue, stage:"depths", label:"Stairs to the Depths" };
     const seals = "Find the seals · " + count("wl_stone","wl_flame","wl_echo");
     if ((here === "west" && !get("wl_divided")) || (here === "east" && !get("wl_lit")))
       return local("seals", seals);
     if (get("wl_divided") && !get("wl_stone")) return region("stone", "Claim the Stone seal", "stone");
     if (get("wl_lit") && !get("wl_flame")) return region("flame", "Claim the Flame seal", "flame");
+    if (room.plan?.wicks && (get("wl_stone") || get("wl_flame")))
+      return get("wl_stone") ? region("east","Find Flame","east") : region("west","Find Stone","west");
     return local("seals", seals);
   }
   if (room.id === "wild_depths") {

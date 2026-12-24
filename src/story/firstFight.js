@@ -1,3 +1,4 @@
+import { isAwakening } from "../data/world/awakening.js";
 // HUD indices and saves from the original drill use attack-first order.
 const original=["attack","ranged","splash","dodge","block"];
 const moves=[
@@ -10,7 +11,7 @@ const moves=[
 export function createFirstFight(state, story, current, savedHp) {
   const g=story.get;
   const opted=()=>current && g("t5_lessons");
-  const enabled=()=>opted() && state.room.id==="wild_halls";
+  const enabled=()=>opted() && isAwakening(state.room.id);
   const breached=()=>g("wild_broken") || g("wl_cask1") || g("wl_cask2");
   const cursor=()=>Number(g("t5_moves"));
   // Keep demonstrated moves on mid-fight upgrades. Persist the old prefix

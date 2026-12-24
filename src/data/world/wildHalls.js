@@ -4,8 +4,8 @@ import {freightFloor} from "./freightFloor.js";
 
 export const seals=["stone","flame","echo"];
 const names={stone:"Stone",flame:"Flame",echo:"Echoes"};
-function labyrinth(id,name,w,h,x,y,chambers,paths) {
-  const floor=freightFloor(id==="wild_halls"?1:2,name,w,h,x,y,chambers,paths);
+export function labyrinth(id,name,w,h,x,y,chambers,paths) {
+  const floor=freightFloor(id==="wild_depths"?2:1,name,w,h,x,y,chambers,paths);
   const {r,plan,fixture,device}=floor;
   Object.assign(r,{id,cast:[],
     dungeon:{id:"wild_halls",style:"cellar",completion:"wild_crossed"}});

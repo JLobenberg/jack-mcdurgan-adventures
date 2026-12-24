@@ -271,6 +271,37 @@ export function freightLayer(room,ctx,kit) {
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
     if(paintInn) paintInn(ctx,snap,draw,near);
     if(room.brawl) paintBrawlFloor(ctx,room,snap,draw);
+    // Bronze grooves show the full neighbourhood, even while dormant.
+    // Each lamp colours its own half. A complete path glows end to end.
+    for(const w of plan.wicks || []) {
+      if(!near(w.x,w.y))continue;
+      const ids=Object.keys(w.initial);
+      if(w.when && !f[w.done]) {
+        const missing=["stone","flame"].filter(key=>!f["wl_"+key]);
+        if(missing.length) label("NEEDS "+missing.join(" + ").toUpperCase(),w.x*16,w.y*16+24);
+      }
+      const door=room.gates.find(g=>g.openWhen===w.done);
+      if(door) {
+        const y=door.y*16+21;
+        ids.forEach((id,i)=>{
+          const x=door.x*16+(i-(ids.length-1)/2)*10;
+          box(x-4,y-4,9,9,ink);
+          box(x-2,y-2,5,5,f[w.done]?live:f[id]?shine:wood);
+        });
+      }
+      for(const [a,b] of w.edges){
+        const [x,y]=w.points[a], [X,Y]=w.points[b];
+        engraved([w.points[a],w.points[b]]);
+        for(const i of [a,b])if(f[ids[i]])
+          line(w.points[i][0]*16,w.points[i][1]*16,(x+X)*8,(y+Y)*8,f[w.done]?live:shine,2);
+        ring((x+X)*8,(y+Y)*8,3,ink);
+        ring((x+X)*8,(y+Y)*8,2,f[w.done]?live:brass);
+      }
+      w.points.forEach(([x,y],i)=>{
+        ring(x*16,y*16,10,ink,3);
+        ring(x*16,y*16,9,f[w.done]?live:f[ids[i]]?shine:brass);
+      });
+    }
     for(const path of plan.links || []) engraved(path);
     for(const [path,points] of plan.pipes) {
       const active=path.every((n,i)=>Number(f[plan.circuit.nodes[i]]||0)===n);

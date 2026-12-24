@@ -1,3 +1,4 @@
+import { isAwakening } from "./data/world/awakening.js";
 import { createFirstFight } from "./story/firstFight.js";
 import { smashHint } from "./data/smashLessons.js";
 import { tutorialPreference, landingGuide, nextSmashTip, tipFlag, lessonKey } from "./story/smashTips.js";
@@ -175,6 +176,7 @@ const originalStory = routed && !round;
 function prepareRun(rawSave) {
   const seed = tasting && !rawSave ? {story:{flags:rivals.practiceStart}} : rawSave;
   const world = adventure ? storyRooms(route, rawSave, characters, portraits) :
+    campaign.id === "test5" ? rivals.buildTrial(seed,characters,portraits) :
     rivals ? rivals.buildWorld(seed,characters,portraits) :
     routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
   const registry = town ?? (smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
@@ -216,7 +218,7 @@ const blockedContinue = adventure
   : devStory && saves && !newGame && !loaded &&
   (playback?.replaced || rawSave != null || saves.readRaw() != null);
 let started = newGame || (!blockedContinue && params.get("skiptitle") === "1" && (!adventure || (SLOT_IDS.includes(slotId) && !!loaded)));
-const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round ? PROLOGUE_START : campaign.start]);
+const room = roomForCombatProfile(loaded || debugRoom ? candidate : registry[tasting ? "dry_tap" : round && campaign.id !== "test5" ? PROLOGUE_START : campaign.start]);
 const state = createState(room, propDefs);
 if (fighter) {
   equipFighter(state.player,fighter);
@@ -331,7 +333,7 @@ const story = createStory();
 const portraitLookup = !skin["--portrait-img"] ? () => undefined :
   smash ? speaker => portraits.get(speaker) : await loadDialoguePortraits(state, story, portraits);
 const portraitFor = speaker => portraitLookup(speaker === "Publican" &&
-  fifth && room.id==="wild_halls" && story.get("t5_scene_wild_pint") ? "Irish publican" : speaker);
+  fifth && isAwakening(room.id) && story.get("t5_scene_wild_pint") ? "Irish publican" : speaker);
 let measureName = null, paginateText = null;
 if (isSkinned(skin)) {
   for (const [k, v] of Object.entries(skin)) stageEl.style.setProperty(k, v);
@@ -460,7 +462,7 @@ if (storyRun && started) recordVisit(story, room.id);
 const quietAdventure = fifth || adventure && route === EXPANDED_ROUND;
 const firstFight=createFirstFight(state,story,fifth && !chapterRun,loaded?.enemies?.wl_first);
 const allowed=firstFight.allowed;
-if (fifth && !chapterRun && room.id==="wild_halls" && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
+if (fifth && !chapterRun && isAwakening(room.id) && (firstFight.enabled() || !story.get("co_pint"))) stageEl.classList.add("first-lessons");
 const fieldGuide = createFieldGuide(state, story, { quietAdventure });
 const touchScreen = matchMedia("(pointer:coarse)");
 let device = touchScreen.matches ? "touch" : "keys";
@@ -1947,7 +1949,7 @@ function frame(now) {
 
   if (started && musicOn && !playlistMode) { const track = zones.update(state.player.x, state.player.y); if (track) music.play(track); }
   if (!menuOpen()) dialogue.update(frameSeconds);
-  if (fifth && room.id==="wild_halls") stageEl.classList.toggle("blockhead",company?.scene==="wild_wake" && story.get("t5_beat")===2);
+  if (fifth && isAwakening(room.id)) stageEl.classList.toggle("blockhead",company?.scene==="wild_wake" && story.get("t5_beat")===2);
   // Story effects drive the world: gates open when their flag is set; defeating a patrol sets flags.
   if (!paused && evaluateTriggers(room.triggers, state.enemies, story, wavesCleared(state)) && (storyRun || room.dungeon)) {
     restoreVictories(state, story);

@@ -1,3 +1,4 @@
+import { isAwakening } from "../world/awakening.js";
 // A read-only companion to roundGoal. Never infer the main story from a
 // compass destination (it may be untracked, a side quest, or a shared road).
 const chapters = {
@@ -127,7 +128,7 @@ export function journalStep(goal,{get:g},side,room) {
   }
   const step=goal.roundStep;
   let objective=goal.text;
-  if(goal.number===0 && !g("wl_seen_hub") && !g("wl_bound") && !g("wild_guard") && room?.id==="wild_halls")
+  if(goal.number===0 && !g("wl_seen_hub") && !g("wl_bound") && !g("wild_guard") && isAwakening(room?.id))
     objective="Follow the passage north and look for a way out.";
   if(step==="co_friends")objective="Follow Eastern Lane southeast to the cottage. Ask Mr. Farty Pants about the Returning Hare.";
   if(step==="co_route" && g("t5_search"))

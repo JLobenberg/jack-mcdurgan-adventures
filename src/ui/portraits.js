@@ -1,3 +1,4 @@
+import { isAwakening } from "../data/world/awakening.js";
 import { decodeImage } from "../areaLoad.js";
 // A single row of square portraits. Decode once before showing any speaker
 // so a missing or malformed sheet falls back to the original individual PNGs.
@@ -53,7 +54,7 @@ function dialogueCast(state, portraits) {
   }
   const commissioner = "Commissioner Sir Reginald B. Coddington";
 
-  if (room.id === "wild_halls") {
+  if (isAwakening(room.id)) {
     if (room.test5) {
       bind("Irish publican", "irish-publican", "wild_pint");
       bind("Stranger", "stranger", "wild_pint");
