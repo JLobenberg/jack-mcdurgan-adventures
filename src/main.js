@@ -184,7 +184,7 @@ function prepareRun(rawSave) {
     campaign.id === "test5" ? rivals.buildTrial(seed,characters,portraits) :
     rivals ? rivals.buildWorld(seed,characters,portraits) :
     routed ? storyRooms(route, rawSave) : cellarTest ? cellarPreview : companyRooms;
-  const registry = trials ?? town ?? (smash ? smashRegistry(smashSeed,fighter) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
+  const registry = trials ?? town ?? (smash ? smashRegistry(smashSeed,fighter,rawSave) : routed || cellarTest ? world : shootTest ? rangedAimRooms : dungeonTemplate ? templateRegistry(campaign.id) : forkPilot ? brewhandForkRooms : combatPilot ? brewhandPilotRooms : sandbox ? sandboxRooms : campaign.sessionOnly ? companyRooms : ROOMS);
   const debugRoom = !devStory && !round && Object.hasOwn(registry, params.get("room")) && registry[params.get("room")];
   const candidate = debugRoom || (Object.hasOwn(registry, rawSave?.room) && registry[rawSave.room]);
   const maxHp=candidate?.progression ? rank(candidate.progression,k=>rawSave?.story?.flags?.[k]).maxHp : fighter?.hearts ?? PLAYER_MAX_HP;

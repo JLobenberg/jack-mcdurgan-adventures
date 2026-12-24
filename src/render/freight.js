@@ -1,6 +1,6 @@
 import { drawGulf, grille } from "./witnessRoad.js";
 import { paintTrials } from "./malt.js";
-import { paintGuild } from "./guild.js";
+import { paintGuild, paintNetworks } from "./guild.js";
 import { keepMasonry, keepMarks, keepFixture } from "./blackthorn.js";
 import { pipeSources, outletOpen } from "./pipeEffects.js";
 import { gateArt } from "./gateArt.js";
@@ -277,6 +277,12 @@ export function freightLayer(room,ctx,kit) {
     }
     if(plan.keep) keepMarks(ctx,room,snap,near,{box,line,ring});
     if(plan.clock && near(plan.clock.x,plan.clock.y)) clockFace(plan.clock,f,frame);
+    if(plan.organ) paintNetworks([plan.organ],[],snap,near,box,line);
+    if(room.dungeon?.id==="smash") for(const {challenge:q} of plan.chambers) {
+      if(!q || !near(q.x,q.y) || f[q.id+"loot"])continue;
+      label(f[q.open]?"OPEN":"BONUS",(q.x+5)*16,(q.y-5)*16-20);
+      label("?",(q.x-5)*16,(q.y-5)*16-23);
+    }
     if(room.bouts) paintTrials(room,snap,near,{box,line,ring,label});
     if(room.guild) paintGuild(ctx,room,snap,draw,near,committee,box,line);
     if(room.casks) paintCaskFloor(ctx,room,snap,draw,near);
@@ -377,6 +383,8 @@ export function freightLayer(room,ctx,kit) {
     for(const o of plan.fixtures) {
       if(!near(o.x,o.y) || (o.revealWhen && !f[o.revealWhen])) continue;
       const x=o.x*16,y=o.y*16,k=o.kind,on=f[o.flag];
+      if(k==="elbow" && plan.organ) continue;
+      if(o.label && (k==="socket" || k==="note")) label(o.label,x,y+(k==="socket"?20:-21));
       if(plan.keep && keepFixture(ctx,k,x,y,on,snap.tick,{box,line,ring,draw})) continue;
       if(plan.chasm && ["bell","wheel","hook"].includes(k))label(k.toUpperCase(),x,y-(k==="bell"?46:28));
       if(k==="desk" || k==="bridge" || k==="handbell" || INN_KINDS.has(k) || (!plan.prison && HOUSE_KINDS.has(k))) continue;

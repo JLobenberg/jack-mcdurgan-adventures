@@ -1,3 +1,4 @@
+import {dealRooms,fitRoom,roomPool} from "./smashRooms.js";
 import {greetRegular} from "../smashTalk.js";
 import {installSmashJob} from "./smashJobs.js";
 import {addSidePuzzle,addCanteen} from "./smashExtras.js";
@@ -90,7 +91,7 @@ function layout(roll) {
   return {pos,edges:[...tree,...spare.slice(0,2),[2,6]]};
 }
 
-function lowerFloor(seed,depth,guests) {
+function lowerFloor(seed,depth,guests,deal={}) {
   const iron=depth===2, prefix=iron?"rail_":"cap_", theme=iron?"foundry":"grove";
   const roll=random(seed^Math.imul(depth,0x9e3779b9));
   const {pos,edges}=layout(roll);
@@ -109,8 +110,8 @@ function lowerFloor(seed,depth,guests) {
     return [name(a),name(b),x===u?[x-width,y,x+width,v]:[x,y-width,u,y+width]];
   });
   const title=iron?"II · Rattletrack":"III · Glowcap";
-  const {r,plan,device,fixture,finish,stairs,posts,group,gate,breakable,vent}=
-    freightFloor(depth,title,102,82,38,68,chambers,paths);
+  const kit=freightFloor(depth,title,102,82,38,68,chambers,paths);
+  const {r,plan,device,fixture,finish,stairs,posts,group,gate,breakable,vent}=kit;
   const open=prefix+"open",won=prefix+"won",off=prefix+"off",done=prefix+"done";
   r.id=iron?"smash_rail":"smash_cap";
   r.dungeon={id:"smash",style:"cellar",completion:done};
@@ -142,6 +143,15 @@ function lowerFloor(seed,depth,guests) {
     plan.finishes[zone]=iron?pick([0,1,3]):pick([2,3]);
     if(i===9 || i===2) continue;
     if(role==="Depot" || role==="Nursery"){
+      if(deal[role]){
+        group(zone,["swarmer",x-3,y+5],["swarmer",x+3,y+5]);
+        fitRoom(kit,zone,x,y,deal[role]);
+        // Four clipped corners leave approach lanes at every socket.
+        const [l,t,right,b]=plan.chambers[i].rect;
+        for(const [a,u] of [[l,x-6],[x+6,right]])for(const [v,z] of [[t,y-6],[y+6,b]])
+          cutouts.push([a,v,u,z]);
+        continue;
+      }
       // Carve a four-way gallery. Only generated passages lead out.
       const [l,t,r,b]=plan.chambers[i].rect;
       for(const [u,v] of [[l,x-3],[x+3,r]])for(const [a,bottom] of [[t,y-3],[y+3,b]])
@@ -179,13 +189,17 @@ function lowerFloor(seed,depth,guests) {
       }
     }
     if(i!==6 && role!=="Stores") {
-      if(iron)plan.carts.push({x:x-6,end:x+6,y:y+2,period:175+roll(40),offset:roll(140),off});
-      else for(const dx of [-4,4])r.emitters.push({kind:"pool",x:x+dx,y:y+2,r:1.5,damage:1,off});
+      if(iron){
+        const cart={x:x-6,end:x+6,y:y+2,period:175+roll(40),offset:roll(140),off};
+        if(!deal[role])plan.carts.push(cart);
+      }else if(!deal[role]) for(const dx of [-4,4])r.emitters.push({kind:"pool",x:x+dx,y:y+2,r:1.5,damage:1,off});
     }
-    posts(pick(["pillar","vat","barrel"]),[x-6,y-5],[x+6,y+5]);
+    const cover=pick(["pillar","vat","barrel"]);
+    if(!deal[role])posts(cover,[x-6,y-5],[x+6,y+5]);
     breakable(zone+"_crate",x-5,y+5,"barrel",pick(["pub_pretzel","fresh_foam_refill","hops"]));
     group(zone,[pick(["shambler","grunt","brewhand"]),x-3,y-2],[pick(["swarmer","grunt","lobber"]),x+3,y-2]);
     if(key>=0 || i===6)group(zone,[pick(["lobber","swarmer"]),x+2,y+5]);
+    if(deal[role])fitRoom(kit,zone,x,y,deal[role]);
   }
   const arenaRect=plan.chambers.find(c=>c.id===plan.arena.zone).rect;
   plan.arena.guards=r.enemies.filter(e=>e.zone===arenaRect).map(e=>e.id);
@@ -208,10 +222,13 @@ function lowerFloor(seed,depth,guests) {
   return finish(...cutouts);
 }
 
-export function smashRegistry(seed,fighter) {
+export function smashRegistry(seed,fighter,save) {
+  // Old runs have no deck marker. Rebuild their exact geometry and hazards.
+  const draw=random(Math.imul(seed,0x9e3779b9)^0x72f59c13);
+  const deal=save && !save.story?.flags?.smash_rooms ? [] : dealRooms(shuffle(roomPool,draw),draw);
   const roll=random(seed^0xcebaddad);
   const guests=shuffle(regulars,roll);
-  const first=dungeonSmash(seed,fighter?.name);
+  const first=dungeonSmash(seed,fighter?.name,deal[0]);
   first.interactables.find(i=>i.id==="smash_done").device.message="Tab settled! Take the stairs on the right to the Foundry.";
   first.name="I · Twin Cellars";
   // The Smash kit already owns every mug. Exchange redundant parts for provisions.
@@ -223,7 +240,7 @@ export function smashRegistry(seed,fighter) {
   patron(first,guests[0],42,65,roll,true);
   const stores=first.plan.chambers.filter(c=>c.label==="Stores")[roll(2)];
   patron(first,guests[1],(stores.rect[0]+stores.rect[2])/2+5,(stores.rect[1]+stores.rect[3])/2-4,roll);
-  const floors=[first,lowerFloor(seed,2,guests.slice(2,4)),lowerFloor(seed,3,guests.slice(4))];
+  const floors=[first,lowerFloor(seed,2,guests.slice(2,4),deal[1]),lowerFloor(seed,3,guests.slice(4),deal[2])];
   installSmashJob(floors);
   let code=0;
   for(const r of floors){
@@ -233,14 +250,14 @@ export function smashRegistry(seed,fighter) {
     delete plan.checkpoint;
     for(const c of plan.chambers){
       c.code=++code;
-      c.type=["Depot","Nursery"].includes(c.label)?"Gallery":
+      c.type=c.challenge?"Puzzle":["Depot","Nursery"].includes(c.label)?"Gallery":
         ["Boiler","Tramway","Railyard","Bog"].includes(c.label)?"Traps":
         ["Siding","Fairy Ring","Reserve","Dispatch","Cistern"].includes(c.label)?"Puzzle":
         ["Landing","Canteen"].includes(c.label)?"Rest":"Battle";
     }
     for(const d of r.interactables)if(d.id===plan.survey || d.id==="uw_survey"){
       d.prompt="read the survey notes";
-      d.device.message=r===first?"Map as you go. Find your apron past the cracked wall. Read your tab.":"Gold marks loot. Clear Stores for 8 coins. Spend them on a fitting in the Canteen.";
+      d.device.message=r===first && deal.length?"Five bonus chests across three floors. Look for a ? ledger. Check the cracked wall for your apron.":r===first?"Map as you go. Find your apron past the cracked wall. Read your tab.":"Gold marks loot. Clear Stores for 8 coins. Spend them on a fitting in the Canteen.";
     }
     for(const rule of r.rules)if(rule.flag==="uw_twin")rule.message="Twin Gate open · Head north from the central hall";
   }
@@ -256,7 +273,9 @@ export function smashResults(registry,story,player,seed) {
   const visited=rooms.filter(c=>story.get(c.visit)).length;
   const patrons=regulars.filter(([sprite])=>story.get("patron_"+sprite)).length;
   const detours=["rail_song","cap_song"].filter(k=>story.get(k)).length;
+  const caches=rooms.filter(c=>c.challenge);
+  const bonus=caches.length?"    ·    Caches "+caches.filter(c=>story.get(c.challenge.id+"loot")).length+"/"+caches.length:"";
   return [registry.smash_cap.plan.job.message,"Rooms   "+visited+" / "+rooms.length+"    ·    Regulars   "+patrons+" / 6",
     "Detours solved   "+detours+" / 2    ·    Hearts   "+player.hp+" / "+player.maxHp,
-    "Dungeon   "+seed];
+    "Dungeon   "+seed+bonus];
 }

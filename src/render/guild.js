@@ -53,6 +53,18 @@ export function paintGuild(ctx,room,snap,draw,near,portrait,box,line) {
       box(x*16+2,y*16+(frame+x*3)%14,5,1,"#8cdce5");
       box(x*16+9,y*16+(frame+y*5)%12,3,1,"#5a9caf");
     }
+  paintNetworks(room.guild.networks,room.plan.fixtures,snap,near,box,line);
+  const ma=snap.enemies.find(e=>e.guildRole==="ma");
+  if(ma?.hp>0 && !ma.exposed && near(ma.x,ma.y)) {
+    for(let i=0;i<28;i++){
+      const a=(i+frame*.2)*Math.PI/14;
+      box(ma.x*16+21*Math.cos(a),ma.y*16+13*Math.sin(a),3,3,i%2?pink:gold);
+    }
+  }
+}
+
+export function paintNetworks(networks,fixtures,snap,near,box,line) {
+  const flags=snap.mechanisms, frame=Math.floor(snap.tick/4);
   // Backplates and rivets are deliberately pixel aligned like the cellar atlas.
   function plate(x,y,color) {
     box(x-11,y-8,22,18,ink); box(x-8,y-11,16,23,ink);
@@ -64,12 +76,12 @@ export function paintGuild(ctx,room,snap,draw,near,portrait,box,line) {
     box(x-2,y-7,4,2,color);box(x-4,y-5,8,8,color);box(x-6,y+2,12,2,color);
     box(x-1,y+5,3,2,color);box(x-3,y-4,2,5,"#fffbdf");
   }
-  for(const o of room.plan.fixtures) if(o.kind==="handbell" && near(o.x,o.y)) {
+  for(const o of fixtures) if(o.kind==="handbell" && near(o.x,o.y)) {
     const x=o.x*16,y=o.y*16;
     plate(x,y,"#95b6df");
     for(let i=0;i<=4;i++) for(const d of [0,5]) box(x-6+d+i,y-i,1,i*2+1,"#c7ecff");
   }
-  for(const net of room.guild.networks) {
+  for(const net of networks) {
     if(!net.parts.some(p=>near(p.x,p.y))) continue;
     const {ports,live,runs,leak}=traceWind(net,flags);
     const gate=snap.gates.find(g=>g.id===net.flag);
@@ -129,13 +141,6 @@ export function paintGuild(ctx,room,snap,draw,near,portrait,box,line) {
           for(let j=0;j<p.gear;j++) box(x+(p.gear===1?-2:-5+j*6),y-16,4,4,pink);
         }
       }
-    }
-  }
-  const ma=snap.enemies.find(e=>e.guildRole==="ma");
-  if(ma?.hp>0 && !ma.exposed && near(ma.x,ma.y)) {
-    for(let i=0;i<28;i++){
-      const a=(i+frame*.2)*Math.PI/14;
-      box(ma.x*16+21*Math.cos(a),ma.y*16+13*Math.sin(a),3,3,i%2?pink:gold);
     }
   }
 }

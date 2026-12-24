@@ -53,7 +53,7 @@ export function shoveWall(state, story, wall, from = state.player) {
   if (state.enemies.some(e => e.hp > 0 && !e.disabled && touches(path, e.x, e.y, e.radius - .05))) return "Somebody’s standing in the way of it.";
   if (touches(path, state.player.x, state.player.y, state.player.radius - .06)) return "Stand clear of the rail first.";
   const first = !story.get(spec.id + "_free");
-  story.apply({ [spec.id]: !story.get(spec.id), [spec.id + "_free"]: true, tr_shoves: { add: 1 }, ...(first && spec.set), ...(spec.group && { [spec.group]: { add: 1 } }) });
+  story.apply({ [spec.id]: !story.get(spec.id), [spec.id + "_free"]: true, [state.room.house.counter || "tr_shoves"]: { add: 1 }, ...(first && spec.set), ...(spec.group && { [spec.group]: { add: 1 } }) });
   Object.assign(wall, { t: SLIDE_TICKS, from: { x: wall.x, y: wall.y }, to });
   cue(state, "turn");
   if (first && spec.secret) cue(state, "secret");

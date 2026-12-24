@@ -14,7 +14,8 @@ export async function loadUnderworksArt(floor,wild=false) {
     const {assets}=await getJson(base+"manifest.json");
     for(const asset of assets) defs[asset.id.slice(6)]={...asset,url:base+asset.file};
   }));
-  if(wild) for(const state of ["loop","unlit"]) {
+  // Shared by the labyrinth and Smash. Images load only when a lamp is drawn.
+  for(const state of ["loop","unlit"]) {
     defs["torch-"+state]={url:"./assets/art-staging/dark-dungeon-starter/underkeep-torch-"+state+".png",
       size:[16,24],anchor:[8,24],...(state==="loop" && {frames:6,timingMs:100,loop:true})};
   }

@@ -58,7 +58,7 @@ export function moveCargo(state,story,b) {
 }
 
 export function freightAction(state,story,a) {
-  const {circuit,scale,sequence}=state.room.plan;
+  const {circuit,scale}=state.room.plan;
   if(a.control==="wick") return changeWicks(state.room.plan.wicks[a.group],story,a);
   if(a.control==="points"){
     const {flag,start}=state.room.plan.siding;
@@ -126,6 +126,7 @@ export function freightAction(state,story,a) {
     return a.stops[next].message;
   }
   if(a.control==="sequence") {
+    const sequence=a.sequence ?? state.room.plan.sequence;
     if(story.get(sequence.flag)) return sequence.sealed || "The oath is sealed.";
     const key=sequence.flag+"_step", n=Number(story.get(key));
     if(sequence.order[n]!==a.symbol) {
@@ -144,7 +145,7 @@ export function tickFreight(state,story) {
   for(const c of r.plan.chambers)
     if(!story.get(c.visit) && insideRect(p,c.rect)) {
       story.apply({[c.visit]:true});
-      if(!r.bouts) state.events.push({type:"mechanism",message:r.name+" · "+c.label});
+      if(!r.bouts) state.events.push({type:"mechanism",message:c.challenge ? c.challenge.title+" · Bonus cache. Read the northwest ledger." : r.name+" · "+c.label});
     }
   if(!r.plan.discoveryOnly || !r.plan.chambers.some(c=>insideRect(p,c.rect)))
     for(const road of r.plan.passages)if(!story.get(road.visit) && road.parts.some(rect=>insideRect(p,rect))) story.apply({[road.visit]:true});

@@ -65,6 +65,6 @@ export function changeWicks(group,story,action) {
   const flags=Object.keys(group.initial);
   const lit=flags.filter(id=>changes[id] ?? story.get(id)).length;
   const solved=lit===flags.length;
-  story.apply({...changes,wl_tried_fire:true,[group.done]:solved});
+  story.apply({...changes,...(!group.local && {wl_tried_fire:true}),[group.done]:solved});
   return solved ? group.message : lit+" / "+flags.length+" lit · Touch again to undo.";
 }

@@ -1,13 +1,14 @@
+import { fitRoom } from "./smashRooms.js";
 import { freightFloor } from "./freightFloor.js";
 
 export const smashCampaign = {
   id:"smash", label:"Dungeon Smash", start:"smash", sessionOnly:true, template:true,
-  initial:{mug_tier:3,uw_b:true,lesson_heal:-1,drink_stout:true,drink_ipa:true},
+  initial:{smash_rooms:1,mug_tier:3,uw_b:true,lesson_heal:-1,drink_stout:true,drink_ipa:true},
   kit:{pub_pretzel:3,water:3,hops:3}
 };
 
 // Keep the layout reproducible across reloads without storing a second copy of the floor.
-export function dungeonSmash(seed, hero="Jack") {
+export function dungeonSmash(seed, hero="Jack",deal={}) {
   let n=seed>>>0;
   function roll(limit) {
     n=(Math.imul(n,1664525)+1013904223)>>>0;
@@ -62,8 +63,8 @@ export function dungeonSmash(seed, hero="Jack") {
   const [sx]=centers[entrance];
   chamber("secret_tab","Reserve",sx,88,9,6);
   paths.push([entrance,"secret_tab",[sx-1,73,sx+2,84]]);
-  const {r,plan,finish,device,gate,group,posts,vent,breakable,fixture}=
-    freightFloor(1,"Dungeon Smash",84,98,42,69,rooms,paths);
+  const kit=freightFloor(1,"Dungeon Smash",84,98,42,69,rooms,paths);
+  const {r,plan,finish,device,gate,group,posts,vent,breakable,fixture}=kit;
   r.id="smash";
   r.dungeon={id:"smash",style:"cellar",completion:"smash_done"};
   plan.title="Dungeon Smash · "+seed;
@@ -101,7 +102,8 @@ export function dungeonSmash(seed, hero="Jack") {
     for(const [i,id] of ids.entries()) {
       const [,y]=centers[id], role=roles[i];
       plan.finishes[id]=roll(4);
-      posts(pick(["pillar","vat","barrel"]),[x-5,y-4],[x+5,y+4]);
+      const cover=pick(["pillar","vat","barrel"]);
+      if(!deal[role])posts(cover,[x-5,y-4],[x+5,y+4]);
       breakable(id+"_keg",x-4,y+3,"barrel",pick(["pub_pretzel","fresh_foam_refill","hops"]));
       group(id,[pick(["grunt","shambler","swarmer"]),x-3,y],
         [pick(["grunt","brewhand","swarmer"]),x+3,y-1]);
@@ -113,6 +115,7 @@ export function dungeonSmash(seed, hero="Jack") {
         device(off,x,y-5,"lever","shut down the "+side+" boiler",{message:"The "+side+" steam jets fall silent, even in the vault."});
       } else {
         group(id,[pick(["lobber","shambler"]),x+4,y-5]);
+        if(deal[role])fitRoom(kit,id,x,y,deal[role]);
         device("uw_"+symbol,x,y-5,symbol,"release the "+role,{message:role+" released · A counterweight drops in the central hall."});
       }
     }

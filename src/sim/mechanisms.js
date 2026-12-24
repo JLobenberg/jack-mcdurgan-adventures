@@ -1,4 +1,4 @@
-import { tickGuild, rewindWind } from "./guild.js";
+import { tickGuild, rewindWind, traceWind, turnWind } from "./guild.js";
 import { freightAction, tickFreight, moveCargo } from "./freight.js";
 import { addItem, BACKPACK_FULL_MESSAGE } from "./inventory.js";
 import { itemDef } from "../data/inventory_items.js";
@@ -30,8 +30,8 @@ export function installMechanisms(state, story) {
   state.interactables = [...state.interactables.filter(i => (!i.revealWhen || story.get(i.revealWhen)) && !(i.hideWhen && story.get(i.hideWhen))), ...state.blocks.map(b=>({
     id:b.id, x:b.x, y:b.y+.5, w:1, d:1, prompt:state.room.localScale ? "move "+b.weight+" lb load" : state.room.plan?.scale?.units ? "move "+b.weight+" "+state.room.plan.scale.units+" cask" : b.weight ? "move "+b.weight+" measures along the rail" : "push the cask along its rail", device:{block:b}
   }))];
-  installCasks(state,story);
   installHouse(state,story);
+  installCasks(state,story); // its reset snapshot must include any rolling walls
   installInn(state,story);
   installVillage(state);
   installNightCart(state);
@@ -46,6 +46,26 @@ export function useDevice(state, story, target) {
     }
     if(a.inspect) story.apply({[a.inspect]:true});
     return a.lockedMessage || "Still locked";
+  }
+  if(a.control==="curfew"){
+    const day=!story.get(a.day);
+    const door=state.gates.find(g=>g.openWhen===(day?a.night:a.day));
+    if([state.player,...state.enemies.filter(e=>e.hp>0)].some(p=>Math.abs(p.x-door.x)<door.w/2+p.radius && Math.abs(p.y-door.y)<door.h/2+p.radius))
+      return "Clear the doorway before ringing.";
+    story.apply({[a.day]:day,[a.night]:!day});
+    return day?"Day shift. Sun desk open.":"Night shift. Moon desk open.";
+  }
+  if(a.control==="organ"){
+    const net=state.room.plan.organ;
+    if(story.get(net.open))return "The pipes are tuned.";
+    if(!a.key){
+      story.apply(Object.fromEntries(net.parts.filter(p=>p.shape.length>1).map(p=>[p.turn,0])));
+      return "Pipes rewound.";
+    }
+    story.apply(turnWind(net,story.snapshot(),a.key));
+    const flow=traceWind(net,story.snapshot());
+    if(flow.solved)story.apply({[net.open]:true});
+    return flow.solved?"The organ sings. Chest open!":flow.leak?"Air escaping!":"Pipe faces "+flow.ports[a.key]+".";
   }
   if(a.control==="rewind") return rewindWind(state.room,story,a.network);
   if(a.cask) return shoveFrom(state,story,a.cask);
