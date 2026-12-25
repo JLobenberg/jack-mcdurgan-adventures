@@ -20,7 +20,7 @@ These ran against the scene table on paper, not against a build. They need runni
 | --- | --- | --- | --- |
 | 5, 8, 9 | The Irish are the valley’s fairies | 42, 45, 47 | No. The saucers in 8, yes |
 | 7 | “What do you make of it?” | 57 | Yes. The line in 57 still works without it |
-| 10 | The chair against the wall, the plate over the plate | 43, 45 | Yes. 45 shows both again |
+| 10 | The unlit lamp, the plate over the plate | 43, 45 | Yes. 45 shows both again |
 | 12 | Under the floor | 57, “through floor of public house” | Yes |
 | 14 | “How are you spelling that?” | 57, no names in the book | No |
 | 14 | Trudi looks at the barrel | 36, 48 | No |

@@ -30,7 +30,7 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | | *Or, if he knocks. It doesn’t ring. It coughs.* |
 | | *Jack stands on the plate. FOURTEEN.* |
 | Jack | That’s mostly tankard. |
-| | *Farty stands on it. The dial goes round once, and thinks about it. NINETEEN.* |
+| | *Farty stands on it. The dial goes all the way round once. NINETEEN.* |
 | | *Melvin stands on it. EIGHT.* |
 | Melvin | I’ve let myself go. |
 
@@ -91,7 +91,7 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | Custodian | It was a good soup. |
 | | *Then `water`, unchanged, to “Agreed. Melvin, hold the bottle steady.” After it, once:* |
 | **Choose** | *Ask one thing.* |
-| ▸ | **Who shut the road?** Custodian: Nobody shut it. One side stopped laying a place. The other side noticed, and was polite about it. |
+| ▸ | **Who shut the road?** Custodian: Nobody shut it. One side stopped laying a place. So the other side stopped coming. |
 | ▸ | **Can you send me home?** Custodian: I keep a spring. You want a road. |
 | ▸ | **Was it really good soup?** *The Custodian looks at Jack for a long time.* Custodian: Barley. |
 
@@ -115,7 +115,7 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | | *It’s full of letters. The top ones are new. The bottom ones have gone the colour of tea. The stamp’s in the top right on every one.* |
 | Melvin | These are for me. |
 | | *He opens one, and reads it all the way down. Then he reads the date.* |
-| Melvin | “Dear Melvin. The oak’s in leaf. They’ve made a hames of the filing. Nobody’s let sit in your chair. Yours, B. Tansey.” |
+| Melvin | “Dear Melvin. The oak’s in leaf. They’ve made a hames of the filing. You’d have had it done by now. Yours, B. Tansey.” |
 | **Choose** | *Melvin’s stopped reading.* |
 | ▸ | **Give him a minute.** *Jack goes and looks at another tree. Farty comes and looks at it with him. It’s a very ordinary tree.* |
 | ▸ | **Are you all right?** Melvin: I will be. I’d like to do it over here, if that’s all right. |
@@ -145,16 +145,16 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | Jack | They never went to Ireland. They were rolled up this road in daylight, because nobody counts an empty. |
 | Melvin | I didn’t count them, either. It was my book, once. |
 | Jack | You were dead, Melvin. |
-| Melvin | Even so. |
+| Melvin | That’s no excuse. |
 
-## 43. Chairs
+## 43. Lamps
 
 **Walking.** The village, on the way back south. Nothing stops. The mayor has been round to the houses again.
 
 | Who | Line |
 | --- | --- |
-| | *A kitchen chair, out on a step, turned to the road. Then another. One for each name in the mayor’s book.* |
-| | *At the farmhouse it’s a dog’s bowl.* |
+| | *A lamp in a window, lit, in the middle of the afternoon. Then another. One for each name in the mayor’s book.* |
+| | *At the farmhouse there’s a dog’s bowl out on the step.* |
 | | *Outside the Village Office there’s a sandwich, on a plate, under a glass.* |
 | Farty | I’m not even going to look at it. |
 | Melvin | That’s very decent of you, Mr. Pants. |
@@ -184,7 +184,7 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 
 ## 45. Two spoons
 
-**Story.** Kept whole. Peg’s cottage, after scene 42. Letter five of six. Sets `gi_truth`. The heart of the chapter. No music until the chair.
+**Story.** Kept whole. Peg’s cottage, after scene 42. Letter five of six. Sets `gi_truth`. The heart of the chapter. No music until the lamp.
 
 | Who | Line |
 | --- | --- |
@@ -210,7 +210,7 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | Melvin | “Mam. I’m grand. The food’s not bad. I dug a hole, don’t ask. I’ve signed something, and they’ve given me an apron.” |
 | Melvin | “If I’m late, put a plate over the plate. Colm.” |
 | | *On the table, there’s a plate over the plate. There has been for two summers.* |
-| | *Peg takes the chair from the wall. She carries it out to the step, and turns it to face the road.* |
+| | *Peg takes the lamp off the sill. She lights it, and puts it back in the window.* |
 | Peg | I’ll sit up, so. |
 | | *They leave her to it. She calls after them.* |
 | Peg | That bit of brass is under the stool, if you want it. Nessa thinks I don’t know. |
@@ -290,4 +290,4 @@ The Rotten Woods, back to Barstool Meadow, and the freight gate. The key is at t
 | Nessa | **What was he like?** He whistled. All day. The one tune. I used to pay him to stop. (After scene 44.) |
 | Nessa | **Go and see Peg.** I’ve got as far as the gate. There’s eleven steps after that. (After scene 45.) |
 | Peg | **Nessa.** I hear the cart stop. I put the kettle on. Then I hear it go. (After scene 45.) |
-| Peg | **What does he like for his dinner?** Whatever’s under the plate, sir. (After scene 45.) |
+| Peg | **What does he like for his dinner?** Stew, sir. With the onions picked out. (After scene 45.) |

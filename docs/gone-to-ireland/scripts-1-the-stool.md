@@ -48,7 +48,7 @@ Barstool Meadow and Bridge Road.
 | ▸ | **Stand it up and leave it.** Jack: There. Somebody’ll want that. |
 | | *Version B. The hen from Room 4 is on the stool. She got out ahead of him.* |
 | Jack | You might’ve held the door. |
-| | *She declines to amend her position.* |
+| | *She doesn’t move.* |
 
 ## 4. The chicken
 
@@ -144,7 +144,7 @@ Barstool Meadow and Bridge Road.
 | Peg | You leave it out, and they leave you alone. |
 | Jack | That has never once worked. |
 | Peg | Would you do me the one kindness, sir? If you see my Colm over there, tell him the door’s not locked. |
-| | *She goes in. The curtain moves. It gets moved a good deal, by the look of it.* |
+| | *She goes in. The curtain moves.* |
 | Melvin | Two summers now. He went out to work, and Ireland took him. |
 | Jack | Melvin. I’m FROM Ireland. I’d have heard. |
 
@@ -155,16 +155,16 @@ Barstool Meadow and Bridge Road.
 | Who | Line |
 | --- | --- |
 | | *The table. Two places laid. One has a plate over the plate, to keep it warm.* |
-| | *The wall. A kitchen chair, pushed flat against it. Somebody couldn’t decide which way it ought to face.* |
-| Jack | A chair to the fire, we expect you back. A chair to the door, we’ll sit up till you come. It was cut in a wall. (Only if Jack read the stone by the Long Table.) |
+| | *The window. A lamp on the sill, clean and full of oil. It isn’t lit.* |
+| Jack | “A lamp left burning means we’re expecting you.” I saw that cut in a wall. (Only if Jack read the stone by the Long Table.) |
 | | *The mantel. A letter, unopened, under a horseshoe. The stamp’s in the top right corner.* |
 | Peg | Leave that be. It came in the night, with nobody carrying it. It’s his writing. |
-| Peg | I know what a letter from Ireland means, sir. It means they’re dead, and being polite about it. |
-| Peg | While it’s shut, it’s only a letter. |
+| Peg | I know what a letter from Ireland means, sir. It means they’re dead. |
+| Peg | So I haven’t opened it. |
 | **Choose** | *Ask Peg* |
 | ▸ | **About the stool.** Peg: My gran left that out for one of you. And her gran. Nobody ever came. Jack: I’d have come sooner if I’d known there was a seat. |
 | ▸ | **Did a hen come through here?** Peg: She did. She was shorter than I’d expected. Lovely manners. Jack: You thought she was one of us. Peg: I didn’t like to ask. (Only if Jack freed the hen.) |
-| ▸ | **Mind yourself, missus.** Peg: They all say that. Then they go out the door. |
+| ▸ | **Mind yourself, missus.** Peg: Safe home, sir. |
 
 ## 11. Bridge Road
 
@@ -178,7 +178,7 @@ Barstool Meadow and Bridge Road.
 | --- | --- |
 | | *ONE FOR THE TABLE. TWO FOR THE DOOR. THREE FOR THE IRISHMAN UNDER THE FLOOR.* |
 | | *POUR HIM A SMALL ONE AND BID HIM GOOD DAY, AND NEVER, NO NEVER, INVITE HIM TO STAY.* |
-| Melvin | It’s a skipping rhyme. It’s very good for stairs. |
+| Melvin | It’s only a skipping rhyme. |
 | Jack | Under the floor. Melvin, that’s how I LEFT. The floor opened. |
 | Melvin | I’d always assumed it was needed to rhyme. |
 

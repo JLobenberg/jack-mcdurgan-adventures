@@ -151,13 +151,13 @@ function theHouse() {
     "In residence: Rooms 4, 5, 7, 8 and 9. All guests are content.",
     "There is no Room 6. Guests asking after Room 6 will be shown Room 5 again.",
     jack("Then why’s there a hook for its key?")], { kind: "ledger", set: { tr_register: true } });
-  device("tr_house_plan", 35.4, 88.6, "desk", "take the fire plan", { message: "Fire plan · Check the Journal’s floor map. In the event of fire, please remain temporary." });
+  device("tr_house_plan", 35.4, 88.6, "desk", "take the fire plan", { message: "Fire plan · Check the Journal’s floor map." });
   scratch("stamps", 27.6, 86.9, "STAFF. Guests who sign start Monday. Keep your old room number on your badge.\nRooms 5 and 8, report to Kitchen.", [
     biddy("To: Next Occupant.\nThey’ve started writing their own now, to be helpful. Look at the envelope. Mine has the stamp where a stamp goes. Top right. — B.T.")]);
   art("home-theatrical-chair", 28, 97, 1.6); art("home-bookcase", 36.6, 97.4, 1.8);
   crew("desk", ["grunt", 30, 93], ["shambler", 34, 94]);
   stop([30, 78, 34, 86], 32, 83);
-  scratch("alt", 24.2, 78.9, "ALTERNATIVE ROUTE. You are nearly there. (This notice is permanent.)", [biddy("You’re not. But you’re going the right way. — B.T.")]);
+  scratch("alt", 24.2, 78.9, "ALTERNATIVE ROUTE. You are nearly there.", [biddy("You’re not. But you’re going the right way. — B.T.")]);
 
   // ---------------------------------------------------------------- Guest rooms
   crew("hall", ["swarmer", 30, 68], ["swarmer", 27, 69], ["grunt", 12, 68]);
@@ -166,11 +166,11 @@ function theHouse() {
     biddy("They never cross anybody out. Go and look in the rooms. — B.T.")]);
   // 4: the only other creature who saw what Jack saw.
   bed(8.6, 58, "#8a5a2c"); house.cast.push({ id: "hen", sheet: "hen", x: 5, y: 59.4, when: { tr_hen: false } });
-  talk("card4", 8.4, 62.2, "Card on the door", ["ROOM 4. HEN, one.\nTaken from: the yard behind a public house, Ireland.", "Saw everything. Declines to amend her statement."], { solid: false });
+  talk("card4", 8.4, 62.2, "Card on the door", ["ROOM 4. HEN, one.\nTaken from: the yard behind a public house, Ireland.", "Saw everything."], { solid: false });
   talk("hen", 5, 59.6, "Hen", [
     { when: { tr_road: true }, pages: [jack("Right, missus. Road’s open. Straight out and don’t look at anybody funny."), "She walks past him without a word. She’s in no hurry.", jack("You’re welcome.")], set: { tr_hen: true } },
     { when: { said_hen: false }, pages: [jack("I know you. You’re from behind the pub."), "…", jack("You saw them as well. Two fellas and a barrel."), "Buck.", jack("That’s what I told them!")], set: { said_hen: true } },
-    { pages: ["She’s sitting on her statement. She has no plans to get up."] }], { kind: null, prompt: "talk to the guest", see: { hideWhen: "tr_hen" } });
+    { pages: ["She’s settled in. She has no plans to get up."] }], { kind: null, prompt: "talk to the guest", see: { hideWhen: "tr_hen" } });
   // 5: he dug for the best part of a year and came up next door but one.
   bed(17.4, 58, "#7a3f5c");
   talk("five", 14, 57, "Behind the bed", ["The stones have been picked out with a spoon. The tunnel goes down, along, and stops.",
@@ -201,7 +201,7 @@ function theHouse() {
       "They said six weeks, all found. I can’t fault it.", jack("When was that?"), "What year is it?",
       ["Dermot Pell, Room 7", "But you’ll have questions. New guests do.", { choices: [
         { text: "What did you see?", again: true, lines: [{ speaker: "Dermot Pell, Room 7", text: "A HOODED GENTLEMAN, on THE OLD ROAD, with A BARREL. He’d two men carrying it. I said is that heavy? He said it’s empty." }, { speaker: "Dermot Pell, Room 7", text: "I said that’s a lot of sweat for an empty barrel. Next thing I’d a room." }] },
-        { text: "Who’s in Room 6?", again: true, lines: [{ speaker: "Dermot Pell, Room 7", text: "Oh, there’s no Room 6. She was very nice, though." }, { speaker: "Dermot Pell, Room 7", text: "She’d knock of a Thursday, and read me a letter from my sister. Through the wall." }, { speaker: "Dermot Pell, Room 7", text: "I haven’t got a sister. I never had the heart to say." }] },
+        { text: "Who’s in Room 6?", again: true, lines: [{ speaker: "Dermot Pell, Room 7", text: "Oh, there’s no Room 6. She was very nice, though." }, { speaker: "Dermot Pell, Room 7", text: "She’d knock of an evening, and read me a letter from my sister. Through the wall." }, { speaker: "Dermot Pell, Room 7", text: "I haven’t got a sister. I never had the heart to say." }] },
         { text: "Why don’t you leave?", again: true, lines: [{ speaker: "Dermot Pell, Room 7", text: "And miss supper?" }] },
         { text: "I’d better get on", lines: [{ speaker: "Dermot Pell, Room 7", text: "Mind yourself. It’s easy to get turned around." }] }] }]], set: { said_dermot: true } },
     { pages: ["She’s gone quiet, Six. She said she was posting something. That was a good while ago."] }], { kind: null, prompt: "talk to the guest", see: { hideWhen: "tr_dermot" } });
@@ -214,7 +214,7 @@ function theHouse() {
   stop([30, 43, 34, 53], 32, 49.6);
   door("kitchen_e", 29.5, 45, 1, 4, { inn_busy: false }); door("hatch_e", 11.5, 43, 1, 4, { tr_supper: true, inn_busy: false });
   fight({ area: "kitchen", flag: "tr_kitchen", start: "The kitchen stops stirring.", waves: [[["grunt", 16, 42], ["grunt", 24, 42]], [["brewhand", 20, 41], ["swarmer", 15, 47], ["swarmer", 25, 47]]],
-    lines: ["Two porters, one ladle.", "The cook would like a word about portions."], done: "They sit down on the flour sacks. One of them asks what day it is." });
+    lines: ["Two porters.", "And here’s the cook."], done: "They sit down on the flour sacks. One of them asks what day it is." });
   talk("badges", 20, 47.4, "On the floor", ["Two brass badges. ROOM 5. ROOM 8.", jack("They’re not guards. They’re guests that signed.")], { kind: "badges", prompt: "pick up the badges", solid: false, see: { revealWhen: "tr_kitchen" } });
   house.bells = { flag: "tr_supper", rooms: ["4", "5", "7", "8", "9"], answer: ["4", "7", "9"], self: "9",
     selfHint: "A thump on the pipes. Somebody hasn’t been fed. Somebody very close, by the sound of that stomach.",
@@ -222,14 +222,14 @@ function theHouse() {
   ["4", "5", "6", "7", "8", "9"].forEach((n, i) => n !== "6" && device("bell_" + n, 13.8 + i * 2.2, 38.2, "bellpull", "flag Room " + n, { flag: null, control: "bellpull", room: n }));
   f.fixture("cutcord", 18.2, 38.2);
   device("serve", 26.9, 38.6, "serve", "send supper up", { flag: null, control: "serve" });
-  talk("cook", 14, 49.8, "Cook’s own rule", ["One tray for every room with somebody in it. NOT the register. The ROOM.", "Look, and count. Somebody always gets left out, and it’s generally the one doing the counting."], { kind: "paper" });
-  talk("menu", 26, 49.8, "This week’s menu", ["Monday: stew. Tuesday: Monday’s. Wednesday: Tuesday’s.", "Thursday: a barrel goes under the house. Kitchen to sing loudly from four until it has gone.", jack("Thursday again.")], { kind: "paper", set: { tr_thursday: true } });
+  talk("cook", 14, 49.8, "Cook’s own rule", ["One tray for every room with somebody in it. NOT the register. The ROOM.", "Go and look, and count them. And count YOURSELF. I always forget to, and then I’ve no supper."], { kind: "paper" });
+  talk("menu", 26, 49.8, "This week’s menu", ["Monday: stew. Tuesday: Monday’s. Wednesday: Tuesday’s.", "Thursday: a barrel goes under the house. Kitchen to sing loudly from four until it has gone.", jack("That’s the day I got me pint.")], { kind: "paper", set: { tr_thursday: true } });
   art("brewery-hearth-a", 14, 42.4, 2.4); art("cottage-kitchen-dresser", 14, 46.8, 2.4); art("cottage-sacks-basket", 17.4, 50.4, 1.6); art("cottage-sacks-basket", 22.6, 50.4, 1.6);
   // The tray, and a way down that was never meant for people.
   device("tr_st_kitchen", 4.8, 40, "stamp", "take the Kitchen stamp", { message: "KITCHEN stamp. Beside it, a bowl of stew and a note. ‘For the one counting.’" });
   device("stew", 8.2, 40, "stew", "have the stew", { flag: null, control: "rest" });
   device("ride_down", 6.5, 44.6, "hatch", "climb into the dumbwaiter", { to: { room: "tr_goods", x: 7.5, y: 30.6 } });
-  talk("hatchcard", 9, 46, "Card", ["TRAYS ONLY. Guests are not trays.", jack("I’ve been called worse.")], { kind: "paper", solid: false });
+  talk("hatchcard", 9, 46, "Card", ["TRAYS ONLY.", jack("I’ll fit if I breathe in.")], { kind: "paper", solid: false });
 
   // ---------------------------------------------------------------- The Long Table
   for (const y of [55.6, 58.2, 60.8]) for (const x of [42.6, 53.4]) art("cottage-recipe-table", x, y, 2.8, 1.4);
@@ -237,8 +237,8 @@ function theHouse() {
   art("home-knot-rug", 48, 66.6); art("cottage-kitchen-dresser", 40.6, 50.6, 2.4); art("brewery-hearth-a", 55, 50.2, 2.4);
   house.cast.push({ id: "chair", sheet: "chair", x: 48, y: 52.4, static: true }); r.barriers.push({ kind: "furniture", x: 48, y: 52.1, w: .8, h: .5 });
   talk("custom", 43.6, 49.2, "Cut deep, older than the wallpaper", ["HALFWAY HOUSE. Two doors, one road, one table.",
-    "A chair to the fire, and we expect you back. A chair to the door, and we’ll sit up till you come."], { kind: "carving", prompt: "read the stone", solid: false, set: { tr_custom: true } });
-  talk("tables", 45.2, 61.4, "The long tables", ["One table’s laid for breakfast. The other’s laid for a wake.", jack("I suppose it depends how you answer the questions."), "Eleven chairs to the tables. One by itself, facing the front door. Somebody dusts it."], { kind: null, prompt: "look at the tables", solid: false, w: 1.6 });
+    "A lamp left burning means we’re expecting you. We’ll sit up till you come."], { kind: "carving", prompt: "read the stone", solid: false, set: { tr_custom: true } });
+  talk("tables", 45.2, 61.4, "The long tables", ["One table’s laid for breakfast. The other’s laid for a wake.", jack("I suppose it depends how you answer the questions."), "One chair’s been pulled out by itself, facing the front door."], { kind: null, prompt: "look at the tables", solid: false, w: 1.6 });
   // The straight way north. Three stamps, or nothing.
   wall("cw_lodge", 48, 45.5, 4, 1, 4, 0, { brake: "tr_form", sign: true, held: "The brake’s locked to a wire, and the wire goes to Form 3.", say: "" });
   device("form3", 52, 49.6, "form", "read Form 3", { flag: "tr_form", control: "form", stamps: [["tr_st_kitchen", "Kitchen"], ["tr_st_goods", "Goods"], ["tr_st_records", "Records"]],
@@ -264,14 +264,14 @@ function theHouse() {
   for (const [i, x] of [68.2, 69.4, 70.6, 71.8, 73].entries()) house.cast.push({ id: "cloak" + i, sheet: i === 2 ? "hook" : "cloak", x, y: 57.3, static: true });
   talk("cloaks", 73, 60.4, "Cloakroom book", ["CLOAKS, hooded, concealing: twelve. To be returned dry.", "‘No. 7. Out Thursday. One pint, one gentleman with a horse. Back Friday, smelling of turf.’",
     jack("So it’s not a man at all. It’s a coat."), "‘No. 3. Out since Sunday. One publican.’", jack("…One publican.")], { kind: "ledger", set: { ev_cloak: true } });
-  talk("rule", 70.6, 56.9, "Under the hooks", ["If asked who wears them, nobody does. That is what they’re for."], { kind: null, solid: false, prompt: "read the brass plate", w: 5 });
+  talk("rule", 70.6, 56.9, "Under the hooks", ["If anybody asks, nobody wears these."], { kind: null, solid: false, prompt: "read the brass plate", w: 5 });
   scratch("north", 66.7, 56.9, "WAITING ROOM, north. COMPLAINTS, south.", [biddy("North. Take a ticket and don’t believe it. — B.T.")]);
   scratch("south", 71.8, 66.6, null, [["Scratched, very neatly", "This way to freedom! South! Do hurry!\nYours faithfully, A Genuine Prisoner."], jack("Stamp’s in the wrong corner. She’d never.")], "left");
   r.interactables.at(-1).y = 67.6;
   stop([62, 56, 74, 68], 64.4, 62); crew("cloaks", ["grunt", 69, 64]);
   door("complain_n", 68, 71.5, 4, 1, { inn_busy: false });
   fight({ area: "complaints", flag: "tr_complaints", start: "‘We take every complaint very seriously.’", waves: [[["grunt", 65, 79], ["grunt", 71, 79]], [["brewhand", 68, 80]]], lines: ["Two clerks, sleeves rolled up.", "The supervisor."], done: "‘Complaint upheld,’ says somebody, from the floor." });
-  talk("complaint", 65, 76, "Complaints book", ["Received this year: three. Resolved: three. Complainants remaining: none."], { kind: "ledger" });
+  talk("complaint", 65, 76, "Complaints book", ["Three complaints this year. ‘The walls move.’ ‘The walls MOVE.’ ‘I was told six weeks.’"], { kind: "ledger" });
   chest("complaint_chest", 73.4, 82.4, ["iron_band", "pub_pretzel"], 15, { revealWhen: "tr_complaints" });
 
   // ---------------------------------------------------------------- The Waiting Room: twelve bays and four rolling walls
@@ -300,8 +300,8 @@ function theHouse() {
   // ---------------------------------------------------------------- The Interview Room: a machine that files you under whatever you say
   house.press = { drums: [["NOTHING", "A BARREL", "A LETTER", "A HORSE", "A HEN"], ["NOBODY", "TWO MEN", "A HOODED GENTLEMAN", "THE COMMISSION", "ONE MAN ALONE"], ["NOWHERE", "THE BACK DOOR", "THE OLD ROAD", "THE SNUG", "THE BUS STOP"]], files: [
     { flag: "tr_f9", words: ["A BARREL", "TWO MEN", "THE BACK DOOR"], set: { tr_true: true }, message: "Somewhere south, a drawer slides open. That’s Jack’s own words it’s filed under." },
-    { flag: "tr_f6", words: ["A LETTER", "THE COMMISSION", "THE OLD ROAD"], set: { tr_true: true }, message: "Drawer 6 unlocks. She declined to amend it, and so does the machine." },
-    { flag: "tr_f7", words: ["A BARREL", "A HOODED GENTLEMAN", "THE OLD ROAD"], set: { tr_true: true }, message: "Drawer 7 unlocks. He’d have told anybody. Nobody asked." },
+    { flag: "tr_f6", words: ["A LETTER", "THE COMMISSION", "THE OLD ROAD"], set: { tr_true: true }, message: "Drawer 6 unlocks. That’s what the postwoman told them." },
+    { flag: "tr_f7", words: ["A BARREL", "A HOODED GENTLEMAN", "THE OLD ROAD"], set: { tr_true: true }, message: "Drawer 7 unlocks. That’s what Dermot told them." },
     { flag: "tr_f1", words: ["A HORSE", "A HOODED GENTLEMAN", "THE OLD ROAD"], set: { tr_true: true }, message: "Drawer 1 unlocks. It hasn’t been opened in a very long time." },
     { flag: "tr_ff", words: ["A HORSE", "ONE MAN ALONE", "THE SNUG"], set: { tr_true: true }, message: "A drawer marked FICTION unlocks. Jack takes that personally." },
     { flag: "tr_signed", quiet: true, words: ["NOTHING", "NOBODY", "NOWHERE"], message: "STATEMENT ACCEPTED. Thank you for seeing nothing. Staff will be along with your apron." }] };
@@ -323,7 +323,7 @@ function theHouse() {
   drawer("drawer1", 87, "tr_f1", "1", ["TULLY, C. Toll-house lad. Saw a horse and a hooded gentleman on the old road at night, and waved.",
     "‘Amended his statement the same evening. Reason given: I would like to go home.’", "‘Promised: home, as soon as he is relieved. Relieved by: ’ and then nothing at all.",
     "‘Has taken the door off Room 1. Says he won’t be needing it. Carries it about.’"], { tr_tully: true });
-  drawer("drawer6", 89.5, "tr_f6", "6", ["TANSEY, B. Postwoman. Declined to amend. Declined again. Declined in verse.",
+  drawer("drawer6", 89.5, "tr_f6", "6", ["TANSEY, B. Postwoman. Won’t change her statement. Asked three times.",
     "‘Number of guests does not agree with number of guests. Who passed a nine-stone parcel?’", "‘The clerk.’ ‘Where is the clerk?’ ‘Not available.’ ‘Resigned?’ ‘Not exactly.’"], { tr_clerk: true });
   drawer("drawer7", 92, "tr_f7", "7", ["PELL, D. Saw three men and an empty barrel.", "‘Barrel weighed 40. An empty one weighs 12. He was not told this. He seemed happy.’"], { tr_weight: true });
   drawer("drawer9", 94.5, "tr_f9", "9", ["McDURGAN, J. Told the publican. Told the snug. Told a man waiting for a bus. Believed by: nobody, so far.",
@@ -352,8 +352,8 @@ function theHouse() {
   art("home-bookcase", 40, 29.4); house.cast.push({ id: "tully", sheet: "porter", x: 55.4, y: 30.4, sit: true, when: { tr_porter: true } });
   art("cottage-wooden-chair", 55.4, 30.2, 0, .7, { tr_porter: true });
   const letterPages = ["‘Release approved. You may go home at once. Kindly return the door.’", "It’s dated nineteen years ago.",
-    "Somebody’s been let add a line at the bottom, in pencil. ‘Cuthbert. The chair’s to the door. — Una.’",
-    ["Mr Tully", "…She’ll have let the fire go out by now."], jack("Go and see.")];
+    "Somebody’s been let add a line at the bottom, in pencil. ‘Cuthbert. I’ve the lamp lit. — Una.’",
+    ["Mr Tully", "…She’ll have let it go out by now."], jack("Go and see.")];
   scene("after", 48, 33.5, 20, 11, { tr_porter: true }, [
     { when: { tr_posted: true }, pages: [["Mr Tully", "…For me?"], ...letterPages, ["Mr Tully", "I put her in Room 6 myself. The postwoman. She never said she’d a letter for me."],
       jack("Would you have opened it?"), ["Mr Tully", "No. …It wasn’t time for the post."], ["Mr Tully", "Go on up. I’ll mind the door."]], set: { tr_read: true } },
@@ -369,8 +369,8 @@ function theHouse() {
   bed(14, 13, "#d9d2c0"); bed(21, 13, "#d9d2c0"); bed(28, 13, "#d9d2c0");
   solids.push([17, 8, 18, 16], [24, 8, 25, 16]);
   talk("ten", 12, 15.4, "Card, ink still wet", ["ROOM 10. THE PUBLICAN.\nAiring. Expected Thursday."], { solid: false });
-  talk("eleven", 19, 15.4, "Card, ink still wet", ["ROOM 11. THE SNUG, ENTIRE. (6.)\nAsk if they’ll share."], { solid: false });
-  talk("twelve", 26, 15.4, "Card, ink still wet", ["ROOM 12. MAN, BUS STOP.\nThe bus may get him first."], { solid: false });
+  talk("eleven", 19, 15.4, "Card, ink still wet", ["ROOM 11. THE SNUG, ENTIRE. (6.)\nExpected Thursday."], { solid: false });
+  talk("twelve", 26, 15.4, "Card, ink still wet", ["ROOM 12. MAN, BUS STOP.\nExpected Thursday."], { solid: false });
   scene("rota", 21, 18, 22, 5, { tr_porter: true }, [
     "Fresh paint. Three beds made up, with cards on them.", "THE PUBLICAN. THE SNUG, ENTIRE. MAN, BUS STOP.",
     jack("That’s everybody I told."), jack("They’re not finished. They’re working down the list."), "He takes the cards off the beds and puts them in his pocket."], { ev_rota: true });
@@ -378,7 +378,7 @@ function theHouse() {
   stop([10, 16, 32, 26], 21, 20);
 
   // ---------------------------------------------------------------- Front Hall
-  wall("cw_front", 48, 24.5, 4, 1, -4, 0, { only: "north", held: "Braked. From the front, of course.", say: "" });
+  wall("cw_front", 48, 24.5, 4, 1, -4, 0, { only: "north", held: "Braked, from the other side.", say: "" });
   talk("mason", 51.6, 19.2, "Chalked on the back of the wall", ["‘I was paid by the yard. I gave them a great many yards.’", "‘I left the road where it was. — D. Fitch, mason.’"], { kind: "carving", solid: false, prompt: "read the chalk" });
   scene("front", 48, 14, 14, 11, { tr_road: false }, [jack("The front door. And from this side it’s only a door."), "Across the lintel, very old: A CLEAR ROAD THROUGH, OR NO ROAD AT ALL."]);
   scene("clear", 48, 49, 100, 100, { tr_road: true }, [jack("I can see me own bed from here."), jack("Eighty paces. I was eighty paces from the front door the whole time.")]);
@@ -440,14 +440,14 @@ function theGoodsRoad() {
   talk("carbon", 72, 28.4, "Carbon copy", [{ when: { tr_cut: false }, pages: ["A stack of carbon paper. Whatever’s in it, there’s a year of it."] },
     { pages: ["They cut the line out of the book. They forgot the carbon.", "‘1 PARCEL. Stationery. 9 stone. To: the Dry Tap, shelf behind the bar. To be called for.’", "‘Remarks: Sneezed. Blessed it.’",
       "No signature. Only a small blot, where whoever it was turned the page too soon.", jack("Whoever you were, you were a gentleman.")], set: { ev_blot: true } }], { kind: "drawing", prompt: "go through the carbons" });
-  talk("desknote", 68, 38.6, "Desk memorandum", ["All parcels over six stone to be opened, following the Incident.", "The previous clerk is not to be spoken of. He was very well liked, and it is making things awkward."], { kind: "paper", set: { tr_clerk: true } });
-  device("tr_goods_plan", 62, 28.6, "desk", "take the loading plan", { message: "Loading plan · Check the Journal’s floor map. One corner’s been torn off, politely." });
+  talk("desknote", 68, 38.6, "Desk memorandum", ["All parcels over six stone to be opened, following the Incident.", "The previous clerk is not to be spoken of."], { kind: "paper", set: { tr_clerk: true } });
+  device("tr_goods_plan", 62, 28.6, "desk", "take the loading plan", { message: "Loading plan · Check the Journal’s floor map. One corner’s been torn off." });
   crew("dispatch", ["grunt", 66, 34], ["brewhand", 72, 34]); art("scroll-cabinet-stocked", 75, 28.2, 1.8); art("supply-shelf-stocked", 62, 39.4, 2.2);
 
   // The Arch. As near to home as this road gets.
   door("arch_s", 48, 17.5, 4, 1, { inn_busy: false });
   fight({ area: "arch", flag: "tr_crew", start: "Two men and a barrel. They were expecting quieter.", waves: [[["grunt", 44, 9], ["grunt", 52, 9]], [["lobber", 39, 8], ["lobber", 57, 8], ["swarmer", 48, 7]], [["brewhand", 48, 8], ["grunt", 41, 12]]], lines: ["The two fellas from behind the pub.", "Mind your head.", "The foreman puts down his sandwich."], done: "One of them looks at Jack. ‘It’s the horse fella.’" });
-  device("tr_st_goods", 56, 7, "stamp", "take the Goods stamp", { when: { tr_crew: true }, lockedMessage: "Not with company.", message: "GOODS stamp. That’s how a barrel gets to go places." });
+  device("tr_st_goods", 56, 7, "stamp", "take the Goods stamp", { when: { tr_crew: true }, lockedMessage: "Not with company.", message: "GOODS stamp. It’s sticky with beer." });
   talk("barrels", 40, 7, "Thursday’s barrel", ["The brewer’s mark has been planed off every stave. They’ve missed a bit. A hare, running.", "Behind it, a bucket of little lead hares. ‘FOR PRESENTATION PINTS. Do not let the guest keep it.’",
     jack("…Ah. It’s been under me tankard handle since Thursday.")], { kind: "seals", prompt: "look at the barrel", set: { ev_seal: true } });
   f.fixture("arch", 48, 5.4); r.barriers.push({ kind: "fitting", x: 48, y: 5, w: 4, h: 1.4 });
@@ -482,7 +482,7 @@ function theStep() {
   const signs = [[{ ev_seal: true, ev_blot: true }, [hare, "And there’s a shelf behind a bar I’d like a look at."]], [{ ev_seal: true }, [hare]], [{ ev_blot: true }, [shelf]], [undefined, ["Somebody down there’s been sending barrels up that road. I’d like a word."]]];
   said("lane", 18, 17.6, "Painted sign", "read the sign", signs.map(([when, words]) => ({ ...(when && { when }), lines: L("Painted sign", "Welcome to Schnitzelfritz Valley. We apologize in advance.", jack("Never heard of it."), ...words.map(jack), jack("Then I’m going home. Before Thursday.")), set: { tr_sign: true } })));
   r.props.push(prop("sign-a", 18, 17.6));
-  said("hen", 11.4, 15.8, "Hen", "talk to the hen", [{ lines: L("Hen", "…", jack("Don’t give me that look. I let you OUT."), "She’s making for the meadow. She walks like somebody with a grievance.") }]);
+  said("hen", 11.4, 15.8, "Hen", "talk to the hen", [{ lines: L("Hen", "…", jack("Don’t give me that look. I let you OUT."), "She’s making for the meadow.") }]);
   said("dermot", 9.6, 9.9, "Dermot Pell", "talk to Dermot", [
     { when: { ev_blot: true }, lines: L("Dermot Pell", "It’s very big, isn’t it? Outside.", jack("She posted herself, you know. Six. To a pub called the Dry Tap."), "Did she? Well, now.", "I might call in. I owe her for forty letters.") },
     { lines: L("Dermot Pell", "It’s very big, isn’t it? Outside.", "If you hear of a woman with a knock like that, would you say Seven was asking for her?") }]);

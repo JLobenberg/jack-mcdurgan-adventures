@@ -77,7 +77,7 @@ export function dressTown(world, flags = {}) {
   }
 
   // ---- Doors: which are open at this hour
-  const shut = { trade_court: "The loft light is off. Somebody up there is being very quiet, very well.", trade_records: "Fritz has gone home at last. The drawer hasn’t.", trade_coach: "Dark. You can hear somebody not sleeping." };
+  const shut = { trade_court: "Locked. The loft light is off.", trade_records: "Locked. Fritz has gone home at last.", trade_coach: "Locked. There’s somebody moving about inside." };
   for (const door of town.interactables.filter(i => i.door)) {
     if (phase !== NIGHT || ["trade_pub", "trade_archive"].includes(door.id)) continue;
     delete door.door;
@@ -87,20 +87,20 @@ export function dressTown(world, flags = {}) {
   town.exits = [];
   say(town, "trade_arrival", { set: own({ arrived: true }), lines: [J("Wooooow. Would ye look at the size of this place!"),
     S("Mr. Farty Pants", "I’ll see to my guild business at the Barm House."), S("Melvin", "Carters’ Hall for me. Somebody must remember these names."),
-    J("And who’s moving Granny’s beer?"), S("Mr. Farty Pants", "Ask Lotte in the Taproom, west side of the square. We’ll meet you there."), J("At last. An investigation with chairs.")] });
+    J("And who’s moving Granny’s beer?"), S("Mr. Farty Pants", "Ask Lotte in the Taproom, west side of the square. We’ll meet you there."), J("Right. The pub it is.")] });
   const board = (x, y, text) => say(town, "trade_square_notice_" + x + "_" + y, [text]);
-  board(53, 49, "Market Square. Scales, straight ahead. Taproom, west. Bakehouse, east. Below, in chalk: “Please stop asking the scales for advice.”");
-  board(27, 30, "Brewers’ Row. Beer Guild to the north. Barm House past it, for yeast. Old Coach House past that, for no reason.");
+  board(53, 49, "Market Square. Scales, straight ahead. Taproom, west. Bakehouse, east. ");
+  board(27, 30, "Brewers’ Row. Beer Guild to the north. Barm House past it, for yeast. Old Coach House past that.");
   board(80, 30, "Guild Walk. Spirits to the north. Archive to the west: “Open. Please.” Carters to the east.");
-  board(92, 47, has("np_done") ? "Freight Exchange. Running. Mind your back." : "Freight Exchange. Not running. Ask Niamh. Then ask Maeve. Then form a view.");
+  board(92, 47, has("np_done") ? "Freight Exchange. Running. Mind your back." : "Freight Exchange. Not running. Ask Niamh, or Maeve.");
   board(48, 69, "Coopers’ Court to the west. Mind the saucer.");
   board(52, 76, "River Quay. Toll one coin. Loose horses go free.");
 
   // ---- The scales, and the thread at the pivot
   look(town, "nn_scales", "The public scales", 56, 46.35, { get variants() {
     const now = live && readStory(live);
-    return now?.("sw_done") ? [{ lines: [N("The beam settles without a quiver. Somebody has polished it till it’s nearly embarrassed.")] }]
-      : [{ lines: [N("Nora is watching the beam, with love. From down here you can see the pivot."), N("There’s a loop of blue thread wound round it, neat as a bandage. The beam leans on it, only slightly."), J("That’s not standard, is it?")], set: own({ sw_pivot: true }) }];
+    return now?.("sw_done") ? [{ lines: [N("The beam settles without a quiver. Somebody has been polishing it.")] }]
+      : [{ lines: [N("Nora is watching the beam. From down here you can see the pivot."), N("There’s a loop of blue thread wound round it, very neatly. The beam leans on it, only slightly."), J("That’s not standard, is it?")], set: own({ sw_pivot: true }) }];
   } }, "look closely at the scales", 3.6, .8);
 
   // ---- Bakehouse: sealed, then not
@@ -116,7 +116,7 @@ export function dressTown(world, flags = {}) {
     bare.url = "./assets/" + bare.id + ".png";
     delete stall.device;
     Object.assign(stall, { dialogue: "nn_bare", name: "Bread stall", prompt: "look at the bread stall" });
-    say(town, "nn_bare", [N("One crumb. Somebody has put a little sign on it: “Not for sale. Sentimental.”")]);
+    say(town, "nn_bare", [N("Nothing but crumbs.")]);
     stand(town, "seal", 69, 44.1, [18, 14], null, { order: 45.2 });
     if (oven.door) {
       delete oven.door;
@@ -149,7 +149,7 @@ export function dressTown(world, flags = {}) {
     delete i.device;
     Object.assign(i, { dialogue: "nn_packed", name: "Market stall", prompt: "look at the stall" });
   }
-  say(town, "nn_packed", [N("Packed up for the night. A cat has bought the awning.")]);
+  say(town, "nn_packed", [N("Packed up for the night. There’s a cat asleep on the awning.")]);
 
   // ---- The north lane, and the gate nobody mentions
   const rows = town.terrain.rows.map(r => r.split(""));
@@ -166,7 +166,7 @@ export function dressTown(world, flags = {}) {
     : seen("lane_oil", [N("NO ROAD. NEVER WAS. BY ORDER."), N("The notice is old. The hinges were oiled this week."), J("Somebody’s going to a lot of trouble over a road that never was.")]), "read the notice", 4, .8);
   if (has("so_done")) {
     for (const y of [5, 9, 13]) { stand(town, "kilderkin/lamp-lit", 46.2, y, [16, 48], [.5, .4]); glows.push([46.2, y - 1.6, 4.4]); }
-    if (!eve) { stand(town, "last-coach", 54.6, 8.6, [72, 56], [4, 1.2]); look(town, "nn_coach", "The last coach", 54.6, 8.8, [N("Years of dust, and one very clean window. Edda’s, by the size of the hand that wiped it.")], "look at the coach", 4, 1); }
+    if (!eve) { stand(town, "last-coach", 54.6, 8.6, [72, 56], [4, 1.2]); look(town, "nn_coach", "The last coach", 54.6, 8.8, [N("Years of dust, and one clean window. Somebody small has wiped it to look in.")], "look at the coach", 4, 1); }
   }
 
   // ---- Benches: sit, and the day goes on without you
@@ -221,21 +221,21 @@ function indoors(world, flags, { look, use, stand, seen, settle, pass }) {
   use(pub, "nn_bed", 19.6, 5, phase === DAY ? "nap till evening" : "go up to bed", { room: pub.id, x: 19.6, y: 6.4, set: { nn_phase: phase === DAY ? EVENING : DAY } }, 1.8, .8);
   stand(pub, "ladder", 19.6, 4.4, [18, 44], null);
   pub.signs = [{ x: 8, y: 10, name: "Trade" }, { x: 19.6, y: 5.2, name: "Rooms" }];
-  look(pub, "nn_table", "Under the table", 18, 10.2, seen("di_table", [N("Somebody has carved a word into the underside of the table: HOME. And an arrow."), N("Jack follows the arrow. It points at the bar."), J("…I mean. They’re not wrong.")]), "look under the table", 2.6, .7);
+  look(pub, "nn_table", "Under the table", 18, 10.2, seen("di_table", [N("Somebody has carved a word into the underside of the table: HOME. And an arrow."), N("Jack follows the arrow. It points at the bar."), J("Ah, he’s a man after me own heart.")]), "look under the table", 2.6, .7);
 
   // The two guilds, and one door with no bolt
   const doorway = (room, x, flag, lines) => { stand(room, "cellar-door", x, 4.5, [32, 40], null); look(room, "nn_door", "Cellar door", x, 5, seen(flag, lines), "look at the door", 2, .8); };
   doorway(beer, 14.8, "td_doorg", [N("Oak, iron, nine winters of dust. It won’t budge."), N("No bolt on this side. No holes where a bolt was, either."), J("So it wasn’t bolted from the beer.")]);
-  doorway(spirits, 14.4, "td_doork", [N("The same door, from behind. It has a label: “Not Mine.”"), N("No bolt on this side. Not even a label saying “Bolt”."), J("And it wasn’t bolted from the spirits.")]);
+  doorway(spirits, 14.4, "td_doork", [N("The same door, from behind. It has a label: “Not Mine.”"), N("No bolt on this side, either."), J("And it wasn’t bolted from the spirits.")]);
 
   // Freight Office: eleven letters
-  book(office, has("np_done") ? [N("The drawer is empty. There’s a fresh label: “Weather (actual).”")]
-    : [N("The drawer opens like something surfacing. Eleven letters, all in the same good handwriting. None of them opened."), N("They’re filed under “Weather”. The last one just says: “Fritz. Please. N.”"), J("Ah, Fritz.")], !has("np_done") && { np_letters: true, np_start: true });
+  book(office, has("np_done") ? [N("The drawer is empty. It’s been dusted.")]
+    : [N("Eleven letters, all in the same good handwriting. None of them opened."), N("They’re filed under “Weather”. The last one just says: “Fritz. Please. N.”"), J("Ah, Fritz.")], !has("np_done") && { np_letters: true, np_start: true });
   Object.assign(office.interactables.find(i => i.id.includes("notice")), { name: "The humming drawer", prompt: "open the drawer" });
   book(toll, [N("Bridge book. Tuesday, two bells: loose horse. Tuesday, two bells: loose horse. Tuesday, two bells: loose horse, looked well."), ...(has.num("lh_book") === 1 ? [N("And the last line, underlined twice: “Laden cart. No driver. I. was. right.”")] : [])]);
-  book(archive, [N("Street index. Loom Lane, see Weavers’ Quarter. Coopers’ Court, see Coopers’ Court. Passenger Row, see…"), N("Whatever it said to see has been rubbed out, politely, with bread.")]);
+  book(archive, [N("Street index. Loom Lane, see Weavers’ Quarter. Coopers’ Court, see Coopers’ Court. Passenger Row, see…"), N("The rest of that line has been rubbed out.")]);
   book(scales, [N("Public tally. “Rye, 28 lb. Sack returned. Six casks, empty.” In the margin, very small: “Sloshes.”")]);
-  book(guild, [N("Chalk rota. Seven carts. On Tuesdays, against the seventh, somebody has written a question mark, and gone over it several times.")]);
+  book(guild, [N("Chalk rota. Seven carts. On Tuesdays, against the seventh, somebody has written a question mark.")]);
   book(beer, [N("Cellar slate. Turn the ice. Rinse the glasses cold. "+(has("td_done") ? "In a new hand: “Add pear.” In the old one: “Fine.”" : "Then a gap, where there used to be a second name."))]);
   book(spirits, [N("Cooper’s book. Pear spirit, two fills, a year apart. " + (has("td_done") ? "“Third fill: shared.”" : "The third line is only a date. First night of the frost."))]);
 
@@ -254,7 +254,7 @@ function indoors(world, flags, { look, use, stand, seen, settle, pass }) {
   court.interactables.push({ id: "nn_ladder", dialogue: "nn_ladder", x: 14.6, y: 5.3, w: 1.6, d: .8, prompt: "climb to the loft", door: { room: LOFT, x: 12, y: 12.5 } });
   court.signs = [{ x: 14.6, y: 5.4, name: "Loft" }];
   stand(court, "cat", 10.6, 11.4, [16, 14], [.8, .4]);
-  look(court, "nn_cat", "The cat", 10.6, 11.5, seen("di_cat", [N("A cat who used to be rounder. She looks at the loft. She looks at the saucer. She looks at Jack, for a solicitor."), J("I’m staying out of it.")], [N(has("ko_done") ? "She’s getting rounder. She has forgiven the loft, though not in writing." : "She’s building a case.")]), "consult the cat", 1.2, .8);
+  look(court, "nn_cat", "The cat", 10.6, 11.5, seen("di_cat", [N("A cat who used to be rounder. She looks at the loft, and then at the saucer, and then at Jack."), J("I’m staying out of it.")], [N(has("ko_done") ? "She’s getting rounder again." : "She’s still cross about the milk.")]), "consult the cat", 1.2, .8);
 
   const loft = world[LOFT] = furnishedRoom({ id: LOFT, name: "Róisín’s Loft", parent: "trade_court", x: 14.6, y: 5.3, style: "home", items: [["brewery-barrel", 5, 6], ["brewery-barrel", 6.6, 6], ["cottage-storage-chest", 18.6, 6], [recessedWindow, 12, 3.9], ...(has.num("ko_home") === 3 ? [["cottage-bed-teal", 17.6, 10.6], ["home-knot-rug", 12, 11]] : [])] }, world.trade_court.musicPlaylist);
   loft.network = { phase };
@@ -264,9 +264,9 @@ function indoors(world, flags, { look, use, stand, seen, settle, pass }) {
   look(loft, "nn_tally", "Marks on the beam", 15.4, 4.4, seen("ko_tally", [N("Six strokes, scratched in the beam with a nail. Then a seventh that isn’t a stroke. It’s an arrow, pointing out."),
     J(has.memory.tally ? "Six and an arrow. I saw marks like those where they held me." : "An arrow to the way out. Who needs reminding of that?")]), "look at the beam", 2.2, .8);
   if (!has("ko_met")) {
-    look(loft, "nn_hay", "The hay", 8.6, 6.9, [N("The hay is breathing. It’s trying very hard to be ordinary hay."), J("Lovely day."), N("The hay doesn’t say anything, politely.")], "look at the hay", 2.4, .7);
-    look(loft, "nn_saucer", "An empty saucer", 12, 8.2, { choiceScope: "nn_saucer", get variants() { return [{ lines: [{ speaker: " ", text: "An empty saucer. Whatever goes in it ought to be something he’d come out for.", choices: [
-      { text: "Milk. It’s traditional.", again: true, lines: [N("The cat arrives. The cat leaves. The hay sighs.")] },
+    look(loft, "nn_hay", "The hay", 8.6, 6.9, [N("The hay is breathing."), J("Lovely day."), N("The hay says nothing.")], "look at the hay", 2.4, .7);
+    look(loft, "nn_saucer", "An empty saucer", 12, 8.2, { choiceScope: "nn_saucer", get variants() { return [{ lines: [{ speaker: " ", text: "An empty saucer. What would he come out for?", choices: [
+      { text: "Milk. It’s traditional.", again: true, lines: [N("The cat drinks it. The hay sighs.")] },
       { text: "A nice bowl of porridge.", again: true, set: own({ ko_oats: true }), lines: [N("The bowl comes back out of the hay. It comes back quickly."), J("Right. Not a porridge man.")] },
       { text: "Half a pretzel.", set: own({ ko_met: true, ko_start: true }), lines: [N("The hay stops breathing. A hand comes out, very slowly, and takes the pretzel. Then it comes back for the salt."),
         { speaker: "The hay", text: "…Say that again. “Lovely day.”" }, J("Lovely day?"), { speaker: "The hay", text: "Oh, thank God. Where in Ireland are you from?"}] },
@@ -303,17 +303,17 @@ function yard(world, flags, { look, use, stand, seen }) {
   if (phase === NIGHT) look(room, "nn_backdoor", "Coach house door", 25, 9.05, [N("Shut. There’s a bucket of clean water by the step, and half a carrot.")], "try the door", 1.8, .8);
   else use(room, "nn_backdoor", 25, 9.05, "into the coach house", { room: "trade_coach", x: 14.6, y: 6.2 }, 1.8, .8);
 
-  look(room, "nn_timetable", "Passenger timetable", 8, 8.9, seen("so_timetable", [N("OUTWARD PASSENGERS. Lisdoonvarna, Tuesdays. Ballinasloe, change at Athlone. Galway, daily, weather permitting, so Thursdays."),
+  look(room, "nn_timetable", "Passenger timetable", 8, 8.9, seen("so_timetable", [N("OUTWARD PASSENGERS. Lisdoonvarna, Tuesdays. Ballinasloe, change at Athlone. Galway, daily, weather permitting."),
     J("They’ve spelled Ballinasloe right. Nobody does that by accident."), N("Pasted over the bottom, in newer ink: GOODS ONLY.")]), "read the timetable", 2, .8);
   look(room, "nn_pegs", "Eleven pegs", 10.4, 14.7, seen("so_tags", [N("Eleven pegs and eleven luggage labels. Not a speck of dust. Eight are crossed off: “stayed”, “stayed”, “stayed, married the butcher”."),
     N("Three just say “gone below to wait”."), N("One reads “N. Farrell. Two seats.” Jack takes that one. He knows a woman who counts carts."), N("On the last peg there’s a driver’s coat, brushed. The name inside is Dieter’s.")]), "read the labels", 4.6, .8);
-  look(room, "nn_arch", "The goods arch", 16, 6, has("so_done") ? seen("epilogue", [N("The arch is shut, for now. From the far side, very faint: three knocks. Very polite."), N("Jack knocks back. Three times. Then an arrow, with his heel, in the gravel."),
-    J("I hear you."), J("I’ll get the lads. And, knowing the lads, lunch.")]) : seen("so_arch", [N("“GOODS ONLY. PASSENGERS REFUSED.” The ruts in front are from this week. The hinges shine."), N("There’s a hare chalked on the wood, running the wrong way. Not home. Out."),
+  look(room, "nn_arch", "The goods arch", 16, 6, has("so_done") ? seen("epilogue", [N("The arch is shut, for now. From the far side, very faint: three knocks."), N("Jack knocks back. Three times."),
+    J("I hear you."), J("I’ll get the lads.")]) : seen("so_arch", [N("“GOODS ONLY. PASSENGERS REFUSED.” The ruts in front are from this week. The hinges shine."), N("There’s a hare chalked on the wood, running the wrong way. Not home. Out."),
     J(has("eoin_cell") ? "Eoin hid in a load of sacks. I wonder if they came through here." : "Half the town calls these gates fairy tales. Somebody’s been oiling this one.")]), "look at the arch", 5.4, .8);
   if (has("lh_seen")) {
     stand(room, "horse", 19.4, 10.4, [34, 32], [1.8, .7]);
     look(room, "nn_horse", "The night horse", 19.4, 10.7, seen("lh_horse", [N("There’s nobody holding the reins. There never was. She did the whole round herself, stopped at every door, and waited to be loaded."),
-      J("So it is a loose horse."), N("She looks at him as if he’s the first person to get that right."), N("The brass on her collar says PUNCTUAL.")], [N("Punctual has a drink of water, on the hour.")]), "say hello to the horse", 2, .8);
+      J("So it IS a loose horse."), N("The brass on her collar says PUNCTUAL.")], [N("Punctual has a drink of water, on the hour.")]), "say hello to the horse", 2, .8);
   }
   room.network = { phase, glows, smoke: [] };
   return room;

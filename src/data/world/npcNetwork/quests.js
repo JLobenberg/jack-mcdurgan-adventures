@@ -38,7 +38,7 @@ const STEPS = {
   },
   sw: has => [
     [!has("sw_known"), "Weigh Agnes’s loaf on another scale, or take a close look at the public one. Bríd has a counter scale.", has("sw_pivot") ? who("brid") : has("sw_loaf") ? SPOTS.scales : who("brid")],
-    [!has("sw_gert"), has("sw_thread") ? "Only one man in town ties a bow on a boiler. Talk to Gert." : "Somebody altered that beam. Gert looks after it.", who("gert")],
+    [!has("sw_gert"), has("sw_thread") ? "Elsa says Gert ties bows like that. Talk to Gert." : "Somebody altered that beam. Gert looks after it.", who("gert")],
     [!has("sw_done"), "Go down to the public scales, by day, and get it said.", has.phase === DAY ? who("nora") : SPOTS.bed]
   ],
   lh: has => [
@@ -119,7 +119,7 @@ export function clues(flags) {
 }
 
 const CURIO = { di_bread: ["Nobody’s bread", "Bríd’s gran’s loaf, with a cross cut in the top. It’s Jack’s mam’s bread."], di_flood: ["High water", "Ida drew the line from on top of her desk. It was over the school."],
-  di_carrots: ["Carrots on the wall", "For the night horse. She won’t stop for a chat."], di_sacks: ["The census of sacks", "A pillow, an apron and a curtain, all in good homes."], di_cat: ["A less round cat", "She has opinions about kobolds."],
+  di_carrots: ["Carrots on the wall", "For the night horse. She won’t stop for a chat."], di_sacks: ["The census of sacks", "A pillow, an apron and a curtain, all still in use."], di_cat: ["A less round cat", "The kobold’s been getting her milk."],
   di_plaque: ["The bench plaque", "“For those who are late.”"], di_table: ["Under the table", "HOME, and an arrow. It points at the bar."], di_sock: ["Ernst’s passenger", "One sock. The river may have the other."] };
 export const curios = flags => CURIOS.map(id => ({ id, found: reader(flags)(id), title: CURIO[id][0], text: CURIO[id][1] }));
 export const YARD_FINDS = YARD;

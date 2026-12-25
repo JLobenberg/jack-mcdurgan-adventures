@@ -20,6 +20,31 @@ One customer, Mr. N. O’Body, has been paying for thin oats, lamp wicks and cas
 
 The bills establish who supplied the prison. The account holder, the contents of the extra casks and the source of the knocking remain open.
 
+## How each of them talks
+
+Everybody has one way of talking. If a line would work just as well in somebody else’s mouth, it’s wrong. Most of these people aren’t trying to be funny, and a sad line doesn’t need a joke beside it or a clever one after it.
+
+| Who | How they talk |
+| --- | --- |
+| Lotte | Quick, busy, always feeding you |
+| Greta | LOUD. Exclaims everything. Never says Klaus’s name |
+| Klaus | Formal and exact. Full sentences. Doesn’t see the joke |
+| Nora | Plain facts and numbers. No jokes at all |
+| Gert | Trails off… doesn’t finish |
+| Agnes | Shouts about bread |
+| Bríd | Gossip. “Love”, “between ourselves”, “you didn’t hear that from me” |
+| Elsa | Short, stiff and precise |
+| Róisín | Cheerful superstition. “Gran said” |
+| Eoin | Shy and grateful. Says how he feels |
+| Ida | A schoolteacher. Tells you to stand up straight |
+| Edda | Quiet and plain |
+| Ernst | The bridge |
+| Fritz | “Sorry.” Panics |
+| Maeve | Orders. Short ones |
+| Niamh | Young and cross |
+| Dieter | “HA!” Then, once he’s asked properly, no jokes at all |
+| Anselm | Lonely. Delighted you came. Wanders off the subject |
+
 ## Who knows whom
 
 Solid lines are what people will tell you. Dotted lines are found out.

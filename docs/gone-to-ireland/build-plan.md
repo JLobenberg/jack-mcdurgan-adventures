@@ -76,7 +76,7 @@ Positions are from the current maps, in tiles. Treat them as a starting point.
 
 ## Art
 
-**Already in the game and ready to use:** the elder woman (Peg), the market woman, the tradesman, the hen and Dermot, the cottage chairs, the floor plate, saucers, the cart and horse from Trade Town, Coddington’s and Trudi’s portraits, and the code-drawn cloak, envelopes and signs from the Temporary House.
+**Already in the game and ready to use:** the elder woman (Peg), the market woman, the tradesman, the hen and Dermot, the lit and unlit lamps, the floor plate, saucers, the cart and horse from Trade Town, Coddington’s and Trudi’s portraits, and the code-drawn cloak, envelopes and signs from the Temporary House.
 
 **Needed from the art side.** Everything here can start as a placeholder:
 

@@ -93,7 +93,7 @@ The two answers in rounded boxes can’t be reached until both of their trails h
 | Village and fields | The flocks, the nest, a scarecrow | Gravy, a coat, notices with wet paste | Farty. The guessing game |
 | Village Office | Work out the clerk’s corner | The book, the coat, the stamp and its docket | The mayor, once they’ve worked it out |
 | Rotten Woods | Fights, the weighing plate, the right oak | Odo’s book, the spoon, the signs | Trudi, the Custodian, Melvin’s letters |
-| Back to the meadow | Steady the stool | Chairs on the doorsteps | Nessa, Peg, then the cart |
+| Back to the meadow | Steady the stool | Lamps in the windows | Nessa, Peg, then the cart |
 | The gate | The roadblock, the stamp | An empty pitch, a penny | Odo, and the man with the offer |
 | Receiving Halls | Fights, the Hook, the Wheel | Lids, caps, cards, a cuff, red wax | Three friends, then the Twin Gate |
 
@@ -104,7 +104,7 @@ Nobody Jack talks to lies to him. Each of them holds one true piece and has the 
 | Who | What they saw | What they made of it |
 | --- | --- | --- |
 | Melvin | He knew the hare at a glance | He can’t think how |
-| Peg Halloran, Meadow Cottage | Her son went to work two summers ago. A letter came from him in the night | He’s dead, and being polite about it |
+| Peg Halloran, Meadow Cottage | Her son went to work two summers ago. A letter came from him in the night | He’s dead, so she hasn’t opened it |
 | The gentleman with a ledger | He didn’t blink at Ireland. He asked which county, then how to spell McDurgan | He says nothing at all |
 | The publican | A nine-stone parcel of stationery came in at four and was gone by five | He knows exactly what it was, and has kept quiet |
 | The Fitter, Crooked Workshop | An empty barrel that didn’t ring. It coughed | He said bless you |

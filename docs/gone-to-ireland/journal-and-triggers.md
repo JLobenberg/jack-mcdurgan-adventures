@@ -147,7 +147,7 @@ Scene names are suggestions. Flags starting `gi_` are new. All the others are al
 | 40 | Puzzle | `dry_side` | E on either wet oak. Melvin finds the dry one after a minute nearby | `co_route` | – |
 | 41 | Story | `dear_melvin` | E on the tin box | `co_route` | `gi_oak` |
 | 42 | Story | `what_coughs` | By itself, once both are set | `gi_oak`, `gi_trudi` | `gi_people` |
-| 43 | Walking | `chairs` | Walking through the village | `gi_people` | – |
+| 43 | Walking | `lamps` | Walking through the village | `gi_people` | – |
 | 44 | Story | `carter` | E on Nessa | `gi_people` | `t5_carter` |
 | 45 | Story | `two_spoons` | E on Peg | `gi_people` | `gi_truth` |
 | 46 | Unchanged | `take_brass` | E on the stool | `t5_carter`, `gi_truth` | `t5_brass` |

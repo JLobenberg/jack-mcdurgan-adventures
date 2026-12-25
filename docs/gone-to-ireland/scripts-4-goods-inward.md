@@ -23,11 +23,10 @@ The Receiving Halls, up to the Twin Gate. The key is at the top of Part One. The
 
 ## 51. House rules
 
-**Extra.** Three signs, in the Entrance, the Guardroom and the Cask Hall, and one line more for the stocktake ledger that’s already in the hidden store. The last line is only for a Jack who’s been shoved by a wall in the Temporary House.
+**Extra.** Two signs, in the Guardroom and the Cask Hall, and one line more for the stocktake ledger that’s already in the hidden store. The last line is only for a Jack who’s been shoved by a wall in the Temporary House.
 
 | Who | Line |
 | --- | --- |
-| | *GUESTS ARE TO BE ADDRESSED AS FREIGHT. FREIGHT IS NOT TO BE ADDRESSED.* |
 | | *IF AN EMPTY SNEEZES, DO NOT SAY BLESS YOU. IT ONLY ENCOURAGES THEM.* |
 | | *THIS SIDE UP. Under it, in pencil: “It wasn’t.”* |
 | | *Stocktake, Thursday. One missing wall. Nobody charged. †* |
@@ -64,7 +63,7 @@ The Receiving Halls, up to the Twin Gate. The key is at the top of Part One. The
 | | *Two caps are hanging on the lever. One of them would do for a coal bucket.* |
 | Jack | That’s Small Eamon’s. And that’s Fintan Daly’s beside it. They’re from home. They’ve not been seen in days. |
 | Farty | Somebody’s hung them up for them. |
-| Jack | They would. They’re very polite. |
+| Jack | That’s no comfort, Farty. |
 | | *He pulls the lever.* |
 | | *The chain jumps. A box falls off the wall and breaks open. HOW WAS YOUR JOURNEY? WE VALUE YOUR COMMENTS. The lid’s been painted shut since the day it went up.* |
 | | *“Very snug. All included. Would come again. D. Pell.”* |
@@ -74,7 +73,7 @@ The Receiving Halls, up to the Twin Gate. The key is at the top of Part One. The
 | | *“The stamp goes in the top RIGHT. B. Tansey.”* |
 | | *The last one’s in pencil, and it’s been folded small.* |
 | | *“Could somebody tell my mother I’ll be late. C. Halloran.”* |
-| | *Nobody says anything. Jack puts it in with the spoon.* |
+| | *Jack puts it in with the spoon.* |
 
 ## 55. The week ahead
 

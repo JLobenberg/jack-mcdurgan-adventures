@@ -73,7 +73,7 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 | ▸ | **Parcel three.** Publican: That’s my lunch. (Asks again.) |
 | ▸ | **Parcel four.** (goes on) |
 | | *A folded card, with six slots cut in it. THE TAP. THE WORKSHOP. THE COTTAGE. THE FIELDS. THE MEADOW. M., THE OAK, DRY SIDE.* |
-| | *On the back: “Six went round the night I came home. The letters are neither here nor there. Mind the backs. B.T.”* |
+| | *On the back: “Six went round the night I came home. Never mind the letters. Read the backs. B.T.”* |
 | Jack | The freight list. She copied it on the backs. (Only if Jack read her round book in Room 6.) |
 | Publican | Three weeks ago, nine stone of stationery came in on that shelf at four in the morning. By five there was only the brown paper, folded, and a coin for the storage. |
 
@@ -88,7 +88,7 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 | Jack | It’s not for what I owe. |
 | | *OWED TO J. McDURGAN. One: who poured it? Two: who signed for me? Three: who else?* |
 | Melvin | That’s very neat. You’ve left room at the bottom. |
-| Jack | I’ve met this place. |
+| Jack | There’ll be more. |
 
 ## 18. An empty peg
 
@@ -142,7 +142,7 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 | | *Somewhere at the back of the shop, a drip.* |
 | Jack | What did you do? |
 | Fitter | I said bless you. You would, wouldn’t you? |
-| Fitter | They’d it out the door before I’d the second hoop on. I’ve been meaning to think about it. |
+| Fitter | They’d it out the door before I’d the second hoop on. I should have said something. |
 
 ## 21. The cottage
 
@@ -205,7 +205,7 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 | --- | --- |
 | | *The hat. A scarecrow in a hat folded out of an envelope. The stamp’s in the top right. Twelve hens are watching it.* |
 | **Choose** | *You can’t leave him bareheaded.* |
-| ▸ | **Give him a cabbage.** *The hens consider the cabbage. On the whole, it’s an improvement.* |
+| ▸ | **Give him a cabbage.** *The hens don’t seem to mind.* |
 | ▸ | **Give him the roofer’s bill.** *The hens keep a respectful distance. Everybody does. (After scene 22.)* |
 | ▸ | **Take it and run.** *Three pullets take it personally. (One small fight.)* |
 | | *On the back: MON, EMPTY 12. EMPTY 19. (Barked.) Beside the stamp: DOWN. (Sets `gi_env4`.)* |
@@ -319,17 +319,17 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 
 | Who | Line |
 | --- | --- |
-| | *Fork one. A small square stamp, top right: “Left at the holly. Mind the badger, he’s a gossip.”* |
+| | *Fork one. A small square stamp, top right: “Left at the holly. Mind the badger.”* |
 | | *Beside it, stamp on the left: “Right! Right is lovely! Yours faithfully, A Genuine Postwoman.”* |
 | Melvin | She wouldn’t say “lovely”. |
-| | *Fork two. True: “Uphill. It’s shorter if you’re honest with yourself.” Forged: “Please wait here for a guide.”* |
+| | *Fork two. True: “Uphill. It’s shorter.” Forged: “Please wait here for a guide.”* |
 | | *There’s a bench at the forged one. It’s very comfortable. It’s been sat on.* |
 | | *Fork three. Both signs have the stamp top right. One’s still wet.* |
 | Jack | They’re learning. |
 | Farty | That one’s spelled “beware” right. She never had time to spell. |
 | | *Fork four has one sign. “If you’ve come this far you know the way. B.T.”* |
 | | *A hollow under a hedge. A bicycle. A kettle, still warm. Three cups set out, upside down.* |
-| | *Under the third cup: “If you’ve done the round, you’ve earned the tea. I’ve gone ahead. Somebody has to read them their own post.”* |
+| | *Under the third cup: “If you’ve done the round, you’ve earned the tea. I’ve gone on ahead, to look for the others.”* |
 | | *The far side of the hollow comes out in the freight yard, beside the Twin Gate. It’s open from now on, both ways.* |
 
 ## Who to ask, in the village
@@ -338,14 +338,14 @@ Schnitzelfritz Village and the Common Fields. The key is at the top of Part One.
 
 | Who | Line |
 | --- | --- |
-| Publican | **The Commissioner.** That man forgets nothing. He once fined me for a chair. |
+| Publican | **The Commissioner.** That man forgets nothing. He fined me once over a single missing receipt. |
 | Publican | **The roads.** Every road out’s shut to the likes of us. And they’re after this shelf now. † |
 | Publican | **Biddy Tansey.** She was our post. The whole valley thinks Ireland has her, and I’ve let them. It’s the one place nobody’ll go looking. |
-| Mayor | **The clerk.** Quiet lad. Ham and pickle. I’ve had them keep one back every day since. |
+| Mayor | **The clerk.** Quiet lad. Never once late. I should have gone out looking for him. |
 | Mayor | **C. Tully.** Before my time. Nobody had the heart to close the page. (Jack says he’s met him: “He hit me with a door.” Or, if he got his letter: “He’s had some post. It did him good.”) |
 | Mayor | **Twenty-one stone of empty.** I’d ask Odo, at the freight gate. Weighing things is his whole life. (After scene 22.) |
 | Fitter | **The cough, again.** So I wasn’t imagining it. I’d half hoped I was. (After scene 42.) |
-| Egg Seller | **Bishop.** He’d carry an egg in his mouth the length of that field and never crack it. You’d want to be some class of a villain. (After scene 42.) |
+| Egg Seller | **Bishop.** He was a good dog. He’d carry an egg in his mouth the length of that field and never crack it. (After scene 42.) |
 
 ## Said while walking, in the village
 
